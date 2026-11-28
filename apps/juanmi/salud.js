@@ -116,7 +116,15 @@
     try {
       var abrir = A.stepsOpen, dia_ = A.stD;
       A.stepsOpen = function (v) { var r = abrir.apply(this, arguments); lineaKm(/^\d{4}-\d\d-\d\d$/.test(v || '') ? v : today()); return r; };
-      A.stD = function (v) { var r = dia_.apply(this, arguments); lineaKm(v); return r; };
+      A.stD = function (v) {
+        var r = dia_.apply(this, arguments);
+        // En la tele el número se enseña en un recuadro propio: actualizarlo también con los pasos de ese día
+        try {
+          var fila = document.querySelector('.tvnum[data-for=stIn]'), inp = document.getElementById('stIn');
+          if (fila && inp) { var n = stepsOf(v) || 0; inp.value = String(n); var b = fila.querySelector('b'); if (b) b.textContent = String(n); }
+        } catch (e) { }
+        lineaKm(v); return r;
+      };
     } catch (e) { }
   }
   function iniciar() {

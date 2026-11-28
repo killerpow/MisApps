@@ -143,52 +143,46 @@
   }
   window.syncAhora = function () { return sincronizar(true).then(pintarHoja); };
 
-  // ---- ventana de ajustes ----
-  function hoja() {
-    var d = document.getElementById('syncHoja');
-    if (d) return d;
-    d = document.createElement('div');
-    d.id = 'syncHoja';
-    d.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center';
-    d.innerHTML = '<div style="background:#14161c;color:#f2f2f2;width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom));font-family:inherit;max-height:90vh;overflow:auto" id="syncCaja"></div>';
-    d.addEventListener('click', function (e) { if (e.target === d) cerrar(); });
-    document.body.appendChild(d);
-    return d;
-  }
-  function cerrar() { var d = document.getElementById('syncHoja'); if (d) d.style.display = 'none'; }
+  // ---- ventana de ajustes (usa la hoja de la propia app, así el mando de la tele se mueve bien) ----
+  function abierta() { var c = document.getElementById('syncCaja'), sh = document.getElementById('sh'); return !!(c && sh && sh.classList.contains('on')); }
+  function cerrar() { try { A.closeSheet(); } catch (e) { try { closeSheet(); } catch (x) { } } }
   window.syncCerrar = cerrar;
-  var B = 'display:block;width:100%;border:0;border-radius:14px;padding:15px;font-size:16px;font-weight:700;margin-top:10px;cursor:pointer;font-family:inherit;';
-  var B1 = B + 'background:#ff5a1f;color:#fff', B2 = B + 'background:#232733;color:#f2f2f2';
   function hace(t) {
     if (!t) return 'todavía no';
     var s = Math.round((Date.now() - t) / 1000);
     if (s < 60) return 'hace un momento'; if (s < 3600) return 'hace ' + Math.round(s / 60) + ' min';
     return new Date(t).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   }
-  function pintarHoja() {
-    var c = document.getElementById('syncCaja'); if (!c) return;
-    var m = meta();
+  function html() {
+    var m = meta(), sep = '<div style="height:8px"></div>';
     if (m.code) {
-      c.innerHTML = '<h2 style="margin:0 0 6px;font-size:24px">📲 Móvil y tele unidos</h2>'
-        + '<div style="opacity:.75;font-size:14px;margin-bottom:14px">Tus entrenos, comidas, pasos y pesos se pasan solos entre los aparatos con este código.</div>'
-        + '<div style="text-align:center;font-size:40px;font-weight:800;letter-spacing:4px;padding:16px;border-radius:16px;background:#0b0d12;border:1px solid #2a2f3b">' + bonito(m.code) + '</div>'
-        + '<div style="opacity:.75;font-size:14px;margin-top:10px;text-align:center">Última vez: ' + hace(m.last) + (m.err ? '<br><span style="color:#ff7a7a">Último error: ' + m.err.replace(/</g, '&lt;') + '</span>' : '') + '</div>'
-        + '<div style="opacity:.75;font-size:14px;margin-top:10px">Para unir otro aparato: abre allí Juanmi Booster → Ajustes → 📲 Sincronizar móvil y tele → <b>Tengo un código</b> y escribe el de arriba.</div>'
-        + '<button style="' + B1 + '" onclick="syncAhora()">🔄 Sincronizar ahora</button>'
-        + '<button style="' + B2 + '" onclick="syncQuitar()">Desunir este aparato</button>'
-        + '<button style="' + B2 + '" onclick="syncCerrar()">Cerrar</button>';
-    } else {
-      c.innerHTML = '<h2 style="margin:0 0 6px;font-size:24px">📲 Sincronizar móvil y tele</h2>'
-        + '<div style="opacity:.75;font-size:14px;margin-bottom:6px">Une el móvil y la tele para que los entrenos, comidas, pasos y pesos estén iguales en los dos.</div>'
-        + '<div style="opacity:.75;font-size:14px">1️⃣ En el aparato donde tienes tus datos (normalmente el móvil) pulsa <b>Crear código</b>.<br>2️⃣ En el otro, pulsa <b>Tengo un código</b> y escríbelo.</div>'
-        + '<button style="' + B1 + '" onclick="syncCrear()">✨ Crear código</button>'
-        + '<div style="margin-top:16px;font-weight:700">Tengo un código</div>'
-        + '<input id="syncCod" placeholder="XXXX-XXXX" autocomplete="off" autocapitalize="characters" style="width:100%;box-sizing:border-box;margin-top:8px;padding:14px;border-radius:12px;border:1px solid #2a2f3b;background:#0b0d12;color:#fff;font-size:24px;letter-spacing:3px;text-align:center;font-family:inherit">'
-        + '<button style="' + B2 + '" onclick="syncUnir()">Unir con ese código</button>'
-        + '<button style="' + B2 + '" onclick="syncCerrar()">Cerrar</button>';
+      return '<div id="syncCaja"><h2 style="font-size:26px;margin-bottom:6px">📲 Móvil y tele unidos</h2>'
+        + '<p class="mut small" style="margin:0 0 12px">Tus entrenos, comidas, pasos y pesos se pasan solos entre los aparatos con este código.</p>'
+        + '<div style="text-align:center;font-size:40px;font-weight:800;letter-spacing:4px;padding:16px;border-radius:16px;background:rgba(0,0,0,.35);margin-bottom:10px">' + bonito(m.code) + '</div>'
+        + '<p class="mut small" style="text-align:center;margin:0 0 12px">Última vez: ' + hace(m.last) + (m.err ? '<br><span style="color:#ff7a7a">Último error: ' + m.err.replace(/</g, '&lt;') + '</span>' : '') + '</p>'
+        + '<p class="mut small" style="margin:0 0 14px">Para unir otro aparato: abre allí Ajustes → 📲 Sincronizar móvil y tele → <b>Tengo un código</b> y escribe el de arriba.</p>'
+        + '<button class="btn" onclick="syncAhora()">🔄 Sincronizar ahora</button>' + sep
+        + '<button class="btn ghost" onclick="syncQuitar()">Desunir este aparato</button>' + sep
+        + '<button class="btn ghost" data-a="closeSheet">Cerrar</button></div>';
     }
+    return '<div id="syncCaja"><h2 style="font-size:26px;margin-bottom:6px">📲 Sincronizar móvil y tele</h2>'
+      + '<p class="mut small" style="margin:0 0 8px">Une el móvil y la tele para que los entrenos, comidas, pasos y pesos estén iguales en los dos.</p>'
+      + '<p class="mut small" style="margin:0 0 12px">1️⃣ En el aparato donde tienes tus datos (normalmente el móvil) pulsa <b>Crear código</b>.<br>2️⃣ En el otro, escribe el código abajo y pulsa <b>Unir</b>.</p>'
+      + '<button class="btn" onclick="syncCrear()">✨ Crear código</button>'
+      + '<div class="field" style="margin-top:16px"><label>Tengo un código</label><div class="inp"><input id="syncCod" placeholder="XXXX-XXXX" autocomplete="off" autocapitalize="characters" style="letter-spacing:3px;text-transform:uppercase"></div></div>'
+      + '<button class="btn ghost" onclick="syncUnir()">Unir con ese código</button>' + sep
+      + '<button class="btn ghost" data-a="closeSheet">Cerrar</button></div>';
   }
-  window.syncAbrir = function () { hoja().style.display = 'flex'; pintarHoja(); };
+  function pintarHoja() {
+    if (!abierta()) return;
+    try { openSheet(html()); } catch (e) { }
+    setTimeout(function () { var b = document.querySelector('#syncCaja button'); if (b) b.focus(); }, 80);
+  }
+  window.syncAbrir = function () {
+    try { openSheet(html()); } catch (e) { return; }
+    // en la tele, poner el foco en el primer botón de la ventana
+    setTimeout(function () { var b = document.querySelector('#syncCaja button, #syncCaja input'); if (b) b.focus(); }, 80);
+  };
   window.syncCrear = function () {
     var m = meta(); m.code = nuevoCodigo(); m.base = 0; putMeta(m);
     pintarHoja(); aviso('Código creado. Subiendo tus datos…');
