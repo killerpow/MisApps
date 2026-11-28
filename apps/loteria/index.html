@@ -17,9 +17,12 @@ header{background:var(--nav);color:#fff;padding:calc(18px + env(safe-area-inset-
 header:after{content:"";position:absolute;right:-40px;top:-40px;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,#e8b92355,transparent 70%)}
 h1{margin:0 0 12px;font-size:22px;font-weight:800}
 h1 span{color:var(--gold)}
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.stat.gan b{color:#ff8a9a}
+.stfil{margin:8px 0 0;font-size:13px;opacity:.8}
 .stat{background:#ffffff14;border:1px solid #ffffff22;border-radius:14px;padding:10px 12px}
-.stat b{display:block;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums;color:var(--gold)}
+.stat{padding:8px 8px!important}.stat small{font-size:12px!important;white-space:nowrap}
+.stat b{display:block;white-space:nowrap;font-size:clamp(16px,5vw,28px);line-height:1.1;font-variant-numeric:tabular-nums;color:var(--gold)}
 .stat small{font-size:13px;opacity:.85}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:14px 16px 4px;scrollbar-width:none}
 .chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;font-size:14px}
@@ -125,9 +128,12 @@ label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
   <h1>🎄 Mis <span>Décimos</span></h1>
   <div class="stats">
     <div class="stat"><b id="sDec">0</b><small>décimos</small></div>
-    <div class="stat"><b id="sNum">0</b><small>números</small></div>
     <div class="stat"><b id="sEur">0 €</b><small id="sEurL">gastado</small></div>
+    <div class="stat gan"><b id="sGan">0 €</b><small>recuperado</small></div>
+    <div class="stat"><b id="sBal">0 €</b><small>balance</small></div>
   </div>
+  <p class="stfil" id="sFil"></p>
+  <b id="sNum" hidden></b>
 </header>
 
 <section class="view on" id="vLista">
@@ -443,8 +449,12 @@ function render(){
   $('ordbar').querySelectorAll('[data-o]').forEach(b=>b.classList.toggle('on',b.dataset.o===D.ordenPor));
   $('bOrden').textContent=D.orden==='desc'?'9 → 0 ⇅':'0 → 9 ⇅';
   const ganado=sumaGan(todos);
-  if(ganado>0){$('sEur').textContent=eur(ganado);$('sEurL').textContent='¡premiado!';}
-  else{const r=todos.reduce((a,d)=>a+rec(d),0);$('sEur').textContent=eur(gasto(todos));$('sEurL').textContent=r?'gastado (con '+eur(r)+' de recargos)':'gastado';}
+  /* El dinero es siempre de todos tus décimos; la lista y la cuenta de décimos, de lo que estás viendo */
+  const T=D.decimos,gT=gasto(T),wT=sumaGan(T),rc=T.reduce((a,d)=>a+rec(d),0);
+  $('sEur').textContent=eur(gT);$('sEurL').textContent='gastado';
+  $('sGan').textContent=eur(wT);
+  $('sBal').textContent=(wT-gT>=0?'+':'')+eur(wT-gT);
+  $('sFil').textContent=({pendientes:'Pendientes',todos:'Todos tus décimos',pasados:'Sorteos pasados'}[D.filtro]||sorteo(D.filtro).nombre)+': '+todos.length+' décimo'+(todos.length===1?'':'s')+' de '+gs.length+' número'+(gs.length===1?'':'s')+(rc?' · '+eur(rc)+' de recargos incluidos en el gasto':'');
   $('chips').innerHTML=[{id:'pendientes',nombre:'Pendientes'},{id:'todos',nombre:'Todos'},{id:'pasados',nombre:'Pasados'}].concat(sorteosUsados().filter(s=>D.decimos.some(d=>d.sorteo===s.id)||SORTEOS.some(x=>x.id===s.id&&x.fecha>=hoy()))).map(s=>'<button class="chip'+(D.filtro===s.id?' on':'')+'" data-f="'+esc(s.id)+'">'+esc(s.nombre)+'</button>').join('');
   if(!gs.length)$('lista').innerHTML=D.filtro==='pendientes'&&D.decimos.length?'<div class="empty"><i>✅</i>No tienes nada pendiente.<br>Los sorteos que ya han pasado están en <b>Pasados</b> y en 🏆 Resultados → Historial.</div>':'<div class="empty"><i>🎫</i>Aún no tienes décimos aquí.<br>Escanéalos con la cámara, elige fotos o escríbelos a mano.</div>';
   else $('lista').innerHTML=gs.map((g,gi)=>{
