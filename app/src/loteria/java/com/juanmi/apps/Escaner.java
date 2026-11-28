@@ -59,10 +59,30 @@ public class Escaner {
     @JavascriptInterface
     public String resultadosComprobacion() { return Comprobador.resultados(act); }
 
+    /** ¿Deja Android que la app muestre avisos? */
+    @JavascriptInterface
+    public boolean avisosActivos() {
+        android.app.NotificationManager nm = (android.app.NotificationManager) act.getSystemService(android.content.Context.NOTIFICATION_SERVICE);
+        if (nm != null && android.os.Build.VERSION.SDK_INT >= 24 && !nm.areNotificationsEnabled()) return false;
+        return android.os.Build.VERSION.SDK_INT < 33 || act.checkSelfPermission("android.permission.POST_NOTIFICATIONS") == android.content.pm.PackageManager.PERMISSION_GRANTED;
+    }
+
+    @JavascriptInterface
+    public void pedirAvisos() {
+        act.runOnUiThread(() -> {
+            if (android.os.Build.VERSION.SDK_INT >= 33 && act.checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED)
+                act.requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 15);
+            else {
+                Intent i = new Intent("android.settings.APP_NOTIFICATION_SETTINGS").putExtra("android.provider.extra.APP_PACKAGE", act.getPackageName());
+                try { act.startActivity(i); } catch (Exception ignored) { }
+            }
+        });
+    }
+
     @JavascriptInterface
     public void comprobarYa() {
         new Thread(() -> {
-            try { Comprobador.comprobarTodo(act); } catch (Throwable ignored) { }
+            try { Comprobador.comprobarTodo(act, true); } catch (Throwable ignored) { }
             Comprobador.programar(act);
             js("window.__comprobado&&window.__comprobado()");
         }).start();

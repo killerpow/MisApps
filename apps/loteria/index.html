@@ -62,6 +62,10 @@ label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
 .grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .grid4 input{text-align:center;font-family:ui-monospace,monospace;padding:8px 4px}
 .res{font-size:15px;margin-top:10px;display:grid;gap:6px}
+.hrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
+.hrow b{font-size:15px}.hrow .r{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.tot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}
+.tot div{background:var(--bg);border-radius:12px;padding:8px 10px}.tot b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.tot small{font-size:12px;color:var(--mut)}
 .badge{display:inline-block;font-size:12px;border-radius:999px;padding:2px 8px;background:var(--bg);border:1px solid var(--line)}
 .won{font-size:34px;font-weight:800;color:var(--red);font-variant-numeric:tabular-nums}
 .small{font-size:13px;color:var(--mut)}
@@ -148,6 +152,12 @@ label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
     </div>
     <div class="res" id="rOut"></div>
   </div>
+  <div class="box">
+    <h2>Historial de sorteos</h2>
+    <p>Todos tus sorteos, los que ya han pasado y los que vienen. Toca uno para ver sus décimos.</p>
+    <div id="hTot"></div>
+    <div id="hist" class="res"></div>
+  </div>
   <div class="box" id="manualBox">
     <h2>Premios principales a mano</h2>
     <p>Por si la comprobación automática no responde: escribe los premios grandes y la app calcula aproximaciones, centenas, terminaciones y reintegro. La pedrea no se incluye.</p>
@@ -180,7 +190,8 @@ label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
   <div class="box">
     <h2>Avisos</h2>
     <p>A la hora de cada sorteo (los jueves a las 22:30 y el resto de días a las 14:00) el móvil comprueba tus décimos <b>aunque la app esté cerrada</b> y te avisa: si te ha tocado y cuánto, o si no ha tocado nada. Si los resultados aún no están, vuelve a mirar cada media hora. Para los sorteos que no son Navidad ni el Niño necesita la clave de Gemini.</p>
-    <div class="row"><button class="btn ghost" id="bAvisos">Volver a programar avisos</button></div>
+    <div id="avEst" class="res"></div>
+    <div class="row"><button class="btn gold" id="bYa">🔎 Comprobar ahora en segundo plano</button><button class="btn ghost" id="bAvisos">Volver a programar</button></div>
   </div>
   <div class="box">
     <h2>Compartir y copia</h2>
@@ -335,16 +346,26 @@ async function guardarDecimo(v,sid,codigo,fotoBlob,recargo,extra){
 }
 const RES={nuevo:'añadido',foto:'le he puesto la foto',cambiada:'foto cambiada',repe:'no se ha añadido'};
 function resumen(cuenta){const p=[];if(cuenta.nuevo)p.push(cuenta.nuevo+' nuevo'+(cuenta.nuevo>1?'s':''));if(cuenta.foto)p.push(cuenta.foto+' que ya tenías, ahora con foto');if(cuenta.cambiada)p.push(cuenta.cambiada+' con la foto cambiada');return p.join(' · ');}
+/* Un sorteo ya se ha celebrado una hora antes de la hora de comprobarlo (sábado 13:00, jueves 21:30) */
+const yaCelebrado=s=>Date.now()>horaSorteo(s)-3600000;
+const FILTROS_GEN=['todos','proximos','pasados'];
+const filtroEsSorteo=()=>!FILTROS_GEN.includes(D.filtro);
+function enFiltro(d){
+  if(D.filtro==='todos')return true;
+  if(D.filtro==='proximos')return !yaCelebrado(sorteo(d.sorteo));
+  if(D.filtro==='pasados')return yaCelebrado(sorteo(d.sorteo));
+  return d.sorteo===D.filtro;
+}
 function grupos(){
   const m=new Map();
-  D.decimos.filter(d=>D.filtro==='todos'||d.sorteo===D.filtro).forEach(d=>{const k=d.num+'|'+d.sorteo;if(!m.has(k))m.set(k,[]);m.get(k).push(d);});
+  D.decimos.filter(enFiltro).forEach(d=>{const k=d.num+'|'+d.sorteo;if(!m.has(k))m.set(k,[]);m.get(k).push(d);});
   const dir=D.orden==='desc'?-1:1,term=D.ordenPor==='term';
   /* Por terminación: grupos por la última cifra y, dentro, por decenas, luego centenas… (01, 11, 21…) */
   const inv=n=>n.slice(0,4).split('').reverse().join('');
   return [...m.values()].sort((a,b)=>(term?(+a[0].num%10-+b[0].num%10)*dir||(inv(a[0].num)<inv(b[0].num)?-1:inv(a[0].num)>inv(b[0].num)?1:0):(+a[0].num-+b[0].num)*dir)||(sorteo(a[0].sorteo).fecha<sorteo(b[0].sorteo).fecha?-1:1));
 }
 function sorteosUsados(){const ids=[...new Set(D.decimos.map(d=>d.sorteo))];SORTEOS.forEach(s=>{if(!ids.includes(s.id))ids.push(s.id)});return ids.map(sorteo).sort((a,b)=>a.fecha.localeCompare(b.fecha));}
-function sorteoPorDefecto(){return D.filtro!=='todos'?D.filtro:(SORTEOS.find(s=>s.fecha>=hoy())||SORTEOS[0]).id;}
+function sorteoPorDefecto(){return filtroEsSorteo()?D.filtro:(SORTEOS.find(s=>s.fecha>=hoy())||SORTEOS[0]).id;}
 function opcionesSorteo(sel){
   const l=sorteosUsados();if(sel&&!l.some(s=>s.id===sel))l.unshift(sorteo(sel));
   return (sel===''?'<option value="" selected>— Elige el sorteo —</option>':'')+l.map(s=>'<option value="'+esc(s.id)+'"'+(s.id===sel?' selected':'')+'>'+esc(s.nombre)+'</option>').join('')+'<option value="__otro">Otro sorteo (elegir fecha)…</option>';
@@ -420,7 +441,7 @@ function render(){
   const ganado=sumaGan(todos);
   if(ganado>0){$('sEur').textContent=eur(ganado);$('sEurL').textContent='¡premiado!';}
   else{const r=todos.reduce((a,d)=>a+rec(d),0);$('sEur').textContent=eur(gasto(todos));$('sEurL').textContent=r?'gastado (con '+eur(r)+' de recargos)':'gastado';}
-  $('chips').innerHTML=[{id:'todos',nombre:'Todos'}].concat(sorteosUsados()).map(s=>'<button class="chip'+(D.filtro===s.id?' on':'')+'" data-f="'+esc(s.id)+'">'+esc(s.nombre)+'</button>').join('');
+  $('chips').innerHTML=[{id:'todos',nombre:'Todos'},{id:'proximos',nombre:'Próximos'},{id:'pasados',nombre:'Pasados'}].concat(sorteosUsados().filter(s=>D.decimos.some(d=>d.sorteo===s.id)||SORTEOS.some(x=>x.id===s.id&&x.fecha>=hoy()))).map(s=>'<button class="chip'+(D.filtro===s.id?' on':'')+'" data-f="'+esc(s.id)+'">'+esc(s.nombre)+'</button>').join('');
   if(!gs.length)$('lista').innerHTML='<div class="empty"><i>🎫</i>Aún no tienes décimos aquí.<br>Escanéalos con la cámara, elige fotos o escríbelos a mano.</div>';
   else $('lista').innerHTML=gs.map((g,gi)=>{
     const d=g[0],s=sorteo(d.sorteo),f=g.find(x=>fotoUrl(x.foto)),u=d.num.slice(-1),term=D.ordenPor==='term';
@@ -465,6 +486,7 @@ function abrirVisor(k){
       '<div class="f3" style="margin-top:8px"><div><label>Décimo '+(i+1)+'</label><input class="n" value="'+d.num+'" disabled></div>'+
       '<div><label>Serie</label><input data-c="serie" inputmode="numeric" value="'+esc(d.serie)+'"></div>'+
       '<div><label>Fracción</label><input data-c="frac" inputmode="numeric" value="'+esc(d.frac)+'"></div></div>'+
+      (gan(d)>0?'<label style="display:flex;align-items:center;gap:8px;font-size:15px;color:var(--ink)"><input type="checkbox" data-cob '+(d.cobrado?'checked':'')+' style="width:22px;height:22px"> Ya he cobrado este premio ('+eur(gan(d))+')</label>':'')+
       '<div class="f3"><div><label>Nota (quién, dónde…)</label><input type="text" data-c="nota" value="'+esc(d.nota)+'"></div><div><label>Importe €</label><input data-c="importe" inputmode="decimal" value="'+imp(d)+'"></div><div><label>Recargo €</label><input data-c="recargo" inputmode="decimal" placeholder="0" value="'+(rec(d)||'')+'"></div></div>'+
       (d.codigo?'<p class="small mono">Código: '+esc(d.codigo)+'</p>':'')+
       '<div class="row">'+(u?'<button class="x" data-addf="'+d.id+'">Cambiar foto</button>':'')+'<button class="x" data-del="'+d.id+'">Eliminar este décimo</button></div></div>';
@@ -483,6 +505,7 @@ function guardarVisor(){
   $('verSheet').querySelectorAll('.piece').forEach(p=>{
     const d=D.decimos.find(x=>x.id===p.dataset.id);if(!d)return;
     p.querySelectorAll('[data-c]').forEach(i=>{const c=i.dataset.c;d[c]=c==='nota'?i.value.trim():c==='importe'?(num2(i.value)||PRECIO):c==='recargo'?num2(i.value):i.value.replace(/\D/g,'');});
+    const cb=p.querySelector('[data-cob]');if(cb)d.cobrado=cb.checked;
     if(ns&&ns!==d.sorteo){d.sorteo=ns;d.premio=null;d.det=null;}
   });
   if(ns)verK=verK.split('|')[0]+'|'+ns;
@@ -1030,20 +1053,34 @@ function seguir(){const p=$('panel');p.classList.remove('on');p.dataset.k='';lec
 
 /* ================= Comprobar premios ================= */
 function sorteoActivo(){
-  if(D.filtro!=='todos')return sorteo(D.filtro);
+  if(filtroEsSorteo())return sorteo(D.filtro);
   const us=sorteosUsados().filter(s=>D.decimos.some(d=>d.sorteo===s.id)),l=us.length?us:SORTEOS;
   return l.filter(s=>s.fecha<=hoy()).pop()||l[0];
 }
 const ESTADOS={0:'El sorteo no ha empezado',1:'Sorteo en marcha',2:'Sorteo terminado (lista provisional)',3:'Lista semioficial',4:'Lista oficial'};
+function renderHist(){
+  const ss=sorteosUsados().filter(s=>D.decimos.some(d=>d.sorteo===s.id)).sort((a,b)=>b.fecha.localeCompare(a.fecha));
+  const todos=D.decimos,gastoT=gasto(todos),ganT=sumaGan(todos),porCobrar=todos.filter(d=>gan(d)>0&&!d.cobrado).reduce((a,d)=>a+gan(d),0);
+  $('hTot').innerHTML=ss.length?'<div class="tot"><div><small>Gastado</small><b>'+eur(gastoT)+'</b></div><div><small>Ganado</small><b style="color:var(--red)">'+eur(ganT)+'</b></div><div><small>Balance</small><b>'+(ganT-gastoT>=0?'+':'')+eur(ganT-gastoT)+'</b></div></div>'+
+    (porCobrar>0?'<p class="pr">💶 Te quedan por cobrar '+eur(porCobrar)+'</p>':''):'<p class="small">Todavía no tienes décimos.</p>';
+  $('hist').innerHTML=ss.map(s=>{
+    const ds=D.decimos.filter(d=>d.sorteo===s.id),g=sumaGan(ds),comp=ds.some(d=>d.premio!=null),pasado=yaCelebrado(s);
+    const est=g>0?'<span class="pr">🎉 '+eur(g)+'</span>':comp?'<span class="small">Sin premio</span>':pasado?'<span class="small">Sin comprobar</span>':'<span class="small">Próximo</span>';
+    const cob=g>0?(ds.filter(d=>gan(d)>0).every(d=>d.cobrado)?' · cobrado ✓':' · por cobrar'):'';
+    return '<div class="hrow" data-h="'+esc(s.id)+'"><div><b>'+esc(s.nombre)+'</b><br><span class="small">'+ds.length+' décimo'+(ds.length>1?'s':'')+' · gastado '+eur(gasto(ds))+cob+'</span></div><div class="r">'+est+'</div></div>';
+  }).join('');
+}
+$('hist').onclick=e=>{const h=e.target.closest('[data-h]');if(!h)return;D.filtro=h.dataset.h;save();render();pintarManual();window.scrollTo(0,0);};
 function renderRes(){
+  renderHist();
   const s=sorteoActivo(),ds=D.decimos.filter(d=>d.sorteo===s.id),nums=[...new Set(ds.map(d=>d.num))];
   $('rTit').textContent=s.nombre;
   const fecha=new Date(s.fecha+'T12:00:00').toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-  $('rInfo').textContent=fecha+' · '+ds.length+' décimos de '+nums.length+' números · gastado '+eur(gasto(ds))+(ds.some(rec)?' (con recargos)':'')+(D.estado[s.id]?' · '+D.estado[s.id]:'');
+  $('rInfo').textContent=fecha+' · '+ds.length+' décimo'+(ds.length===1?'':'s')+' de '+nums.length+' número'+(nums.length===1?'':'s')+' · gastado '+eur(gasto(ds))+(ds.some(rec)?' (con recargos)':'')+(D.estado[s.id]?' · '+D.estado[s.id]:'');
   const g=sumaGan(ds),comp=ds.filter(d=>d.premio!=null).length;
   $('rWon').innerHTML=comp?'<div class="won">'+eur(g)+'</div><div class="small">'+(g>0?'ganado en total':'Por ahora no ha tocado nada')+' · '+comp+' de '+ds.length+' décimos comprobados</div>':'';
   const pr=nums.map(n=>ds.filter(d=>d.num===n)).filter(x=>x[0].premio>0).sort((a,b)=>b[0].premio-a[0].premio);
-  $('rOut').innerHTML=pr.map(x=>'<div>🎉 <b class="mono" style="font-size:20px">'+x[0].num+'</b> · <span class="pr">'+eur(x[0].premio)+'</span> · '+x.length+' · total '+eur(sumaGan(x))+(x[0].det?' <span class="badge">'+esc(x[0].det)+'</span>':'')+'</div>').join('');
+  $('rOut').innerHTML=pr.map(x=>'<div>🎉 <b class="mono" style="font-size:20px">'+x[0].num+'</b> · <span class="pr">'+eur(gan(x[0]))+'</span> por décimo'+(x.length>1?' × '+x.length+' = '+eur(sumaGan(x)):'')+(x[0].det?' <span class="badge">'+esc(x[0].det)+'</span>':'')+'</div>').join('');
   $('manualBox').style.display=s.tipo==='navidad'?'':'none';
 }
 function ponPremio(s,num,premio,det){D.decimos.forEach(d=>{if(d.sorteo===s.id&&d.num===num){d.premio=premio;d.det=det||null;}});}
@@ -1136,7 +1173,7 @@ function leerResultadosNativos(){
   }
   if(cambio){save();render();}
 }
-window.__comprobado=()=>{busy('');leerResultadosNativos();};
+window.__comprobado=()=>{busy('');leerResultadosNativos();try{renderAvisos();}catch(e){}toast('Comprobación terminada: mira el aviso y el estado en Ajustes');};
 function programarAvisos(manual){
   if(NATIVO()){sincronizarNativo();sorteosUsados().forEach(s=>{try{B.cancelarAviso('sorteo-'+s.id);}catch(e){}});
     if(manual)toast('Listo: te avisaré con el resultado de cada sorteo');return;}
@@ -1149,7 +1186,26 @@ function programarAvisos(manual){
   });
   if(manual)toast(n?'Avisos programados: '+n:'No hay sorteos próximos con décimos');
 }
-$('bAvisos').onclick=()=>programarAvisos(true);
+$('bAvisos').onclick=()=>{programarAvisos(true);renderAvisos();};
+/* Qué ha hecho el móvil con cada sorteo (comprobación con la app cerrada) */
+function renderAvisos(){
+  const E=NATIVO(),el=$('avEst');if(!el)return;
+  if(!E){el.innerHTML='<p class="small">La comprobación con la app cerrada solo funciona en la app instalada.</p>';$('bYa').style.display='none';return;}
+  let h='';
+  try{if(E.avisosActivos&&!E.avisosActivos())h+='<p class="pr">⚠️ Android tiene bloqueados los avisos de esta app, así que no te pueden llegar. <button class="btn red" id="bPerm" style="margin-top:6px">Activar avisos</button></p>';}catch(e){}
+  let r={};try{r=JSON.parse(E.resultadosComprobacion()||'{}');}catch(e){}
+  const hora=t=>t?new Date(t).toLocaleString('es-ES',{weekday:'short',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+  const ss=sorteosUsados().filter(s=>D.decimos.some(d=>d.sorteo===s.id)).sort((a,b)=>b.fecha.localeCompare(a.fecha)).slice(0,6);
+  h+=ss.map(s=>{const x=r[s.id]||{};let t;
+    if(x.final)t='✓ Comprobado '+hora(x.cuando||x.ultimo);
+    else if(x.error)t='⏳ '+esc(x.error)+(x.siguiente?' · vuelve a mirar '+hora(x.siguiente):'');
+    else if(horaSorteo(s)>Date.now())t='Comprobará el '+hora(horaSorteo(s));
+    else t='Pendiente de comprobar';
+    return '<div><b>'+esc(s.nombre)+'</b><br><span class="small">'+t+'</span></div>';}).join('');
+  el.innerHTML=h;
+  if($('bPerm'))$('bPerm').onclick=()=>{try{E.pedirAvisos();}catch(e){}setTimeout(renderAvisos,4000);};
+}
+$('bYa').onclick=()=>{const E=NATIVO();if(!E||!E.comprobarYa)return;sincronizarNativo();busy('Comprobando tus sorteos…');setTimeout(()=>{if($('busyTxt').textContent==='Comprobando tus sorteos…')busy('');},90000);E.comprobarYa();};
 
 /* ================= Ajustes ================= */
 function renderCodes(){
@@ -1225,9 +1281,11 @@ render();pintarManual();programarAvisos();save();
   }catch(e){db=null;}
 })();
 function autoComprobar(){const s=sorteoActivo();if(s.fecha<=hoy()&&D.decimos.some(d=>d.sorteo===s.id)&&D.estado[s.id]!==ESTADOS[4])comprobar(true);}
-leerResultadosNativos();sincronizarNativo();
+leerResultadosNativos();sincronizarNativo();renderAvisos();
+/* Pedir permiso de avisos si Android lo tiene bloqueado */
+try{const E=NATIVO();if(E&&E.avisosActivos&&!E.avisosActivos()&&D.decimos.length)setTimeout(()=>toast('⚠️ Los avisos de esta app están bloqueados. Actívalos en Ajustes → Avisos.'),2500);}catch(e){}
 setTimeout(autoComprobar,1500);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!stream){leerResultadosNativos();autoComprobar();}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!stream){leerResultadosNativos();renderAvisos();autoComprobar();}});
 setInterval(()=>{const s=sorteoActivo();if(s.fecha===hoy()&&!document.hidden&&!stream&&D.estado[s.id]!==ESTADOS[4])comprobar(true);},180000);
 }
 </script>

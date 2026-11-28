@@ -69,7 +69,9 @@ public class Comprobador extends JobService {
                 proximo = Math.min(proximo, Math.max(t, ahora + 15000));
             }
         } catch (Exception ignored) { }
-        if (proximo == Long.MAX_VALUE) { js.cancel(JOB); return; }
+        if (proximo == Long.MAX_VALUE) { js.cancel(JOB); AlarmaPremios.programar(c, 0); return; }
+        // Despertador exacto (funciona con la pantalla apagada) y, de respaldo, un trabajo con red
+        AlarmaPremios.programar(c, proximo);
         long espera = Math.max(0, proximo - ahora);
         JobInfo.Builder b = new JobInfo.Builder(JOB, new ComponentName(c, Comprobador.class))
                 .setMinimumLatency(espera)
@@ -93,7 +95,9 @@ public class Comprobador extends JobService {
     @Override
     public boolean onStopJob(JobParameters p) { return true; }
 
-    static synchronized void comprobarTodo(Context c) throws Exception {
+    static void comprobarTodo(Context c) throws Exception { comprobarTodo(c, false); }
+
+    static synchronized void comprobarTodo(Context c, boolean forzar) throws Exception {
         JSONObject d = new JSONObject(prefs(c).getString("datos", "{}"));
         JSONObject res = new JSONObject(resultados(c));
         JSONArray ss = d.optJSONArray("sorteos");
@@ -104,7 +108,10 @@ public class Comprobador extends JobService {
             String id = s.getString("id");
             JSONObject r = res.optJSONObject(id);
             if (r == null) r = new JSONObject();
-            if (r.optBoolean("final") || s.getLong("cuando") > ahora || r.optLong("siguiente") > ahora) continue;
+            if (r.optBoolean("final") && !forzar) continue;
+            if (s.getLong("cuando") > ahora || (!forzar && r.optLong("siguiente") > ahora)) continue;
+            r.put("ultimo", ahora);
+            String error = "";
             JSONArray nums = s.getJSONArray("nums");
             JSONObject premios = null;
             String estado = "";
@@ -123,7 +130,8 @@ public class Comprobador extends JobService {
                         pr.put(n, j.optDouble("premio", 0));
                     }
                     if (st >= 2) { premios = pr; fin = st >= 4; estado = st >= 4 ? "Lista oficial" : "Sorteo terminado (lista provisional)"; }
-                } catch (Exception ignored) { }
+                    else error = "El sorteo aún no ha terminado";
+                } catch (Exception e) { error = "No responde el servicio de resultados"; }
             }
             // 2) Resto de sorteos (o si lo anterior falla): Gemini con búsqueda en Google
             if (premios == null && !gem.isEmpty()) {
@@ -151,9 +159,10 @@ public class Comprobador extends JobService {
                             pr.put(n, precio > 0 ? x.optDouble("premio", 0) * 20 / precio : x.optDouble("premio", 0));
                         }
                         premios = pr; fin = true; estado = "Consultado con Gemini: confírmalo en la web oficial";
-                    }
-                } catch (Exception ignored) { }
-            }
+                    } else error = "Gemini aún no encuentra los resultados publicados";
+                } catch (Exception e) { error = "Gemini: " + e.getMessage(); }
+            } else if (premios == null && gem.isEmpty() && api.isEmpty()) error = "Falta la clave de Gemini para este sorteo";
+            r.put("error", premios == null ? error : "");
             if (premios == null) {
                 r.put("intentos", r.optInt("intentos") + 1);
                 r.put("siguiente", ahora + REINTENTO);
@@ -179,7 +188,7 @@ public class Comprobador extends JobService {
             r.put("final", fin); r.put("cuando", ahora);
             r.put("siguiente", fin ? 0 : ahora + REINTENTO);
             res.put(id, r);
-            if (cambio) {
+            if (cambio || forzar) {
                 String nombre = s.optString("nombre", "el sorteo");
                 if (total > 0) notificar(c, id, "🎉 ¡Te ha tocado " + fmt(total) + " €!", nombre + "\n" + ganadores.toString().trim());
                 else notificar(c, id, "Sin premio esta vez", nombre + ": " + decimos + (decimos == 1 ? " décimo comprobado" : " décimos comprobados") + ", no ha tocado nada.");
