@@ -477,7 +477,7 @@ function abrirVisor(k){
   const p=g[0].premio;
   let h='<div class="vhead"><span class="num">'+num+'</span><span class="badge">'+g.length+' décimo'+(g.length>1?'s':'')+'</span></div>'+
     '<label>Sorteo</label><select id="vSort">'+opcionesSorteo(sid)+'</select>'+
-    (p>0?'<p class="pr">🎉 '+eur(p)+' por décimo de 20 € · '+eur(sumaGan(g))+' en total'+(g[0].det?'<br><span class="small">'+esc(g[0].det)+'</span>':'')+'</p>':p===0?'<p class="small">Sin premio</p>':'');
+    (p>0?'<p class="pr">🎉 '+eur(gan(g[0]))+' por décimo'+(g.length>1?' · '+eur(sumaGan(g))+' en total':'')+(g[0].det?'<br><span class="small">'+esc(g[0].det)+'</span>':'')+'</p>':p===0?'<p class="small">Sin premio</p>':'');
   g.forEach((d,i)=>{
     const u=fotoUrl(d.foto);
     h+='<div class="piece" data-id="'+d.id+'">'+
