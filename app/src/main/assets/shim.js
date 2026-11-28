@@ -4,6 +4,32 @@
   var B = window.AndroidApp;
   if (!B) return;
 
+  /* Botón "atrás" de Android: primero cierra la ventana que esté abierta en la página.
+     Cada app puede definir window.atrasApp() (devuelve true si ha hecho algo). */
+  window.__atrasGenerico = function () {
+    var vw = innerWidth, vh = innerHeight, mejor = null, mejorZ = -1;
+    var todos = document.body ? document.body.querySelectorAll('*') : [];
+    for (var i = 0; i < todos.length; i++) {
+      var el = todos[i], cs = getComputedStyle(el);
+      if (cs.position !== 'fixed' || cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0 || cs.pointerEvents === 'none') continue;
+      var r = el.getBoundingClientRect();
+      if (r.width < vw * 0.6 || r.height < vh * 0.35) continue;
+      var z = parseInt(cs.zIndex, 10) || 0;
+      if (z >= mejorZ) { mejor = el; mejorZ = z; }
+    }
+    if (!mejor) return false;
+    var re = /^(✕|×|✖|x|cerrar|cancelar|volver|atr[aá]s|←|close|no, dejarlo|no)(\b|\s|$)/i;
+    var bs = mejor.querySelectorAll('button,a,[role=button],[onclick],[data-a]'), cand = null;
+    for (var j = 0; j < bs.length; j++) {
+      var b = bs[j], rb = b.getBoundingClientRect();
+      if (!rb.width || !rb.height) continue;
+      var t = (b.textContent || '').trim(), lab = (b.getAttribute('aria-label') || b.getAttribute('title') || '');
+      if (re.test(t) || /cerrar|close|volver|salir/i.test(lab)) { cand = b; if (/^(✕|×|✖|cerrar|close)/i.test(t) || /cerrar|close/i.test(lab)) break; }
+    }
+    if (cand) { cand.click(); return true; }
+    return false;
+  };
+
   /* Las llamadas a Google (Gemini) se hacen desde Android: dentro de la app el navegador no puede llegar bien. */
   if (B.http && window.fetch) {
     var origFetch = window.fetch.bind(window), httpN = 0, httpCb = {};
