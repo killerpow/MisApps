@@ -457,10 +457,16 @@ public class MainActivity extends Activity {
             Intent i;
             if (url.startsWith("intent:")) {
                 i = Intent.parseUri(url, Intent.URI_INTENT_SCHEME);
-                if (getPackageManager().resolveActivity(i, 0) == null) {
+                i.setSelector(null);
+                i.setComponent(null);
+                i.addCategory(Intent.CATEGORY_BROWSABLE);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                // Se intenta abrir directamente (en Android 11+ no se puede preguntar antes si la app está instalada)
+                try { startActivity(i); return; }
+                catch (android.content.ActivityNotFoundException nf) {
                     String fb = i.getStringExtra("browser_fallback_url");
-                    if (fb == null) { toast("No hay ninguna app para abrir esto"); return; }
-                    i = new Intent(Intent.ACTION_VIEW, Uri.parse(fb));
+                    if (fb != null) { i = new Intent(Intent.ACTION_VIEW, Uri.parse(fb)); }
+                    else { if (i.getPackage() == null) toast("No hay ninguna app para abrir esto"); return; }
                 }
             } else {
                 i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
