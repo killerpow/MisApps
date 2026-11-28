@@ -451,7 +451,7 @@ function render(){
       hdr='<div class="thdr"><div>Terminados en <b>'+u+'</b></div><span>'+mismos.length+' número'+(mismos.length>1?'s':'')+' · '+mismos.flat().length+' décimo'+(mismos.flat().length>1?'s':'')+'</span></div>';
     }
     let st='Sin comprobar',cls='';
-    if(d.premio>0){cls=' win';st='<span class="pr">🎉 '+eur(d.premio)+' / décimo</span>';}
+    if(d.premio>0){cls=' win';st='<span class="pr">🎉 '+eur(gan(d))+' / décimo</span>';}
     else if(d.premio===0){cls=' lose';st='Sin premio';}
     const series=g.map(sf).filter(Boolean).join(' | ');
     return hdr+'<div class="dec'+cls+'" data-k="'+esc(d.num+'|'+d.sorteo)+'"><div class="thumb"'+(f?' style="background-image:url('+fotoUrl(f.foto)+')"':' style="overflow:hidden"')+'>'+(f?'':decimoSVG(d))+'</div>'+
