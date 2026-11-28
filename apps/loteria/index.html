@@ -295,6 +295,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const pad=n=>String(n).replace(/\D/g,'').slice(-5).padStart(5,'0');
 D.decimos.forEach(d=>{d.num=pad(d.num);});
 if(!D.ordenPor){D.ordenPor='term';D.orden='desc';}
+if(!D.filtroV2){D.filtroV2=1;if(D.filtro==='todos'||D.filtro==='proximos')D.filtro='pendientes';}
 const eur=v=>(Math.round(v*100)/100).toLocaleString('es-ES',{maximumFractionDigits:2})+' €';
 const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function hoy(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
@@ -349,10 +350,12 @@ const RES={nuevo:'añadido',foto:'le he puesto la foto',cambiada:'foto cambiada'
 function resumen(cuenta){const p=[];if(cuenta.nuevo)p.push(cuenta.nuevo+' nuevo'+(cuenta.nuevo>1?'s':''));if(cuenta.foto)p.push(cuenta.foto+' que ya tenías, ahora con foto');if(cuenta.cambiada)p.push(cuenta.cambiada+' con la foto cambiada');return p.join(' · ');}
 /* Un sorteo ya se ha celebrado una hora antes de la hora de comprobarlo (sábado 13:00, jueves 21:30) */
 const yaCelebrado=s=>Date.now()>horaSorteo(s)-3600000;
-const FILTROS_GEN=['todos','proximos','pasados'];
+const FILTROS_GEN=['todos','proximos','pasados','pendientes'];
 const filtroEsSorteo=()=>!FILTROS_GEN.includes(D.filtro);
 function enFiltro(d){
   if(D.filtro==='todos')return true;
+  /* Pendientes: lo que aún no se ha sorteado, lo que falta por comprobar y los premios sin cobrar */
+  if(D.filtro==='pendientes'){const s=sorteo(d.sorteo);return !yaCelebrado(s)||d.premio==null||(gan(d)>0&&!d.cobrado);}
   if(D.filtro==='proximos')return !yaCelebrado(sorteo(d.sorteo));
   if(D.filtro==='pasados')return yaCelebrado(sorteo(d.sorteo));
   return d.sorteo===D.filtro;
@@ -442,8 +445,8 @@ function render(){
   const ganado=sumaGan(todos);
   if(ganado>0){$('sEur').textContent=eur(ganado);$('sEurL').textContent='¡premiado!';}
   else{const r=todos.reduce((a,d)=>a+rec(d),0);$('sEur').textContent=eur(gasto(todos));$('sEurL').textContent=r?'gastado (con '+eur(r)+' de recargos)':'gastado';}
-  $('chips').innerHTML=[{id:'todos',nombre:'Todos'},{id:'proximos',nombre:'Próximos'},{id:'pasados',nombre:'Pasados'}].concat(sorteosUsados().filter(s=>D.decimos.some(d=>d.sorteo===s.id)||SORTEOS.some(x=>x.id===s.id&&x.fecha>=hoy()))).map(s=>'<button class="chip'+(D.filtro===s.id?' on':'')+'" data-f="'+esc(s.id)+'">'+esc(s.nombre)+'</button>').join('');
-  if(!gs.length)$('lista').innerHTML='<div class="empty"><i>🎫</i>Aún no tienes décimos aquí.<br>Escanéalos con la cámara, elige fotos o escríbelos a mano.</div>';
+  $('chips').innerHTML=[{id:'pendientes',nombre:'Pendientes'},{id:'todos',nombre:'Todos'},{id:'pasados',nombre:'Pasados'}].concat(sorteosUsados().filter(s=>D.decimos.some(d=>d.sorteo===s.id)||SORTEOS.some(x=>x.id===s.id&&x.fecha>=hoy()))).map(s=>'<button class="chip'+(D.filtro===s.id?' on':'')+'" data-f="'+esc(s.id)+'">'+esc(s.nombre)+'</button>').join('');
+  if(!gs.length)$('lista').innerHTML=D.filtro==='pendientes'&&D.decimos.length?'<div class="empty"><i>✅</i>No tienes nada pendiente.<br>Los sorteos que ya han pasado están en <b>Pasados</b> y en 🏆 Resultados → Historial.</div>':'<div class="empty"><i>🎫</i>Aún no tienes décimos aquí.<br>Escanéalos con la cámara, elige fotos o escríbelos a mano.</div>';
   else $('lista').innerHTML=gs.map((g,gi)=>{
     const d=g[0],s=sorteo(d.sorteo),f=g.find(x=>fotoUrl(x.foto)),u=d.num.slice(-1),term=D.ordenPor==='term';
     let hdr='';
