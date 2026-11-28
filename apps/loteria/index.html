@@ -769,6 +769,15 @@ function http(method,url,headers,body){
   if(B&&B.http)return new Promise(res=>{const id='lot'+(++hN);hCb[id]=res;setTimeout(()=>{if(hCb[id]){delete hCb[id];res({code:0,txt:'tiempo agotado'});}},70000);B.http(id,method,url,JSON.stringify(headers||{}),body||'');});
   return fetch(url,{method,headers,body:body||undefined}).then(async r=>({code:r.status,txt:await r.text()})).catch(e=>({code:0,txt:String(e)}));
 }
+function jsonCon(txt,clave){
+  const t=String(txt||'');let i=t.indexOf('"'+clave+'"');if(i<0)return jsonDe(t);
+  let a=t.lastIndexOf('{',i);if(a<0)throw new Error('sin json');
+  let n=0,enStr=false;
+  for(let k=a;k<t.length;k++){const ch=t[k];
+    if(enStr){if(ch==='\\')k++;else if(ch==='"')enStr=false;continue;}
+    if(ch==='"')enStr=true;else if(ch==='{')n++;else if(ch==='}'){n--;if(!n)return JSON.parse(t.slice(a,k+1));}}
+  throw new Error('json incompleto');
+}
 function jsonDe(txt){const i=txt.indexOf('{'),j=txt.lastIndexOf('}');if(i<0||j<i)throw new Error('sin json');return JSON.parse(txt.slice(i,j+1));}
 /* Igual que en Juanmi Booster: prueba varios modelos de Gemini y se queda con el que funcione */
 const MODELOS=['gemini-flash-latest','gemini-2.5-flash','gemini-flash-lite-latest','gemini-2.5-flash-lite','gemini-2.0-flash'];
@@ -1099,10 +1108,13 @@ async function comprobar(silencioso){
     busy('');
     if(fallos<nums.length){ok=true;D.estado[s.id]=ESTADOS[estado]||'';if(+estado===0&&!silencioso)toast('El sorteo todavía no ha empezado');}
   }
-  if(!ok&&D.gem){try{if(!silencioso)busy('Consultando resultados con Gemini…');await comprobarGemini(s,nums);ok=true;}catch(e){}busy('');}
+  let motivo='';
+  if(!ok&&D.gem){try{if(!silencioso)busy('Consultando resultados con Gemini…');await comprobarGemini(s,nums);ok=true;}
+    catch(e){const m=String(e&&e.message||'');motivo=m==='sin datos'?'Gemini todavía no encuentra los resultados de este sorteo.':/^Gemini \d/.test(m)?errGem(e):'Gemini ha contestado algo que no entiendo ('+m.slice(0,80)+').';}busy('');}
+  else if(!ok&&!D.gem&&!s.api)motivo='Para este sorteo hace falta la clave de Gemini (Ajustes).';
   if(!ok&&s.tipo==='navidad'&&D.manual[s.id]&&D.manual[s.id].p1){calcularManual();ok=true;}
   save();render();
-  if(!ok){if(!silencioso)toast('No he podido conectar con los resultados. Prueba en un rato, usa la web oficial o pon los premios a mano.');return;}
+  if(!ok){if(!silencioso&&motivo){toast(motivo+' Prueba en un rato o usa la web oficial.');return;}if(!silencioso)toast('No he podido conectar con los resultados. Prueba en un rato, usa la web oficial o pon los premios a mano.');return;}
   const g=sumaGan(D.decimos.filter(d=>d.sorteo===s.id));
   if(g>0)toast('🎉 ¡Te ha tocado! '+eur(g)+' en total');else if(!silencioso)toast('Comprobado: de momento no ha tocado');
 }
@@ -1111,7 +1123,7 @@ async function comprobarGemini(s,nums){
   const txt=await gemini([{text:'Busca los resultados oficiales del sorteo de Lotería Nacional de España "'+s.nombre+'" del '+s.fecha+
     (s.tipo==='nacional'&&precioSorteo(s)?'. El décimo de ese sorteo cuesta '+precioSorteo(s)+' €':'')+'. Para cada número di el premio total en euros que cobra UN décimo, sumando todas las categorías (pedrea, aproximaciones, centenas, terminaciones o extracciones de cifras y reintegro): '+nums.join(', ')+
     '. Responde SOLO JSON {"terminado":true|false,"resultados":[{"numero":"12345","premio":0}]}. Si no se ha celebrado o no hay datos, terminado=false.'}],true);
-  const j=jsonDe(txt);if(!j.terminado)throw new Error('sin datos');
+  const j=jsonCon(txt,'terminado');if(!j.terminado)throw new Error('sin datos');
   /* Se guarda como premio de un décimo de 20 €; gan() lo ajusta al precio de cada décimo */
   const pr=precioSorteo(s)||PRECIO;
   (j.resultados||[]).forEach(r=>ponPremio(s,pad(r.numero),(+r.premio||0)*PRECIO/pr,'Gemini'));

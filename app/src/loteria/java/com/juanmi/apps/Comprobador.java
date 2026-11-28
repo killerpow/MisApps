@@ -243,10 +243,26 @@ public class Comprobador extends JobService {
             JSONArray parts = new JSONObject(t).getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts");
             StringBuilder sb = new StringBuilder();
             for (int i = 0; i < parts.length(); i++) sb.append(parts.getJSONObject(i).optString("text"));
-            String x = sb.toString();
-            return new JSONObject(x.substring(x.indexOf('{'), x.lastIndexOf('}') + 1));
+            return jsonCon(sb.toString(), "terminado");
         }
         throw ultimo;
+    }
+
+    /** El objeto JSON que contiene la clave pedida, aunque Gemini añada texto o citas alrededor. */
+    static JSONObject jsonCon(String t, String clave) throws Exception {
+        int i = t.indexOf("\"" + clave + "\"");
+        int a = i < 0 ? t.indexOf('{') : t.lastIndexOf('{', i);
+        if (a < 0) throw new Exception("respuesta sin datos: " + t.substring(0, Math.min(80, t.length())));
+        int n = 0;
+        boolean enStr = false;
+        for (int k = a; k < t.length(); k++) {
+            char ch = t.charAt(k);
+            if (enStr) { if (ch == '\\') k++; else if (ch == '"') enStr = false; continue; }
+            if (ch == '"') enStr = true;
+            else if (ch == '{') n++;
+            else if (ch == '}') { n--; if (n == 0) return new JSONObject(t.substring(a, k + 1)); }
+        }
+        throw new Exception("respuesta incompleta");
     }
 
     static String[] concat(String a, String[] b) {
