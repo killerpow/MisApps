@@ -1,0 +1,277 @@
+package com.juanmi.apps;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.job.JobInfo;
+import android.app.job.JobParameters;
+import android.app.job.JobScheduler;
+import android.app.job.JobService;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.os.Build;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.text.NumberFormat;
+import java.util.Iterator;
+import java.util.Locale;
+
+/**
+ * Comprueba los décimos aunque la app esté cerrada.
+ * La página le pasa los sorteos con sus números (guardar); a la hora de cada sorteo
+ * Android lanza este trabajo, que mira los resultados y avisa con una notificación,
+ * haya tocado o no. Si los resultados aún no están, vuelve a mirar cada 30 minutos.
+ */
+public class Comprobador extends JobService {
+    static final int JOB = 7301;
+    static final String PREFS = "comprobador";
+    static final String CANAL = "premios";
+    static final long REINTENTO = 30 * 60 * 1000L;
+    static final int MAX_INTENTOS = 30;
+    static final String[] MODELOS = {"gemini-flash-latest", "gemini-2.5-flash", "gemini-flash-lite-latest", "gemini-2.5-flash-lite", "gemini-2.0-flash"};
+
+    // ---------- Lo que llama la página ----------
+    static void guardar(Context c, String json) {
+        prefs(c).edit().putString("datos", json).apply();
+        programar(c);
+    }
+
+    static String resultados(Context c) { return prefs(c).getString("resultados", "{}"); }
+
+    /** Programa el siguiente aviso: el sorteo más próximo que falte por comprobar. */
+    static void programar(Context c) {
+        JobScheduler js = (JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
+        if (js == null) return;
+        long ahora = System.currentTimeMillis(), proximo = Long.MAX_VALUE;
+        try {
+            JSONObject d = new JSONObject(prefs(c).getString("datos", "{}"));
+            JSONObject res = new JSONObject(resultados(c));
+            JSONArray ss = d.optJSONArray("sorteos");
+            for (int i = 0; ss != null && i < ss.length(); i++) {
+                JSONObject s = ss.getJSONObject(i);
+                JSONObject r = res.optJSONObject(s.getString("id"));
+                if (r != null && r.optBoolean("final")) continue;
+                if (r != null && r.optInt("intentos") >= MAX_INTENTOS) continue;
+                long t = s.getLong("cuando");
+                if (r != null && r.optLong("siguiente") > t) t = r.optLong("siguiente");
+                proximo = Math.min(proximo, Math.max(t, ahora + 15000));
+            }
+        } catch (Exception ignored) { }
+        if (proximo == Long.MAX_VALUE) { js.cancel(JOB); return; }
+        long espera = Math.max(0, proximo - ahora);
+        JobInfo.Builder b = new JobInfo.Builder(JOB, new ComponentName(c, Comprobador.class))
+                .setMinimumLatency(espera)
+                .setOverrideDeadline(espera + 20 * 60 * 1000L)
+                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                .setPersisted(true);
+        try { js.schedule(b.build()); } catch (Exception ignored) { }
+    }
+
+    // ---------- El trabajo ----------
+    @Override
+    public boolean onStartJob(JobParameters p) {
+        new Thread(() -> {
+            try { comprobarTodo(this); } catch (Throwable ignored) { }
+            jobFinished(p, false);
+            programar(this);
+        }).start();
+        return true;
+    }
+
+    @Override
+    public boolean onStopJob(JobParameters p) { return true; }
+
+    static synchronized void comprobarTodo(Context c) throws Exception {
+        JSONObject d = new JSONObject(prefs(c).getString("datos", "{}"));
+        JSONObject res = new JSONObject(resultados(c));
+        JSONArray ss = d.optJSONArray("sorteos");
+        long ahora = System.currentTimeMillis();
+        String gem = d.optString("gem", ""), modelo = d.optString("modelo", "");
+        for (int i = 0; ss != null && i < ss.length(); i++) {
+            JSONObject s = ss.getJSONObject(i);
+            String id = s.getString("id");
+            JSONObject r = res.optJSONObject(id);
+            if (r == null) r = new JSONObject();
+            if (r.optBoolean("final") || s.getLong("cuando") > ahora || r.optLong("siguiente") > ahora) continue;
+            JSONArray nums = s.getJSONArray("nums");
+            JSONObject premios = null;
+            String estado = "";
+            boolean fin = false;
+            // 1) Navidad y Niño: servicio público de resultados por número
+            String api = s.optString("api", "");
+            if (!api.isEmpty()) {
+                try {
+                    JSONObject pr = new JSONObject();
+                    int st = -1;
+                    for (int k = 0; k < nums.length(); k++) {
+                        String n = nums.getJSONObject(k).getString("num");
+                        String t = get("https://api.elpais.com/ws/" + api + "?n=" + Integer.parseInt(n));
+                        JSONObject j = new JSONObject(t.substring(t.indexOf('{'), t.lastIndexOf('}') + 1));
+                        st = j.optInt("status", -1);
+                        pr.put(n, j.optDouble("premio", 0));
+                    }
+                    if (st >= 2) { premios = pr; fin = st >= 4; estado = st >= 4 ? "Lista oficial" : "Sorteo terminado (lista provisional)"; }
+                } catch (Exception ignored) { }
+            }
+            // 2) Resto de sorteos (o si lo anterior falla): Gemini con búsqueda en Google
+            if (premios == null && !gem.isEmpty()) {
+                try {
+                    double precio = 0;
+                    StringBuilder lista = new StringBuilder();
+                    for (int k = 0; k < nums.length(); k++) {
+                        JSONObject n = nums.getJSONObject(k);
+                        precio = Math.max(precio, n.optDouble("imp", 20));
+                        if (k > 0) lista.append(", ");
+                        lista.append(n.getString("num"));
+                    }
+                    String prompt = "Busca los resultados oficiales del sorteo de Lotería Nacional de España \"" + s.optString("nombre") + "\" celebrado el " + s.getString("fecha")
+                            + (s.optString("sorteoNum").isEmpty() ? "" : " (sorteo " + s.optString("sorteoNum") + ")")
+                            + ". El décimo de ese sorteo cuesta " + fmt(precio) + " €. Para cada uno de estos números di el premio total en euros que cobra UN décimo, sumando todas las categorías (primer y segundo premio, aproximaciones, centenas, terminaciones o extracciones de cifras, reintegro): "
+                            + lista + ". Responde SOLO con JSON {\"terminado\":true|false,\"resultados\":[{\"numero\":\"12345\",\"premio\":0}]}. Si el sorteo aún no se ha celebrado o no encuentras los resultados, terminado=false.";
+                    JSONObject j = gemini(gem, modelo, prompt);
+                    if (j.optBoolean("terminado")) {
+                        JSONObject pr = new JSONObject();
+                        JSONArray rs = j.optJSONArray("resultados");
+                        for (int k = 0; rs != null && k < rs.length(); k++) {
+                            JSONObject x = rs.getJSONObject(k);
+                            String n = String.format(Locale.ROOT, "%05d", Integer.parseInt(x.optString("numero").replaceAll("\\D", "0")));
+                            // Se guarda como premio de un décimo de 20 € (igual que en la página)
+                            pr.put(n, precio > 0 ? x.optDouble("premio", 0) * 20 / precio : x.optDouble("premio", 0));
+                        }
+                        premios = pr; fin = true; estado = "Consultado con Gemini: confírmalo en la web oficial";
+                    }
+                } catch (Exception ignored) { }
+            }
+            if (premios == null) {
+                r.put("intentos", r.optInt("intentos") + 1);
+                r.put("siguiente", ahora + REINTENTO);
+                res.put(id, r);
+                continue;
+            }
+            // Total ganado (cada décimo cobra en proporción a su precio)
+            double total = 0;
+            int decimos = 0;
+            StringBuilder ganadores = new StringBuilder();
+            for (int k = 0; k < nums.length(); k++) {
+                JSONObject n = nums.getJSONObject(k);
+                double p20 = premios.optDouble(n.getString("num"), 0), imp = n.optDouble("imp", 20);
+                int cant = n.optInt("cant", 1);
+                decimos += cant;
+                double g = p20 * imp / 20 * cant;
+                total += g;
+                if (g > 0) ganadores.append(n.getString("num")).append(": ").append(fmt(g)).append(" €\n");
+            }
+            String clave = premios.toString();
+            boolean cambio = !clave.equals(r.optString("premiosTxt"));
+            r.put("premios", premios); r.put("premiosTxt", clave); r.put("estado", estado);
+            r.put("final", fin); r.put("cuando", ahora);
+            r.put("siguiente", fin ? 0 : ahora + REINTENTO);
+            res.put(id, r);
+            if (cambio) {
+                String nombre = s.optString("nombre", "el sorteo");
+                if (total > 0) notificar(c, id, "🎉 ¡Te ha tocado " + fmt(total) + " €!", nombre + "\n" + ganadores.toString().trim());
+                else notificar(c, id, "Sin premio esta vez", nombre + ": " + decimos + (decimos == 1 ? " décimo comprobado" : " décimos comprobados") + ", no ha tocado nada.");
+            }
+        }
+        prefs(c).edit().putString("resultados", res.toString()).apply();
+    }
+
+    // ---------- Utilidades ----------
+    static SharedPreferences prefs(Context c) { return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE); }
+
+    static String fmt(double v) {
+        NumberFormat f = NumberFormat.getNumberInstance(new Locale("es", "ES"));
+        f.setMaximumFractionDigits(2);
+        return f.format(v);
+    }
+
+    static String leer(InputStream in) throws Exception {
+        ByteArrayOutputStream o = new ByteArrayOutputStream();
+        byte[] b = new byte[8192];
+        int n;
+        while ((n = in.read(b)) > 0) o.write(b, 0, n);
+        return o.toString("UTF-8");
+    }
+
+    static String get(String url) throws Exception {
+        HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection();
+        h.setConnectTimeout(15000); h.setReadTimeout(20000);
+        h.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) MisDecimos");
+        try (InputStream in = h.getInputStream()) { return leer(in); } finally { h.disconnect(); }
+    }
+
+    static JSONObject gemini(String clave, String propio, String prompt) throws Exception {
+        JSONObject body = new JSONObject()
+                .put("contents", new JSONArray().put(new JSONObject().put("role", "user").put("parts", new JSONArray().put(new JSONObject().put("text", prompt)))))
+                .put("tools", new JSONArray().put(new JSONObject().put("google_search", new JSONObject())))
+                .put("generationConfig", new JSONObject().put("temperature", 0));
+        byte[] datos = body.toString().getBytes(StandardCharsets.UTF_8);
+        String[] lista = propio.isEmpty() ? MODELOS : concat(propio, MODELOS);
+        Exception ultimo = new Exception("sin modelo");
+        for (String m : lista) {
+            HttpURLConnection h = (HttpURLConnection) new URL("https://generativelanguage.googleapis.com/v1beta/models/" + URLEncoder.encode(m, "UTF-8") + ":generateContent?key=" + URLEncoder.encode(clave, "UTF-8")).openConnection();
+            h.setConnectTimeout(20000); h.setReadTimeout(90000);
+            h.setRequestMethod("POST"); h.setDoOutput(true);
+            h.setRequestProperty("Content-Type", "application/json");
+            try (OutputStream o = h.getOutputStream()) { o.write(datos); }
+            int code = h.getResponseCode();
+            if (code == 404 || code >= 500) { ultimo = new Exception("Gemini " + code); h.disconnect(); continue; }
+            if (code != 200) { h.disconnect(); throw new Exception("Gemini " + code); }
+            String t;
+            try (InputStream in = h.getInputStream()) { t = leer(in); } finally { h.disconnect(); }
+            JSONArray parts = new JSONObject(t).getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts");
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < parts.length(); i++) sb.append(parts.getJSONObject(i).optString("text"));
+            String x = sb.toString();
+            return new JSONObject(x.substring(x.indexOf('{'), x.lastIndexOf('}') + 1));
+        }
+        throw ultimo;
+    }
+
+    static String[] concat(String a, String[] b) {
+        String[] r = new String[b.length + 1];
+        r[0] = a;
+        System.arraycopy(b, 0, r, 1, b.length);
+        return r;
+    }
+
+    static void notificar(Context c, String id, String titulo, String texto) {
+        NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) return;
+        Notification.Builder b;
+        if (Build.VERSION.SDK_INT >= 26) {
+            nm.createNotificationChannel(new NotificationChannel(CANAL, "Resultados de los sorteos", NotificationManager.IMPORTANCE_HIGH));
+            b = new Notification.Builder(c, CANAL);
+        } else {
+            b = new Notification.Builder(c).setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_ALL);
+        }
+        Intent open = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
+        b.setSmallIcon(android.R.drawable.star_on)
+                .setContentTitle(titulo).setContentText(texto)
+                .setStyle(new Notification.BigTextStyle().bigText(texto))
+                .setAutoCancel(true)
+                .setContentIntent(PendingIntent.getActivity(c, 1, open, flags));
+        nm.notify(("premio-" + id).hashCode(), b.build());
+    }
+
+    /** Para que la página pueda leer cada resultado guardado. */
+    static JSONObject todos(Context c) {
+        try { return new JSONObject(resultados(c)); } catch (Exception e) { return new JSONObject(); }
+    }
+
+    @SuppressWarnings("unused")
+    static Iterator<String> ids(Context c) { return todos(c).keys(); }
+}

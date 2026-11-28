@@ -52,6 +52,22 @@ public class Escaner {
         });
     }
 
+    /** La página le pasa los sorteos con sus números para comprobarlos aunque la app esté cerrada. */
+    @JavascriptInterface
+    public void guardarComprobacion(String json) { Comprobador.guardar(act, json); }
+
+    @JavascriptInterface
+    public String resultadosComprobacion() { return Comprobador.resultados(act); }
+
+    @JavascriptInterface
+    public void comprobarYa() {
+        new Thread(() -> {
+            try { Comprobador.comprobarTodo(act); } catch (Throwable ignored) { }
+            Comprobador.programar(act);
+            js("window.__comprobado&&window.__comprobado()");
+        }).start();
+    }
+
     /** Lo llama MainActivity desde onActivityResult; devuelve true si era nuestro. */
     public boolean resultado(int req, int code, Intent data) {
         if (req != REQ) return false;

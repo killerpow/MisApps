@@ -3,4 +3,11 @@
     <!-- Cámara dentro de la app para escanear los décimos -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <application>
+        <!-- Comprueba los décimos a la hora del sorteo aunque la app esté cerrada -->
+        <service
+            android:name="com.juanmi.apps.Comprobador"
+            android:permission="android.permission.BIND_JOB_SERVICE"
+            android:exported="false" />
+    </application>
 </manifest>
