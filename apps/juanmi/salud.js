@@ -100,7 +100,27 @@
       return h;
     };
   }
+  // En la ventana de Pasos (Hoy / Ayer / Anteayer) se ven también los km del día elegido
+  function lineaKm(sel) {
+    try {
+      var old = document.getElementById('kmDia'); if (old) old.remove();
+      var km = kmDe(sel), f = document.querySelector('#stIn');
+      if (!(km > 0) || !f) return;
+      var d = document.createElement('div');
+      d.id = 'kmDia'; d.className = 'mut small'; d.style.cssText = 'margin:-4px 2px 12px;font-size:15px';
+      d.textContent = '📏 ' + km.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 2 }) + ' km ese día';
+      f.closest('.field').after(d);
+    } catch (e) { }
+  }
+  function kmEnHoja() {
+    try {
+      var abrir = A.stepsOpen, dia_ = A.stD;
+      A.stepsOpen = function (v) { var r = abrir.apply(this, arguments); lineaKm(/^\d{4}-\d\d-\d\d$/.test(v || '') ? v : today()); return r; };
+      A.stD = function (v) { var r = dia_.apply(this, arguments); lineaKm(v); return r; };
+    } catch (e) { }
+  }
   function iniciar() {
+    kmEnHoja();
     // km antiguos guardados aparte: pasarlos a S.km
     try {
       var viejo = JSON.parse(localStorage.getItem('jb-salud-km'));
