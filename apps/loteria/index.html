@@ -540,7 +540,7 @@ $('verSheet').onclick=async e=>{
 $('fFoto').onchange=async e=>{
   const f=e.target.files[0],d=D.decimos.find(x=>x.id===fotoPara);if(!f||!d)return;
   busy('Guardando foto…');
-  try{let b=await reducirBlob(f,1600);if(D.gem){busy('Recortando el décimo…');const rb=await recortarConGemini(b);if(rb)b=rb;}const old=d.foto;d.foto=await fotoGuardar(b);fotoBorrar(old);
+  try{let b=await reducirBlob(f,1600);if(D.gem&&conCupo()){busy('Recortando el décimo…');const rb=await recortarConGemini(b);if(rb)b=rb;}const old=d.foto;d.foto=await fotoGuardar(b);fotoBorrar(old);
     if(!d.codigo){const c=await leerCodigo(await reducir(b,1600));if(c)d.codigo=c;}
     if(!d.foto)toast('Este móvil no deja guardar fotos');
     save();}catch(err){toast('No se pudo guardar la foto');}
@@ -818,8 +818,10 @@ async function gemini(parts,conBusqueda){
     const j=JSON.parse(r.txt);
     return ((j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[]).map(p=>p.text||'').join('');
   }
+  if(/429/.test(ultimo.message)){const m=new Date();m.setHours(9,5,0,0);if(m<=new Date())m.setDate(m.getDate()+1);D.sinCupoHasta=m.getTime();save();}
   throw ultimo;
 }
+const conCupo=()=>!D.sinCupoHasta||Date.now()>D.sinCupoHasta;
 const soloNum=v=>{const x=String(v||'').replace(/\D/g,'');return x?String(+x):'';};
 async function leerGemini(c){
   const b64=(await reducir(c,1600)).toDataURL('image/jpeg',.88).split(',')[1];
@@ -858,7 +860,7 @@ async function leerFoto(blob,esEscaneo){
   const zonas=esEscaneo&&c.width>c.height?await leerZonas(c):null;
   /* La línea leída por zonas vale si su número coincide con el leído arriba */
   if(!pcod&&zonas&&zonas.pc&&zonas.nums.includes(zonas.pc.num))pcod=zonas.pc;
-  if(D.gem){try{const r=await leerGemini(c);if(r.length){r.forEach(x=>{const pc=parseCodigo(x.codTxt);if(pc&&pc.num===x.num)mezclar(x,pc);});
+  if(D.gem&&conCupo()){try{const r=await leerGemini(c);if(r.length){r.forEach(x=>{const pc=parseCodigo(x.codTxt);if(pc&&pc.num===x.num)mezclar(x,pc);});
     if(r.length===1&&!pcod&&zonas&&zonas.pc&&zonas.pc.num===r[0].num)pcod=zonas.pc;
     if(r.length===1&&(!r[0].sorteo||!r[0].importe)){try{const t=await lectorTexto();const tx=await t.recognize(c);const x=datosTexto(tx.data.text||'');if(!r[0].sorteo&&x.sorteo)r[0].sorteo=x.sorteo;if(!r[0].importe&&x.importe)r[0].importe=x.importe;}catch(e){}}if(r.length===1){if(pcod)mezclar(r[0],pcod);else if(cod&&!r[0].codigo)r[0].codigo=cod;}return r;}}catch(e){toast(errGem(e)+' Uso el lector normal.');var errG=errGem(e);}}
   const w=await lectorCifras();
@@ -1029,7 +1031,7 @@ async function detectado(num,alts,pre,propio){
   /* En segundo plano: Gemini (si hay clave), lector de texto y código de barras */
   let fin;it.listo=new Promise(ok=>fin=ok);
   try{
-    if(D.gem){try{const r=await leerGemini(frame);const g=r[0];if(!g)it.aviso='Gemini no ve ningún décimo en la foto. Acerca la cámara y que se vea entero.';{const pg=g&&parseCodigo(g.codTxt);if(pg&&!it.deCodigo&&(pg.num===g.num||pg.num===it.num))mezclar(it,pg);}
+    if(D.gem&&conCupo()){try{const r=await leerGemini(frame);const g=r[0];if(!g)it.aviso='Gemini no ve ningún décimo en la foto. Acerca la cámara y que se vea entero.';{const pg=g&&parseCodigo(g.codTxt);if(pg&&!it.deCodigo&&(pg.num===g.num||pg.num===it.num))mezclar(it,pg);}
       if(g&&!it.deCodigo){if(g.num&&g.num!==it.num){if(it.num)it.alts.unshift(it.num);it.num=g.num;}it.serie=g.serie||'';it.frac=g.frac||'';it.sorteo=g.sorteo;}
       if(g){const sg=coherente(g.sorteo,it.sorteoNum);if(!it.sorteo&&sg)it.sorteo=sg;if(!it.importe&&g.importe)it.importe=g.importe;}
       if(g){if($('panel').dataset.k===it.k)mostrarPanel(it,'Enderezando la foto del décimo…');const rb=await fotoDecimo(frame,g);if(rb){it.fotoBlob=rb;it.recto=!!g.enderezado;}}}catch(e){it.aviso=errGem(e);}}
