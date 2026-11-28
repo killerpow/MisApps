@@ -236,7 +236,8 @@ public class Comprobador extends JobService {
             h.setRequestProperty("Content-Type", "application/json");
             try (OutputStream o = h.getOutputStream()) { o.write(datos); }
             int code = h.getResponseCode();
-            if (code == 404 || code >= 500) { ultimo = new Exception("Gemini " + code); h.disconnect(); continue; }
+            // 404: no existe; 429: cupo de ese modelo gastado (cada modelo tiene el suyo); 5xx: saturado
+            if (code == 404 || code == 429 || code >= 500) { ultimo = new Exception("Gemini " + code); h.disconnect(); continue; }
             if (code != 200) { h.disconnect(); throw new Exception("Gemini " + code); }
             String t;
             try (InputStream in = h.getInputStream()) { t = leer(in); } finally { h.disconnect(); }
