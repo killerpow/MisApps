@@ -1,12 +1,12 @@
 /* Conexión con Health Connect (Samsung Health, Google Fit…) en la app de Android.
-   - Lee los pasos de hoy y de ayer y los pone en la app.
+   - Lee los pasos y km de los últimos días y los pone en la app (se pasan a la tele con la sincronización).
    - Envía cada entrenamiento nuevo (fuerza, spinning, deportes) con su duración y calorías. */
 (function () {
-  if (!window.Salud) return;
+  var hayHC = !!window.Salud;
   var SK = 'jb-salud-v1', pend = {}, avisado = false, manual = false;
   function cfg() { try { return JSON.parse(localStorage.getItem(SK)) || {}; } catch (e) { return {}; } }
   function put(o) { try { localStorage.setItem(SK, JSON.stringify(o)); } catch (e) { } }
-  function estado() { try { return Salud.estado(); } catch (e) { return 'no'; } }
+  function estado() { if (!hayHC) return 'no'; try { return Salud.estado(); } catch (e) { return 'no'; } }
   function listo() {
     try { return typeof S !== 'undefined' && S && S.profile && typeof render === 'function' && typeof save === 'function' && typeof stepsCard === 'function'; }
     catch (e) { return false; }
@@ -37,8 +37,13 @@
   }
   function sincro() {
     if (estado() !== 'ok') return;
-    try { Salud.leerPasos(dia(0)); Salud.leerPasos(dia(1)); } catch (e) { }
-    try { Salud.leerDistancia(dia(0)); Salud.leerDistancia(dia(1)); } catch (e) { }
+    // Una vez al día se repasan los últimos 30 días; el resto de veces, hoy y ayer
+    var c = cfg(), dias = c.repaso === dia(0) ? 2 : 30;
+    if (dias > 2) { c.repaso = dia(0); put(c); }
+    for (var i = 0; i < dias; i++) {
+      try { Salud.leerPasos(dia(i)); } catch (e) { }
+      try { Salud.leerDistancia(dia(i)); } catch (e) { }
+    }
     enviar();
   }
 
@@ -55,16 +60,14 @@
     save();
     pintar();
   };
-  var KM = 'jb-salud-km';
-  function kmDe(d) { try { return (JSON.parse(localStorage.getItem(KM)) || {})[d] || 0; } catch (e) { return 0; } }
+  // Los km se guardan en S.km para que viajen a la tele con la sincronización
+  function kmDe(d) { try { return (S && S.km && S.km[d]) || 0; } catch (e) { return 0; } }
+  var tKm = null;
   window.saludKm = function (d, m) {
     var km = Math.round((+m || 0) / 10) / 100;
-    if (km <= 0 || km === kmDe(d)) return;
-    var o; try { o = JSON.parse(localStorage.getItem(KM)) || {}; } catch (e) { o = {}; }
-    o[d] = km;
-    var ks = Object.keys(o).sort(); while (ks.length > 60) delete o[ks.shift()];
-    try { localStorage.setItem(KM, JSON.stringify(o)); } catch (e) { }
-    if (d === dia(0)) pintar();
+    if (!listo() || km <= 0 || km <= kmDe(d)) return;
+    S.km = S.km || {}; S.km[d] = km;
+    clearTimeout(tKm); tKm = setTimeout(function () { save(); pintar(); }, 300);
   };
   window.saludGuardado = function (id, ok, err) {
     delete pend[id];
@@ -88,8 +91,24 @@
   };
   window.saludConectar = function () { try { Salud.pedirPermisos(); } catch (e) { } };
 
+  function ponerKm() {
+    var tarjeta = stepsCard;
+    stepsCard = function () {
+      var h = tarjeta.apply(this, arguments);
+      var km = kmDe(dia(0));
+      if (km > 0) h = h.replace('</small></span><span class="mut">›</span></button>', ' · 📏 ' + km.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 2 }) + ' km</small></span><span class="mut">›</span></button>');
+      return h;
+    };
+  }
   function iniciar() {
-    if (estado() === 'no') return;
+    // km antiguos guardados aparte: pasarlos a S.km
+    try {
+      var viejo = JSON.parse(localStorage.getItem('jb-salud-km'));
+      if (viejo) { S.km = Object.assign({}, viejo, S.km || {}); localStorage.removeItem('jb-salud-km'); save(); }
+    } catch (e) { }
+    ponerKm();
+    if (estado() === 'no') { pintar(); return; }   // tele o móvil sin Health Connect: solo mostrar los km
+    // Lo que ya estaba en el historial antes de conectar no se envía (para no duplicar).
     // Lo que ya estaba en el historial antes de conectar no se envía (para no duplicar).
     var c = cfg();
     if (!c.inicio) {
@@ -100,8 +119,6 @@
     var tarjeta = stepsCard;
     stepsCard = function () {
       var h = tarjeta.apply(this, arguments);
-      var km = kmDe(dia(0));
-      if (km > 0) h = h.replace('</small></span><span class="mut">›</span></button>', ' · 📏 ' + km.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 2 }) + ' km</small></span><span class="mut">›</span></button>');
       if (estado() === 'ok') return h + '<button class="card actbtn" onclick="saludSincronizar()" style="padding:10px 14px"><span style="font-size:20px">🔄</span><span style="flex:1;text-align:left"><b>Sincronizar con Samsung Health</b><small class="mut" style="display:block">Coge ahora los pasos y envía los entrenos pendientes</small></span></button>';
       return h + '<button class="card actbtn" onclick="saludConectar()"><span style="font-size:24px">🔗</span><span style="flex:1;text-align:left"><b>Conectar con Samsung Health</b><small class="mut" style="display:block">Tus pasos se pondrán solos y tus entrenos aparecerán en Samsung Health</small></span><span class="mut">›</span></button>';
     };

@@ -82,7 +82,7 @@
       .sort(function (x, y) { return (x.ts || 0) - (y.ts || 0); });
     r.log = {};
     [n.log || {}, o.log || {}].forEach(function (L) { Object.keys(L).forEach(function (d) { r.log[d] = porClave([].concat(r.log[d] || [], L[d] || []), function (e) { return e.id || JSON.stringify(e); }); }); });
-    ['steps', 'water'].forEach(function (k) {
+    ['steps', 'water', 'km'].forEach(function (k) {
       r[k] = Object.assign({}, o[k] || {});
       Object.keys(n[k] || {}).forEach(function (d) { r[k][d] = Math.max(+n[k][d] || 0, +(r[k][d]) || 0); });
     });
