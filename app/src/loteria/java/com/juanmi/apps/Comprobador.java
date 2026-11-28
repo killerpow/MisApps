@@ -160,7 +160,13 @@ public class Comprobador extends JobService {
                         }
                         premios = pr; fin = true; estado = "Consultado con Gemini: confírmalo en la web oficial";
                     } else error = "Gemini aún no encuentra los resultados publicados";
-                } catch (Exception e) { error = "Gemini: " + e.getMessage(); }
+                } catch (Exception e) {
+                    String m = String.valueOf(e.getMessage());
+                    error = m.contains("429") ? "Cupo gratis de Gemini gastado por hoy (se renueva hacia las 9:00)"
+                          : m.contains("404") ? "Ningún modelo de Gemini disponible"
+                          : m.matches(".*\\b(400|401|403)\\b.*") ? "Gemini no acepta la clave"
+                          : "Gemini: " + m;
+                }
             } else if (premios == null && gem.isEmpty() && api.isEmpty()) error = "Falta la clave de Gemini para este sorteo";
             r.put("error", premios == null ? error : "");
             if (premios == null) {
@@ -237,7 +243,12 @@ public class Comprobador extends JobService {
             try (OutputStream o = h.getOutputStream()) { o.write(datos); }
             int code = h.getResponseCode();
             // 404: no existe; 429: cupo de ese modelo gastado (cada modelo tiene el suyo); 5xx: saturado
-            if (code == 404 || code == 429 || code >= 500) { ultimo = new Exception("Gemini " + code); h.disconnect(); continue; }
+            if (code == 404 || code == 429 || code >= 500) {
+                int prev = 0;
+                try { prev = Integer.parseInt(ultimo.getMessage().replaceAll("\\D", "")); } catch (Exception ignored) { }
+                if (prev == 0 || peso(code) >= peso(prev)) ultimo = new Exception("Gemini " + code);
+                h.disconnect(); continue;
+            }
             if (code != 200) { h.disconnect(); throw new Exception("Gemini " + code); }
             String t;
             try (InputStream in = h.getInputStream()) { t = leer(in); } finally { h.disconnect(); }
@@ -265,6 +276,8 @@ public class Comprobador extends JobService {
         }
         throw new Exception("respuesta incompleta");
     }
+
+    static int peso(int c) { return c == 429 ? 3 : c >= 500 ? 2 : 1; }
 
     static String[] concat(String a, String[] b) {
         String[] r = new String[b.length + 1];
