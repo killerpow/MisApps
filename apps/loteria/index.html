@@ -41,6 +41,9 @@ h1 span{color:var(--gold)}
 .dec{background:var(--card);border-radius:14px;display:grid;grid-template-columns:56px 1fr auto;align-items:center;gap:12px;padding:8px 12px 8px 8px;border-left:6px solid var(--gold);box-shadow:0 1px 0 var(--line)}
 .dec.win{border-left-color:var(--red);background:linear-gradient(90deg,#d7263d14,var(--card) 60%)}
 .dec.lose{opacity:.72;border-left-color:var(--mut)}
+/* Etiqueta del día para los sorteos de jueves y sábado */
+.tag{display:inline-block;vertical-align:middle;margin-left:8px;padding:3px 8px;border-radius:999px;font:800 11px/1.2 system-ui,sans-serif;letter-spacing:.6px;color:#fff;position:relative;top:-3px}
+.tag.jue{background:#1f8a3b}.tag.sab{background:#7c3aed}
 /* Fondo según la nota: azul clarito si tiene nota, verde clarito si es una participación */
 :root{--nota:#e3f0fc;--part:#e3f6e6}
 @media(prefers-color-scheme:dark){:root{--nota:#173252;--part:#173d26}}
@@ -447,6 +450,11 @@ function decimoSVG(d){
 const svgUrl=d=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(decimoSVG(d).replace('style="width:100%;height:100%;display:block;','width="900" height="600" style="'));
 
 /* ================= Lista ================= */
+function diaTag(s){
+  if(s.tipo!=='nacional')return '';
+  const dia=new Date(s.fecha+'T12:00:00').getDay();
+  return dia===4?'<span class="tag jue">JUEVES</span>':dia===6?'<span class="tag sab">SÁBADO</span>':'';
+}
 function render(){
   const gs=grupos(),todos=gs.flat();
   $('sDec').textContent=todos.length;$('sNum').textContent=gs.length;
@@ -476,7 +484,7 @@ function render(){
     const notas=g.map(x=>(x.nota||'').trim()).filter(Boolean),sinAcento=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
     if(notas.some(t=>sinAcento(t).includes('participacion')))cls+=' part';else if(notas.length)cls+=' nota';
     return hdr+'<div class="dec'+cls+'" data-k="'+esc(d.num+'|'+d.sorteo)+'"><div class="thumb"'+(f?' style="background-image:url('+fotoUrl(f.foto)+')"':' style="overflow:hidden"')+'>'+(f?'':decimoSVG(d))+'</div>'+
-      '<div><div class="num">'+(term?d.num.slice(0,4)+'<span class="u">'+u+'</span>':d.num)+'</div><div class="meta">'+esc(s.nombre)+(series?' · '+esc(series):'')+'<br>'+st+'</div></div>'+
+      '<div><div class="num">'+(term?d.num.slice(0,4)+'<span class="u">'+u+'</span>':d.num)+diaTag(s)+'</div><div class="meta">'+esc(s.nombre)+(series?' · '+esc(series):'')+'<br>'+st+'</div></div>'+
       '<div class="cnt">×'+g.length+'</div></div>';
   }).join('');
   renderRes();renderCodes();
