@@ -456,9 +456,42 @@ public class MainActivity extends Activity {
         return true;
     }
 
+
+    /** Abre un chat de WhatsApp (normal o Business) con el texto. q = "phone=..&text=..". */
+    private boolean abrirWhatsApp(String q) {
+        String query = q == null ? "" : q;
+        String[] pkgs = {null, "com.whatsapp", "com.whatsapp.w4b"};
+        for (String pkg : pkgs) {
+            try {
+                Intent w = new Intent(Intent.ACTION_VIEW, Uri.parse("whatsapp://send?" + query));
+                if (pkg != null) w.setPackage(pkg);
+                w.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(w);
+                return true;
+            } catch (Exception ignored) { }
+        }
+        // Último intento: el enlace web, que lo abren las dos versiones de WhatsApp
+        try {
+            Intent w = new Intent(Intent.ACTION_VIEW, Uri.parse("https://api.whatsapp.com/send?" + query));
+            w.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(w);
+            return true;
+        } catch (Exception ignored) { }
+        return false;
+    }
+
     private void openExternal(String url) {
         try {
             Intent i;
+            if (url.startsWith("intent:") && url.contains("scheme=whatsapp")) {
+                // WhatsApp: vale tanto el normal como WhatsApp Business
+                Intent w = Intent.parseUri(url, Intent.URI_INTENT_SCHEME);
+                Uri d = w.getData();
+                String q = d == null ? null : d.getEncodedQuery();
+                if (abrirWhatsApp(q)) return;
+                toast("No encuentro WhatsApp en este móvil");
+                return;
+            }
             if (url.startsWith("intent:")) {
                 i = Intent.parseUri(url, Intent.URI_INTENT_SCHEME);
                 i.setSelector(null);
