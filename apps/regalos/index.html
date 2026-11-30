@@ -212,7 +212,7 @@ function vHome(){
  var zc=ZONES.map(function(z){return z+' '+inZone(z).length;}).join(' · ');
  h+='<button class="cat wide" data-act="go-clients"><div class="ic" style="background:#ecebe6">'+ICON.users+'</div><div style="flex:1;min-width:0"><div class="name" style="margin:0">Clientes</div><div class="lbl">'+zc+'</div></div>'+ICON.chev+'</button></div>';
  h+='<div class="actions"><button class="btn ghost" data-act="reset">Nueva campaña (poner a cero)</button></div>';
- h+='<div class="sect">Copia de seguridad</div><div class="actions" style="margin-top:0"><button class="btn" data-act="backup">⬇ Guardar copia en el móvil</button><button class="btn ghost" data-act="restore">⬆ Restaurar copia</button></div><div class="meta" style="margin:8px 4px 0">Guarda un archivo con todos tus clientes, zonas y regalos. Si algún día se pierde algo, lo recuperas con «Restaurar copia».</div>';
+ h+='<div class="sect">Copia de seguridad</div><div class="actions" style="margin-top:0"><button class="btn" data-act="backup">⬇ Guardar copia en el móvil</button><button class="btn ghost" data-act="restore">⬆ Restaurar copia</button></div><div class="actions" style="margin-top:8px"><button class="btn ghost" data-act="import-ruta">📥 Importar clientes de Ruta Comercial</button></div><div class="meta" style="margin:8px 4px 0">Guarda un archivo con todos tus clientes, zonas y regalos. Si algún día se pierde algo, lo recuperas con «Restaurar copia».</div>';
  return h;
 }
 function panel(c,z){var t=tot(c.k,z),r=recips(c.k,z);
@@ -324,6 +324,26 @@ function doBackup(){var txt=backupJSON(),d=new Date(),p=function(n){return (n<10
    if(c==='declined')toast('Copia cancelada');else if(c==='rate_limited')toast('Espera un momento y vuelve a intentarlo');else backupFallback(txt);});});}
 function restoreModal(){openModal('<h2>Restaurar copia</h2><div class="meta" style="margin-bottom:12px">Elige el archivo de copia (.json) que guardaste, o pega el texto de la copia.</div><label class="btn" style="width:100%;cursor:pointer">Elegir archivo<input type="file" id="rf" accept=".json,application/json,text/plain" hidden></label><div class="field" style="margin-top:14px"><label>…o pega aquí el texto</label><textarea id="rt" style="height:120px" placeholder="Pega aquí el texto de la copia"></textarea></div><div class="mact"><span class="sp"></span><button class="btn ghost" data-act="close">Cancelar</button><button class="btn" data-act="restore-text">Usar texto</button></div>');
  $('#rf').addEventListener('change',function(e){var f=e.target.files&&e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(){checkBackup(String(r.result||''));};r.onerror=function(){toast('No se pudo leer el archivo');};r.readAsText(f);});}
+// ---------- Importar clientes desde una copia de la app Ruta Comercial ----------
+function rutaModal(){openModal('<h2>Importar de Ruta Comercial</h2><div class="meta" style="margin-bottom:12px">En la app <b>Ruta Comercial</b> pulsa «Guardar copia» y elige aquí ese archivo (se guarda en Descargas). También vale pegar el texto de la copia. Solo se añaden los clientes que no tengas ya; no se borra nada.</div><label class="btn" style="width:100%;cursor:pointer">Elegir archivo de Ruta<input type="file" id="rf2" accept=".json,application/json,text/plain" hidden></label><div class="field" style="margin-top:14px"><label>…o pega aquí el texto</label><textarea id="rt2" style="height:110px" placeholder="Pega aquí la copia de Ruta Comercial"></textarea></div><div class="mact"><span class="sp"></span><button class="btn ghost" data-act="close">Cancelar</button><button class="btn" data-act="ruta-text">Usar texto</button></div>');
+ $('#rf2').addEventListener('change',function(e){var f=e.target.files&&e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(){importRuta(String(r.result||''));};r.onerror=function(){toast('No se pudo leer el archivo');};r.readAsText(f);});}
+function rutaClientes(o){
+ if(!o||typeof o!=='object')return null;
+ if(Array.isArray(o.clients))return o.clients;
+ if(o.datos)return rutaClientes(o.datos);
+ // copia automática de la app (todo el almacenamiento): buscar dentro de cada valor
+ for(var k in o){var v=o[k];if(typeof v==='string'&&v.indexOf('clients')>=0){try{var r=rutaClientes(JSON.parse(v));if(r)return r;}catch(e){}}else if(v&&typeof v==='object'){var r2=rutaClientes(v);if(r2)return r2;}}
+ return null;}
+function importRuta(txt){var o;try{o=JSON.parse(txt);}catch(e){toast('No es una copia válida');return;}
+ var lista=rutaClientes(o);if(!lista){toast('No encuentro clientes en esa copia');return;}
+ var ya={};S.clients.forEach(function(c){ya[norm(c.name).trim()]=1;});
+ var nuevos=0,repes=0;
+ lista.forEach(function(c){if(!c||!c.name||c.temp||c.deleted)return;var k=norm(c.name).trim();if(!k)return;if(ya[k]){repes++;return;}ya[k]=1;
+  var nota=[c.note,c.town||c.pueblo||c.poblacion,c.phone||c.tel].filter(function(x){return x&&String(x).trim();}).map(String).filter(function(x,i,a){return a.indexOf(x)===i;}).join(' · ');
+  S.clients.push(fixClient({id:newId(),name:c.name,zone:c.zone,sub:c.sub,note:nota}));nuevos++;});
+ closeModal();
+ if(nuevos)commit();
+ toast(nuevos?(nuevos===1?'Importado 1 cliente':'Importados '+nuevos+' clientes')+(repes?' ('+repes+' ya '+(repes===1?'estaba':'estaban')+')':''):'No hay clientes nuevos'+(repes?': '+(repes===1?'el que hay ya estaba':'los '+repes+' ya estaban'):''));}
 var pendingRestore=null;
 function checkBackup(txt){var o;try{o=JSON.parse(txt);}catch(e){toast('No es una copia válida');return;}
  var d=o&&o.datos?o.datos:o;if(!d||!Array.isArray(d.clients)){toast('No es una copia válida');return;}
@@ -356,6 +376,8 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-act]
   case 'del-art':delArt(d.art);break;
   case 'backup':doBackup();break;
   case 'restore':restoreModal();break;
+  case 'import-ruta':rutaModal();break;
+  case 'ruta-text':var rt2=$('#rt2');if(rt2&&rt2.value.trim())importRuta(rt2.value);else toast('Pega primero el texto de la copia');break;
   case 'restore-text':var rt=$('#rt');if(rt&&rt.value.trim())checkBackup(rt.value);else toast('Pega primero el texto de la copia');break;
   case 'restore-yes':applyRestore();break;
   case 'filter-zone':V.zone=d.zone;saveNav();render();break;
