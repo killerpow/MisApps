@@ -69,6 +69,7 @@ import java.nio.charset.StandardCharsets;
 public class MainActivity extends Activity {
     private Object extra;
     private Object escaner;
+    private Object lector;
     private PermissionRequest camRequest;
     private static final int REQ_CAM = 31;
 
@@ -126,6 +127,12 @@ public class MainActivity extends Activity {
             escaner = k.getConstructor(android.app.Activity.class, WebView.class).newInstance(this, web);
             web.addJavascriptInterface(escaner, "Escaner");
         } catch (Throwable ignored) { escaner = null; }
+        // Lectura en voz alta y libros guardados (solo en Escuchalibros)
+        try {
+            Class<?> k = Class.forName("com.juanmi.apps.Lector");
+            lector = k.getConstructor(android.app.Activity.class, WebView.class).newInstance(this, web);
+            web.addJavascriptInterface(lector, "Lector");
+        } catch (Throwable ignored) { lector = null; }
         web.setWebViewClient(new Client());
         web.setWebChromeClient(new Chrome());
         web.setDownloadListener((url, ua, cd, mime, len) -> {
@@ -389,6 +396,14 @@ public class MainActivity extends Activity {
             if (web.canGoBack()) { web.goBack(); return; }
             finish();
         });
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (lector != null) {
+            try { lector.getClass().getMethod("cerrar").invoke(lector); } catch (Throwable ignored) { }
+        }
+        super.onDestroy();
     }
 
     @Override

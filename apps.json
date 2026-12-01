@@ -94,5 +94,13 @@
     "letra": "F",
     "emoji": "💶",
     "color2": "#67e8f9"
+  },
+  {
+    "id": "libros",
+    "name": "Escuchalibros",
+    "color": "#e2473a",
+    "letra": "L",
+    "emoji": "🎧",
+    "color2": "#ff7d66"
   }
 ]
