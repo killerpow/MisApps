@@ -802,6 +802,36 @@ public class MainActivity extends Activity {
             }
         }
 
+        /** Envía un archivo directamente a WhatsApp (normal o Business): el usuario elige el chat. */
+        @JavascriptInterface
+        public void shareWhatsApp(String name, String dataUrl, String text) {
+            try {
+                int comma = dataUrl.indexOf(',');
+                String mime = dataUrl.substring(5, comma).split(";")[0];
+                byte[] bytes = Base64.decode(dataUrl.substring(comma + 1), Base64.DEFAULT);
+                File dir = new File(getCacheDir(), "compartir");
+                dir.mkdirs();
+                File f = new File(dir, name);
+                try (FileOutputStream out = new FileOutputStream(f)) { out.write(bytes); }
+                Uri uri = Uri.parse("content://" + getPackageName() + ".archivos/" + Uri.encode(name));
+                for (String pkg : new String[]{"com.whatsapp", "com.whatsapp.w4b"}) {
+                    try {
+                        Intent i = new Intent(Intent.ACTION_SEND).setType(mime.isEmpty() ? "*/*" : mime);
+                        i.putExtra(Intent.EXTRA_STREAM, uri);
+                        if (text != null && !text.isEmpty()) i.putExtra(Intent.EXTRA_TEXT, text);
+                        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                        i.setPackage(pkg);
+                        startActivity(i);
+                        return;
+                    } catch (android.content.ActivityNotFoundException ignored) { }
+                }
+                toast("No encuentro WhatsApp: elige otra app");
+                shareFile(name, dataUrl, text);
+            } catch (Exception e) {
+                toast("No se pudo enviar por WhatsApp");
+            }
+        }
+
         @JavascriptInterface
         public void print() {
             runOnUiThread(() -> {

@@ -52,7 +52,7 @@ label.f{display:block;margin:0 0 12px}label.f>span{display:block;font-size:13px;
 .li:last-child{border-bottom:0}.li .ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--bluebg);color:var(--blue);flex:none}
 .li .ic svg{width:20px;height:20px}.li span{flex:1}.li small{color:var(--sub)}
 .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:15px;border-radius:16px;font-weight:600;font-size:17px;background:#fff;box-shadow:0 1px 4px #16203a12;margin:8px 0}
-.btn.pri{background:var(--navy);color:#fff}.btn.red{color:var(--red)}.btn svg{width:20px;height:20px}
+.btn.pri{background:var(--navy);color:#fff}.btn.wa{background:#1fa855;color:#fff}.btn.red{color:var(--red)}.btn svg{width:20px;height:20px}
 .ln{background:#fff;border-radius:16px;padding:12px;margin-bottom:10px;box-shadow:0 1px 4px #16203a12}
 .ln .g{display:grid;grid-template-columns:1fr 1.3fr 1fr 1fr;gap:8px;margin-top:8px}
 .ln .g span{display:block;font-size:12px;color:var(--sub);margin:0 0 3px 3px}.ln input{padding:10px}
@@ -113,7 +113,7 @@ label.f{display:block;margin:0 0 12px}label.f>span{display:block;font-size:13px;
 <body>
 <div id="app"></div>
 <div id="pdfwrap"></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
+<script src="html2pdf.bundle.min.js" defer></script>
 <script>
 {
 /* ---------- Utilidades ---------- */
@@ -352,7 +352,7 @@ function docHTML(d){
 function fileName(d){return `${d.tipo==='P'?'Presupuesto':'Factura'}_${d.num}_${(cliName(d)).replace(/[^\wáéíóúñü ]+/gi,'').trim().replace(/\s+/g,'_')}.pdf`}
 async function makePDF(d){
  if(!window.html2pdf)throw new Error('nolib');
- const w=$('#pdfwrap');w.innerHTML=docHTML(d);const el=w.firstChild;
+ const w=$('#pdfwrap');w.innerHTML=docHTML(d);const el=w.firstChild;el.style.minHeight='0';el.style.height='auto';
  try{
   const imgs=[...el.querySelectorAll('img')];await Promise.all(imgs.map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r})));
   w.style.opacity='1';
@@ -367,10 +367,11 @@ async function enviar(d,modo){
  try{
   const f=await makePDF(d);
   if(modo==='guardar')guardarArchivo(f);
+  else if(modo==='wa'&&window.AndroidApp&&AndroidApp.shareWhatsApp){const u=await new Promise(r=>{const x=new FileReader();x.onload=()=>r(x.result);x.readAsDataURL(f)});AndroidApp.shareWhatsApp(f.name,u,'')}
   else if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[f]}))){try{await navigator.share({files:[f],title:f.name})}catch(e){if(e.name!=='AbortError')guardarArchivo(f)}}
   else guardarArchivo(f);
   if(modo!=='guardar'&&d.estado==='borrador'){d.estado=d.tipo==='P'?'enviado':'pendiente';save();render()}
- }catch(e){if(e.message==='nolib'){toast('Sin conexión para crear el PDF: se abre la impresión');imprimir(d)}else toast('No se pudo crear el PDF')}
+ }catch(e){if(e.message==='nolib'){toast('No se pudo crear el PDF: se abre la impresión');imprimir(d)}else toast('No se pudo crear el PDF')}
  finally{busy=false}
 }
 function imprimir(d){
@@ -387,14 +388,15 @@ function scrDetalle(id){
    <div class="prev" id="prev">${docHTML(d)}</div>
    <div class="dfoot"><div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px"><div style="flex:1"><div class="k">Total</div><div class="v">${eur(calc(d).total)}</div><div style="color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(cliName(d))}</div></div>
    <button id="est" style="text-align:right"><div class="k">Estado</div><span class="badge b-${e}" style="font-size:14px">${estNom(e)} ▾</span></button></div>
-   <button class="btn pri" id="send" style="margin-top:14px">${ic('send')} Enviar ${P?'el presupuesto':'la factura'}</button>
-   <div class="acts"><button id="ed">${ic('edit')}Editar</button><button id="pdf">${ic('save')}Guardar PDF</button><button id="pr">${ic('print')}Imprimir</button>${P?`<button id="cv">${ic('conv')}A factura</button>`:`<button id="pg">${ic('euro')}${d.estado==='pagada'?'No pagada':'Pagada'}</button>`}</div></div>
+   <button class="btn wa" id="wa" style="margin-top:14px">${ic('wa')} Enviar PDF por WhatsApp</button>
+   <button class="btn pri" id="send">${ic('send')} Enviar por otra app (email…)</button>
+   <div class="acts"><button id="ed">${ic('edit')}Editar</button><button id="pdf">${ic('save')}Guardar PDF</button><button id="pr">${ic('print')}Imprimir / PDF</button>${P?`<button id="cv">${ic('conv')}A factura</button>`:`<button id="pg">${ic('euro')}${d.estado==='pagada'?'No pagada':'Pagada'}</button>`}</div></div>
    ${d.origen||d.factura?`<button class="btn" id="rel">${ic(P?'fac':'doc')} Ver ${d.factura?'factura':'presupuesto'} relacionado</button>`:''}
    </div></div>`},
   after(){
    const d=S.docs.find(x=>x.id===id);if(!d)return pop();const g=x=>document.getElementById(x),P=d.tipo==='P';
    const fit=()=>{const p=g('prev');if(!p)return;const a4=p.firstChild,k=p.clientWidth/794;a4.style.transform=`scale(${k})`;p.style.height=a4.offsetHeight*k+'px'};fit();setTimeout(fit,50);
-   g('bk').onclick=pop;g('send').onclick=()=>enviar(d,'compartir');g('pdf').onclick=()=>enviar(d,'guardar');g('pr').onclick=()=>imprimir(d);
+   g('bk').onclick=pop;g('send').onclick=()=>enviar(d,'compartir');g('wa').onclick=()=>enviar(d,'wa');g('pdf').onclick=()=>enviar(d,'guardar');g('pr').onclick=()=>imprimir(d);
    g('ed').onclick=()=>push(scrEditor(d));
    g('est').onclick=()=>{const E=P?ESTP:ESTF;sheet('Cambiar estado',Object.keys(E).map(k=>({t:E[k],v:k,on:d.estado===k})),v=>{d.estado=v;if(v==='pagada')d.pagada=today();save();render()})};
    if(g('pg'))g('pg').onclick=()=>{d.estado=d.estado==='pagada'?'pendiente':'pagada';d.pagada=d.estado==='pagada'?today():'';save();render();toast(d.estado==='pagada'?'Marcada como pagada':'Marcada como pendiente')};
