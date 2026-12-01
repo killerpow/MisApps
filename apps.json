@@ -102,5 +102,13 @@
     "letra": "L",
     "emoji": "🎧",
     "color2": "#ff7d66"
+  },
+  {
+    "id": "garaje",
+    "name": "Mi Garaje",
+    "color": "#1e3a8a",
+    "letra": "G",
+    "emoji": "🚗",
+    "color2": "#60a5fa"
   }
 ]
