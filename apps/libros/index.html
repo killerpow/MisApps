@@ -150,6 +150,10 @@ label.f{display:grid;gap:6px;margin-bottom:12px;font-size:14px;color:var(--mute)
 .fsrow b{font-size:22px;min-width:3ch;text-align:center}
 .sample{font-family:Literata,Georgia,serif;font-size:var(--fs);line-height:1.6;color:#cdc9d4;background:var(--bg);padding:14px;border-radius:12px}
 .tip{font-size:13px;color:var(--mute);margin-top:14px}
+.opt{display:flex;align-items:center;gap:14px;min-height:56px;padding:10px 14px;border-radius:14px;background:var(--s2);text-align:left;width:100%}
+.opt .oi{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;flex:none;background:#ff6b5726;color:var(--acc2)}
+.opt .oi.wa{background:#25d36626;color:#5be38c}
+.opt b{display:block;font-weight:600}.opt small{display:block;color:var(--mute);font-size:13px;line-height:1.35}
 /* busy + toast */
 .busy{position:fixed;inset:0;z-index:70;display:grid;place-items:center;background:#0000008c;padding:20px}
 .busy div{background:var(--s1);padding:22px 26px;border-radius:18px;display:flex;align-items:center;gap:14px;max-width:420px}
@@ -185,6 +189,7 @@ label.f{display:grid;gap:6px;margin-bottom:12px;font-size:14px;color:var(--mute)
  <symbol id="i-plus" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M12 5v14M5 12h14"/></symbol>
  <symbol id="i-search" viewBox="0 0 24 24"><circle fill="none" stroke="currentColor" stroke-width="2" cx="11" cy="11" r="7"/><path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M20 20l-3.5-3.5"/></symbol>
  <symbol id="i-x" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></symbol>
+ <symbol id="i-gear" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle fill="none" stroke="currentColor" stroke-width="2" cx="12" cy="12" r="3"/></symbol>
  <symbol id="i-dl" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
 </svg>
 
@@ -194,8 +199,10 @@ label.f{display:grid;gap:6px;margin-bottom:12px;font-size:14px;color:var(--mute)
   Escuchalibros
  </div>
  <button class="btn" id="install" hidden><svg class="i" width="20" height="20"><use href="#i-dl"/></svg><span>Instalar app</span></button>
+ <button class="ib" id="ajustes" aria-label="Ajustes y copia de seguridad"><svg class="i" width="24" height="24"><use href="#i-gear"/></svg></button>
  <label class="btn pri" for="file"><svg class="i" width="20" height="20"><use href="#i-plus"/></svg><span>Añadir libro</span></label>
  <input type="file" id="file" multiple hidden accept=".pdf,.epub,.docx,.fb2,.txt,.md,.markdown,.html,.htm,.xhtml">
+ <input type="file" id="restFile" hidden accept=".json">
 </header>
 
 <main id="lib">
@@ -601,8 +608,10 @@ function editSheet(m){
     <label class="f">Autor<input id="eA" value="${esc(m.author)}"></label>
     <div class="mute" style="font-size:14px">Estado</div>
     <div class="seg" id="eS">${[['new','Sin empezar'],['reading','Escuchando'],['done','Terminado']].map(([k,l])=>`<button data-s="${k}" aria-pressed="${st===k}">${l}</button>`).join('')}</div>
+    ${window.Lector?`<button class="opt" id="eSend" style="margin:4px 0 6px"><span class="oi wa">${ico('dl',20)}</span><span><b>Enviar este libro por WhatsApp</b><small>Con la portada y por dónde vas, para seguir en otro móvil</small></span></button>`:''}
     <div class="row"><label class="btn" for="eCov">Cambiar portada</label><input type="file" id="eCov" accept="image/*" hidden><button class="btn" id="eReset">Volver al principio</button></div>
     <div class="row" style="margin-top:22px"><button class="btn pri" id="eSave">Guardar</button><button class="btn danger" id="eDel">Eliminar libro</button></div>`);
+  const es=b.querySelector('#eSend');if(es)es.onclick=()=>{flushPos();closeSheet();sendBackup([m.id],m.title,'whatsapp')};
   b.querySelector('#eS').onclick=e=>{const x=e.target.closest('[data-s]');if(!x)return;st=x.dataset.s;b.querySelectorAll('#eS button').forEach(y=>y.setAttribute('aria-pressed',y===x))};
   b.querySelector('#eCov').onchange=async e=>{const f=e.target.files[0];if(!f)return;busy('Guardando portada…');try{const c=await shrink(f);if(!c)throw 0;const r=await putBlob(c);const old=m.coverRef;m.coverRef=r.ref;m.coverUrl=r.url;m._cover=await blobURL(r.ref,r.url);await persist(m);dropBlob(old);renderLib();refreshNow();toast('Portada cambiada.')}catch(err){toast('No se pudo usar esa imagen.')}busy()};
   b.querySelector('#eReset').onclick=()=>{if(P.m===m){jump(0,0)}m.pos={c:0,p:0};m.idx=0;if(m.status==='done')st='new';m.status=st;persist(m);renderLib();toast('Empezará desde el principio.');closeSheet()};
@@ -843,7 +852,11 @@ function androidVoiceSheet(){
     <h4>Voces del móvil en español</h4><div class="vlist"><button class="vopt" data-av="" aria-pressed="${!prefs.avoice}"><span>Automática</span></button>${es.map(vrow).join('')}</div>
     ${others.length?`<details><summary>Voces en otros idiomas (${others.length})</summary><div class="vlist">${others.map(vrow).join('')}</div></details>`:''}
     <div class="row"><button class="btn" id="vTest">${ico('play',18)}Probar voz</button></div>
-    <p class="tip">¿Quieres más voces? En Ajustes del móvil › Accesibilidad › Salida de texto a voz › Motor de Google › Instalar datos de voz › Español.</p>`);
+    <h4>Mejorar la voz</h4><div class="vlist">
+     <button class="opt" id="vInst"><span class="oi">${ico('dl',20)}</span><span><b>Descargar voces mejores</b><small>Voces en español de más calidad</small></span></button>
+     <button class="opt" id="vTts"><span class="oi">${ico('gear',20)}</span><span><b>Ajustes de voz del móvil</b><small>Motor de voz, idioma, tono y velocidad</small></span></button>
+    </div>
+    <p class="tip">Cuando vuelvas de los ajustes, las voces nuevas aparecerán en esta lista.</p>`);
   const rs=b.querySelector('#rate');let rt=0;
   const show=()=>{rs.value=prefs.rate;setV(rs);b.querySelector('#rv').textContent=(+prefs.rate).toFixed(2).replace(/\.?0+$/,'')+'×';b.querySelectorAll('#rch .chip').forEach(c=>c.setAttribute('aria-pressed',+c.dataset.r===+prefs.rate))};
   const setRate=r=>{prefs.rate=Math.round(r*100)/100;savePrefs();show();if(P.m)updateDock();clearTimeout(rt);if(P.playing)rt=setTimeout(()=>jump(P.c,P.p),450)};
@@ -852,9 +865,71 @@ function androidVoiceSheet(){
     const r=e.target.closest('[data-r]'),av=e.target.closest('[data-av]');
     if(r)return setRate(+r.dataset.r);
     if(av){prefs.avoice=av.dataset.av;savePrefs();b.querySelectorAll('[data-av]').forEach(x=>x.setAttribute('aria-pressed',x===av));updateVoiceName();if(P.playing)jump(P.c,P.p);return}
+    if(e.target.closest('#vInst')){closeSheet();Lector.instalarVoces();return}
+    if(e.target.closest('#vTts')){closeSheet();Lector.ajustesVoz();return}
     if(e.target.closest('#vTest')){if(P.playing)pause();if(!Lector.hablar(JSON.stringify([{id:'prueba',text:'Hola. Así sonará la lectura de tus libros.'}]),true,+prefs.rate,prefs.avoice||''))toast('La voz del móvil todavía no está lista.')}
   };
 }
+/* ajustes y copias */
+const hoy=()=>new Date().toISOString().slice(0,10);
+async function sendBackup(ids,name,dest){
+  if(!window.Lector){toast('Las copias se hacen desde la app de Android.');return}
+  await Promise.all(Object.values(chains));
+  toast(dest==='guardar'?'Guardando la copia…':'Preparando la copia…');
+  try{Lector.copia(JSON.stringify(ids),name,dest)}catch(e){toast('No se pudo crear la copia.')}
+}
+function settingsSheet(){
+  const nb=books.size,app=!!window.Lector;
+  const opt=(id,icon,t,sub,cls='')=>`<button class="opt" id="${id}"><span class="oi ${cls}">${ico(icon,20)}</span><span><b>${t}</b><small>${sub}</small></span></button>`;
+  const b=openSheet(`${shead('Ajustes')}
+    <h4>Voz</h4><div class="vlist">
+     ${opt('sVoz','wave','Elegir voz y velocidad','La voz que lee tus libros y lo rápido que va')}
+     ${app?opt('sTts','gear','Ajustes de voz del móvil','Cambiar el motor de voz, el idioma, el tono y la velocidad')+opt('sInst','dl','Descargar voces mejores','Instala voces en español de más calidad (también sin internet)')+opt('sGoogle','plus','Instalar «Servicios de voz de Google»','Las voces más naturales de Android, gratis en Play Store'):''}
+    </div>
+    <h4>Copia de seguridad</h4><div class="vlist">
+     ${app?opt('sWa','dl',`Enviar copia por WhatsApp`,`Tus ${nb} libros con las portadas y por dónde vas`,'wa')+opt('sShare','dl','Enviar copia a otra app','Google Drive, correo, Telegram…')+opt('sSave','dl','Guardar copia en el móvil','En Descargas/MisApps/Escuchalibros'):''}
+     ${opt('sRest','plus','Restaurar una copia','Abre un archivo de copia y añade sus libros, siguiendo por donde ibas')}
+    </div>
+    <p class="tip">Para pasar lo que estás escuchando a otro móvil: envía la copia por WhatsApp, descárgala en el otro móvil y allí pulsa «Restaurar una copia». ${app?'':'Para crear copias, usa la app de Android.'}</p>`);
+  const on=(id,f)=>{const x=b.querySelector('#'+id);if(x)x.onclick=f};
+  on('sVoz',()=>{closeSheet();voiceSheet()});
+  on('sTts',()=>{closeSheet();Lector.ajustesVoz()});
+  on('sInst',()=>{closeSheet();Lector.instalarVoces()});
+  on('sGoogle',()=>{closeSheet();Lector.motorGoogle()});
+  const need=()=>{if(!nb){toast('Todavía no tienes libros que copiar.');return false}flushPos();closeSheet();return true};
+  on('sWa',()=>need()&&sendBackup([],`Escuchalibros copia ${hoy()}`,'whatsapp'));
+  on('sShare',()=>need()&&sendBackup([],`Escuchalibros copia ${hoy()}`,'compartir'));
+  on('sSave',()=>need()&&sendBackup([],`Escuchalibros copia ${hoy()}`,'guardar'));
+  on('sRest',()=>{closeSheet();$('#restFile').click()});
+}
+async function restoreText(txt){
+  await ready;
+  let o;try{o=JSON.parse(txt)}catch(e){o=null}
+  if(!o||!o.escuchalibros||!Array.isArray(o.libros)){toast('Ese archivo no es una copia de Escuchalibros.');return false}
+  let n=0;
+  for(const L of o.libros){
+    const m=L&&L.meta;if(!m||!m.id||m.kind!=='book'||!L.texto)continue;
+    busy(`Recuperando «${m.title}»…`);
+    try{
+      if(P.m&&P.m.id===m.id){pause();P.m=null;P.d=null;$('#player').hidden=true;document.body.style.overflow=''}
+      const old=books.get(m.id);
+      const tx=await putBlob(new Blob([JSON.stringify(L.texto)],{type:'application/json'}));
+      let cv={ref:null,url:null};
+      if(typeof L.portada==='string'&&/^data:image\//.test(L.portada)){try{cv=await putBlob(await (await fetch(L.portada)).blob())}catch(e){}}
+      const nm={...m,textRef:tx.ref,textUrl:tx.url,coverRef:cv.ref,coverUrl:cv.url};
+      nm._cover=await blobURL(cv.ref,cv.url);
+      books.set(nm.id,nm);await persist(nm);
+      if(old){dropBlob(old.textRef);dropBlob(old.coverRef)}
+      n++;
+    }catch(e){console.error(e)}
+  }
+  busy();filter='all';renderLib();
+  toast(n?(n===1?`Recuperado «${o.libros[0].meta.title}». Sigue donde lo dejaste.`:`Recuperados ${n} libros.`):'No se pudo recuperar ningún libro.');
+  return n>0;
+}
+window.restaurarCopiaApp=t=>{restoreText(t)};
+$('#restFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;busy('Leyendo la copia…');try{await restoreText(await f.text())}catch(err){busy();toast('No se pudo leer la copia.')}});
+$('#ajustes').onclick=settingsSheet;
 function tocSheet(){
   const b=openSheet(`${shead('Capítulos')}<div class="vlist">${P.d.ch.map((c,i)=>`<button class="tocrow" data-c="${i}" aria-current="${i===P.c}"><span>${i+1}</span><b>${esc(c.t)}</b></button>`).join('')}</div>`);
   b.querySelector('[aria-current=true]')?.scrollIntoView({block:'center'});
@@ -886,7 +961,7 @@ addEventListener('keydown',e=>{
   if($('#player').hidden||!$('#sheet').hidden)return;
   if(e.key===' '){e.preventDefault();toggle()}else if(e.key==='ArrowRight')step(1);else if(e.key==='ArrowLeft')step(-1);
 });
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushPos()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){flushPos();P.away=Date.now()}else if(window.Lector&&P.away){if(!P.playing&&Date.now()-P.away>3000){AV.ready=false;try{Lector.reiniciarVoz()}catch(e){}}else avLoad()}});
 addEventListener('pagehide',flushPos);
 window.atrasApp=()=>{if(!$('#sheet').hidden){closeSheet();return true}if(!$('#player').hidden){closePlayer();return true}return false};
 try{speechSynthesis.addEventListener('voiceschanged',updateVoiceName)}catch(e){}
