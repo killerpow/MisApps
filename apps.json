@@ -86,5 +86,13 @@
     "letra": "L",
     "emoji": "🎫",
     "color2": "#e8b923"
+  },
+  {
+    "id": "facturas",
+    "name": "Mis Facturas",
+    "color": "#0e7490",
+    "letra": "F",
+    "emoji": "💶",
+    "color2": "#67e8f9"
   }
 ]
