@@ -216,7 +216,9 @@ const all = kind => Object.values(S.items).filter(x=>x.kind===kind);
 const clients = () => all('client').sort((a,b)=>a.name.localeCompare(b.name,'es'));
 const providers = () => all('provider').sort((a,b)=>a.name.localeCompare(b.name,'es'));
 /* Mes al que cuenta un movimiento: los pagos por adelantado al proveedor cuentan para el mes siguiente */
-const mesDe = m => m.forMonth || (m.date||'').slice(0,7);
+// Mes al que cuenta un movimiento: el elegido al guardarlo; en cobros antiguos pagados por adelantado, el de la cuota que se pagó
+const mesDe = m => { if(m.forMonth) return m.forMonth; const dm=(m.date||'').slice(0,7);
+  if(m.type==='in' && m.prevNext && m.prevNext.slice(0,7)>dm) return m.prevNext.slice(0,7); return dm; };
 const nextMonthOf = s => { const d=parseD(s||todayStr()); return monthKey(new Date(d.getFullYear(), d.getMonth()+1, 1)); };
 const mesNombre = k => { const [y,m]=k.split('-').map(Number); return new Date(y,m-1,1).toLocaleDateString('es-ES',{month:'long',year:'numeric'}); };
 const moves = () => all('move').sort((a,b)=> b.date.localeCompare(a.date) || (b.created||0)-(a.created||0));
@@ -413,7 +415,7 @@ function viewMovimientos(){
   if(!mm.length) return h+`<div class="card empty">Sin movimientos este mes.</div>`;
   h+=`<div class="card">`;
   mm.forEach(m=>{ h+=`<div class="mv"><div class="dot ${m.type==='in'?'in-dot':'out-dot'}">${m.type==='in'?'↓':'↑'}</div>
-    <div style="flex:1;min-width:0"><div style="font-weight:600">${esc(m.label)}</div><div class="hint" style="margin:0">${fmtD(m.date)}${m.forMonth&&m.forMonth!==m.date.slice(0,7)?' · cuenta para '+esc(mesNombre(m.forMonth)):''}${m.note?' · '+esc(m.note):''}</div></div>
+    <div style="flex:1;min-width:0"><div style="font-weight:600">${esc(m.label)}</div><div class="hint" style="margin:0">${fmtD(m.date)}${mesDe(m)!==m.date.slice(0,7)?' · cuenta para '+esc(mesNombre(mesDe(m))):''}${m.note?' · '+esc(m.note):''}</div></div>
     <div style="font-weight:600" class="${m.type==='in'?'pos':'neg'}">${m.type==='in'?'+':'−'}${fmt(m.amount)}</div>
     <button class="iconbtn" style="width:30px;height:30px" data-delmove="${m.id}" aria-label="Eliminar">×</button></div>`; });
   return h+`</div>`;
@@ -585,7 +587,7 @@ function payForm(id){
     <div class="f"><label>Importe (€)</label><input id="amount" inputmode="decimal" value="${isC?(x.price??''):(x.amount??'')}"></div>
     <div class="f"><label>Fecha</label><input id="date" type="date" value="${todayStr()}"></div>
   </div>
-  ${isC?'':`<div class="f"><label>Cuenta para el mes de</label><input id="fm" type="month" value="${x.adelantado!==false?nextMonthOf(todayStr()):todayStr().slice(0,7)}"><div class="hint">Para el resumen, el beneficio y los movimientos de ese mes.</div></div>`}
+  <div class="f"><label>Cuenta para el mes de</label><input id="fm" type="month" value="${isC?((x.next||todayStr()).slice(0,7)):(x.adelantado!==false?nextMonthOf(todayStr()):todayStr().slice(0,7))}"><div class="hint">${isC?'El mes de la cuota que paga. Si te paga por adelantado, sale en el resumen y el beneficio de ese mes.':'Para el resumen, el beneficio y los movimientos de ese mes.'}</div></div>
   <div class="f"><label>Nota (opcional)</label><input id="note" placeholder="${isC?'Bizum, efectivo, transferencia…':'Método de pago…'}"></div>
   <div class="f"><label><input type="checkbox" id="adv" checked style="width:auto;margin-right:6px">Pasar ${isC?'el próximo cobro':'el próximo pago'} al <b>${fmtD(newNext)}</b></label></div>
   ${isC?`<div class="f" id="shortWrap" style="display:none"><label><input type="checkbox" id="addDebt" checked style="width:auto;margin-right:6px">Paga menos: sumar lo que falta (<b id="shortAmt"></b>) a lo que debe</label></div>`:''}
