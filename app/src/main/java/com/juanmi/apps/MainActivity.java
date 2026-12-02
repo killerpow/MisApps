@@ -599,16 +599,18 @@ public class MainActivity extends Activity {
         @Override
         public void onPermissionRequest(PermissionRequest request) {
             runOnUiThread(() -> {
-                boolean video = false;
-                for (String r : request.getResources())
+                boolean video = false, audio = false;
+                for (String r : request.getResources()) {
                     if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r)) video = true;
-                if (!video) { request.deny(); return; }
-                if (Build.VERSION.SDK_INT < 23 || checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
-                    request.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
-                } else {
-                    camRequest = request;
-                    requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_CAM);
+                    if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r)) audio = true;
                 }
+                if (!video && !audio) { request.deny(); return; }
+                java.util.List<String> falta = new java.util.ArrayList<>();
+                if (video && !permiso(Manifest.permission.CAMERA)) falta.add(Manifest.permission.CAMERA);
+                if (audio && !permiso(Manifest.permission.RECORD_AUDIO)) falta.add(Manifest.permission.RECORD_AUDIO);
+                if (falta.isEmpty()) { concederMedios(request); return; }
+                camRequest = request;
+                requestPermissions(falta.toArray(new String[0]), REQ_CAM);
             });
         }
 
@@ -674,8 +676,7 @@ public class MainActivity extends Activity {
             try { extra.getClass().getMethod("permisosResultado", int.class).invoke(extra, code); } catch (Throwable ignored) {}
         }
         if (code == REQ_CAM && camRequest != null) {
-            boolean ok = res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED;
-            if (ok) camRequest.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE}); else camRequest.deny();
+            concederMedios(camRequest);
             camRequest = null;
         }
         if (code == REQ_LOC && geoCallback != null) {
@@ -683,6 +684,47 @@ public class MainActivity extends Activity {
             geoCallback.invoke(geoOrigin, ok, false);
             geoCallback = null;
         }
+    }
+
+    private boolean permiso(String p) {
+        return Build.VERSION.SDK_INT < 23 || checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    /** Da a la página la cámara y/o el micrófono que ha pedido, si Android los ha permitido. */
+    private void concederMedios(PermissionRequest request) {
+        java.util.List<String> dar = new java.util.ArrayList<>();
+        for (String r : request.getResources()) {
+            if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r) && permiso(Manifest.permission.CAMERA)) dar.add(r);
+            if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r) && permiso(Manifest.permission.RECORD_AUDIO)) dar.add(r);
+        }
+        if (dar.isEmpty()) request.deny(); else request.grant(dar.toArray(new String[0]));
+    }
+
+    // ---------- Desbloqueo con huella (o con el PIN/patrón del móvil) ----------
+
+    private void huellaFin(String id, String r) {
+        runOnUiThread(() -> web.evaluateJavascript("window.__huellaFin&&window.__huellaFin(" + JSONObject.quote(id) + "," + JSONObject.quote(r) + ")", null));
+    }
+
+    void pedirHuella(String id, String titulo) {
+        runOnUiThread(() -> {
+            if (Build.VERSION.SDK_INT < 28) { huellaFin(id, "no"); return; }
+            try {
+                android.hardware.biometrics.BiometricPrompt.Builder b = new android.hardware.biometrics.BiometricPrompt.Builder(this)
+                        .setTitle(titulo == null || titulo.isEmpty() ? "Desbloquear" : titulo);
+                if (Build.VERSION.SDK_INT >= 30) {
+                    b.setAllowedAuthenticators(android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_WEAK
+                            | android.hardware.biometrics.BiometricManager.Authenticators.DEVICE_CREDENTIAL);
+                } else {
+                    b.setNegativeButton("Usar PIN", getMainExecutor(), (d, w) -> huellaFin(id, "cancel"));
+                }
+                b.build().authenticate(new android.os.CancellationSignal(), getMainExecutor(),
+                        new android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() {
+                            @Override public void onAuthenticationSucceeded(android.hardware.biometrics.BiometricPrompt.AuthenticationResult r) { huellaFin(id, "ok"); }
+                            @Override public void onAuthenticationError(int c, CharSequence m) { huellaFin(id, "cancel"); }
+                        });
+            } catch (Throwable t) { huellaFin(id, "no"); }
+        });
     }
 
     // ---------- Guardar archivos en Descargas ----------
@@ -895,6 +937,18 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void cancelarAviso(String id) {
             Avisos.cancelar(MainActivity.this, id);
+        }
+
+        /** ¿Se puede desbloquear con huella en este móvil? */
+        @JavascriptInterface
+        public boolean huellaDisponible() {
+            return Build.VERSION.SDK_INT >= 28;
+        }
+
+        /** Pide la huella; responde con window.__huellaFin(id, "ok" | "cancel" | "no"). */
+        @JavascriptInterface
+        public void huella(String id, String titulo) {
+            pedirHuella(id, titulo);
         }
 
         /** Resumen para el widget de la pantalla de inicio. */
