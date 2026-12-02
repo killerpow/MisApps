@@ -110,5 +110,13 @@
     "letra": "G",
     "emoji": "🚗",
     "color2": "#60a5fa"
+  },
+  {
+    "id": "dinero",
+    "name": "Mi Dinero",
+    "color": "#1c1917",
+    "letra": "D",
+    "emoji": "👛",
+    "color2": "#d97706"
   }
 ]
