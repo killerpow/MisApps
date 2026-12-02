@@ -28,7 +28,10 @@ for a in apps:
     shutil.copytree(src, dst)
 
     icono = os.path.join(RAIZ, 'app', 'src', id_, 'res', 'mipmap-xxxhdpi', 'ic_launcher.png')
-    if os.path.exists(icono):
+    propio = os.path.join(RAIZ, 'web', id_ + '.png')  # icono solo para la web
+    if os.path.exists(propio):
+        shutil.copy(propio, os.path.join(dst, 'icono-ios.png'))
+    elif os.path.exists(icono):
         shutil.copy(icono, os.path.join(dst, 'icono-ios.png'))
     elif os.path.exists(os.path.join(src, 'icono.png')):
         shutil.copy(os.path.join(src, 'icono.png'), os.path.join(dst, 'icono-ios.png'))
@@ -78,7 +81,10 @@ p{{margin:0 0 14px}}.mut{{color:var(--mut)}}
 .card{{background:var(--card);border-radius:16px;padding:16px;margin-bottom:14px}}
 .card h2{{font-size:18px;margin:0 0 8px}}
 ol{{margin:0;padding-left:22px}}li{{margin:6px 0}}
+.aviso{{display:block;background:#dcfce7;color:#14532d;border-radius:14px;padding:12px 14px;margin-bottom:18px;text-decoration:none}}
+.aviso[hidden]{{display:none}}
 </style></head><body><main>
+<a class="aviso" id="esAndroid" href="android/" hidden>🤖 ¿Tienes Android? <b>Descarga las apps aquí →</b></a>
 <h1>Mis Apps</h1>
 <p class="mut">Toca una app para abrirla. En iPhone, añádela a la pantalla de inicio para usarla como una app más.</p>
 <div class="grid">
@@ -89,7 +95,64 @@ ol{{margin:0;padding-left:22px}}li{{margin:6px 0}}
 <li>Pulsa el botón <b>Compartir</b> (el cuadrado con la flecha hacia arriba).</li>
 <li>Elige <b>Añadir a pantalla de inicio</b> y pulsa <b>Añadir</b>.</li>
 </ol><p class="mut" style="margin-top:10px">Se abrirá a pantalla completa con su icono. Tus datos se guardan solo en ese iPhone; haz copias de seguridad desde la propia app.</p></div>
-<div class="card"><h2>En Android</h2><p>Mejor instala la app (APK): tiene notificaciones y widgets. <a href="https://github.com/killerpow/MisApps/releases/latest">Descargas</a></p></div>
-</main></body></html>
+<div class="card"><h2>En Android</h2><p>Mejor instala la app: tiene notificaciones y widgets. <a href="android/">Ir a las descargas para Android →</a></p></div>
+</main><script>if(/android/i.test(navigator.userAgent))document.getElementById('esAndroid').hidden=false</script></body></html>
 ''')
 print('Listo:', len(lista), 'apps')
+
+# ---------- Página de descargas para Android ----------
+DESC = {
+    'voleibol': 'Marcador de partidos con sets', 'regalos': 'Regalos a clientes por zonas',
+    'juanmi': 'Entrenos, pasos, agua y peso', 'iptv': 'Clientes, cobros y pagos',
+    'agenda': 'Tu agenda del día por horas', 'fontaneria': 'Trabajos pendientes y cobros',
+    'comercialpro': 'Visitas y pedidos', 'ruta': 'Ruta de visitas, talones y pedidos',
+    'pokemon': 'Tu colección de cartas', 'notas': 'Notas de trabajo con importes',
+    'loteria': 'Tus décimos y sus premios', 'facturas': 'Facturas y presupuestos en PDF',
+    'libros': 'Escucha tus libros en voz alta', 'garaje': 'ITV, seguro y mantenimiento',
+    'dinero': 'Gastos, presupuestos y ahorro',
+}
+APK = 'https://github.com/killerpow/MisApps/releases/latest/download/{}.apk'
+os.makedirs(os.path.join(SITE, 'android'), exist_ok=True)
+filas = '\n'.join(
+    f'<a class="app" href="{APK.format(i)}"><img src="../{i}/icono-ios.png" alt=""><span class="tx"><b>{n}</b>'
+    f'<small>{html.escape(DESC.get(i, ""))}</small></span><span class="dl">Descargar</span></a>'
+    for i, n, c in lista)
+open(os.path.join(SITE, 'android', 'index.html'), 'w', encoding='utf-8').write(f'''<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mis Apps para Android</title>
+<meta name="theme-color" content="#15803d">
+<style>
+:root{{color-scheme:light dark;--bg:#f3f4f6;--card:#fff;--ink:#111827;--mut:#6b7280;--acc:#15803d;--accb:#dcfce7}}
+@media(prefers-color-scheme:dark){{:root{{--bg:#0b0f17;--card:#161b26;--ink:#f3f4f6;--mut:#9ca3af;--acc:#4ade80;--accb:#123321}}}}
+*{{box-sizing:border-box}}
+body{{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Roboto,sans-serif;padding:calc(20px + env(safe-area-inset-top)) 16px 40px}}
+main{{max-width:720px;margin:0 auto}}
+h1{{font-size:32px;margin:0 0 4px}}p{{margin:0 0 14px}}.mut{{color:var(--mut)}}
+.lista{{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin:22px 0}}
+.app{{display:flex;align-items:center;gap:14px;background:var(--card);border-radius:18px;padding:12px;text-decoration:none;color:inherit;box-shadow:0 1px 2px rgba(0,0,0,.06)}}
+.app:active{{transform:scale(.98)}}
+.app img{{width:58px;height:58px;border-radius:15px;flex:none;box-shadow:0 2px 6px rgba(0,0,0,.18)}}
+.tx{{flex:1;min-width:0}}.tx b{{display:block;font-size:16px}}.tx small{{display:block;color:var(--mut);font-size:13.5px;line-height:1.3}}
+.dl{{flex:none;background:var(--accb);color:var(--acc);font-weight:700;font-size:14px;border-radius:99px;padding:8px 14px}}
+.card{{background:var(--card);border-radius:16px;padding:16px;margin-bottom:14px}}
+.card h2{{font-size:18px;margin:0 0 8px}}
+ol{{margin:0;padding-left:22px}}li{{margin:6px 0}}
+a.lnk{{color:var(--acc);font-weight:700}}
+</style></head><body><main>
+<h1>Mis Apps</h1>
+<p class="mut">Para móviles Android. Toca una app para descargarla e instalarla.</p>
+<div class="lista">
+{filas}
+</div>
+<div class="card"><h2>Cómo se instala</h2><ol>
+<li>Toca <b>Descargar</b> en la app que quieras y espera a que termine la descarga.</li>
+<li>Abre el archivo descargado (desde la notificación o desde la carpeta Descargas).</li>
+<li>Si te pide permiso para <b>instalar apps de origen desconocido</b>, pulsa <b>Ajustes</b>, activa <b>Permitir de esta fuente</b> y vuelve atrás.</li>
+<li>Pulsa <b>Instalar</b>. Si Google Play Protect avisa de que no conoce la app, toca <b>Más detalles → Instalar de todas formas</b>.</li>
+</ol></div>
+<div class="card"><h2>Actualizar</h2><p>Descarga la app otra vez desde aquí e instálala encima. No se pierde ningún dato.</p></div>
+<div class="card"><h2>¿Tienes iPhone?</h2><p>Las apps también funcionan en iPhone desde Safari. <a class="lnk" href="../">Ir a la versión para iPhone →</a></p></div>
+</main></body></html>
+''')
+print('Página Android lista')
