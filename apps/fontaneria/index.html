@@ -653,3 +653,15 @@
 </script>
 </body>
 </html>
+
+<script id="widget-datos">/* Resumen para el widget de la pantalla de inicio (Android) */
+(function(){var _p2=function(n){return String(n).padStart(2,'0')},_iso=function(d){return d.getFullYear()+'-'+_p2(d.getMonth()+1)+'-'+_p2(d.getDate())},_hoy=function(){return _iso(new Date())},
+_eu=function(n){return (+n||0).toLocaleString('es-ES',{style:'currency',currency:'EUR'})},_n=function(n){return (+n||0).toLocaleString('es-ES')},_ls=function(k,d){try{var v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
+window.widgetDatos=function(){var T=_ls('trabajos_fontaneria_v1',[]);if(!Array.isArray(T))return null;
+ var vivo=T.filter(function(t){return !t.archivado}),pend=vivo.filter(function(t){return !t.completado}),cobrar=T.filter(function(t){return t.cobro!=='cobrado'}).reduce(function(s,t){return s+(Number(t.precio)||0)},0);
+ var nom=function(t){return String(t.cliente||'Sin nombre').trim()+(t.motivo?' — '+String(t.motivo).trim():'')};
+ var l=[];pend.filter(function(t){return t.urgente}).forEach(function(t){l.push({t:'🔴 '+nom(t),c:'bad'})});
+ pend.filter(function(t){return !t.urgente&&t.volver}).sort(function(a,b){return String(a.volver.fecha||'9').localeCompare(String(b.volver.fecha||'9'))}).forEach(function(t){l.push(t.volver.fecha?{t:'🔁 '+nom(t),d:String(t.volver.fecha).slice(0,10),c:'auto'}:{t:'🔁 '+nom(t)})});
+ pend.filter(function(t){return !t.urgente&&!t.volver}).forEach(function(t){l.push({t:'🔧 '+nom(t)})});
+ return {g:pend.length+(pend.length===1?' trabajo pendiente':' trabajos pendientes'),gs:'Por cobrar: '+_eu(cobrar),l:l.slice(0,4)}};
+})();</script>

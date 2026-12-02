@@ -395,5 +395,13 @@ window.restaurarCopiaApp=function(t){checkBackup(t);};
 render();
 if(restoreY)requestAnimationFrame(function(){window.scrollTo(0,restoreY);});
 initArt(0);
+
+/* Resumen para el widget de la pantalla de inicio (Android) */
+;(function(){var _p2=function(n){return String(n).padStart(2,'0')},_iso=function(d){return d.getFullYear()+'-'+_p2(d.getMonth()+1)+'-'+_p2(d.getDate())},_hoy=function(){return _iso(new Date())},
+_eu=function(n){return (+n||0).toLocaleString('es-ES',{style:'currency',currency:'EUR'})},_n=function(n){return (+n||0).toLocaleString('es-ES')},_ls=function(k,d){try{var v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
+window.widgetDatos=function(){if(!S||!S.clients)return null;var cam=0,gor=0,vin=0,age=0;
+ S.clients.forEach(function(c){var g=c.g||{};for(var k in (g.camisetas||{}))cam+=+g.camisetas[k]||0;for(var k2 in (g.gorras||{}))gor+=+g.gorras[k2]||0;vin+=+g.vinos||0;age+=+g.agendas||0});
+ return {g:S.clients.length+' clientes',gs:'Regalos apuntados',l:[{t:'👕 Camisetas: '+_n(cam)},{t:'🧢 Gorras: '+_n(gor)},{t:'🍷 Vinos: '+_n(vin)},{t:'📔 Agendas: '+_n(age)}]}};
+})();
 })();
 </script></body></html>

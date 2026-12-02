@@ -578,6 +578,16 @@ window.restaurarCopiaApp=function(t){$("imp").value=t;$("bImp").click();};
 applyTheme(); render(0); status("Guardado en este móvil"); initDl(); setTimeout(syncAvisos,800);
 // keep "HOY" correct if app stays open past midnight
 let lastT=todayIso(); setInterval(()=>{if(todayIso()!==lastT){lastT=todayIso();if(document.activeElement.tagName!=="TEXTAREA")render(0)}},60000);
+
+/* Resumen para el widget de la pantalla de inicio (Android) */
+;(function(){var _p2=function(n){return String(n).padStart(2,'0')},_iso=function(d){return d.getFullYear()+'-'+_p2(d.getMonth()+1)+'-'+_p2(d.getDate())},_hoy=function(){return _iso(new Date())},
+_eu=function(n){return (+n||0).toLocaleString('es-ES',{style:'currency',currency:'EUR'})},_n=function(n){return (+n||0).toLocaleString('es-ES')},_ls=function(k,d){try{var v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
+window.widgetDatos=function(){if(typeof S==='undefined'||!S.days)return null;
+ var it=function(d){var o=S.days[d];if(!o)return[];var r=[];Object.keys(o.h||{}).sort(function(a,b){return +a-+b}).forEach(function(h){var x=String(o.h[h]||'').replace(/\s+/g,' ').trim();if(x)r.push((h.length<2?'0'+h:h)+':00  '+x)});if(o.n&&o.n.trim())r.push('📝 '+o.n.replace(/\s+/g,' ').trim());return r};
+ var hoy=new Date(),man=new Date();man.setDate(man.getDate()+1);var a=it(_iso(hoy)),b=it(_iso(man)),D=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],M=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+ var l=a.slice(0,3).map(function(x){return {t:x}});if(l.length<4&&b.length)l.push({t:'Mañana · '+b[0],c:'mut'});
+ return {t:'Agenda · '+D[hoy.getDay()]+' '+hoy.getDate()+' de '+M[hoy.getMonth()],g:a.length?(a.length+(a.length===1?' cosa para hoy':' cosas para hoy')):'Día libre',gs:a.length?'':'No tienes nada apuntado hoy',l:l}};
+})();
 })();
 </script>
 </body>

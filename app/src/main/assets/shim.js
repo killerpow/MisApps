@@ -60,6 +60,32 @@
     };
   }
 
+  /* Widget de la pantalla de inicio: cada app define window.widgetDatos() con su resumen.
+     Se manda al abrir, cada vez que la app guarda algo y al salir de ella. */
+  if (B.widget) {
+    var wT = null;
+    var wEnviar = function () {
+      clearTimeout(wT); wT = null;
+      if (typeof window.widgetDatos !== 'function') return;
+      try {
+        var o = window.widgetDatos();
+        if (o && typeof o.then === 'function') o.then(function (r) { if (r) B.widget(JSON.stringify(r)); }).catch(function () {});
+        else if (o) B.widget(JSON.stringify(o));
+      } catch (e) {}
+    };
+    window.actualizarWidget = function () { clearTimeout(wT); wT = setTimeout(wEnviar, 800); };
+    try {
+      var sI = Storage.prototype.setItem;
+      Storage.prototype.setItem = function () {
+        var r = sI.apply(this, arguments);
+        try { if (this === window.localStorage) window.actualizarWidget(); } catch (e) {}
+        return r;
+      };
+    } catch (e) {}
+    document.addEventListener('visibilitychange', function () { if (document.hidden) wEnviar(); else window.actualizarWidget(); });
+    window.addEventListener('load', function () { setTimeout(wEnviar, 2500); });
+  }
+
   /* Copias de seguridad hechas con otras apps (web to app, WhatsApp, notas...) a veces llegan
      "estropeadas": codificadas como enlace (%7B...), con marcas invisibles o comillas tipográficas.
      Si el texto normal falla, se intenta limpiar antes de rendirse. */

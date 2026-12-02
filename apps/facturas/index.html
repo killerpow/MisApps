@@ -519,6 +519,16 @@ function importar(ev){
 addEventListener('resize',()=>{const p=document.getElementById('prev');if(p){const a4=p.firstChild,k=p.clientWidth/794;a4.style.transform=`scale(${k})`;p.style.height=a4.offsetHeight*k+'px'}});
 render();
 if(!S.empresa.nombre&&!S.docs.length)setTimeout(()=>toast('Empieza poniendo los datos de tu empresa en «Más»'),600);
+
+/* Resumen para el widget de la pantalla de inicio (Android) */
+;(function(){var _p2=function(n){return String(n).padStart(2,'0')},_iso=function(d){return d.getFullYear()+'-'+_p2(d.getMonth()+1)+'-'+_p2(d.getDate())},_hoy=function(){return _iso(new Date())},
+_eu=function(n){return (+n||0).toLocaleString('es-ES',{style:'currency',currency:'EUR'})},_n=function(n){return (+n||0).toLocaleString('es-ES')},_ls=function(k,d){try{var v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
+window.widgetDatos=function(){if(typeof S==='undefined'||!S.docs)return null;var F=S.docs.filter(function(d){return d.tipo!=='P'});var m=today().slice(0,7);
+ var pen=F.filter(function(d){var e=estado(d);return e==='pendiente'||e==='vencida'}).sort(function(a,b){return String(a.vence||'9').localeCompare(String(b.vence||'9'))});
+ var tp=pen.reduce(function(s,d){return s+calc(d).total},0),fm=F.filter(function(d){return String(d.fecha||'').slice(0,7)===m&&d.estado!=='borrador'}).reduce(function(s,d){return s+calc(d).total},0);
+ var l=pen.slice(0,3).map(function(d){var o={t:(d.num||'')+' · '+cliName(d)+' · '+eur(calc(d).total)};if(d.vence){o.d=d.vence;o.c='auto'}return o});l.push({t:'📈 Facturado este mes: '+eur(fm),c:'mut'});
+ return {g:eur(tp),gs:pen.length?'Por cobrar · '+pen.length+(pen.length===1?' factura':' facturas')+(pen.some(function(d){return estado(d)==='vencida'})?' (hay vencidas)':''):'✓ Todo cobrado',l:l}};
+})();
 }
 </script>
 </body>

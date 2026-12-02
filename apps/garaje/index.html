@@ -637,6 +637,14 @@ const ACT={
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const f=ACT[el.dataset.a];if(f){e.preventDefault();f(el.dataset,el,e)}});
 window.atrasApp=()=>{const em=$('#emer');if(em){em.remove();return true}if(!sheet.hidden){cerrar();return true}if(V.veh||V.tool){ACT.back();return true}if(V.tab!=='garaje'){go({tab:'garaje'});return true}return false};
 
+/* Widget de la pantalla de inicio (Android) */
+window.widgetDatos=()=>{
+  if(!S.veh.length)return {g:'Garaje vacío',gs:'Añade tu primer vehículo'};
+  const v=S.veh[0],al=alertas().filter(a=>!a.noScore);
+  const l=al.filter(a=>a.est!=='ok').concat(al.filter(a=>a.est==='ok')).slice(0,4).map(a=>{const ve=vehOf(a.v),e=ve?emo(ve)+' ':'';
+    return a.key[0]==='c'?{t:e+a.tit+' · '+a.sub.split(' · ').slice(1).join(' · '),c:a.est}:{t:e+a.tit,d:a.fecha,c:'auto'}});
+  return {g:vNom(v)+(v.matricula?' · '+v.matricula:''),gs:num(v.km)+' km'+(S.veh.length>1?' · '+S.veh.length+' vehículos':''),l:l.length?l:[{t:'✓ Todo al día',c:'ok'}]};
+};
 aplicarTema();render();syncAvisos();
 }
 </script>

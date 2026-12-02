@@ -996,6 +996,15 @@ function drawIcon(){
   x.globalAlpha=1;return c.toDataURL('image/png');
 }
 sleepLabel();updatePlay();
+
+/* Resumen para el widget de la pantalla de inicio (Android) */
+;(function(){var _p2=function(n){return String(n).padStart(2,'0')},_iso=function(d){return d.getFullYear()+'-'+_p2(d.getMonth()+1)+'-'+_p2(d.getDate())},_hoy=function(){return _iso(new Date())},
+_eu=function(n){return (+n||0).toLocaleString('es-ES',{style:'currency',currency:'EUR'})},_n=function(n){return (+n||0).toLocaleString('es-ES')},_ls=function(k,d){try{var v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
+window.widgetDatos=function(){if(typeof books==='undefined'||!readyDone)return null;var all=[].concat(Array.from(books.values())).sort(function(a,b){return (b.opened||b.added||0)-(a.opened||a.added||0)});
+ if(!all.length)return {g:'Tu biblioteca está vacía',gs:'Añade un libro para escucharlo'};var c=all.find(function(m){return m.status==='reading'})||all[0],p=Math.round(frac(c)*100);
+ return {g:c.title||'Libro',gs:(c.author?c.author+' · ':'')+p+'% escuchado',b:'▶ Seguir',ba:'seguir',l:[{t:'📚 '+all.length+(all.length===1?' libro':' libros')+' · '+all.filter(function(m){return m.status==='done'}).length+' terminados',c:'mut'}]}};
+window.widgetAccion=function(a){if(a!=='seguir')return;var n=0;(function t(){if(typeof books!=='undefined'&&readyDone){var all=Array.from(books.values()).sort(function(x,y){return (y.opened||y.added||0)-(x.opened||x.added||0)});var c=all.find(function(m){return m.status==='reading'})||all[0];if(c)openBook(c.id,true)}else if(n++<40)setTimeout(t,250)})()};
+})();
 }
 </script>
 </body>

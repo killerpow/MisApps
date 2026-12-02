@@ -320,3 +320,14 @@ details summary::-webkit-details-marker{display:none}
 </script>
 <div id="jbEnd"></div><script src="salud.js"></script><script src="sync.js"></script><script src="atras.js"></script></body>
 </html>
+
+<script id="widget-datos">/* Resumen para el widget de la pantalla de inicio (Android) */
+(function(){var _p2=function(n){return String(n).padStart(2,'0')},_iso=function(d){return d.getFullYear()+'-'+_p2(d.getMonth()+1)+'-'+_p2(d.getDate())},_hoy=function(){return _iso(new Date())},
+_eu=function(n){return (+n||0).toLocaleString('es-ES',{style:'currency',currency:'EUR'})},_n=function(n){return (+n||0).toLocaleString('es-ES')},_ls=function(k,d){try{var v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
+window.widgetDatos=function(){var S=_ls('juanmi-booster-v1',null);if(!S||!S.plan||!S.plan.days||!S.plan.days.length)return {gs:'Crea tu plan de entrenamiento'};
+ var td=_hoy(),d=S.plan.days,nd=d[(S.nextDay||0)%d.length],h=S.history||[],hecho=h.some(function(x){return x.date===td});
+ var m=new Date();m.setDate(m.getDate()-((m.getDay()+6)%7));var lun=_iso(m),sem=h.filter(function(x){return x.date>=lun}).length;
+ var pasos=(S.steps&&S.steps[td])||0,meta=(S.settings&&S.settings.stepGoal)||10000,agua=(S.water&&S.water[td])||0,w=(S.weights||[]).slice(-1)[0];
+ var l=[{t:'👟 Pasos: '+_n(pasos)+' / '+_n(meta),c:pasos>=meta?'ok':''},{t:'💧 Agua: '+agua+' vasos'},{t:'🏋️ Esta semana: '+sem+' entreno'+(sem===1?'':'s')}];if(w)l.push({t:'⚖️ Peso: '+String(w.kg).replace('.',',')+' kg',c:'mut'});
+ return {g:hecho?'✅ Hoy ya has entrenado':'Toca: '+(nd&&nd.name||'entrenar'),gs:hecho?'Siguiente: '+(nd&&nd.name||''):'¡Vamos a por ello!',l:l}};
+})();</script>

@@ -437,3 +437,12 @@ renderTodo();
 </script>
 </body>
 </html>
+
+<script id="widget-datos">/* Resumen para el widget de la pantalla de inicio (Android) */
+(function(){var _p2=function(n){return String(n).padStart(2,'0')},_iso=function(d){return d.getFullYear()+'-'+_p2(d.getMonth()+1)+'-'+_p2(d.getDate())},_hoy=function(){return _iso(new Date())},
+_eu=function(n){return (+n||0).toLocaleString('es-ES',{style:'currency',currency:'EUR'})},_n=function(n){return (+n||0).toLocaleString('es-ES')},_ls=function(k,d){try{var v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
+window.widgetDatos=function(){var d=_ls('comercialpro-v1',null);if(!d)return {gs:'Sin visitas apuntadas'};var V=d.visitas||[],P=d.pedidos||[];
+ var pv=V.filter(function(v){return v.estado==='Pendiente'}).sort(function(a,b){return String(a.hora).localeCompare(String(b.hora))});
+ var tot=P.reduce(function(s,p){return s+(+p.total||0)},0);
+ return {g:pv.length+(pv.length===1?' visita pendiente':' visitas pendientes'),gs:P.length+' pedidos · '+_eu(tot)+' · '+V.filter(function(v){return v.estado==='Venta Cerrada'}).length+' ventas cerradas',l:pv.slice(0,4).map(function(v){return {t:'🕒 '+(v.hora||'--:--')+'  '+v.cliente+(v.direccion?' · '+v.direccion:'')}})}};
+})();</script>

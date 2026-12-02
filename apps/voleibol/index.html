@@ -462,3 +462,11 @@
 </script>
 </body>
 </html>
+
+<script id="widget-datos">/* Resumen para el widget de la pantalla de inicio (Android) */
+(function(){var _p2=function(n){return String(n).padStart(2,'0')},_iso=function(d){return d.getFullYear()+'-'+_p2(d.getMonth()+1)+'-'+_p2(d.getDate())},_hoy=function(){return _iso(new Date())},
+_eu=function(n){return (+n||0).toLocaleString('es-ES',{style:'currency',currency:'EUR'})},_n=function(n){return (+n||0).toLocaleString('es-ES')},_ls=function(k,d){try{var v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
+window.widgetDatos=function(){var o=_ls('voley3',null);if(!o||!o.state)return {gs:'Sin partido en curso'};var s=o.state,t=s.teams||['Local','Visitante'];
+ var l=[{t:'Set '+s.setNum+': '+s.pts[0]+' – '+s.pts[1]+' (en juego)',c:''}];(s.done||[]).slice().reverse().forEach(function(d,i){l.push({t:'Set '+((s.done.length)-i)+': '+String(d).replace('-',' – '),c:'mut'})});
+ return {g:t[0]+' '+s.sets[0]+' – '+s.sets[1]+' '+t[1],gs:'Sets ganados',l:l.slice(0,4)}};
+})();</script>

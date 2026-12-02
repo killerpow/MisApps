@@ -691,3 +691,16 @@ initStore();
 </script>
 </body>
 </html>
+
+<script id="widget-datos">/* Resumen para el widget de la pantalla de inicio (Android) */
+(function(){var _p2=function(n){return String(n).padStart(2,'0')},_iso=function(d){return d.getFullYear()+'-'+_p2(d.getMonth()+1)+'-'+_p2(d.getDate())},_hoy=function(){return _iso(new Date())},
+_eu=function(n){return (+n||0).toLocaleString('es-ES',{style:'currency',currency:'EUR'})},_n=function(n){return (+n||0).toLocaleString('es-ES')},_ls=function(k,d){try{var v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
+window.widgetDatos=function(){if(typeof S==='undefined'||S.mode==='loading')return null;var t=todayStr(),mk=monthKey(new Date()),mm=moves().filter(function(m){return mesDe(m)===mk});
+ var cob=mm.filter(function(m){return m.type==='in'}).reduce(function(s,m){return s+Number(m.amount)},0),pag=mm.filter(function(m){return m.type==='out'}).reduce(function(s,m){return s+Number(m.amount)},0);
+ var act=clients().filter(function(c){return c.active!==false}),l=[];
+ providers().filter(function(p){return p.active!==false&&p.next&&daysBetween(t,p.next)<=7}).forEach(function(p){l.push({t:'💸 Pagar a '+p.name+': '+fmt(p.amount),d:p.next,c:'auto'})});
+ act.filter(function(c){return c.next&&daysBetween(t,c.next)<=7}).sort(function(a,b){return a.next.localeCompare(b.next)}).forEach(function(c){l.push({t:'📺 '+String(c.name).trim()+': '+fmt(c.price),d:c.next,c:'auto'})});
+ var deu=act.filter(function(c){return debtOf(c)>0});if(deu.length)l.push({t:'⚠️ '+deu.length+' con deuda: '+fmt(deu.reduce(function(s,c){return s+debtOf(c)},0)),c:'bad'});
+ if(!l.length)l.push({t:'✓ Nada pendiente esta semana',c:'ok'});
+ return {g:fmt(cob-pag),gs:'Beneficio de '+mesNombre(mk)+' · cobrado '+fmt(cob)+' · pagado '+fmt(pag),l:l.slice(0,4)}};
+})();</script>

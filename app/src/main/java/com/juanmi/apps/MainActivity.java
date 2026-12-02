@@ -181,8 +181,25 @@ public class MainActivity extends Activity {
         return Environment.DIRECTORY_DOWNLOADS + "/MisApps/" + getString(R.string.app_name);
     }
 
+    private boolean paginaLista = false;
+    private String accionWidget = null;
+
+    /** Ejecuta en la página la acción pedida desde el widget (p. ej. "anotar"), cuando ya está cargada. */
+    private void lanzarAccionWidget() {
+        if (!paginaLista || accionWidget == null) return;
+        final String a = accionWidget;
+        accionWidget = null;
+        web.postDelayed(() -> web.evaluateJavascript(
+                "(function(a){var n=0;(function t(){if(window.widgetAccion){try{window.widgetAccion(a)}catch(e){}}else if(n++<20)setTimeout(t,250)})()})(" + JSONObject.quote(a) + ")", null), 300);
+    }
+
     private boolean handleAction(Intent i) {
         if (i == null || i.getAction() == null) return false;
+        if (Widget.ACCION.equals(i.getAction())) {
+            String a = i.getStringExtra("accion");
+            if (a != null && !a.isEmpty()) { accionWidget = a; lanzarAccionWidget(); }
+            return true;
+        }
         if (ACT_RESTORE.equals(i.getAction())) { web.postDelayed(this::pickBackup, 600); return true; }
         if (ACT_BACKUP.equals(i.getAction())) { web.postDelayed(() -> doBackup(true), 1200); return true; }
         return false;
@@ -451,6 +468,13 @@ public class MainActivity extends Activity {
     // ---------- Navegación ----------
 
     private class Client extends WebViewClient {
+        @Override
+        public void onPageFinished(WebView view, String url) {
+            super.onPageFinished(view, url);
+            paginaLista = true;
+            lanzarAccionWidget();
+        }
+
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
             return handleUrl(req.getUrl().toString(), req.isForMainFrame());
@@ -871,6 +895,12 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void cancelarAviso(String id) {
             Avisos.cancelar(MainActivity.this, id);
+        }
+
+        /** Resumen para el widget de la pantalla de inicio. */
+        @JavascriptInterface
+        public void widget(String json) {
+            Widget.guardar(MainActivity.this, json);
         }
 
         @JavascriptInterface

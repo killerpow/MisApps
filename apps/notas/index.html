@@ -1063,3 +1063,12 @@
     </script>
 </body>
 </html>
+
+<script id="widget-datos">/* Resumen para el widget de la pantalla de inicio (Android) */
+(function(){var _p2=function(n){return String(n).padStart(2,'0')},_iso=function(d){return d.getFullYear()+'-'+_p2(d.getMonth()+1)+'-'+_p2(d.getDate())},_hoy=function(){return _iso(new Date())},
+_eu=function(n){return (+n||0).toLocaleString('es-ES',{style:'currency',currency:'EUR'})},_n=function(n){return (+n||0).toLocaleString('es-ES')},_ls=function(k,d){try{var v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
+window.widgetDatos=function(){var J=_ls('jumianje_trabajos',[]);if(!Array.isArray(J))return null;var m=_hoy().slice(0,7),mes=J.filter(function(j){return String(j.date||'').slice(0,7)===m});
+ var tm=mes.reduce(function(s,j){return s+(+j.total||0)},0);var u=J.slice().sort(function(a,b){return String(b.date||'').localeCompare(String(a.date||''))||String(b.updatedAt||'').localeCompare(String(a.updatedAt||''))});
+ var ff=function(d){if(!d)return '';var p=String(d).split('-');return p.length===3?(+p[2])+'/'+(+p[1]):d};
+ return {g:_eu(tm),gs:'Este mes · '+mes.length+(mes.length===1?' trabajo':' trabajos')+' · '+J.length+' en total',l:u.slice(0,4).map(function(j){return {t:'🧾 '+(ff(j.date)?ff(j.date)+'  ':'')+(j.name||'Sin nombre')+' — '+_eu(j.total)}})}};
+})();</script>

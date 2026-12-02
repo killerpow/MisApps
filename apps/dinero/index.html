@@ -456,6 +456,16 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!
 window.atrasApp=()=>{if(!sheet.hidden){cerrar();return true}if(V.page){ACT.back();return true}if(V.tab!=='inicio'){go({tab:'inicio'});return true}return false};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){procesarRec();render()}});
 
+/* Widget de la pantalla de inicio (Android) */
+window.widgetDatos=()=>{
+  const m=mesAct(),l=delMes(m),ing=suma(l,'i'),gas=suma(l,'g'),L=[];
+  const p=S.pres.find(x=>!x.cat)||S.pres[0];
+  if(p){const i=presInfo(p),c=p.cat?catOf(p.cat).nom:'Presupuesto';L.push(i.queda>=0?{t:'📊 '+c+': quedan '+fmt(i.queda)+' · '+fmt(i.porDia)+'/día',c:i.prev!=null&&i.prev>p.imp?'warn':'ok'}:{t:'📊 '+c+': te has pasado '+fmt(-i.queda),c:'bad'})}
+  S.rec.filter(r=>!r.pausa&&r.prox&&dias(r.prox)<=7).sort((a,b)=>a.prox.localeCompare(b.prox)).slice(0,2).forEach(r=>L.push({t:'🔁 '+(r.nota||catOf(r.cat).nom)+' '+(r.t==='i'?'+':'−')+fmt(r.imp),d:r.prox}));
+  S.deudas.filter(d=>d.fecha&&deudaPend(d)>0&&dias(d.fecha)<=14).forEach(d=>L.push({t:'🤝 '+(d.tipo==='debo'?'Pagar a ':'Cobrar a ')+d.persona+' '+fmt(deudaPend(d)),d:d.fecha,c:'auto'}));
+  return {g:fmt(total()),gs:MES[+m.slice(5)-1][0].toUpperCase()+MES[+m.slice(5)-1].slice(1)+': +'+fmt(ing)+' · −'+fmt(gas),b:'+ Anotar',ba:'anotar',l:L.slice(0,4)};
+};
+window.widgetAccion=a=>{if(a==='anotar'){cerrar();editTx(null)}};
 tema();procesarRec();render();syncAvisos();
 }
 </script>

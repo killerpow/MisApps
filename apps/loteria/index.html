@@ -1353,6 +1353,18 @@ try{const E=NATIVO();if(E&&E.avisosActivos&&!E.avisosActivos()&&D.decimos.length
 setTimeout(autoComprobar,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!stream){leerResultadosNativos();renderAvisos();autoComprobar();}});
 setInterval(()=>{const s=sorteoActivo();if(s.api&&s.fecha===hoy()&&!document.hidden&&!stream&&D.estado[s.id]!==ESTADOS[4])comprobar(true);},180000);
+
+/* Resumen para el widget de la pantalla de inicio (Android) */
+;(function(){var _p2=function(n){return String(n).padStart(2,'0')},_iso=function(d){return d.getFullYear()+'-'+_p2(d.getMonth()+1)+'-'+_p2(d.getDate())},_hoy=function(){return _iso(new Date())},
+_eu=function(n){return (+n||0).toLocaleString('es-ES',{style:'currency',currency:'EUR'})},_n=function(n){return (+n||0).toLocaleString('es-ES')},_ls=function(k,d){try{var v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
+window.widgetDatos=function(){if(typeof D==='undefined'||!D.decimos)return null;var ds=D.decimos;if(!ds.length)return {g:'Sin décimos',gs:'Añade tus décimos para comprobarlos'};
+ var por={};ds.forEach(function(d){(por[d.sorteo]=por[d.sorteo]||[]).push(d)});var l=[],premio=0,sinCobrar=0;
+ ds.forEach(function(d){var g=gan(d);if(g>0){premio+=g*(+d.cant||1);if(!d.cobrado)sinCobrar++}});
+ Object.keys(por).map(function(id){return {s:sorteo(id),d:por[id]}}).filter(function(x){return !yaCelebrado(x.s)}).sort(function(a,b){return a.s.fecha.localeCompare(b.s.fecha)}).forEach(function(x){l.push({t:'🎫 '+x.s.nombre+': '+x.d.length+(x.d.length===1?' décimo':' décimos'),d:x.s.fecha,c:'auto'})});
+ if(sinCobrar)l.push({t:'💰 '+sinCobrar+(sinCobrar===1?' premio sin cobrar':' premios sin cobrar'),c:'ok'});
+ var pend=ds.filter(function(d){var s=sorteo(d.sorteo);return yaCelebrado(s)&&d.premio==null}).length;if(pend)l.push({t:'⏳ '+pend+' por comprobar',c:'warn'});
+ return {g:ds.length+(ds.length===1?' décimo':' décimos'),gs:premio>0?'🎉 Premios: '+eur(premio):'Sin premios todavía',l:l.slice(0,4)}};
+})();
 }
 </script>
 </body></html>

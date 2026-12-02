@@ -783,3 +783,13 @@ render(false);
 </script>
 </body>
 </html>
+
+<script id="widget-datos">/* Resumen para el widget de la pantalla de inicio (Android) */
+(function(){var _p2=function(n){return String(n).padStart(2,'0')},_iso=function(d){return d.getFullYear()+'-'+_p2(d.getMonth()+1)+'-'+_p2(d.getDate())},_hoy=function(){return _iso(new Date())},
+_eu=function(n){return (+n||0).toLocaleString('es-ES',{style:'currency',currency:'EUR'})},_n=function(n){return (+n||0).toLocaleString('es-ES')},_ls=function(k,d){try{var v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
+window.widgetDatos=function(){if(typeof owned==='undefined'||typeof BYID==='undefined')return null;var tot=0,L=[];
+ for(var k in owned){var n=owned[k].size;if(!n)continue;tot+=n;var s=BYID[k];if(s)L.push({s:s,n:n,p:s.total?n/s.total:0})}
+ L.sort(function(a,b){return b.p-a.p||b.n-a.n});
+ return {g:_n(tot)+(tot===1?' carta':' cartas'),gs:L.length?'En '+L.length+(L.length===1?' colección':' colecciones')+' · '+L.filter(function(x){return x.p>=1}).length+' completas':'Aún no has marcado ninguna carta',
+  l:L.slice(0,4).map(function(x){return {t:(x.p>=1?'🏆 ':'')+x.s.name+': '+x.n+'/'+x.s.total+' ('+Math.round(x.p*100)+'%)',c:x.p>=1?'ok':''}})}};
+})();</script>
