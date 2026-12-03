@@ -111,6 +111,7 @@ DESC = {
     'libros': 'Escucha tus libros en voz alta', 'garaje': 'ITV, seguro y mantenimiento',
     'dinero': 'Gastos, presupuestos y ahorro',
     'menu': 'Menú semanal y lista de la compra',
+    'compra': 'Lista de la compra por supermercado',
 }
 APK = 'https://github.com/killerpow/MisApps/releases/latest/download/{}.apk'
 os.makedirs(os.path.join(SITE, 'android'), exist_ok=True)

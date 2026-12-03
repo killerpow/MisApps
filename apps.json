@@ -126,5 +126,13 @@
     "letra": "M",
     "emoji": "🍳",
     "color2": "#e4572e"
+  },
+  {
+    "id": "compra",
+    "name": "Mi Compra",
+    "color": "#312e81",
+    "letra": "C",
+    "emoji": "🛒",
+    "color2": "#818cf8"
   }
 ]
