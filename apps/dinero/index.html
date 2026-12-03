@@ -266,14 +266,14 @@ function verFoto(d){abrir(`<h2>Ticket<button class="x" data-a="cerrar">✕</butt
 let V={tab:'inicio',sub:null,mes:mesAct(),fT:'',q:'',rCart:'',rMes:mesAct()};
 function go(o){Object.assign(V,o);render();scrollTo(0,0)}
 const txRow=t=>{const c=t.t==='tr'?{ico:'🔄',nom:'Transferencia'}:catOf(t.cat),ca=cartOf(t.cart),de=cartOf(t.dest);
-  return `<li class="it" data-a="tx" data-id="${t.id}"><span class="ic">${icoH(c)}</span><span class="tx"><b>${esc(t.nota||c.nom)}</b><span class="sm mut">${t.nota?esc(c.nom)+' · ':''}${t.t==='tr'?esc((ca?ca.nom:'?')+' → '+(de?de.nom:'?')):esc(ca?ca.nom:'')}${t.con?' · con '+esc(t.con):''}${t.rec?' · 🔁':''}${t.excl?' · 🚫 no cuenta en informes':''}${t.adj?' · 📎':''}</span></span><span class="am ${t.t==='i'?'in':t.t==='g'?'out':''}">${t.t==='g'?'−':t.t==='i'?'+':''}${fmt(t.imp)}</span></li>`};
+  return `<li class="it" data-a="tx" data-id="${t.id}"><span class="ic">${icoH(c)}</span><span class="tx"><b>${esc(t.nota||c.nom)}</b><span class="sm mut">${t.nota?esc(c.nom)+' · ':''}${t.t==='tr'?esc((ca?ca.nom:'?')+' → '+(de?de.nom:'?')):esc(ca?ca.nom:'')}${t.con?' · con '+esc(t.con):''}${t.rec?' · 🔁':''}${t.ajuste?' · ⚖️ ajuste':''}${t.excl?' · 🚫 no cuenta en informes':''}${t.adj?' · 📎':''}</span></span><span class="am ${t.t==='i'?'in':t.t==='g'?'out':''}">${t.t==='g'?'−':t.t==='i'?'+':''}${fmt(t.imp)}</span></li>`};
 function porDias(l){const g={};l.forEach(t=>(g[t.fecha]=g[t.fecha]||[]).push(t));
   return Object.keys(g).sort().reverse().map(f=>{const n=suma(g[f],'i')-suma(g[f],'g');return `<div class="day"><span>${fDia(f)}</span><span class="num">${fmt(n,1)}</span></div><ul class="list">${g[f].map(txRow).join('')}</ul>`}).join('')}
 
 function vInicio(){
   const m=mesAct(),l=delMes(m),ing=suma(l,'i'),gas=suma(l,'g');
   let h=`<div class="hero"><div class="mut sm">Saldo total</div><div class="big">${fmt(total())}</div><div class="row2"><div><small class="mut">Ingresos · ${MES[+m.slice(5)-1]}</small><div class="in num" style="font-weight:800;font-size:18px">${fmt(ing)}</div></div><div><small class="mut">Gastos · ${MES[+m.slice(5)-1]}</small><div class="out num" style="font-weight:800;font-size:18px">${fmt(gas)}</div></div></div></div>`;
-  h+=`<div class="card"><h3>Mis carteras<button class="lnk" data-a="go" data-t="carteras">Gestionar</button></h3><ul class="list">${S.cart.filter(c=>!c.oculta).map(c=>{const s=saldo(c.id);return `<li class="it" data-a="verCart" data-id="${c.id}"><span class="ic">${icoH(c)}</span><span class="tx"><b>${esc(c.nom)}</b></span><span class="am ${s<0?'out':''}">${fmt(s)}</span></li>`}).join('')}</ul></div>`;
+  h+=`<div class="card"><h3>Mis carteras<span style="display:flex;gap:4px"><button class="lnk" data-a="ajAbrir">⚖️ Ajustar saldo</button><button class="lnk" data-a="go" data-t="carteras">Gestionar</button></span></h3><ul class="list">${S.cart.filter(c=>!c.oculta).map(c=>{const s=saldo(c.id);return `<li class="it" data-a="verCart" data-id="${c.id}"><span class="ic">${icoH(c)}</span><span class="tx"><b>${esc(c.nom)}</b></span><span class="am ${s<0?'out':''}">${fmt(s)}</span></li>`}).join('')}</ul></div>`;
   if(!S.tx.length)h+=`<div class="card empty"><div class="e">👛</div><h3 style="justify-content:center">Empieza a apuntar</h3><p class="mut">Pulsa el botón <b>+</b> de abajo para anotar tu primer gasto o ingreso. Antes puedes poner el saldo actual de cada cartera en «Gestionar».</p><button class="btn sec" data-a="demo">Ver un ejemplo con datos</button></div>`;
   const pr=S.pres.slice(0,3);
   if(pr.length)h+=`<div class="card"><h3>Presupuestos de ${MES[+m.slice(5)-1]}<button class="lnk" data-a="tab" data-t="planes">Ver todos</button></h3>${pr.map(presHTML).join('')}</div>`;
@@ -302,7 +302,9 @@ function vMovs(){
   const q=V.q.trim().toLowerCase();
   const lq=q?S.tx.filter(t=>[(t.nota||''),(t.con||''),catOf(t.cat).nom,String(t.imp).replace('.',',')].join(' ').toLowerCase().includes(q)):null;
   const show=lq||l,ing=suma(show,'i'),gas=suma(show,'g');
-  return `<input class="search" id="q" type="search" placeholder="🔍 Buscar en todos los movimientos" value="${esc(V.q)}" style="margin-bottom:12px">
+  const cf=V.fCart&&cartOf(V.fCart);
+  const barra=cf&&!lq?`<div class="card" style="display:flex;align-items:center;gap:10px;padding:10px 12px"><span class="ic">${icoH(cf)}</span><span class="tx"><b>${esc(cf.nom)}</b><span class="sm mut">Saldo ${fmt(saldo(cf.id))}</span></span><button class="btn sec" style="min-height:40px;padding:8px 12px" data-a="ajCart" data-id="${cf.id}">⚖️ Ajustar</button></div>`:'';
+  return barra+`<input class="search" id="q" type="search" placeholder="🔍 Buscar en todos los movimientos" value="${esc(V.q)}" style="margin-bottom:12px">
   ${lq?`<p class="sm mut">${lq.length} resultado${lq.length===1?'':'s'} para «${esc(V.q)}»</p>`:`<div class="mnav"><button data-a="mes" data-k="-1" aria-label="Mes anterior">‹</button><b>${nomMes(V.mes)}</b><button data-a="mes" data-k="1" aria-label="Mes siguiente">›</button></div>
   <div class="chips">${[['','Todo'],['g','Gastos'],['i','Ingresos'],['tr','Transferencias']].map(([k,l])=>`<button class="chip${V.fT===k?' on':''}" data-a="fT" data-t="${k}">${l}</button>`).join('')}${S.cart.map(c=>`<button class="chip${V.fCart===c.id?' on':''}" data-a="fCart" data-id="${c.id}">${icoH(c)} ${esc(c.nom)}</button>`).join('')}${V.fCat?`<button class="chip on" data-a="fCat" data-id="">${icoH(catOf(V.fCat))} ${esc(catOf(V.fCat).nom)} ✕</button>`:''}</div>`}
   <div class="stats" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="stat"><small>Ingresos</small><strong class="in" style="font-size:16px">${fmt(ing)}</strong></div><div class="stat"><small>Gastos</small><strong class="out" style="font-size:16px">${fmt(gas)}</strong></div><div class="stat"><small>Balance</small><strong style="font-size:16px">${fmt(ing-gas)}</strong></div></div>
@@ -415,10 +417,18 @@ function editCart(c){
   dameImg=botonesImagen(c&&c.img);
   if(c){const w=document.createElement('div');w.className='brow';w.style.marginTop='10px';
     const b1=document.createElement('button');b1.type='button';b1.className='btn sec';b1.textContent='🏦 Importar movimientos del banco';b1.onclick=()=>importarBanco(c.id);
-    const b2=document.createElement('button');b2.type='button';b2.className='btn sec';b2.textContent='Ajustar saldo de hoy';b2.onclick=()=>ajustar(c);
+    const b2=document.createElement('button');b2.type='button';b2.className='btn sec';b2.textContent='⚖️ Ajustar saldo';b2.onclick=()=>ajustar(c);
     w.append(b1,b2);$('#frm').after(w)}
 }
-function ajustar(c){form('Ajustar saldo: '+c.nom,[{k:'s',l:'Saldo real hoy',t:'number',req:1,def:saldo(c.id)}],null,o=>{const d=r2(o.s-saldo(c.id));if(d)S.tx.push({id:uid(),t:d>0?'i':'g',imp:Math.abs(d),cat:d>0?'otro_i':'otro_g',cart:c.id,fecha:hoy(),nota:'Ajuste de saldo'})})}
+function ajustar(c){
+  if(!c){abrir(`<h2>Ajustar saldo<button class="x" data-a="cerrar">✕</button></h2><p class="sm mut" style="margin-top:0">¿Qué cartera no cuadra?</p><ul class="list">${S.cart.map(x=>`<li class="it" data-a="ajCart" data-id="${x.id}"><span class="ic">${icoH(x)}</span><span class="tx"><b>${esc(x.nom)}</b></span><span class="am">${fmt(saldo(x.id))}</span></li>`).join('')}</ul>`);return}
+  const ant=saldo(c.id);
+  form('Ajustar saldo: '+c.nom,[{k:'s',l:'Saldo real (lo que tienes de verdad)',t:'number',req:1,def:ant},{k:'fecha',l:'Fecha',t:'date',def:hoy(),half:1},{k:'nota',l:'Nota',def:'Ajuste de saldo',half:1},{k:'cuenta',l:'Contar la diferencia en gastos e ingresos (informes y presupuestos)',t:'chk'}],null,o=>{
+    const d=r2(o.s-saldo(c.id));if(!d){toast('El saldo ya cuadraba');return}
+    const t={id:uid(),t:d>0?'i':'g',imp:Math.abs(d),cat:d>0?'otro_i':'otro_g',cart:c.id,fecha:o.fecha||hoy(),nota:o.nota||'Ajuste de saldo',ajuste:1};if(!o.cuenta)t.excl=1;
+    S.tx.push(t);setTimeout(()=>toast(`${c.nom}: ${d>0?'+':'−'}${fmt(Math.abs(d))} · ahora ${fmt(o.s)}`),300)});
+  const h=document.createElement('p');h.className='sm mut';h.style.margin='0 0 10px';h.textContent=`Ahora la app dice ${fmt(ant)}. Escribe lo que tienes de verdad y se anota la diferencia como un movimiento «Ajuste de saldo» (podrás verlo y borrarlo en Movimientos).`;$('#frm').before(h);
+}
 function editCat(c,t){
   let dameImg=()=>c?c.img||'':'';
   form(c?'Categoría':'Nueva categoría',[{k:'nom',l:'Nombre',req:1},...F_ICO,{k:'oculta',l:'Ocultar al anotar',t:'chk'}],c||{ico:'🏷️'},
@@ -717,6 +727,7 @@ const ACT={
   exportar:()=>guardarArchivo('mi-dinero-copia-'+hoy()+'.json',JSON.stringify(S),'application/json'),
   reset:()=>pregunta('¿Borrar todos tus datos y empezar de cero?',()=>{const cfg=S.cfg;S=nuevo();S.cfg=Object.assign({},CFG0,cfg,{ultCart:''});save();go({page:null,tab:'inicio'});toast('Datos borrados')}),
   demo,
+  ajAbrir:()=>ajustar(null),ajCart:d=>{cerrar();ajustar(cartOf(d.id))},
   impAbrir:()=>importarBanco(),mlAbrir:()=>elegirML(),impCart:d=>{cerrar();importarBanco(d.id)},impNueva:()=>{cerrar();editCart(null)},
   widSet:d=>{S.cfg.widCart=d.id;save();render();toast('Widget actualizado')}
 };
