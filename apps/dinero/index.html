@@ -87,6 +87,9 @@ main{padding:14px 12px;max-width:760px;margin:0 auto}
 .catgrid .ico-i,.catgrid .ico-m{width:30px;height:30px;font-size:12px}
 .imp-row{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
 .imp-row .tx{flex:1;min-width:0}.imp-row .tx b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pick{display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:5px 10px;min-height:44px;width:100%;text-align:left;font-weight:600;color:var(--ink)}
+.pick .ic,.pickit .ic{width:32px;height:32px;font-size:17px}.pick .pn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pickbox{background:var(--bg);border-radius:12px;padding:6px 10px}.pickit{width:100%;background:none;border:0;border-bottom:1px solid var(--line);text-align:left;color:var(--ink);cursor:pointer}.pickit:last-child{border-bottom:0}.pickit.on{background:var(--acc2);border-radius:10px}
 .empty{text-align:center;padding:26px 14px}.empty .e{font-size:56px}
 .tl{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line);cursor:pointer;font-weight:600}
 .tl:last-child{border-bottom:0}.tl .ic{font-size:22px}
@@ -139,7 +142,7 @@ const icoH=o=>{if(!o)return '';const r=o.forma==='r'?' r':'';
   if(o.img&&/^data:image\//.test(o.img))return `<img class="ico-i${r}" src="${o.img}" alt="">`;
   if(o.ins)return `<b class="ico-m${r}" style="background:${colOk(o.col)}">${esc(String(o.ins).slice(0,3))}</b>`;
   return esc(o.ico||'•')};
-const icoT=o=>o?(o.ico||o.ins||'•'):'';
+const icoT=o=>!o?'':o.img&&/^data:image\//.test(o.img)?'▪':o.ins?String(o.ins).slice(0,3)+' ·':(o.ico||'•');
 
 /* ---------- Cálculos ---------- */
 function saldo(cid){const c=cartOf(cid);let s=+c.ini||0;
@@ -225,8 +228,9 @@ function editTx(tx,tipo,pre){
   <div class="mut sm" style="text-align:center;margin:-4px 0 10px">${esc(S.cfg.mon)}</div>
   <div id="tCatW"><div class="mut sm" style="font-weight:600;margin-bottom:6px">Categoría</div><div class="catgrid" id="tCats"></div></div>
   <div class="fg" style="margin-top:12px">
-   <label class="fl half" id="tCartL">Cartera<select id="tCart">${cartOpts(defCart)}</select></label>
-   <label class="fl half" id="tDestL">A la cartera<select id="tDest">${cartOpts(tx&&tx.dest||(S.cart[1]&&S.cart[1].id))}</select></label>
+   <div class="fl half" id="tCartL">Cartera<input type="hidden" id="tCart" value="${esc(defCart||'')}"><button type="button" class="pick" data-pick="tCart"></button></div>
+   <div class="fl half" id="tDestL">A la cartera<input type="hidden" id="tDest" value="${esc(tx&&tx.dest||(S.cart[1]&&S.cart[1].id)||'')}"><button type="button" class="pick" data-pick="tDest"></button></div>
+   <div class="fl pickbox" id="pickBox" hidden></div>
    <label class="fl half">Fecha<input type="date" id="tFecha" value="${tx?tx.fecha:hoy()}"></label>
    <label class="fl">Nota<input id="tNota" value="${esc(tx?tx.nota:pre&&pre.nota||'')}" placeholder="Ej.: compra semanal"></label>
    <label class="fl half">Con quién<input id="tCon" value="${esc(tx?tx.con||'':'')}" placeholder="Opcional"></label>
@@ -245,6 +249,12 @@ function editTx(tx,tipo,pre){
   $('#tFoto').onchange=e=>{const f=e.target.files[0];if(!f)return;$('#tFotoS').textContent='Preparando…';leerFoto(f).then(d=>{foto=d;$('#tFotoS').textContent='✓ '+f.name}).catch(()=>$('#tFotoS').textContent='No se pudo leer')};
   if($('#tFotoQ'))$('#tFotoQ').onclick=()=>{foto='';$('#tFotoS').textContent='Se quitará';};
   if($('#tFotoV'))$('#tFotoV').onclick=()=>verFoto(tx.adj);
+  const pintaPick=k=>{const c=cartOf($('#'+k).value),b=panel.querySelector(`[data-pick="${k}"]`);b.innerHTML=c?`<span class="ic">${icoH(c)}</span><span class="pn">${esc(c.nom)}</span><span class="mut">▾</span>`:'<span class="pn">Elegir…</span><span class="mut">▾</span>'};
+  ['tCart','tDest'].forEach(pintaPick);
+  panel.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{const k=b.dataset.pick,box=$('#pickBox');
+    if(!box.hidden&&box.dataset.k===k){box.hidden=true;return}box.dataset.k=k;
+    box.innerHTML=`<span>${k==='tDest'?'¿A qué cartera?':'¿De qué cartera?'}</span>`+S.cart.map(c=>`<button type="button" class="it pickit${$('#'+k).value===c.id?' on':''}" data-id="${c.id}"><span class="ic">${icoH(c)}</span><span class="tx"><b>${esc(c.nom)}</b></span><span class="am">${fmt(saldo(c.id))}</span></button>`).join('');
+    box.hidden=false;box.querySelectorAll('[data-id]').forEach(x=>x.onclick=()=>{$('#'+k).value=x.dataset.id;pintaPick(k);box.hidden=true});box.scrollIntoView({block:'nearest',behavior:'smooth'})});
   pint();if(nuevoTx)setTimeout(()=>$('#tImp').focus(),150);
   $('#tOk').onclick=()=>{
     const imp=r2(parseFloat($('#tImp').value.replace(/\./g,'').replace(',','.')));
