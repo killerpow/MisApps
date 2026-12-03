@@ -257,7 +257,9 @@ const KEY='mimenu_v1';
 let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 const CFG0={personas:2,presupuesto:60,comidas:'cena',dias:7,super:'mercadona',dieta:'todo',alergias:[],noGusta:[],prior:[],horno:true,airfryer:false,tema:'auto',avisoPlan:true,avisoDia:false,horaDia:'18:00'};
 if(!S||!S.semanas)S={semanas:{},favs:[],propias:[],precios:{},cfg:{},inicio:false};
-S.cfg=Object.assign({},CFG0,S.cfg||{});['favs','propias'].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});S.precios=S.precios||{};
+S.cfg=Object.assign({},CFG0,S.cfg||{});['favs','propias'].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});
+S.preciosT=S.preciosT||{};S.fotos=S.fotos||{};
+if(S.precios&&Object.keys(S.precios).length){const t=S.preciosT[S.cfg.super]=S.preciosT[S.cfg.super]||{};for(const [id,v] of Object.entries(S.precios))if(!t[id])t[id]={p:+v,f:null,hist:[]}}delete S.precios;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('No queda espacio en el móvil')}syncAvisos()}
 
 /* ---------- Recetas (de la app + propias) ---------- */
@@ -269,7 +271,39 @@ function cargarRecetas(){
 }
 cargarRecetas();
 const ingDe=id=>ING[id]||(S.ingExtra&&S.ingExtra[id])||null;
-const precioDe=id=>{const i=ingDe(id);if(!i)return 0;return (S.precios[id]!=null?+S.precios[id]:i[4])*(SUPER[S.cfg.super]||SUPER.otro)[1]};
+const realDe=(id,sup)=>{const t=S.preciosT[sup||S.cfg.super];return t&&t[id]&&t[id].p!=null?t[id]:null};
+const precioDe=id=>{const i=ingDe(id);if(!i)return 0;const r=realDe(id);return r?+r.p:Math.round(i[4]*(SUPER[S.cfg.super]||SUPER.otro)[1]*100)/100};
+function fijarPrecio(id,p){const t=S.preciosT[S.cfg.super]=S.preciosT[S.cfg.super]||{},e=t[id]||(t[id]={hist:[]}),ant=e.p;e.p=Math.round(p*100)/100;e.f=hoy();e.hist=e.hist||[];if(ant==null||Math.abs(ant-e.p)>.001)e.hist.push({f:e.f,p:e.p});if(e.hist.length>30)e.hist=e.hist.slice(-30);return ant}
+const fF2=f=>f?fCorta(f):'';
+/* fotos de productos (IndexedDB) */
+let dbp=null;
+function db(){return dbp||(dbp=new Promise((ok,ko)=>{try{const r=indexedDB.open('mimenu',1);r.onupgradeneeded=()=>r.result.createObjectStore('fotos');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)}catch(e){ko(e)}}))}
+const idb=(m,fn)=>db().then(d=>new Promise((ok,ko)=>{const t=d.transaction('fotos',m),r=fn(t.objectStore('fotos'));t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>ko(t.error)}));
+const fotoPut=(k,b)=>idb('readwrite',st=>st.put(b,k)),fotoGet=k=>idb('readonly',st=>st.get(k)),fotoDel=k=>idb('readwrite',st=>st.delete(k)).catch(()=>{});
+const fUrls={};async function fotoURL(k){if(!k)return '';if(fUrls[k])return fUrls[k];const b=await fotoGet(k).catch(()=>null);return b?(fUrls[k]=URL.createObjectURL(b)):''}
+function pintaFotos(r){(r||document).querySelectorAll('[data-foto]').forEach(async el=>{const u=await fotoURL(el.dataset.foto);if(u)el.innerHTML=`<img src="${u}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`})}
+const EMOP={'Frutas y verduras':'🥬','Carne y pescado':'🥩','Charcutería y quesos':'🧀','Huevos y lácteos':'🥛','Panadería':'🍞','Conservas':'🥫','Congelados':'🧊','Despensa':'🫙','Otros':'🛍️'};
+const fotoIng=id=>{const i=ingDe(id),f=S.fotos[id];return `<span style="width:40px;height:40px;border-radius:50%;background:var(--acc2);display:grid;place-items:center;font-size:20px;flex:none;overflow:hidden"${f?` data-foto="${f}"`:''}>${EMOP[i?i[1]:'Otros']||'🛍️'}</span>`};
+function reducirF(file){return new Promise((ok,ko)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,480/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):ko(),'image/jpeg',.8)};im.onerror=()=>ko();im.src=u})}
+function hojaProducto(id){
+  const i=ingDe(id);if(!i)return;const r=realDe(id),pr=precioDe(id),sup=(SUPER[S.cfg.super]||SUPER.otro)[0];let nueva;
+  abrir(`<h2><span style="display:flex;gap:10px;align-items:center">${fotoIng(id)}${esc(i[0])}</span><button class="x" data-a="cerrar">✕</button></h2>
+   <div class="fl">Precio del paquete de ${cant(i[3],i[2])} en ${esc(sup)}<input id="hpP" inputmode="decimal" value="${String(pr).replace('.',',')}"></div>
+   <p class="sm mut">${r?`Precio real${r.f?' del '+fF2(r.f):''}.`:'Precio aproximado: pon el que ves en la tienda y quedará guardado como real para '+esc(sup)+'.'}</p>
+   <div class="brow"><button class="btn sec" id="hpC">📷 Hacer foto</button><button class="btn sec" id="hpG">🖼️ Galería</button></div>
+   ${r&&r.hist&&r.hist.length>1?`<div class="card" style="background:var(--bg);margin-top:10px"><h3>Historial en ${esc(sup)}</h3>${r.hist.slice().reverse().map(h=>`<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line)"><span>${fF2(h.f)}</span><b class="num">${eur(h.p)}</b></div>`).join('')}</div>`:''}
+   <p class="sm mut" style="margin-top:10px">${Object.keys(SUPER).filter(k=>k!==S.cfg.super&&realDe(id,k)).map(k=>SUPER[k][0]+': '+eur(realDe(id,k).p)).join(' · ')}</p>
+   <div class="brow" style="margin-top:6px">${r?'<button class="btn sec" id="hpQ" style="flex:0 1 auto">Volver al aproximado</button>':''}<button class="btn" id="hpOk">Guardar</button></div>`);
+  pintaFotos(panel);
+  const tomar=cap=>{const inp=document.createElement('input');inp.type='file';inp.accept='image/*';if(cap)inp.setAttribute('capture','environment');inp.onchange=async()=>{const f=inp.files[0];if(!f)return;try{nueva=await reducirF(f);panel.querySelector('h2 span span').innerHTML=`<img src="${URL.createObjectURL(nueva)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`}catch(e){toast('No se pudo leer la foto')}};inp.click()};
+  $('#hpC').onclick=()=>tomar(true);$('#hpG').onclick=()=>tomar(false);
+  if($('#hpQ'))$('#hpQ').onclick=()=>{delete S.preciosT[S.cfg.super][id];save();cerrar();render();toast('Vuelve al precio aproximado')};
+  let tocado=false;$('#hpP').oninput=()=>tocado=true;
+  $('#hpOk').onclick=async()=>{const v=parseFloat(String($('#hpP').value).replace(',','.'));let msg='Guardado';
+    if(tocado&&v>=0&&(!r||Math.abs(v-r.p)>.001)){const ant=fijarPrecio(id,v);msg=ant!=null&&Math.abs(ant-v)>.001?`${v>ant?'⬆️ Sube':'⬇️ Baja'} ${eur(Math.abs(v-ant))}`:'Precio real guardado para '+sup}
+    if(nueva){const k='f'+uid();try{await fotoPut(k,nueva);if(S.fotos[id]){fotoDel(S.fotos[id]);delete fUrls[S.fotos[id]]}S.fotos[id]=k}catch(e){toast('No se pudo guardar la foto')}}
+    save();cerrar();render();toast(msg)};
+}
 const unitario=id=>{const i=ingDe(id);return i?precioDe(id)/i[3]:0};
 const esDespensa=id=>{const i=ingDe(id);return !!i&&i[5].includes('d')};
 const costeRacion=r=>Object.entries(r.ing).reduce((s,[id,q])=>s+(ingDe(id)?q*unitario(id):(r.extraPrecio&&r.extraPrecio[id]||0)),0);
@@ -374,12 +408,12 @@ function vCompra(){
   let h=`<div class="hero"><div class="mut sm">${rangoSem(k)} · ${(SUPER[S.cfg.super]||SUPER.otro)[0]}</div><div class="big">${eur(c.total)}</div><div class="sm mut">Total estimado · quedan ${eur(pend)} por comprar · ${c.items.filter(i=>!i.tengo).length} productos</div></div>
    <div class="brow" style="margin-bottom:10px"><button class="btn sec" data-a="compartirLista">📤 Compartir lista</button><button class="btn sec" data-a="addExtra">＋ Añadir algo</button></div>`;
   for(const pas of PASILLOS){const its=c.items.filter(i=>i.pas===pas&&!i.tengo).sort((a,b)=>a.nom.localeCompare(b.nom,'es'));if(!its.length)continue;
-    h+=`<div class="aisle">${esc(pas)}</div><div class="card" style="padding:4px 12px">${its.map(i=>`<div class="it${hechos[i.id]?' done':''}"><button class="ck${hechos[i.id]?' on':''}" data-a="ck" data-id="${i.id}" aria-label="Marcar">${hechos[i.id]?'✓':''}</button><span class="tx"><b>${esc(i.nom)}</b><span class="sm mut">${cant(i.q,i.u)} → ${i.paq} × ${cant(i.tam,i.u)}</span></span><span class="am">${eur(i.coste)}</span><button class="ib" data-a="tengo" data-id="${i.id}" aria-label="Ya lo tengo" title="Ya lo tengo">🏠</button></div>`).join('')}</div>`}
+    h+=`<div class="aisle">${esc(pas)}</div><div class="card" style="padding:4px 12px">${its.map(i=>`<div class="it${hechos[i.id]?' done':''}"><button class="ck${hechos[i.id]?' on':''}" data-a="ck" data-id="${i.id}" aria-label="Marcar">${hechos[i.id]?'✓':''}</button><span class="tx" data-a="prodEd" data-id="${i.id}" style="cursor:pointer;display:flex;gap:10px;align-items:center">${fotoIng(i.id)}<span style="flex:1;min-width:0"><b>${esc(i.nom)}</b><span class="sm mut">${cant(i.q,i.u)} → ${i.paq} × ${cant(i.tam,i.u)} <span class="tag${realDe(i.id)?' ok':''}" style="margin:0">${realDe(i.id)?'real':'aprox.'}</span></span></span></span><span class="am" data-a="prodEd" data-id="${i.id}" style="cursor:pointer">${eur(i.coste)}</span><button class="ib" data-a="tengo" data-id="${i.id}" aria-label="Ya lo tengo" title="Ya lo tengo">🏠</button></div>`).join('')}</div>`}
   const ex=sem.compra.extra||[];
   if(ex.length)h+=`<div class="aisle">Añadido por ti</div><div class="card" style="padding:4px 12px">${ex.map((x,i)=>`<div class="it${x.ok?' done':''}"><button class="ck${x.ok?' on':''}" data-a="ckExtra" data-i="${i}" aria-label="Marcar">${x.ok?'✓':''}</button><span class="tx"><b>${esc(x.t)}</b></span><button class="ib" data-a="delExtra" data-i="${i}" aria-label="Quitar">✕</button></div>`).join('')}</div>`;
   const tengo=c.items.filter(i=>i.tengo);
   if(tengo.length)h+=`<div class="aisle">Ya lo tienes en casa (no suma)</div><div class="card" style="padding:4px 12px">${tengo.map(i=>`<div class="it"><span class="tx"><b style="font-weight:500">${esc(i.nom)}</b><span class="sm mut">${cant(i.q,i.u)}${i.desp?' · básico de despensa':''}</span></span><button class="lnk" data-a="tengo" data-id="${i.id}">Comprar</button></div>`).join('')}</div>`;
-  h+=`<p class="sm mut" style="text-align:center">Precios orientativos. Puedes ajustarlos en ⚙️ → Precios de los productos.</p>`;
+  h+=`<p class="sm mut" style="text-align:center">Toca un producto para poner su precio real en este supermercado o hacerle una foto. «aprox.» = precio orientativo.</p>`;
   return h;
 }
 function vRecetas(){
@@ -484,7 +518,7 @@ function hojaPropia(r){
   if(r)$('#prDel').onclick=()=>pregunta('¿Borrar esta receta?',()=>{S.propias=S.propias.filter(x=>x.id!==r.id);Object.values(S.semanas).forEach(s=>s.platos=s.platos.filter(p=>p.rec!==r.id));save();cargarRecetas();go({page:null,tab:'recetas'})},'Borrar');
 }
 const PAG={
-  precios:['Precios',()=>`<p class="sm mut" style="margin-top:0">Precio de cada paquete en tu supermercado. Cambia los que no cuadren y el menú y la lista se recalculan.${(SUPER[S.cfg.super]||SUPER.otro)[1]!==1?` Se aplica además un ajuste aproximado de ${(SUPER[S.cfg.super]||SUPER.otro)[0]}.`:''}</p>${PASILLOS.map(p=>{const l=Object.entries(ING).filter(([,i])=>i[1]===p);return l.length?`<div class="aisle">${p}</div><div class="card" style="padding:4px 12px">${l.map(([id,i])=>`<div class="it"><span class="tx"><b style="font-weight:500">${esc(i[0])}</b><span class="sm mut">${cant(i[3],i[2])}</span></span><input class="search" style="width:96px;text-align:right" type="number" inputmode="decimal" step="0.01" data-precio="${id}" value="${(S.precios[id]!=null?S.precios[id]:i[4]).toFixed(2)}" aria-label="Precio de ${esc(i[0])}"><span class="sm">€</span></div>`).join('')}</div>`:''}).join('')}<button class="btn sec full" data-a="preciosReset" style="margin-top:10px">Volver a los precios por defecto</button>`],
+  precios:['Precios · '+(SUPER[S.cfg.super]||SUPER.otro)[0],()=>`<p class="sm mut" style="margin-top:0">Precio de cada paquete en ${(SUPER[S.cfg.super]||SUPER.otro)[0]}. Toca un producto para poner el precio real o una foto. Los de otros supermercados se guardan aparte.</p>${PASILLOS.map(p=>{const l=Object.entries(ING).filter(([,i])=>i[1]===p);return l.length?`<div class="aisle">${p}</div><div class="card" style="padding:4px 12px">${l.map(([id,i])=>{const r=realDe(id);return `<div class="it" data-a="prodEd" data-id="${id}" style="cursor:pointer">${fotoIng(id)}<span class="tx"><b style="font-weight:500">${esc(i[0])}</b><span class="sm mut">${cant(i[3],i[2])}${r&&r.f?' · '+fF2(r.f):''}</span></span><span class="am">${eur(precioDe(id))}</span><span class="tag${r?' ok':''}">${r?'real':'aprox.'}</span></div>`}).join('')}</div>`:''}).join('')}<button class="btn sec full" data-a="preciosReset" style="margin-top:10px">Borrar los precios reales de este súper</button>`],
   avisos:['Avisos',()=>`<div class="card"><label class="chk" style="display:flex;gap:10px;align-items:center;padding:8px 0"><input type="checkbox" id="avP"${S.cfg.avisoPlan?' checked':''} style="width:22px;height:22px;accent-color:var(--acc)"> Recordarme el domingo a las 18:00 que prepare el menú de la semana siguiente</label>
    <label class="chk" style="display:flex;gap:10px;align-items:center;padding:8px 0"><input type="checkbox" id="avD"${S.cfg.avisoDia?' checked':''} style="width:22px;height:22px;accent-color:var(--acc)"> Avisarme cada día de lo que toca cocinar</label>
    <label class="fl">Hora del aviso diario<input type="time" id="avH" value="${esc(S.cfg.horaDia)}"></label><p class="sm mut">${window.AndroidApp?'Llegan como notificación aunque la app esté cerrada.':'Los avisos funcionan en la app de Android.'}</p></div>`],
@@ -524,7 +558,7 @@ function render(){
   else{t={semana:'Mi Menú',compra:'Lista de la compra',recetas:'Recetas',historial:'Mis semanas'}[V.tab];h={semana:vSemana,compra:vCompra,recetas:vRecetas,historial:vHistorial}[V.tab]();act='<button class="hb" data-a="ajustes" aria-label="Ajustes">⚙️</button>'}
   $('#hdT').textContent=t;$('#hdB').hidden=!back;$('#hdA').innerHTML=act;$('#main').innerHTML=h;
   const q=$('#q');if(q)q.oninput=()=>{V.q=q.value;const p=q.selectionStart;render();const n=$('#q');n.focus();try{n.setSelectionRange(p,p)}catch(e){}};
-  if(V.page==='precios')document.querySelectorAll('[data-precio]').forEach(inp=>inp.onchange=()=>{const v=parseFloat(String(inp.value).replace(',','.'));if(v>=0){S.precios[inp.dataset.precio]=v;save();toast('Precio actualizado')}});
+  pintaFotos($('#main'));
   if(V.page==='avisos'){const u=()=>{S.cfg.avisoPlan=$('#avP').checked;S.cfg.avisoDia=$('#avD').checked;S.cfg.horaDia=$('#avH').value||'18:00';save();toast('Avisos guardados')};['avP','avD','avH'].forEach(i=>$('#'+i).onchange=u)}
   if(V.page==='copia')$('#imp').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{const d=JSON.parse(t);if(!d.semanas)throw 0;pregunta('¿Sustituir tus datos por los de la copia?',()=>{S=d;S.cfg=Object.assign({},CFG0,S.cfg||{});save();cargarRecetas();tema();go({page:null,tab:'semana'});toast('Copia restaurada')},'Restaurar')}catch(x){toast('Ese archivo no es una copia de Mi Menú')}})};
 }
@@ -564,7 +598,8 @@ const ACT={
   nuevaPropia:()=>hojaPropia(null),editPropia:d=>hojaPropia(R[d.id]),
   abrirSem:d=>go({sem:d.k,tab:'semana',page:null}),
   planSig:()=>{const k=masDias(semActual(),7);if(!(S.semanas[k]&&S.semanas[k].platos.length))generar(k,false);go({sem:k,tab:'semana',page:null})},
-  preciosReset:()=>pregunta('¿Volver a los precios por defecto?',()=>{S.precios={};save();render()},'Restablecer'),
+  preciosReset:()=>pregunta('¿Borrar los precios reales de '+(SUPER[S.cfg.super]||SUPER.otro)[0]+'? Volverán los aproximados.',()=>{S.preciosT[S.cfg.super]={};save();render()},'Borrar'),
+  prodEd:d=>hojaProducto(d.id),
   setTema:d=>{S.cfg.tema=d.t;save();tema();render()},
   exportar:()=>{const t=JSON.stringify(S),n='mi-menu-copia-'+hoy()+'.json';if(window.androidSaveFile)window.androidSaveFile(n,t,'application/json');else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'application/json'}));a.download=n;document.body.appendChild(a);a.click();a.remove()}},
   reset:()=>pregunta('¿Borrar menús, favoritas, recetas propias y preferencias?',()=>{localStorage.removeItem(KEY);location.reload()},'Borrar todo')
