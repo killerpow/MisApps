@@ -258,7 +258,7 @@ let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 const CFG0={personas:2,presupuesto:60,comidas:'cena',dias:7,super:'mercadona',dieta:'todo',alergias:[],noGusta:[],prior:[],horno:true,airfryer:false,tema:'auto',avisoPlan:true,avisoDia:false,horaDia:'18:00'};
 if(!S||!S.semanas)S={semanas:{},favs:[],propias:[],precios:{},cfg:{},inicio:false};
 S.cfg=Object.assign({},CFG0,S.cfg||{});['favs','propias'].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});
-S.preciosT=S.preciosT||{};S.fotos=S.fotos||{};
+S.preciosT=S.preciosT||{};S.fotos=S.fotos||{};S.emojis=S.emojis||{};
 if(S.precios&&Object.keys(S.precios).length){const t=S.preciosT[S.cfg.super]=S.preciosT[S.cfg.super]||{};for(const [id,v] of Object.entries(S.precios))if(!t[id])t[id]={p:+v,f:null,hist:[]}}delete S.precios;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('No queda espacio en el móvil')}syncAvisos()}
 
@@ -282,8 +282,39 @@ const idb=(m,fn)=>db().then(d=>new Promise((ok,ko)=>{const t=d.transaction('foto
 const fotoPut=(k,b)=>idb('readwrite',st=>st.put(b,k)),fotoGet=k=>idb('readonly',st=>st.get(k)),fotoDel=k=>idb('readwrite',st=>st.delete(k)).catch(()=>{});
 const fUrls={};async function fotoURL(k){if(!k)return '';if(fUrls[k])return fUrls[k];const b=await fotoGet(k).catch(()=>null);return b?(fUrls[k]=URL.createObjectURL(b)):''}
 function pintaFotos(r){(r||document).querySelectorAll('[data-foto]').forEach(async el=>{const u=await fotoURL(el.dataset.foto);if(u)el.innerHTML=`<img src="${u}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`})}
+
+/* Icono de cada producto según su nombre (mientras no tenga foto) */
+const EMO_REG=[[/tomate (frito|triturado)|atun en aceite|sardinas en lata|mejillones en escabeche|conserva/,'🥫'],[/patatas fritas/,'🍟'],[/leche de coco/,'🥥'],[/leche de continuacion|biberon/,'🍼'],[/masa de pizza|pizza/,'🍕'],[/pan rallado/,'🍞'],[/caldo/,'🍲'],
+ [/platano/,'🍌'],[/manzana/,'🍎'],[/naranja|mandarina/,'🍊'],[/limon/,'🍋'],[/pera\b|peras/,'🍐'],[/uva/,'🍇'],[/fresa/,'🍓'],[/kiwi/,'🥝'],[/melon/,'🍈'],[/sandia/,'🍉'],[/pina/,'🍍'],[/aguacate/,'🥑'],[/tomate/,'🍅'],[/lechuga|ensalada|espinaca|puerro/,'🥬'],[/verduras/,'🥗'],[/cebolla/,'🧅'],[/\bajo/,'🧄'],[/patata/,'🥔'],[/zanahoria/,'🥕'],[/pimiento/,'🫑'],[/calabacin|pepino/,'🥒'],[/berenjena/,'🍆'],[/brocoli|coliflor/,'🥦'],[/champinon|seta/,'🍄'],[/judias verdes|guisante/,'🫛'],[/calabaza/,'🎃'],[/boniato/,'🍠'],[/jengibre/,'🫚'],[/perejil|oregano|pesto|albahaca/,'🌿'],[/maiz/,'🌽'],
+ [/hamburguesa/,'🍔'],[/pollo|alitas|contramuslo|nuggets|san jacobo|pavo/,'🍗'],[/salchicha|frankfurt/,'🌭'],[/bacon/,'🥓'],[/jamon|chorizo|salchichon/,'🍖'],[/carne|ternera|lomo|chuleta|costilla|cerdo|filete/,'🥩'],
+ [/gamba|langostino/,'🦐'],[/mejillon/,'🦪'],[/calamar|sepia/,'🦑'],[/surimi/,'🦀'],[/salmon|merluza|bacalao|atun|dorada|lubina|sardina|boqueron|pescado|varitas/,'🐟'],
+ [/queso|mozzarella|feta/,'🧀'],[/huevo/,'🥚'],[/mantequilla|margarina/,'🧈'],[/natillas|flan/,'🍮'],[/helado|polo/,'🍦'],[/yogur|kefir|leche|nata|bebida de (soja|avena)/,'🥛'],
+ [/barra de pan|picos|baguette/,'🥖'],[/croissant/,'🥐'],[/magdalena/,'🧁'],[/bizcocho|tarta/,'🍰'],[/tortillas de trigo|fajita/,'🫓'],[/\bpan\b|pan de|tostado/,'🍞'],
+ [/arroz/,'🍚'],[/macarron|espagueti|fideo|pasta/,'🍝'],[/noqui|gnocchi/,'🥟'],[/lenteja|garbanzo|alubia/,'🫘'],[/harina|cuscus|quinoa/,'🌾'],[/azucar/,'🍬'],[/\bsal\b/,'🧂'],[/aceite|aceituna/,'🫒'],[/vinagre|salsa de soja/,'🍶'],[/cereales|avena|papilla|potito/,'🥣'],[/galleta/,'🍪'],[/cacao|chocolate|barrita/,'🍫'],[/cafe|capsula/,'☕'],[/infusion|\bte\b/,'🍵'],[/miel/,'🍯'],[/mermelada|mayonesa|ketchup|mostaza|levadura/,'🫙'],[/pimenton|pimienta|curry|comino|especia/,'🌶️'],[/frutos secos|almendra|nuez|nueces|cacahuete/,'🥜'],[/palomitas/,'🍿'],[/tofu/,'🥡'],
+ [/agua/,'💧'],[/zumo/,'🧃'],[/cerveza/,'🍺'],[/vino tinto/,'🍷'],[/vino/,'🥂'],[/te frio/,'🧋'],[/refresco|cola|isotonica|energetica/,'🥤'],
+ [/croqueta/,'🧆'],[/hielo/,'🧊'],
+ [/detergente|suavizante/,'🧺'],[/pastillas lavavajillas/,'🍽️'],[/lavavajillas|estropajo|bayeta/,'🧽'],[/papel higienico|papel de cocina|servilleta|toallita|aluminio|film|papel de horno/,'🧻'],[/bolsas de basura/,'🗑️'],[/friegasuelos|lejia|limpiador|limpiacristales/,'🧹'],[/ambientador/,'🌸'],
+ [/pasta de dientes|cepillo|colutorio/,'🪥'],[/jabon/,'🧼'],[/cuchilla|afeitar/,'🪒'],[/panuelo/,'🤧'],[/gel|champu|acondicionador|desodorante|crema|algodon|compresa/,'🧴'],
+ [/panal/,'👶'],[/perro/,'🐶'],[/gato/,'🐱']];
+const emojiDe=(nom,def)=>{const n=String(nom||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');for(const [re,e] of EMO_REG)if(re.test(n))return e;return def||'🛍️'};
+
+/* ---------- Puente de precios, fotos e iconos entre Mi Menú y Mi Compra ----------
+   Archivo común: {tipo:'mis-apps-precios', de, precios:{súper:{nombre, items:{producto:{p,f}}}}, fotos:{producto:dataURL}, emos:{producto:emoji}}
+   «producto» es el nombre de Mi Compra; los precios van en la unidad de Mi Compra. factor = precio Mi Compra / precio del paquete en Mi Menú */
+const PUENTE=[['pollo_pechuga','Pechuga de pollo',2],['pollo_muslo','Contramuslos de pollo',1000/600],['carne_picada','Carne picada mixta',2],['ternera_filete','Filetes de ternera',2.5],['cerdo_lomo','Lomo de cerdo',2],['chorizo','Chorizo',1],['bacon','Bacon en tiras',1],['jamon_york','Jamón cocido',1],['salmon','Salmón en filetes',2.5],['merluza','Merluza en filetes',2.5],['atun_lata','Atún en aceite (pack 3)',1],['gambas','Gambas peladas congeladas',1],['huevo','Huevos (docena)',1],['leche','Leche entera (1 l)',1],['nata','Nata para cocinar',1],['queso_rallado','Queso rallado',1],['mozzarella','Mozzarella',1],['queso_fresco','Queso fresco',1],['yogur','Yogur natural (pack 4)',1],['mantequilla','Mantequilla',1],['cebolla','Cebollas (malla)',1],['zanahoria','Zanahorias (bolsa)',1],['patata','Patatas (malla 3 kg)',1.5],['champinon','Champiñones',1],['espinacas','Espinacas (bolsa)',1],['brocoli','Brócoli',1],['lechuga','Lechuga',1],['pepino','Pepino',1],['limon','Limones (malla)',1],['aguacate','Aguacates (2)',1],['puerro','Puerros',1],['calabaza','Calabaza',1],['coliflor','Coliflor',1],['judias_verdes','Judías verdes',2],['perejil','Perejil',1],['guisantes','Guisantes congelados',1],['arroz','Arroz redondo (1 kg)',1],['pasta','Macarrones (500 g)',1],['espaguetis','Espaguetis (500 g)',1],['fideos','Fideos (500 g)',1],['lentejas','Lentejas (1 kg)',1],['garbanzos_bote','Garbanzos cocidos (bote)',1],['alubias_bote','Alubias cocidas (bote)',1],['tomate_frito','Tomate frito',1],['tomate_triturado','Tomate triturado',1],['maiz_lata','Maíz dulce',1],['caldo_pollo','Caldo de pollo (1 l)',1],['caldo_verduras','Caldo de verduras (1 l)',1],['harina','Harina (1 kg)',1],['pan_rallado','Pan rallado',1],['tortillas_trigo','Tortillas de trigo',1],['pan','Barra de pan',1],['aceite','Aceite de oliva virgen extra (1 l)',1],['pimenton','Pimentón',1],['oregano','Orégano',1],['pimienta','Pimienta molida',1],['soja_salsa','Salsa de soja',1]];
+const nrm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+const SUPERS_N={mercadona:'Mercadona',lidl:'Lidl',aldi:'Aldi',dia:'Dia',carrefour:'Carrefour',alcampo:'Alcampo',consum:'Consum',eroski:'Eroski'};
+const blobA64=b=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>ok(null);r.readAsDataURL(b)});
+function guardarPuente(obj,dest){
+  const t=JSON.stringify(obj),n=`precios-para-${dest}-${new Date().toISOString().slice(0,10)}.json`;
+  if(window.androidSaveFile)window.androidSaveFile(n,t,'application/json');
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'application/json'}));a.download=n;document.body.appendChild(a);a.click();a.remove()}
+}
+function leerPuente(alFin){const i=document.createElement('input');i.type='file';i.accept='.json,application/json,text/plain,*/*';
+  i.onchange=async()=>{const f=i.files[0];if(!f)return;try{const o=JSON.parse(await f.text());if(!o||o.tipo!=='mis-apps-precios')throw 0;alFin(o)}catch(e){toast('Ese archivo no es de precios de Mi Menú / Mi Compra')}};i.click()}
+
 const EMOP={'Frutas y verduras':'🥬','Carne y pescado':'🥩','Charcutería y quesos':'🧀','Huevos y lácteos':'🥛','Panadería':'🍞','Conservas':'🥫','Congelados':'🧊','Despensa':'🫙','Otros':'🛍️'};
-const fotoIng=id=>{const i=ingDe(id),f=S.fotos[id];return `<span style="width:40px;height:40px;border-radius:50%;background:var(--acc2);display:grid;place-items:center;font-size:20px;flex:none;overflow:hidden"${f?` data-foto="${f}"`:''}>${EMOP[i?i[1]:'Otros']||'🛍️'}</span>`};
+const fotoIng=id=>{const i=ingDe(id),f=S.fotos[id];return `<span style="width:40px;height:40px;border-radius:50%;background:var(--acc2);display:grid;place-items:center;font-size:20px;flex:none;overflow:hidden"${f?` data-foto="${f}"`:''}>${S.emojis[id]||emojiDe(i?i[0]:'',EMOP[i?i[1]:'Otros'])}</span>`};
 function reducirF(file){return new Promise((ok,ko)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,480/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):ko(),'image/jpeg',.8)};im.onerror=()=>ko();im.src=u})}
 function hojaProducto(id){
   const i=ingDe(id);if(!i)return;const r=realDe(id),pr=precioDe(id),sup=(SUPER[S.cfg.super]||SUPER.otro)[0];let nueva;
@@ -448,7 +479,7 @@ function vReceta(){
 
 /* ---------- Ajustes ---------- */
 function vAjustes(){const c=S.cfg;
-  return `<div class="card">${[['preferencias','🍽️','Personas, presupuesto y comidas',`${c.personas} pers. · ${eur(c.presupuesto)}`],['dieta','🥗','Dieta, alergias y lo que no te gusta',{todo:'Como de todo',pescetariana:'Pescetariana',vegetariana:'Vegetariana',vegana:'Vegana'}[c.dieta]],['prioridades','⭐','Prioridades',c.prior.map(x=>x==='e'?'Económico':TAGN[x]).join(', ')||'Ninguna'],['aparatos','🔥','Electrodomésticos',[c.horno?'Horno':'',c.airfryer?'Freidora de aire':''].filter(Boolean).join(', ')||'Solo fuego'],['super','🏪','Supermercado',(SUPER[c.super]||SUPER.otro)[0]],['precios','🏷️','Precios de los productos',''],['avisos','🔔','Avisos',''],['tema','🌓','Apariencia',''],['copia','💾','Copia de seguridad','']].map(([k,i,l,v])=>`<div class="tl" data-a="pag" data-p="${k}"><span class="i">${i}</span>${l}<span class="v">${esc(v)}</span></div>`).join('')}</div><p class="sm mut" style="text-align:center">Mi Menú · los datos se guardan solo en este móvil. Precios y valores nutricionales orientativos.</p>`}
+  return `<div class="card">${[['preferencias','🍽️','Personas, presupuesto y comidas',`${c.personas} pers. · ${eur(c.presupuesto)}`],['dieta','🥗','Dieta, alergias y lo que no te gusta',{todo:'Como de todo',pescetariana:'Pescetariana',vegetariana:'Vegetariana',vegana:'Vegana'}[c.dieta]],['prioridades','⭐','Prioridades',c.prior.map(x=>x==='e'?'Económico':TAGN[x]).join(', ')||'Ninguna'],['aparatos','🔥','Electrodomésticos',[c.horno?'Horno':'',c.airfryer?'Freidora de aire':''].filter(Boolean).join(', ')||'Solo fuego'],['super','🏪','Supermercado',(SUPER[c.super]||SUPER.otro)[0]],['precios','🏷️','Precios de los productos',''],['avisos','🔔','Avisos',''],['tema','🌓','Apariencia',''],['puente','🔁','Pasar precios y fotos con Mi Compra',''],['copia','💾','Copia de seguridad','']].map(([k,i,l,v])=>`<div class="tl" data-a="pag" data-p="${k}"><span class="i">${i}</span>${l}<span class="v">${esc(v)}</span></div>`).join('')}</div><p class="sm mut" style="text-align:center">Mi Menú · los datos se guardan solo en este móvil. Precios y valores nutricionales orientativos.</p>`}
 function hojaPreferencias(despues){const c=S.cfg;
   abrir(`<h2>Tu menú<button class="x" data-a="cerrar">✕</button></h2>
   <label class="fl">¿Para cuántas personas cocinas?<span class="stepper" style="margin-top:4px"><button type="button" data-a="pPers" data-k="-1">−</button><b id="pPers">${c.personas}</b><button type="button" data-a="pPers" data-k="1">+</button></span></label>
@@ -523,6 +554,7 @@ const PAG={
    <label class="chk" style="display:flex;gap:10px;align-items:center;padding:8px 0"><input type="checkbox" id="avD"${S.cfg.avisoDia?' checked':''} style="width:22px;height:22px;accent-color:var(--acc)"> Avisarme cada día de lo que toca cocinar</label>
    <label class="fl">Hora del aviso diario<input type="time" id="avH" value="${esc(S.cfg.horaDia)}"></label><p class="sm mut">${window.AndroidApp?'Llegan como notificación aunque la app esté cerrada.':'Los avisos funcionan en la app de Android.'}</p></div>`],
   tema:['Apariencia',()=>`<div class="card">${[['auto','Automático (como el móvil)'],['claro','Claro'],['oscuro','Oscuro']].map(([k,l])=>`<div class="tl" data-a="setTema" data-t="${k}"><span class="i">${S.cfg.tema===k?'●':'○'}</span>${l}</div>`).join('')}</div>`],
+  puente:['Mi Compra',()=>`<div class="card"><p style="margin-top:0">Pasa tus precios reales (de cada supermercado), fotos e iconos entre Mi Menú y Mi Compra. Se guarda un archivo en Descargas que abres en la otra app. Si un producto tiene precio en las dos, se queda el más reciente.</p><button class="btn full" data-a="aCompra">📤 Pasar precios y fotos a Mi Compra</button><button class="btn sec full" style="margin-top:8px" data-a="deCompra">📥 Recibir precios y fotos de Mi Compra</button><p class="sm mut">Solo se pasan los productos que existen en las dos apps (pollo, arroz, leche, tomate frito…). Las unidades se convierten solas: por ejemplo, la pechuga va por paquete de 500 g aquí y por kilo en Mi Compra.</p></div>`],
   copia:['Copia de seguridad',()=>`<div class="card"><h3>Guardar copia</h3><p class="sm mut">Menús, favoritas, tus recetas, precios y preferencias.</p><button class="btn full" data-a="exportar">Guardar copia</button></div><div class="card"><h3>Restaurar copia</h3><input type="file" id="imp" accept=".json,application/json,text/plain"></div><div class="card"><h3>Empezar de cero</h3><button class="btn full" style="background:#b91c1c" data-a="reset">Borrar todos los datos</button></div>`]
 };
 
@@ -598,6 +630,19 @@ const ACT={
   nuevaPropia:()=>hojaPropia(null),editPropia:d=>hojaPropia(R[d.id]),
   abrirSem:d=>go({sem:d.k,tab:'semana',page:null}),
   planSig:()=>{const k=masDias(semActual(),7);if(!(S.semanas[k]&&S.semanas[k].platos.length))generar(k,false);go({sem:k,tab:'semana',page:null})},
+  aCompra:async()=>{toast('Preparando…');const out={tipo:'mis-apps-precios',v:1,de:'menu',fecha:new Date().toISOString(),precios:{},fotos:{},emos:{}};let n=0;
+    for(const [sup,tab] of Object.entries(S.preciosT)){const it={};for(const [id,e] of Object.entries(tab)){const m=PUENTE.find(x=>x[0]===id);if(!m||e.p==null)continue;it[m[1]]={p:Math.round(e.p*m[2]*100)/100,f:e.f||null};n++}if(Object.keys(it).length)out.precios[sup]={nombre:SUPERS_N[sup]||sup,items:it}}
+    for(const [id,k] of Object.entries(S.fotos)){const m=PUENTE.find(x=>x[0]===id);if(!m)continue;const b=await fotoGet(k).catch(()=>null);if(b)out.fotos[m[1]]=await blobA64(b)}
+    for(const [id,em] of Object.entries(S.emojis)){const m=PUENTE.find(x=>x[0]===id);if(m)out.emos[m[1]]=em}
+    guardarPuente(out,'mi-compra');toast(`${n} precios y ${Object.keys(out.fotos).length} fotos guardados. Ábrelo en Mi Compra › ⋮ › Recibir de Mi Menú`)},
+  deCompra:()=>leerPuente(async o=>{let np=0,nf=0,ne=0;const idDe=nom=>{const m=PUENTE.find(x=>nrm(x[1])===nrm(nom));return m?[m[0],m[2]]:null};
+    for(const [sid,blk] of Object.entries(o.precios||{})){const sup=SUPER[sid]?sid:Object.keys(SUPER).find(k=>nrm(SUPER[k][0])===nrm(blk.nombre));if(!sup)continue;
+      const tab=S.preciosT[sup]=S.preciosT[sup]||{};
+      for(const [nom,v] of Object.entries(blk.items||{})){const r=idDe(nom);if(!r||v.p==null)continue;const [id,fac]=r,p=Math.round(v.p/fac*1000)/1000,e=tab[id];
+        if(!e||e.p==null||(v.f&&(!e.f||v.f>e.f))){const n2=tab[id]||(tab[id]={hist:[]});n2.hist=n2.hist||[];if(n2.p==null||Math.abs(n2.p-p)>.001)n2.hist.push({f:v.f||hoy(),p});n2.p=p;n2.f=v.f||hoy();np++}}}
+    for(const [nom,d] of Object.entries(o.fotos||{})){const r=idDe(nom);if(!r||S.fotos[r[0]])continue;try{const b=await (await fetch(d)).blob(),k='f'+uid();await fotoPut(k,b);S.fotos[r[0]]=k;nf++}catch(e){}}
+    for(const [nom,em] of Object.entries(o.emos||{})){const r=idDe(nom);if(r&&!S.emojis[r[0]]){S.emojis[r[0]]=em;ne++}}
+    save();render();toast(`Recibido de Mi Compra: ${np} precios, ${nf} fotos${ne?', '+ne+' iconos':''}`)}),
   preciosReset:()=>pregunta('¿Borrar los precios reales de '+(SUPER[S.cfg.super]||SUPER.otro)[0]+'? Volverán los aproximados.',()=>{S.preciosT[S.cfg.super]={};save();render()},'Borrar'),
   prodEd:d=>hojaProducto(d.id),
   setTema:d=>{S.cfg.tema=d.t;save();tema();render()},
