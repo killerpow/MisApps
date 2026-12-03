@@ -708,6 +708,7 @@
         if(!todos[k]) todos[k]={nombre:m.nombre,total:0,sinNum:false};
         if(isNaN(n)) todos[k].sinNum=true; else todos[k].total+=n; }); }
       s+=`💶 *Presupuesto:* ${euros(t.precio)} (${t.cobro==='cobrado'?'cobrado':'pendiente de cobrar'})\n`;
+      const nf=(t.fotos||[]).length; if(nf) s+=`📷 *${nf===1?'1 foto':nf+' fotos'}* (marcada${nf===1?'':'s'} con «${i+1}. ${t.cliente||'Sin nombre'}»)\n`;
     });
     const lista=Object.values(todos);
     if(lista.length){
@@ -722,9 +723,46 @@
     if(!s){ toast('No hay trabajos pendientes'); return; }
     $('#waTexto').value=s;
     $('#waEnviar').href='https://api.whatsapp.com/send?text='+encodeURIComponent(s);
+    const nf=fotosPendientes().length;
+    $('#waEnviar').textContent = nf ? `Enviar con ${nf===1?'la foto':'las '+nf+' fotos'}` : 'Abrir WhatsApp';
     $('#capaWa').classList.add('ver');
   };
   $('#waCerrar').onclick=()=>$('#capaWa').classList.remove('ver');
+  // Fotos de los trabajos pendientes, en el mismo orden que la lista del mensaje
+  function fotosPendientes(){
+    const pend=[...trabajos].filter(t=>!t.completado).sort(porPrioridad), r=[];
+    pend.forEach((t,i)=>(t.fotos||[]).forEach(f=>r.push({f, rotulo:`${i+1}. ${t.cliente||'Sin nombre'}${t.motivo?' – '+String(t.motivo).replace(/\s+/g,' ').trim():''}`, n:i+1, cli:t.cliente||'trabajo'})));
+    return r;
+  }
+  // Pone arriba de la foto una franja con el número y el cliente del trabajo
+  function rotular(data, texto){
+    return new Promise(ok=>{ const im=new Image();
+      im.onload=()=>{ const w=im.naturalWidth, h=im.naturalHeight, fs=Math.max(18,Math.round(w*0.045)), bh=Math.round(fs*2.1);
+        const c=document.createElement('canvas'); c.width=w; c.height=h+bh; const x=c.getContext('2d');
+        x.fillStyle='#ea580c'; x.fillRect(0,0,w,bh); x.drawImage(im,0,bh,w,h);
+        x.fillStyle='#fff'; x.font=`bold ${fs}px sans-serif`; x.textBaseline='middle';
+        let t=texto; while(t.length>4 && x.measureText(t).width>w-fs*1.2) t=t.slice(0,-2);
+        if(t!==texto) t=t.replace(/\s*\S?$/,'')+'…';
+        x.fillText(t, Math.round(fs*0.6), Math.round(bh/2));
+        ok(c.toDataURL('image/jpeg',0.85)); };
+      im.onerror=()=>ok(data); im.src=data; });
+  }
+  $('#waEnviar').addEventListener('click', async e=>{
+    const L=fotosPendientes(); if(!L.length) return;
+    const nativo = window.Escaner && Escaner.enviarWhatsApp;
+    if(!nativo && !(navigator.canShare && navigator.share)) return; // sin fotos: solo el texto
+    e.preventDefault();
+    toast('Preparando las fotos…');
+    const files=[];
+    for(const [k,o] of L.entries()){ const d=await fotoGet(o.f); if(!d) continue;
+      const slug=String(o.cli).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'trabajo';
+      files.push({name:`${String(k+1).padStart(2,'0')}-trabajo-${o.n}-${slug}.jpg`, data:await rotular(d,o.rotulo)}); }
+    const texto=$('#waTexto').value;
+    if(nativo){ Escaner.enviarWhatsApp(JSON.stringify({phone:'', text:texto, files})); $('#capaWa').classList.remove('ver'); return; }
+    try{ const fs=await Promise.all(files.map(async f=>new File([await (await fetch(f.data)).blob()], f.name, {type:'image/jpeg'})));
+      await navigator.share({files:fs, text:texto}); $('#capaWa').classList.remove('ver'); }
+    catch(er){ if(!(er&&er.name==='AbortError')) window.open($('#waEnviar').href,'_blank'); }
+  });
   $('#waCopiar').onclick=async()=>{
     try{ await navigator.clipboard.writeText($('#waTexto').value); toast('Copiado. Pégalo en WhatsApp'); }
     catch(e){ const t=$('#waTexto'); t.removeAttribute('readonly'); t.select(); toast('Selecciona y copia el texto'); }
