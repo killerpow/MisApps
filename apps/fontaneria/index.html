@@ -86,6 +86,14 @@
   .btn-rojo{background:var(--rojo);color:#fff}
   .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;display:none;z-index:30}
   .wa-texto{width:100%;min-height:200px;font-size:14px;background:#fafafa;line-height:1.4;background-image:none}
+  .fotos{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+  .fotos .ft{position:relative;width:72px;height:72px;border-radius:8px;overflow:hidden;border:1px solid var(--linea);background:#f3f3f3;padding:0;cursor:pointer}
+  .fotos .ft img{width:100%;height:100%;object-fit:cover;display:block}
+  .fotos .ft .x{position:absolute;top:2px;right:2px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:14px;line-height:22px;padding:0;cursor:pointer}
+  .visor{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:80;display:none;flex-direction:column;align-items:center;justify-content:center;padding:14px;gap:12px}
+  .visor.ver{display:flex}
+  .visor img{max-width:100%;max-height:calc(100vh - 110px);object-fit:contain;border-radius:6px}
+  .visor .pie-v{display:flex;gap:8px;width:100%;max-width:480px}
 </style>
 </head>
 <body>
@@ -143,6 +151,13 @@
     <label>Materiales</label>
     <div id="mats"></div>
     <button type="button" class="btn btn-sec btn-peq" id="addMat" style="margin-top:8px">＋ Añadir material</button>
+
+    <label>Fotos del trabajo</label>
+    <div class="fotos" id="fFotos"></div>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button type="button" class="btn btn-sec btn-peq" id="fotoCam" style="flex:1">📷 Hacer foto</button>
+      <button type="button" class="btn btn-sec btn-peq" id="fotoGal" style="flex:1">🖼 De la galería</button>
+    </div>
 
     <label for="fPrecio">Presupuesto (€)</label>
     <input id="fPrecio" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0,00">
@@ -242,6 +257,18 @@
   </div>
 </div>
 
+<!-- Ver una foto -->
+<div class="visor" id="visor">
+  <img id="visorImg" alt="Foto del trabajo">
+  <div class="pie-v">
+    <button type="button" class="btn btn-sec" id="visorCompartir" style="flex:1">📤 Compartir</button>
+    <button type="button" class="btn btn-sec" id="visorBorrar" style="flex:1;color:var(--rojo)">🗑 Borrar</button>
+    <button type="button" class="btn btn-prim" id="visorCerrar" style="flex:1">Cerrar</button>
+  </div>
+</div>
+<input type="file" id="fotoInCam" accept="image/*" capture="environment" style="display:none">
+<input type="file" id="fotoInGal" accept="image/*" multiple style="display:none">
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -307,6 +334,7 @@
     }
   }
   async function borrar(id){
+    const tb=trabajos.find(x=>x.id===id); if(tb) (tb.fotos||[]).forEach(fotoDel);
     if(coleccion){ try{ await coleccion.doc(id).delete(); }catch(e){ toast('No se pudo eliminar'); } }
     else { trabajos = trabajos.filter(x=>x.id!==id); guardarLocal(); pintar(); }
   }
@@ -368,6 +396,7 @@
         </div>
         ${t.motivo?`<div class="etiqueta">Motivo</div><div class="motivo">${esc(t.motivo)}</div>`:''}
         ${mats.length?`<div class="etiqueta">Materiales</div><ul class="mats">${mats.map(m=>`<li>${m.cant?esc(m.cant)+' × ':''}${esc(m.nombre)}</li>`).join('')}</ul>`:''}
+        ${(t.fotos||[]).length?`<div class="etiqueta">Fotos</div><div class="fotos">${t.fotos.map(f=>`<button type="button" class="ft" data-foto="${esc(f)}" data-tid="${t.id}"><img data-fid="${esc(f)}" alt="Foto"></button>`).join('')}</div>`:''}
         ${t.volver&&t.volver.nota&&!t.completado?`<div class="etiqueta">Queda pendiente</div><div class="volver">${esc(t.volver.nota)}</div>`:''}
         <div class="badges">
           ${t.volver&&!t.completado?`<span class="badge b-volver">🔁 Hay que volver${t.volver.fecha?' · '+cap(diaVolver(t.volver.fecha)):''}</span>`:''}
@@ -383,6 +412,7 @@
         </div>`:`<div class="botones">
           ${!t.completado?`<button class="btn btn-wa btn-peq" data-a="avisar" data-id="${t.id}" style="flex:1 1 100%;width:100%">💬 Avisar al cliente por WhatsApp</button>`:''}
           ${!t.completado?`<button class="btn btn-sec btn-peq" data-a="volver" data-id="${t.id}" style="flex:1 1 100%;width:100%;color:#7c3aed;border-color:#ddd6fe">🔁 ${t.volver?'Cambiar lo que queda pendiente':'Hay que volver otro día'}</button>`:''}
+          <button class="btn btn-sec btn-peq" data-a="foto" data-id="${t.id}" style="flex:1 1 100%;width:100%">📷 Hacer foto del trabajo</button>
           <button class="btn btn-prim btn-peq" data-a="terminar" data-id="${t.id}" style="flex:1 1 100%;width:100%;background:#16a34a">✅ Hecho y cobrado → Historial</button>
           <button class="btn ${t.completado?'btn-sec':'btn-prim'} btn-peq" data-a="hecho" data-id="${t.id}">${t.completado?'↩ Marcar pendiente':'✔ Completado'}</button>
           <button class="btn btn-sec btn-peq" data-a="cobro" data-id="${t.id}">${t.cobro==='cobrado'?'Marcar sin cobrar':'Marcar cobrado'}</button>
@@ -392,9 +422,11 @@
         </div>`}
       </div>`;
     }).join('');
+    cargarMiniaturas(L);
   }
 
   $('#lista').addEventListener('click',e=>{
+    const fb=e.target.closest('button[data-foto]'); if(fb){ abrirVisor(fb.dataset.foto, fb.dataset.tid); return; }
     const b=e.target.closest('button[data-a]'); if(!b) return;
     const t=trabajos.find(x=>x.id===b.dataset.id); if(!t) return;
     const a=b.dataset.a;
@@ -415,8 +447,106 @@
     if(a==='terminar'){ guardar({...t, completado:true, completadoEl:t.completadoEl||Date.now(), cobro:'cobrado', archivado:true, archivadoEl:Date.now()}); toast('✅ Hecho y cobrado: pasado al historial'); }
     if(a==='avisar'){ abrirAviso(t); }
     if(a==='volver'){ abrirVolver(t); }
+    if(a==='foto'){ hacerFoto(t.id); }
     if(a==='desarchivar'){ guardar({...t, archivado:false, archivadoEl:null}); toast('Vuelve a la lista principal'); }
   });
+
+  // ---------- Fotos (se guardan en el móvil, aparte de los datos) ----------
+  let fotosDB=null;
+  function abrirFotosDB(){
+    if(fotosDB) return fotosDB;
+    fotosDB=new Promise((ok,ko)=>{ try{ const r=indexedDB.open('mis-trabajos-fotos',1);
+      r.onupgradeneeded=()=>r.result.createObjectStore('f');
+      r.onsuccess=()=>ok(r.result); r.onerror=()=>ko(r.error); }catch(e){ ko(e); } });
+    return fotosDB;
+  }
+  const fotoCache={};
+  function fotoGet(id){
+    if(fotoCache[id]) return Promise.resolve(fotoCache[id]);
+    return abrirFotosDB().then(db=>new Promise(ok=>{ const q=db.transaction('f').objectStore('f').get(id); q.onsuccess=()=>{ if(q.result) fotoCache[id]=q.result; ok(q.result||null); }; q.onerror=()=>ok(null); })).catch(()=>null);
+  }
+  function fotoPut(id,data){
+    fotoCache[id]=data;
+    return abrirFotosDB().then(db=>new Promise((ok,ko)=>{ const tx=db.transaction('f','readwrite'); tx.objectStore('f').put(data,id); tx.oncomplete=()=>ok(); tx.onerror=()=>ko(tx.error); }));
+  }
+  function fotoDel(id){
+    delete fotoCache[id];
+    abrirFotosDB().then(db=>{ db.transaction('f','readwrite').objectStore('f').delete(id); }).catch(()=>{});
+  }
+  const nuevaFotoId=()=>'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+  function cargarMiniaturas(raiz){
+    raiz.querySelectorAll('img[data-fid]').forEach(im=>{ fotoGet(im.dataset.fid).then(d=>{ if(d) im.src=d; else im.closest('.ft')&&(im.closest('.ft').style.opacity='.35'); }); });
+  }
+  function comprimir(file){
+    return new Promise((ok,ko)=>{ const u=URL.createObjectURL(file), im=new Image();
+      im.onload=()=>{ const M=1600, k=Math.min(1,M/Math.max(im.naturalWidth,im.naturalHeight)), c=document.createElement('canvas');
+        c.width=Math.round(im.naturalWidth*k); c.height=Math.round(im.naturalHeight*k);
+        const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(im,0,0,c.width,c.height);
+        URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg',0.82)); };
+      im.onerror=()=>{ URL.revokeObjectURL(u); ko(); }; im.src=u; });
+  }
+  // Destino de la foto: 'form' (formulario abierto) o el id de un trabajo
+  let fotoDestino=null;
+  async function recibirFoto(data){
+    if(!data || !fotoDestino) return;
+    const id=nuevaFotoId();
+    try{ await fotoPut(id,data); }catch(e){ toast('No se pudo guardar la foto'); return; }
+    if(fotoDestino==='form'){ fotosForm.push(id); fotosNuevas.push(id); pintarFotosForm(); toast('📷 Foto añadida'); return; }
+    const t=trabajos.find(x=>x.id===fotoDestino); if(!t){ fotoDel(id); return; }
+    await guardar({...t, fotos:[...(t.fotos||[]), id]}); toast('📷 Foto guardada en el trabajo de '+(t.cliente||'este cliente'));
+  }
+  window.__fotoHecha=d=>{ recibirFoto(d); };
+  const camaraNativa=()=>{ try{ return !!(window.Escaner&&Escaner.fotoDisponible&&Escaner.fotoDisponible()); }catch(e){ return false; } };
+  function hacerFoto(destino){
+    fotoDestino=destino;
+    if(camaraNativa()){ try{ Escaner.foto(); return; }catch(e){} }
+    $('#fotoInCam').click();
+  }
+  async function archivosAFotos(files){
+    const L=[...(files||[])].filter(f=>/^image\//.test(f.type)); if(!L.length) return;
+    toast('Añadiendo '+(L.length===1?'foto':L.length+' fotos')+'…');
+    for(const f of L){ try{ await recibirFoto(await comprimir(f)); }catch(e){} }
+  }
+  $('#fotoInCam').onchange=e=>{ const f=e.target.files; archivosAFotos(f).then(()=>{ e.target.value=''; }); };
+  $('#fotoInGal').onchange=e=>{ const f=e.target.files; archivosAFotos(f).then(()=>{ e.target.value=''; }); };
+  $('#fotoCam').onclick=()=>hacerFoto('form');
+  $('#fotoGal').onclick=()=>{ fotoDestino='form'; $('#fotoInGal').click(); };
+  let fotosForm=[], fotosNuevas=[];
+  function pintarFotosForm(){
+    const c=$('#fFotos');
+    c.innerHTML=fotosForm.map(f=>`<div class="ft"><img data-fid="${esc(f)}" alt="Foto" data-ver="${esc(f)}"><button type="button" class="x" data-quitar="${esc(f)}" aria-label="Quitar">×</button></div>`).join('');
+    cargarMiniaturas(c);
+  }
+  $('#fFotos').addEventListener('click',e=>{
+    const q=e.target.closest('[data-quitar]'); if(q){ fotosForm=fotosForm.filter(f=>f!==q.dataset.quitar); pintarFotosForm(); return; }
+    const v=e.target.closest('[data-ver]'); if(v) abrirVisor(v.dataset.ver, null);
+  });
+  // Visor
+  let visorF=null, visorT=null;
+  function abrirVisor(f,tid){
+    visorF=f; visorT=tid;
+    $('#visorBorrar').style.display=tid?'':'none';
+    $('#visorImg').removeAttribute('src');
+    fotoGet(f).then(d=>{ if(d) $('#visorImg').src=d; else toast('Esta foto no está en este móvil'); });
+    $('#visor').classList.add('ver');
+  }
+  $('#visorCerrar').onclick=()=>$('#visor').classList.remove('ver');
+  $('#visor').onclick=e=>{ if(e.target.id==='visor') $('#visor').classList.remove('ver'); };
+  $('#visorBorrar').onclick=()=>{
+    const t=trabajos.find(x=>x.id===visorT); if(!t||!visorF) return;
+    if(!confirm('¿Borrar esta foto del trabajo?')) return;
+    fotoDel(visorF); guardar({...t, fotos:(t.fotos||[]).filter(f=>f!==visorF)});
+    $('#visor').classList.remove('ver'); toast('Foto borrada');
+  };
+  $('#visorCompartir').onclick=async()=>{
+    const d=visorF&&await fotoGet(visorF); if(!d) return;
+    const t=trabajos.find(x=>x.id===visorT);
+    const nombre='trabajo-'+String((t&&t.cliente)||'foto').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'.jpg';
+    if(window.AndroidApp&&AndroidApp.shareFile){ AndroidApp.shareFile(nombre,d,''); return; }
+    try{ const b=await (await fetch(d)).blob(); const file=new File([b],nombre,{type:'image/jpeg'});
+      if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file]}); return; } }catch(e){ if(e&&e.name==='AbortError') return; }
+    const a=document.createElement('a'); a.href=d; a.download=nombre; document.body.appendChild(a); a.click(); a.remove();
+  };
 
   // ---------- Formulario ----------
   let editando=null;
@@ -437,11 +567,12 @@
     document.querySelector(`input[name=cobro][value=${t?.cobro==='cobrado'?'cobrado':'pendiente'}]`).checked=true;
     $('#mats').innerHTML='';
     (t?.materiales?.length?t.materiales:[{}]).forEach(filaMat);
+    fotosForm=[...(t?.fotos||[])]; fotosNuevas=[]; pintarFotosForm();
     $('#capaForm').classList.add('ver'); window.scrollTo(0,0);
   }
-  function cerrarForm(){ $('#capaForm').classList.remove('ver'); editando=null; }
+  function cerrarForm(){ $('#capaForm').classList.remove('ver'); editando=null; fotosNuevas=[]; }
   $('#btnNuevo').onclick=()=>abrirForm();
-  $('#cancelar').onclick=cerrarForm;
+  $('#cancelar').onclick=()=>{ fotosNuevas.forEach(fotoDel); cerrarForm(); };
 
   $('#form').addEventListener('submit',e=>{
     e.preventDefault();
@@ -457,8 +588,11 @@
       precio: parseFloat(String($('#fPrecio').value).replace(',','.'))||0,
       cobro: document.querySelector('input[name=cobro]:checked').value,
       completado: editando?.completado||false,
-      completadoEl: editando?.completadoEl||null
+      completadoEl: editando?.completadoEl||null,
+      fotos: [...fotosForm]
     };
+    (editando?.fotos||[]).filter(f=>!fotosForm.includes(f)).forEach(fotoDel);
+    fotosNuevas=[];
     const eraEdicion=!!editando;
     guardar(t); cerrarForm(); toast(eraEdicion?'Cambios guardados':'Trabajo apuntado');
   });
@@ -600,11 +734,15 @@
   function hoyIso(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
   $('#btnCopia').onclick=()=>{
     if(!trabajos.length){ toast('No hay trabajos todavía'); return; }
-    const txt=JSON.stringify({app:'mis-trabajos',fecha:new Date().toISOString(),trabajos},null,2);
+    const ids=[].concat(...trabajos.map(t=>t.fotos||[]));
+    Promise.all(ids.map(f=>fotoGet(f).then(d=>[f,d]))).then(pares=>{
+    const fotosDatos={}; pares.forEach(([f,d])=>{ if(d) fotosDatos[f]=d; });
+    const txt=JSON.stringify({app:'mis-trabajos',fecha:new Date().toISOString(),trabajos,fotosDatos},null,2);
     const nombre='Copia_Mis_Trabajos_'+hoyIso()+'.json';
     if(window.AndroidApp&&AndroidApp.saveText){ AndroidApp.saveText(nombre,txt,'application/json'); return; }
     const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'})); a.download=nombre; document.body.appendChild(a); a.click(); a.remove();
     toast('Copia guardada en Descargas');
+    });
   };
   $('#btnRecuperar').onclick=()=>$('#fCopia').click();
   $('#fCopia').onchange=e=>{
@@ -621,6 +759,7 @@
       if(v){ try{ lista = typeof v==='string' ? JSON.parse(v) : v; }catch(e){} }
     }
     if(!Array.isArray(lista)){ alert('Ese archivo no es una copia de Mis Trabajos.'); return; }
+    if(d && d.fotosDatos && typeof d.fotosDatos==='object'){ for(const f in d.fotosDatos){ try{ await fotoPut(f, d.fotosDatos[f]); }catch(e){} } }
     let nuevos=0;
     for(const t of lista){
       if(!t||!t.id) continue;
