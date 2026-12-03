@@ -341,19 +341,22 @@ function vPedido(){var o=oById(V.id),c=byId(o.clientId),sent=o.status!=='pendien
  h+='<div class="box"><div class="field"><label>Cliente</label><div style="display:flex;gap:8px"><select id="ocl" style="flex:1;min-width:0">'+clientOptions(o.clientId)+'</select><button class="btn ghost" data-act="order-newcli" style="padding:10px 12px">+ Nuevo</button></div></div><div class="field"><label>Para llevar el día</label><input id="ofd" type="date" value="'+(o.forDate||'')+'"><div class="hint">'+(o.forDate?fLong(o.forDate)+(zonesOf(o.forDate).length?' · '+esc(zonesOf(o.forDate).join(', ')):''):'Sin fecha: aparecerá en la próxima visita del cliente')+'</div></div>';
  h+='<div class="lab" style="display:flex;justify-content:space-between"><span>Material que pide</span><span id="mcount" style="font-weight:500">'+(getItems(o).length?getItems(o).length+(getItems(o).length===1?' material':' materiales'):'')+'</span></div><div id="mlist" class="mlist">'+mlistHtml(o)+'</div><div class="madd"><span class="bul">+</span><input id="madd" placeholder="Material y pulsa Intro…" enterkeyhint="enter" autocomplete="off"><button class="maddb" data-act="mi-add" aria-label="Añadir">Añadir</button></div><button class="lnk" data-act="paste-msg">📋 Pegar un mensaje entero de WhatsApp</button>';
  h+='<div class="lab" style="margin-top:14px">Capturas</div><div class="thumbs">'+o.imgs.map(function(src,i){return '<div class="th"><img src="'+src+'" data-act="img" data-i="'+i+'" alt="Captura '+(i+1)+'"><button class="x" data-act="del-img" data-i="'+i+'" aria-label="Quitar">×</button></div>';}).join('')+
-  '<label class="addimg">'+I.cam+'Añadir captura<input type="file" class="filein" id="ofile" accept="image/*" multiple></label><label class="addimg scan">'+I.doc+'Escanear documento<input type="file" class="filein" id="oscan" accept="image/*" capture="environment"></label></div><div class="pastebox" id="pbox" contenteditable="true" inputmode="none" data-ph="📋 ¿No se abre la galería? Copia la captura, mantén el dedo aquí y pulsa «Pegar»"></div>';
+  (natFoto()?'<button class="addimg" data-act="foto" style="font-family:inherit;cursor:pointer">'+I.cam+'Hacer foto</button>':'')+'<label class="addimg">'+I.cam+'Añadir captura<input type="file" class="filein" id="ofile" accept="image/*" multiple></label><label class="addimg scan">'+I.doc+'Escanear documento<input type="file" class="filein" id="oscan" accept="image/*" capture="environment"></label></div><div class="pastebox" id="pbox" contenteditable="true" inputmode="none" data-ph="📋 ¿No se abre la galería? Copia la captura, mantén el dedo aquí y pulsa «Pegar»"></div>';
  if(AI&&(o.imgs.length||o.text.trim()))h+='<div class="ai"><div class="meta" style="margin:0 0 8px;color:#4c1d95">Claude puede leer '+(o.imgs.length?'las capturas':'el mensaje')+' y dejarte solo la lista de material, limpia y ordenada.</div><button class="btn full" data-act="ai" id="aibtn"'+(aiBusy?' disabled':'')+'>'+I.spark+(aiBusy?' Leyendo…':' Sacar lista de material')+'</button></div>';
  h+='</div>';
  var dest=S.settings.wa?esc(S.settings.waName||'+'+S.settings.wa):'';
- var canSh=o.imgs.length&&shareFilesOK();
+ var canSh=o.imgs.length&&shareFilesOK(),nwa=o.imgs.length&&natWA();
  if(o.imgs.length&&!window.claude)h+='<button class="btn wa full" data-act="send-smart">'+I.wa+'<span class="walbl">'+(sent?'Volver a enviar':'Enviar')+' por WhatsApp (con '+(o.imgs.length===1?'la foto':'las '+o.imgs.length+' fotos')+')'+(dest?'<span class="wadest">a '+dest+'</span>':'')+'</span></button>';
  else h+='<a class="btn wa full" data-act="wa-send" href="'+waLink(o)+'"'+(window.claude?' target="_blank" rel="noopener"':'')+'>'+I.wa+'<span class="walbl">'+(sent?'Volver a enviar':'Enviar')+' por WhatsApp'+(dest?'<span class="wadest">a '+dest+'</span>':'')+'</span></a>';
  if(S.settings.wa)h+='<button class="btn full waalt" data-act="send-other" style="margin-top:8px">'+I.wa+' Enviar a otra persona</button>';
  if(!S.settings.wa)h+='<div class="hint">Consejo: pon en Ajustes el WhatsApp de quien te prepara el material para que se abra directamente su chat.</div>';
- if(canSh)h+='<div class="hint">Se abre el menú Compartir: elige WhatsApp y el chat, y llegan las fotos con el pedido escrito.</div>';else if(o.imgs.length)h+='<div class="hint">Desde aquí WhatsApp solo recibe el texto. Para mandar también las fotos, guárdalas y adjúntalas en el mismo chat. (En la app instalada en el móvil puede salir el botón «Enviar con las fotos».)</div>';
+ if(nwa)h+='<div class="hint">Se abre WhatsApp '+(S.settings.wa?'en el chat de <b>'+dest+'</b>':'(elige el chat)')+' con '+(o.imgs.length===1?'la foto':'las fotos')+' y el pedido escrito: solo tienes que darle a enviar.</div>';else if(canSh)h+='<div class="hint">Se abre el menú Compartir: elige WhatsApp y el chat, y llegan las fotos con el pedido escrito.</div>';else if(o.imgs.length)h+='<div class="hint">Desde aquí WhatsApp solo recibe el texto. Para mandar también las fotos, guárdalas y adjúntalas en el mismo chat. (En la app instalada en el móvil puede salir el botón «Enviar con las fotos».)</div>';
  h+='<div class="actions">'+(o.imgs.length&&DLok!==false?'<button class="btn ghost" data-act="save-imgs">⬇ Guardar capturas</button>':'')+'<button class="btn ghost" data-act="copy-order">Copiar texto</button>'+
   (dlv?'':sent?'<button class="btn ghost" data-act="unsend">Volver a «por enviar»</button>':'<button class="btn ghost" data-act="mark-sent">Marcar como enviado</button>')+'<button class="btn ghost" style="color:#b91c1c" data-act="del-order">Eliminar</button></div>';
  return h;}
+function natFoto(){try{return !!(window.Escaner&&Escaner.fotoDisponible&&Escaner.fotoDisponible());}catch(e){return false;}}
+function natWA(){try{return !!(window.Escaner&&Escaner.enviarWhatsApp);}catch(e){return false;}}
+window.__fotoHecha=function(d){if(!d)return;var o=curOrder();if(!o){toast('Abre el pedido para añadir la foto');return;}o.imgs.push(d);commit();toast('📷 Foto añadida al pedido');};
 function shareFilesOK(){try{return !window.claude&&typeof navigator.share==='function';}catch(e){return false;}}
 
 function shareDiag(){var o=curOrder();var L=['share: '+typeof navigator.share,'canShare: '+typeof navigator.canShare,'navegador: '+navigator.userAgent];
@@ -374,6 +377,7 @@ function sendSmart(np){var o=curOrder();if(!o)return;var c=byId(o.clientId),base
  var textOnly=function(){mark();openWA(o,np);};
  var saveThenText=function(){try{var b=d2b(o.imgs[0]),u=URL.createObjectURL(b),l=document.createElement('a');l.href=u;l.download=base+'-'+o.date+'.jpg';document.body.appendChild(l);l.click();l.remove();setTimeout(function(){URL.revokeObjectURL(u);},8000);}catch(e){}
   toast('📷 Foto guardada en la galería. Adjúntala en el chat con 📎');setTimeout(textOnly,1200);};
+ if(o.imgs.length&&natWA()){try{Escaner.enviarWhatsApp(JSON.stringify({phone:np?'':(S.settings.wa||''),text:txt,files:o.imgs.map(function(s,i){return {name:base+'-'+(i+1)+'.jpg',data:s};})}));mark();return;}catch(e){}}
  if(o.imgs.length&&navigator.canShare&&navigator.share){
   fetch(o.imgs[0]).then(function(r){return r.blob();}).then(function(blob){var file=new File([blob],'pedido.png',{type:blob.type});
    if(navigator.canShare({files:[file]})){return navigator.share({files:[file],text:txt}).then(function(){mark();toast('Pedido enviado ✓');});}
@@ -453,6 +457,7 @@ function vAjustes(){var st=S.settings;
  h+='</div>';
  h+='<div class="box"><h2 style="font-size:17px">Clientes de la app de Regalos</h2><div class="meta" style="margin:-8px 0 12px">Si en la app de Regalos guardas una copia de seguridad, aquí puedes traer esos clientes (se añaden a los que ya tienes, sin repetir).</div><button class="btn ghost full" data-act="import">⬆ Importar clientes</button></div>';
  h+='<div class="actions" style="margin:0 0 8px"><button class="btn ghost" data-act="pdiag">Diagnóstico de envío de fotos</button></div>';
+  var la=lastAuto(),dwhere=window.AndroidApp?'Descargas › Ruta comercial':'Descargas';if(!window.claude)h+='<div class="box" style="background:#ecfdf5;border-color:#a7f3d0"><h2 style="font-size:17px;color:#065f46">💾 Copia automática diaria</h2><div class="meta" style="margin:-8px 0 10px">Se guarda sola una copia en <b>'+dwhere+'</b> (sin fotos) dos veces al día: a partir de la <b>1 del mediodía</b> y a partir de las <b>7 de la tarde</b>, en cuanto tengas la app abierta o vuelvas a ella. Si algún día pierdes los datos: Restaurar copia → elige el archivo más reciente <b>ruta-copia-auto-…</b></div><div style="font-weight:600;color:#065f46">'+(la?'Última copia: '+fShort(la.slice(0,10))+' a las '+la.slice(11,16):'Aún no se ha hecho ninguna')+'</div><div class="actions" style="margin-top:10px"><button class="btn tal" data-act="autobk-now">Hacer copia ahora</button></div></div>';
   h+='<div class="box"><h2 style="font-size:17px">Copia de seguridad</h2><div class="meta" style="margin:-8px 0 12px">Guarda en el móvil un archivo con clientes, visitas, pedidos y ajustes.</div><div class="actions" style="margin:0"><button class="btn" data-act="backup">⬇ Guardar copia</button><button class="btn ghost" data-act="restore">⬆ Restaurar copia</button></div></div>';
  return h;}
 
@@ -596,6 +601,14 @@ function saveImgs(){var o=curOrder();if(!o)return;var c=byId(o.clientId),base='p
 function backupJSON(){return JSON.stringify({app:'ruta-comercial',version:1,fecha:new Date().toISOString(),datos:{clients:S.clients,visits:S.visits,orders:S.orders,cheques:S.cheques,settings:S.settings}});}
 function doBackup(){var d=new Date(),fn='ruta-copia-'+d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())+'.json',txt=backupJSON();
  saveFile(fn,txt,txt).then(function(r){if(r==='saved')toast('Copia guardada');else if(r==='declined')toast('Copia cancelada');});}
+var AB_KEY='ruta-autobackup';
+function lastAuto(){try{return localStorage.getItem(AB_KEY)||'';}catch(e){return '';}}
+function dlText(fn,txt){try{var u=URL.createObjectURL(new Blob([txt],{type:'application/json'})),l=document.createElement('a');l.href=u;l.download=fn;l.style.display='none';document.body.appendChild(l);l.click();l.remove();setTimeout(function(){URL.revokeObjectURL(u);},10000);return true;}catch(e){return false;}}
+function abSlot(){var h=new Date().getHours();return h>=19?2:h>=13?1:0;}
+function autoBackup(force){if(window.claude)return;var la=lastAuto(),sl=abSlot();
+ if(!force){if(!sl||!S.clients.length)return;var done=la.slice(0,10)===today()?(+la.split('|')[2]||1):0;if(done>=sl)return;}
+ try{var data=JSON.parse(backupJSON());(data.datos.orders||[]).forEach(function(o){o.imgs=[];});var fn='ruta-copia-auto-'+today()+(sl===2?'-tarde':sl===1?'-mediodia':'-'+nowHM().replace(':','h'))+'.json';
+  if(dlText(fn,JSON.stringify(data))){var keep=la.slice(0,10)===today()?(+la.split('|')[2]||1):0;try{localStorage.setItem(AB_KEY,today()+' '+nowHM()+'|'+fn+'|'+Math.max(sl,keep));}catch(e){}toast('💾 Copia de seguridad guardada en Descargas');if(V.v==='ajustes')render();}}catch(e){}}
 var pendingRestore=null,restoreMode='';
 function fileModal(mode){restoreMode=mode;var imp=mode==='import';
  openModal('<h2>'+(imp?'Importar clientes':'Restaurar copia')+'</h2><div class="meta" style="margin-bottom:12px">'+(imp?'Elige la copia de seguridad (.json) de la app de Regalos o de esta app. Los clientes se añaden a los que ya tienes.':'Elige el archivo de copia (.json) de esta app, o pega su texto. Sustituirá todo lo que tienes ahora.')+'</div><label class="btn full" style="cursor:pointer;position:relative">Elegir archivo<input type="file" class="filein" id="rf" accept=".json,application/json,text/plain"></label><div class="field" style="margin-top:14px"><label>…o pega aquí el texto de la copia</label><textarea id="rt" style="min-height:100px"></textarea></div><div class="mact"><span class="sp"></span><button class="btn ghost" data-act="close">Cancelar</button><button class="btn" data-act="restore-text">Usar texto</button></div>');}
@@ -669,6 +682,7 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-act]
   case 'tfilter':V.tf=d.f;saveNav();render();break;
   case 'share-text':shareTextFallback();break;
   case 'send-smart':sendSmart();break;
+  case 'foto':try{Escaner.foto();}catch(er){toast('No se pudo abrir la cámara');}break;
   case 'send-other':var oo2=curOrder();if(oo2){var tx3=$('#madd');if(tx3&&tx3.value.trim()){addItems(tx3.value);tx3.value='';}if(!oo2.text.trim()&&!oo2.imgs.length){toast('Escribe o pega el material antes de enviarlo');break;}ensureVisit(oo2.clientId,oo2.forDate);sendSmart(true);}break;
   case 'pdiag':shareDiag();break;
   case 'deliver-o':var oo=oById(d.id);if(oo){deliver(oo);commit();toast('Material entregado ✓ (queda en el historial)');}break;
@@ -709,6 +723,7 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-act]
   case 'del-order-yes':S.orders=S.orders.filter(function(x){return x.id!==d.id;});closeModal();goBack();save();toast('Pedido eliminado');break;
   case 'wz':var w=S.settings.week[d.d],i=w.indexOf(d.zone);if(i>=0)w.splice(i,1);else{w.push(d.zone);w.sort(function(x,y){return ZONES.indexOf(x)-ZONES.indexOf(y);});}commit();break;
   case 'backup':doBackup();break;
+  case 'autobk-now':autoBackup(true);break;
   case 'restore':fileModal('restore');break;
   case 'import':fileModal('import');break;
   case 'restore-text':var rt=$('#rt');if(rt&&rt.value.trim())readBackup(rt.value);else toast('Pega primero el texto de la copia');break;
@@ -749,6 +764,9 @@ window.restaurarCopiaApp=function(t){restoreMode='restore';readBackup(t);};
 render();
 if(restoreY)requestAnimationFrame(function(){window.scrollTo(0,restoreY);});
 initArt(0);
+setTimeout(function(){autoBackup(false);},4000);
+setInterval(function(){if(!document.hidden)autoBackup(false);},60000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)setTimeout(function(){autoBackup(false);},1500);});
 
 /* Resumen para el widget de la pantalla de inicio (Android) */
 ;(function(){var _p2=function(n){return String(n).padStart(2,'0')},_iso=function(d){return d.getFullYear()+'-'+_p2(d.getMonth()+1)+'-'+_p2(d.getDate())},_hoy=function(){return _iso(new Date())},
