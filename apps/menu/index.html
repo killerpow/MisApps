@@ -86,7 +86,7 @@ main{padding:14px 12px;max-width:760px;margin:0 auto}
 .wk{display:flex;gap:10px;align-items:center;padding:10px 2px;border-bottom:1px solid var(--line);cursor:pointer}.wk:last-child{border-bottom:0}
 .wk .em{font-size:22px;letter-spacing:-4px;white-space:nowrap;overflow:hidden;max-width:140px}
 .timer{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:15;background:var(--ok);color:#fff;border-radius:16px;padding:10px 14px;display:flex;align-items:center;gap:10px;font-weight:700;max-width:520px;margin:0 auto}
-.timer[hidden]{display:none}.timer span{flex:1}.timer button{background:rgba(255,255,255,.2);border:0;color:#fff;border-radius:10px;padding:6px 10px;font-weight:700}
+.timer[hidden]{display:none}body.tm main{padding-bottom:70px}.timer span{flex:1}.timer button{background:rgba(255,255,255,.2);border:0;color:#fff;border-radius:10px;padding:6px 10px;font-weight:700}
 @media(min-width:620px){.rgrid{grid-template-columns:repeat(3,minmax(0,1fr))}.sheet{align-items:center}.panel{border-radius:22px}}
 @media(prefers-reduced-motion:no-preference){.panel{animation:up .2s ease-out}@keyframes up{from{transform:translateY(30px);opacity:.6}}}
 </style></head>
@@ -505,7 +505,7 @@ function syncAvisos(){
 /* temporizador de cocina */
 let tmI=null,tmFin=0,tmId='';
 function temporizador(min,titulo){
-  clearInterval(tmI);tmFin=Date.now()+min*6e4;const el=$('#timer');el.hidden=false;
+  clearInterval(tmI);tmFin=Date.now()+min*6e4;const el=$('#timer');el.hidden=false;document.body.classList.add('tm');
   const A=window.AndroidApp;if(tmId&&A&&A.cancelarAviso)A.cancelarAviso(tmId);tmId='mm|tm|'+uid();if(A&&A.programarAviso)A.programarAviso(tmId,tmFin,'⏲ ¡Tiempo!',titulo);
   const pinta=()=>{const s=Math.max(0,Math.round((tmFin-Date.now())/1000));el.innerHTML=`<span>⏲ ${esc(titulo)}: ${Math.floor(s/60)}:${p2(s%60)}</span><button data-a="tmX">${s?'Parar':'Cerrar'}</button>`;if(!s){clearInterval(tmI);try{navigator.vibrate&&navigator.vibrate([400,200,400])}catch(e){}toast('⏲ ¡Tiempo! '+titulo)}};
   pinta();tmI=setInterval(pinta,1000);
@@ -550,7 +550,7 @@ const ACT={
   fav:d=>{const i=S.favs.indexOf(d.id);if(i<0)S.favs.push(d.id);else S.favs.splice(i,1);save();render()},
   rac:d=>{V.raciones=Math.max(1,Math.min(20,(V.raciones||S.cfg.personas)+ +d.k));render()},
   anadirSem:d=>hojaAnadir(d.id),
-  timer:d=>temporizador(+d.m,d.t),tmX:()=>{clearInterval(tmI);$('#timer').hidden=true;const A=window.AndroidApp;if(tmId&&A&&A.cancelarAviso)A.cancelarAviso(tmId)},
+  timer:d=>temporizador(+d.m,d.t),tmX:()=>{clearInterval(tmI);$('#timer').hidden=true;document.body.classList.remove('tm');const A=window.AndroidApp;if(tmId&&A&&A.cancelarAviso)A.cancelarAviso(tmId)},
   ck:d=>{const s=semAct();s.compra.hechos=s.compra.hechos||{};s.compra.hechos[d.id]=!s.compra.hechos[d.id];save();render()},
   tengo:d=>{const s=semAct();s.compra.tengo=s.compra.tengo||{};const c=compraDe(s,s.platos).items.find(i=>i.id===d.id);s.compra.tengo[d.id]=!(c&&c.tengo);save();render();toast(s.compra.tengo[d.id]?'Marcado como «ya lo tengo»: no suma al total':'Vuelve a la lista')},
   addExtra:()=>{abrir(`<h2>Añadir a la lista<button class="x" data-a="cerrar">✕</button></h2><input class="search" id="exT" placeholder="Ej.: Papel de cocina, fruta…"><button class="btn full" style="margin-top:10px" id="exOk">Añadir</button>`);setTimeout(()=>$('#exT').focus(),100);
