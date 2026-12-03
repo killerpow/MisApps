@@ -89,7 +89,10 @@ main{padding:14px 12px;max-width:760px;margin:0 auto}
 .imp-row .tx{flex:1;min-width:0}.imp-row .tx b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pick{display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:5px 10px;min-height:44px;width:100%;text-align:left;font-weight:600;color:var(--ink)}
 .pick .ic,.pickit .ic{width:32px;height:32px;font-size:17px}.pick .pn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pickbox{background:var(--bg);border-radius:12px;padding:6px 10px}.pickit{width:100%;background:none;border:0;border-bottom:1px solid var(--line);text-align:left;color:var(--ink);cursor:pointer}.pickit:last-child{border-bottom:0}.pickit.on{background:var(--acc2);border-radius:10px}
+.pickpop{position:fixed;z-index:30;max-height:280px;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:4px}
+.pickit{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;border-radius:10px;padding:7px 8px;text-align:left;color:var(--ink);cursor:pointer;min-height:46px}
+.pickit .pn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.pickit.on{background:var(--acc2)}
+@media(prefers-reduced-motion:no-preference){.pickpop{animation:pp .12s ease-out}@keyframes pp{from{opacity:0;transform:translateY(-4px)}}}
 .empty{text-align:center;padding:26px 14px}.empty .e{font-size:56px}
 .tl{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line);cursor:pointer;font-weight:600}
 .tl:last-child{border-bottom:0}.tl .ic{font-size:22px}
@@ -190,7 +193,7 @@ function syncAvisos(){
 /* ---------- Ventanas ---------- */
 const sheet=$('#sheet'),panel=$('#panel');
 function abrir(h){panel.innerHTML=h;sheet.hidden=false;panel.scrollTop=0}
-function cerrar(){sheet.hidden=true;panel.innerHTML=''}
+function cerrar(){sheet.hidden=true;panel.innerHTML='';const pp=document.getElementById('pickPop');if(pp)pp.remove()}
 sheet.addEventListener('click',e=>{if(e.target===sheet)cerrar()});
 let tT;function toast(m){let t=$('.toast');if(!t){t=document.createElement('div');t.className='toast';document.body.appendChild(t)}t.textContent=m;t.hidden=false;clearTimeout(tT);tT=setTimeout(()=>t.hidden=true,2600)}
 function pregunta(msg,ok,txt){abrir(`<h2>${esc(msg)}</h2><div class="brow"><button class="btn sec" data-a="cerrar">Cancelar</button><button class="btn red" id="qOk">${esc(txt||'Borrar')}</button></div>`);$('#qOk').onclick=()=>{cerrar();ok()}}
@@ -230,7 +233,6 @@ function editTx(tx,tipo,pre){
   <div class="fg" style="margin-top:12px">
    <div class="fl half" id="tCartL">Cartera<input type="hidden" id="tCart" value="${esc(defCart||'')}"><button type="button" class="pick" data-pick="tCart"></button></div>
    <div class="fl half" id="tDestL">A la cartera<input type="hidden" id="tDest" value="${esc(tx&&tx.dest||(S.cart[1]&&S.cart[1].id)||'')}"><button type="button" class="pick" data-pick="tDest"></button></div>
-   <div class="fl pickbox" id="pickBox" hidden></div>
    <label class="fl half">Fecha<input type="date" id="tFecha" value="${tx?tx.fecha:hoy()}"></label>
    <label class="fl">Nota<input id="tNota" value="${esc(tx?tx.nota:pre&&pre.nota||'')}" placeholder="Ej.: compra semanal"></label>
    <label class="fl half">Con quién<input id="tCon" value="${esc(tx?tx.con||'':'')}" placeholder="Opcional"></label>
@@ -251,10 +253,20 @@ function editTx(tx,tipo,pre){
   if($('#tFotoV'))$('#tFotoV').onclick=()=>verFoto(tx.adj);
   const pintaPick=k=>{const c=cartOf($('#'+k).value),b=panel.querySelector(`[data-pick="${k}"]`);b.innerHTML=c?`<span class="ic">${icoH(c)}</span><span class="pn">${esc(c.nom)}</span><span class="mut">▾</span>`:'<span class="pn">Elegir…</span><span class="mut">▾</span>'};
   ['tCart','tDest'].forEach(pintaPick);
-  panel.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{const k=b.dataset.pick,box=$('#pickBox');
-    if(!box.hidden&&box.dataset.k===k){box.hidden=true;return}box.dataset.k=k;
-    box.innerHTML=`<span>${k==='tDest'?'¿A qué cartera?':'¿De qué cartera?'}</span>`+S.cart.map(c=>`<button type="button" class="it pickit${$('#'+k).value===c.id?' on':''}" data-id="${c.id}"><span class="ic">${icoH(c)}</span><span class="tx"><b>${esc(c.nom)}</b></span><span class="am">${fmt(saldo(c.id))}</span></button>`).join('');
-    box.hidden=false;box.querySelectorAll('[data-id]').forEach(x=>x.onclick=()=>{$('#'+k).value=x.dataset.id;pintaPick(k);box.hidden=true});box.scrollIntoView({block:'nearest',behavior:'smooth'})});
+  /* desplegable flotante, pegado al botón, sin mover el formulario */
+  const cierraPop=()=>{const pp=document.getElementById('pickPop');if(pp)pp.remove();panel.removeEventListener('scroll',cierraPop)};
+  panel.querySelectorAll('[data-pick]').forEach(b=>b.onclick=e=>{e.stopPropagation();const k=b.dataset.pick,ya=document.getElementById('pickPop');
+    if(ya){const igual=ya.dataset.k===k;cierraPop();if(igual)return}
+    const pop=document.createElement('div');pop.id='pickPop';pop.className='pickpop';pop.dataset.k=k;
+    pop.innerHTML=S.cart.map(c=>`<button type="button" class="pickit${$('#'+k).value===c.id?' on':''}" data-id="${c.id}"><span class="ic">${icoH(c)}</span><span class="pn">${esc(c.nom)}</span><span class="am sm">${fmt(saldo(c.id))}</span></button>`).join('');
+    document.body.appendChild(pop);
+    const r=b.getBoundingClientRect(),vw=innerWidth,vh=innerHeight,w=Math.min(vw-16,Math.max(r.width,260)),h=Math.min(pop.scrollHeight,280);
+    pop.style.width=w+'px';pop.style.left=Math.max(8,Math.min(r.left,vw-w-8))+'px';
+    if(r.bottom+h+8<=vh||r.top<h+8)pop.style.top=Math.min(r.bottom+4,vh-h-8)+'px';else pop.style.top=(r.top-h-4)+'px';
+    pop.querySelectorAll('[data-id]').forEach(x=>x.onclick=ev=>{ev.stopPropagation();$('#'+k).value=x.dataset.id;pintaPick(k);cierraPop()});
+    panel.addEventListener('scroll',cierraPop);
+    setTimeout(()=>document.addEventListener('click',function fuera(ev){if(!ev.target.closest('#pickPop')){cierraPop();document.removeEventListener('click',fuera,true)}},true),0);
+  });
   pint();if(nuevoTx)setTimeout(()=>$('#tImp').focus(),150);
   $('#tOk').onclick=()=>{
     const imp=r2(parseFloat($('#tImp').value.replace(/\./g,'').replace(',','.')));
