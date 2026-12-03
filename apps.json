@@ -118,5 +118,13 @@
     "letra": "D",
     "emoji": "👛",
     "color2": "#d97706"
+  },
+  {
+    "id": "menu",
+    "name": "Mi Menú",
+    "color": "#2a211a",
+    "letra": "M",
+    "emoji": "🍳",
+    "color2": "#e4572e"
   }
 ]
