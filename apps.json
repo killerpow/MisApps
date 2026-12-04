@@ -134,5 +134,13 @@
     "letra": "C",
     "emoji": "🛒",
     "color2": "#818cf8"
+  },
+  {
+    "id": "futbol",
+    "name": "Mi Fútbol",
+    "color": "#15803d",
+    "letra": "F",
+    "emoji": "⚽",
+    "color2": "#4ade80"
   }
 ]

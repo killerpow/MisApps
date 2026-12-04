@@ -112,6 +112,7 @@ DESC = {
     'dinero': 'Gastos, presupuestos y ahorro',
     'menu': 'Menú semanal y lista de la compra',
     'compra': 'Lista de la compra por supermercado',
+    'futbol': 'Resultados, clasificación y alineaciones de Primera y Segunda',
 }
 APK = 'https://github.com/killerpow/MisApps/releases/latest/download/{}.apk'
 os.makedirs(os.path.join(SITE, 'android'), exist_ok=True)
