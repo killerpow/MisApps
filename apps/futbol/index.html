@@ -131,10 +131,17 @@ function httpGet(url){
   /* Web (iPhone): el navegador no deja leer ESPN, así que se usa la copia que GitHub descarga cada 30 min */
   const loc=espejo(url);
   const directo=()=>fetch(url,{headers:{Accept:'application/json'}}).then(r=>{if(!r.ok)throw new Error('Error '+r.status);return r.text()});
-  if(!loc||location.protocol==='file:')return directo();
-  return fetch(loc,{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(r.status===404?'Sin datos':'Error '+r.status);return r.text()})
+  const copia=()=>fetch(loc,{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(r.status===404?'Sin datos':'Error '+r.status);return r.text()})
     .catch(e=>directo().catch(()=>{throw e}));
+  /* Servidor rápido (Cloudflare): datos al momento; si falla, la copia de GitHub */
+  if(S.cfg.srv&&url.startsWith(ESPN))return fetch(S.cfg.srv+url.slice(ESPN.length),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('Error '+r.status);return r.text()})
+    .catch(e=>loc&&location.protocol!=='file:'?copia():directo());
+  if(!loc||location.protocol==='file:')return directo();
+  return copia();
 }
+const ESPN='https://site.api.espn.com';
+const limpiaSrv=u=>{u=String(u||'').trim();if(!u)return '';if(!/^https?:\/\//.test(u))u='https://'+u;return u.replace(/\/+$/,'')};
+try{const q=new URLSearchParams(location.search).get('srv');if(q){S.cfg.srv=limpiaSrv(q);save()}}catch(e){}
 function espejo(u){let m;
   if(m=u.match(/soccer\/(esp\.\d)\/teams$/))return 'datos/teams_'+m[1]+'.json';
   if(m=u.match(/soccer\/(esp\.\d)\/standings$/))return 'datos/standings_'+m[1]+'.json';
@@ -208,7 +215,8 @@ const H=36e5,MIN=6e4;
 const getTeams=(lg,f)=>datos('t:'+lg,BASE+'site/v2/sports/soccer/'+lg+'/teams',7*24*H,pTeams,f);
 const getTabla=(lg,f)=>datos('s:'+lg,BASE+'v2/sports/soccer/'+lg+'/standings',30*MIN,pTabla,f);
 function getCal(t,f){const u=BASE+'site/v2/sports/soccer/'+t.lg+'/teams/'+t.id+'/schedule';
-  return Promise.all([datos('r:'+t.lg+t.id,u,20*MIN,pEventos,f),datos('f:'+t.lg+t.id,u+'?fixture=true',2*H,pEventos,f).catch(()=>[])])
+  const now=Date.now(),cerca=['r:','f:'].some(p=>((C[p+t.lg+t.id]||{}).d||[]).some(e=>e.st==='in'||(!e.fin&&e.st!=='post'&&e.d<now+15*MIN&&e.d>now-3*H)));
+  return Promise.all([datos('r:'+t.lg+t.id,u,cerca?MIN:20*MIN,pEventos,f),datos('f:'+t.lg+t.id,u+'?fixture=true',cerca?MIN:2*H,pEventos,f).catch(()=>[])])
     .then(([a,b])=>{const m={};a.concat(b).forEach(e=>{const p=m[e.id];if(!p||(e.fin&&!p.fin)||(e.st!=='pre'&&p.st==='pre'))m[e.id]=e});
       const ev=Object.values(m).sort((x,y)=>x.d-y.d),now=Date.now();
       return {pas:ev.filter(e=>e.fin||e.st==='post').reverse(),viv:ev.filter(e=>e.st==='in'),pro:ev.filter(e=>e.st==='pre'&&e.d>now-3*H)}})}
@@ -393,6 +401,9 @@ function vAjustes(){
     <div class="opt"><button class="btn sec" style="width:100%" data-a="elegir">★ Cambiar equipos</button></div></div>
     <div class="lab">Avisos</div><div class="card"><div class="opt"><span>Avisarme antes de cada partido${nat?'':'<br><small style="color:var(--mut)">Solo en la app de Android</small>'}</span>${sw('avisos',S.cfg.avisos)}</div>
     ${S.cfg.avisos?`<div class="opt"><span>Con cuánta antelación</span><select data-a="antes" style="border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px">${[[15,'15 min'],[30,'30 min'],[60,'1 hora'],[120,'2 horas'],[1440,'1 día']].map(([m,n])=>`<option value="${m}" ${+S.cfg.antes===m?'selected':''}>${n}</option>`).join('')}</select></div>`:''}</div>
+    ${WEB?`<div class="lab">Servidor rápido (iPhone)</div><div class="card"><div class="note">${S.cfg.srv?'✅ Activado: alineaciones y marcadores al momento.':'Sin él, en la web los datos se actualizan cada 30 minutos. Pega aquí la dirección de tu Worker de Cloudflare.'}</div>
+      <div class="opt" style="gap:8px"><input id="srv" type="url" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="https://mifutbol.tunombre.workers.dev" value="${esc(S.cfg.srv||'')}" style="flex:1;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px;font-size:15px"><button class="btn" data-a="srvGuardar">Guardar</button></div>
+      ${S.cfg.srv?`<div class="opt"><button class="btn sec" style="flex:1" data-a="srvProbar">Probar conexión</button><button class="btn sec" data-a="srvQuitar">Quitar</button></div>`:''}</div>`:''}
     <div class="lab">Apariencia</div><div class="card"><div class="opt"><div class="seg" style="margin:0;width:100%">${[['auto','Automático'],['claro','Claro'],['oscuro','Oscuro']].map(([k,n])=>`<button class="${S.cfg.tema===k?'on':''}" data-a="tema" data-t="${k}">${n}</button>`).join('')}</div></div></div>
     <div class="lab">Datos</div><div class="card"><div class="note">Resultados, calendario, clasificación y alineaciones de LALIGA EA Sports y LALIGA Hypermotion, obtenidos de los datos públicos de ESPN. Solo partidos de liga. Las alineaciones oficiales aparecen ~1 hora antes de cada partido.${WEB?' En la versión web los datos se actualizan cada 30 minutos.':''}</div>
     <div class="opt"><button class="btn sec" style="width:100%" data-a="borrarCache">Borrar datos descargados</button></div></div>
@@ -440,6 +451,10 @@ const ACT={
   fav:d=>{const i=S.favs.findIndex(x=>x.id===d.id&&x.lg===d.lg);if(i>=0){S.favs.splice(i,1);toast('Dejas de seguir este equipo')}else{const t=equipoInfo(d.id,d.lg);S.favs.push({id:d.id,lg:d.lg,n:t.n,f:t.f,logo:t.logo});toast('★ Ahora sigues a '+t.n)}save();render()},
   sw:d=>{S.cfg[d.k]=!S.cfg[d.k];save();if(d.k==='avisos'&&!S.cfg.avisos)programarAvisos([]);render()},
   tema:d=>{S.cfg.tema=d.t;save();aplicarTema();render()},
+  srvGuardar:()=>{S.cfg.srv=limpiaSrv($('#srv').value);save();C={};saveC();toast(S.cfg.srv?'Guardado. Pulsa «Probar conexión».':'Quitado');render()},
+  srvQuitar:()=>{S.cfg.srv='';save();render()},
+  srvProbar:()=>{toast('Probando…');fetch(S.cfg.srv+'/apis/v2/sports/soccer/esp.1/standings',{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject(new Error('Error '+r.status)))
+    .then(j=>{const n=pTabla(j).filas.length;toast(n?'✅ Funciona: '+n+' equipos recibidos':'Responde, pero sin datos')}).catch(e=>toast('❌ No funciona ('+e.message+'). Revisa la dirección.'))},
   borrarCache:()=>{if(!confirm('¿Borrar los datos descargados? Tus equipos se mantienen.'))return;C={};saveC();toast('Datos borrados')},
   refrescar:()=>{const v=V.stack[V.stack.length-1];ERR='';
     if(v&&v.t==='equipo')return vEquipo(v,true);if(v&&v.t==='partido')return vPartido(v,true);
@@ -452,7 +467,8 @@ function aplicarTema(){const t=S.cfg.tema==='auto'?(matchMedia('(prefers-color-s
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',aplicarTema)}catch(e){}
 /* refresca al volver a la app si hay partidos en juego o han pasado 10 min */
 let ultVis=Date.now();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-ultVis>10*MIN&&!V.stack.length&&V.tab!=='ajustes'&&V.tab!=='elegir')render();if(document.hidden)ultVis=Date.now()});
-setInterval(()=>{if(document.hidden)return;const v=V.stack[V.stack.length-1];if(v&&v.t==='partido'){const c=C['m'+v.id];if(c&&c.d&&c.d.st==='in')vPartido(v,true)}},60000);
+setInterval(()=>{if(document.hidden)return;const v=V.stack[V.stack.length-1];if(v&&v.t==='partido'){const c=C['m'+v.id],e=buscarEvento(v.id);if(c&&c.d&&(c.d.st==='in'||(c.d.st==='pre'&&e&&e.d-Date.now()<75*MIN&&!c.d.lu.some(l=>l.xi.length))))vPartido(v,true);return}
+  if(!v&&(V.tab==='inicio'||V.tab==='partidos')&&main.querySelector('.live'))render()},60000);
 aplicarTema();render();
 })();
 </script>
