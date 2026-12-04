@@ -119,12 +119,15 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
 
 /* ---------- Red ---------- */
-let nreq=0;
+let nreq=0;const cbs={};let prevFin=null;
+function disp(i,code,txt){const cb=cbs[i];if(!cb)return prevFin&&prevFin.apply(this,arguments);delete cbs[i];clearTimeout(cb.to);code&&code<400?cb.ok(txt):cb.ko(new Error(code?'Error '+code:'Sin conexión'))}
 function httpGet(url){
   const A=window.AndroidApp;
-  if(A&&A.http)return new Promise((ok,ko)=>{const id='mf'+(++nreq)+Date.now(),prev=window.__httpFin;
-    window.__httpFin=function(i,code,txt){if(i!==id)return prev&&prev.apply(this,arguments);window.__httpFin=prev;code&&code<400?ok(txt):ko(new Error(code?'Error '+code:'Sin conexión'))};
-    A.http(id,'GET',url,'{"Accept":"application/json"}','');});
+  if(A&&A.http)return new Promise((ok,ko)=>{
+    if(window.__httpFin!==disp){prevFin=window.__httpFin;window.__httpFin=disp}
+    const id='mf'+(++nreq)+'_'+Date.now();
+    cbs[id]={ok,ko,to:setTimeout(()=>{if(cbs[id]){delete cbs[id];ko(new Error('Tiempo agotado'))}},25000)};
+    try{A.http(id,'GET',url,'{"Accept":"application/json"}','')}catch(e){delete cbs[id];ko(e)}});
   return fetch(url,{headers:{Accept:'application/json'}}).then(r=>{if(!r.ok)throw new Error('Error '+r.status);return r.text()});
 }
 const enCurso={};
