@@ -222,22 +222,23 @@ function guardarArchivo(n,t,mime){if(window.androidSaveFile)window.androidSaveFi
 
 /* ---------- Añadir / editar movimiento ---------- */
 function editTx(tx,tipo,pre){
-  const nuevoTx=!tx;let t=tx?tx.t:(tipo||'g');let cat=tx?tx.cat:'';let foto=tx?tx.adj||'':'';
+  const nuevoTx=!tx;let t=tx?tx.t:(tipo||'g');let cat=tx?tx.cat:(pre&&pre.cat||'');let foto=tx?tx.adj||'':(pre&&pre.adj||'');
   const cartOpts=sel=>S.cart.map(c=>`<option value="${c.id}"${c.id===sel?' selected':''}>${icoT(c)} ${esc(c.nom)}</option>`).join('');
-  const defCart=tx?tx.cart:(S.cfg.ultCart&&cartOf(S.cfg.ultCart)?S.cfg.ultCart:S.cart[0]&&S.cart[0].id);
+  const defCart=tx?tx.cart:pre&&pre.cart&&cartOf(pre.cart)?pre.cart:(S.cfg.ultCart&&cartOf(S.cfg.ultCart)?S.cfg.ultCart:S.cart[0]&&S.cart[0].id);
   abrir(`<h2>${nuevoTx?'Nuevo movimiento':'Editar movimiento'}<button class="x" data-a="cerrar">✕</button></h2>
+  ${pre&&pre.ticket?`<div style="background:var(--acc2,#fef3c7);color:#78350f;border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:14px"><b>🧾 Leído del ticket.</b> Revisa y pulsa Guardar.${pre.ticket.pago?' Pagado con '+pre.ticket.pago+'.':''}<label style="display:flex;gap:8px;align-items:center;margin-top:6px;font-weight:600"><input type="checkbox" id="tDirecto"${S.cfg.ticketDirecto?' checked':''}> Las próximas veces, guardar directamente</label></div>`:nuevoTx?`<button type="button" class="btn sec full" id="tScan" style="margin-bottom:10px">🧾 Escanear ticket</button>`:''}
   <div class="seg"><button data-t="g" class="g">Gasto</button><button data-t="i" class="i">Ingreso</button><button data-t="tr" class="tr">Transferencia</button></div>
-  <input class="amt" id="tImp" inputmode="decimal" placeholder="0,00" value="${tx?String(tx.imp).replace('.',','):pre&&pre.imp?String(pre.imp).replace('.',','):''}">
+  <input class="amt" id="tImp" inputmode="decimal" placeholder="0,00" value="${tx?String(tx.imp).replace('.',','):pre&&pre.imp?(pre.ticket?(+pre.imp).toFixed(2):String(pre.imp)).replace('.',','):''}">
   <div class="mut sm" style="text-align:center;margin:-4px 0 10px">${esc(S.cfg.mon)}</div>
   <div id="tCatW"><div class="mut sm" style="font-weight:600;margin-bottom:6px">Categoría</div><div class="catgrid" id="tCats"></div></div>
   <div class="fg" style="margin-top:12px">
    <div class="fl half" id="tCartL">Cartera<input type="hidden" id="tCart" value="${esc(defCart||'')}"><button type="button" class="pick" data-pick="tCart"></button></div>
    <div class="fl half" id="tDestL">A la cartera<input type="hidden" id="tDest" value="${esc(tx&&tx.dest||(S.cart[1]&&S.cart[1].id)||'')}"><button type="button" class="pick" data-pick="tDest"></button></div>
-   <label class="fl half">Fecha<input type="date" id="tFecha" value="${tx?tx.fecha:hoy()}"></label>
+   <label class="fl half">Fecha<input type="date" id="tFecha" value="${tx?tx.fecha:pre&&pre.fecha||hoy()}"></label>
    <label class="fl">Nota<input id="tNota" value="${esc(tx?tx.nota:pre&&pre.nota||'')}" placeholder="Ej.: compra semanal"></label>
    <label class="fl half">Con quién<input id="tCon" value="${esc(tx?tx.con||'':'')}" placeholder="Opcional"></label>
    ${nuevoTx?`<label class="fl half">Repetir<select id="tRep"><option value="">No se repite</option>${Object.entries(FREQ).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></label>`:''}
-   <label class="fl">Foto del ticket<span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-weight:400"><input type="file" id="tFoto" accept="image/*"><span id="tFotoS" class="sm">${foto?'✓ Foto guardada':''}</span>${foto?'<button type="button" class="lnk" id="tFotoV">Ver</button><button type="button" class="lnk" id="tFotoQ" style="color:var(--out)">Quitar</button>':''}</span></label>
+   <label class="fl">Foto del ticket<span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-weight:400"><input type="file" id="tFoto" accept="image/*"><span id="tFotoS" class="sm">${foto?'✓ Foto guardada':''}</span>${foto&&tx?'<button type="button" class="lnk" id="tFotoV">Ver</button><button type="button" class="lnk" id="tFotoQ" style="color:var(--out)">Quitar</button>':''}</span></label>
   </div>
   <div class="brow" style="margin-top:16px">${nuevoTx?'':'<button class="btn sec" id="tDel" style="flex:0 1 auto;color:var(--out)">Borrar</button><button class="btn sec" id="tDup" style="flex:0 1 auto">Duplicar</button>'}<button class="btn" id="tOk">Guardar</button></div>`);
   const pint=()=>{
@@ -267,7 +268,9 @@ function editTx(tx,tipo,pre){
     panel.addEventListener('scroll',cierraPop);
     setTimeout(()=>document.addEventListener('click',function fuera(ev){if(!ev.target.closest('#pickPop')){cierraPop();document.removeEventListener('click',fuera,true)}},true),0);
   });
-  pint();if(nuevoTx)setTimeout(()=>$('#tImp').focus(),150);
+  if($('#tScan'))$('#tScan').onclick=()=>{cerrar();escanearTicket()};
+  if($('#tDirecto'))$('#tDirecto').onchange=e=>{S.cfg.ticketDirecto=e.target.checked;save()};
+  pint();if(nuevoTx&&!(pre&&pre.ticket&&pre.imp))setTimeout(()=>$('#tImp').focus(),150);
   $('#tOk').onclick=()=>{
     const imp=r2(parseFloat($('#tImp').value.replace(/\./g,'').replace(',','.')));
     if(!(imp>0)){toast('Escribe el importe');$('#tImp').focus();return}
@@ -284,6 +287,106 @@ function editTx(tx,tipo,pre){
 }
 function verFoto(d){abrir(`<h2>Ticket<button class="x" data-a="cerrar">✕</button></h2><img src="${d}" alt="" style="width:100%;border-radius:12px"><button class="btn sec full" style="margin-top:10px" id="fG">Guardar imagen</button>`);$('#fG').onclick=()=>descargar('ticket.jpg',d)}
 
+/* ---------- Escanear ticket: lee total, fecha, comercio y categoría ---------- */
+const TK_NUM=/(?:^|[^\d])(\d{1,3}(?:[.\s]\d{3})+|\d+)\s?[,.]\s?(\d{2})(?![\d%])/g;
+function tkNums(s){const o=[];let m;TK_NUM.lastIndex=0;while(m=TK_NUM.exec(s)){const v=parseFloat(m[1].replace(/[.\s]/g,'')+'.'+m[2]);if(v>0&&v<100000)o.push(v)}return o}
+function tkFilas(lineas){
+  const ls=lineas.filter(l=>l&&String(l.t||'').trim());
+  if(!ls.length)return [];
+  if(ls.some(l=>l.y0==null))return ls.map(l=>String(l.t));
+  const alt=ls.map(l=>l.y1-l.y0).sort((a,b)=>a-b),h=alt[Math.floor(alt.length/2)]||10;
+  const ord=[...ls].sort((a,b)=>(a.y0+a.y1)-(b.y0+b.y1)),filas=[];
+  ord.forEach(l=>{const cy=(l.y0+l.y1)/2,f=filas.find(f=>Math.abs(f.cy-cy)<h*.55);if(f){f.ls.push(l);f.cy=(f.cy*(f.ls.length-1)+cy)/f.ls.length}else filas.push({cy,ls:[l]})});
+  return filas.sort((a,b)=>a.cy-b.cy).map(f=>f.ls.sort((a,b)=>a.x0-b.x0).map(l=>l.t).join('  '));
+}
+function leerTicket(lineas){
+  const filas=tkFilas(lineas),N=filas.map(normC),todo=N.join(' \n ');
+  /* importe */
+  const NO=/sub ?total|base imp|\biva\b|cuota|total (art|arti|uds|unid|product|linea|item|pieza|ahorr|desc)|ahorro|descuento|dto\b|puntos|cambio|devol/;
+  let mejor=null;
+  N.forEach((n,i)=>{if(NO.test(n))return;
+    let p=0;
+    if(/total (a )?pagar|importe total|total (eur|euros|€)|total compra|total ticket|total factura|total venta/.test(n))p=10;
+    else if(/\btotal\b/.test(n))p=8;
+    else if(/\ba pagar\b|\bimporte\b/.test(n))p=6;
+    else if(/tarjeta|visa|mastercard|master card|contactless|maestro|datafono|\btpv\b/.test(n))p=5;
+    else if(/efectivo|entregado/.test(n))p=3;
+    if(!p)return;
+    let v=tkNums(filas[i]);if(!v.length&&filas[i+1]&&!NO.test(N[i+1]))v=tkNums(filas[i+1]);
+    if(!v.length)return;const x=v[v.length-1];
+    if(!mejor||p>mejor.p||(p===mejor.p&&p>=8&&x>mejor.v))mejor={p,v:x};});
+  let imp=mejor?mejor.v:0;
+  if(!imp){const vs=[];N.forEach((n,i)=>{if(!/entregado|efectivo|cambio|\bcif\b|\bnif\b|telf?|tlf|\biva\b|base/.test(n))vs.push(...tkNums(filas[i]))});if(vs.length)imp=Math.max(...vs)}
+  /* fecha */
+  let fecha='';const hoyD=new Date();
+  for(const f of filas){const m=f.match(/(\d{1,2})\s?[\/\-.]\s?(\d{1,2})\s?[\/\-.]\s?(\d{4}|\d{2})(?!\d)/);if(!m)continue;
+    let [d,mo,y]=[+m[1],+m[2],+m[3]];if(y<100)y+=2000;if(mo<1||mo>12||d<1||d>31)continue;
+    const dt=new Date(y,mo-1,d),dif=(hoyD-dt)/864e5;if(dif<-1||dif>400)continue;fecha=iso(dt);break}
+  /* comercio: primera línea de arriba que parezca un nombre */
+  const MAL=/\bcif\b|\bnif\b|c i f|\btel|tlf|telf|\bc \b|calle|avda|avenida|\bav\b|plaza|\bpza\b|carretera|ctra|poligono|\bcp\b|www|http|factura|ticket|simplificada|fecha|hora|mesa|camarero|cajer|bienvenid|gracias|\d{5}/;
+  let nom='';
+  for(const f of filas.slice(0,7)){const n=normC(f);if(n.replace(/[^a-z]/g,'').length<3||MAL.test(n)||tkNums(f).length)continue;
+    nom=f.replace(/\s{2,}/g,' ').replace(/[*_=#|]+/g,'').trim();break}
+  if(nom&&nom===nom.toUpperCase())nom=nom.toLowerCase().replace(/(^|[\s.\-'])([a-zà-ÿ])/g,(a,b,c)=>b+c.toUpperCase()).replace(/\b(S\.?l\.?|S\.?a\.?)$/i,m=>m.toUpperCase());
+  nom=nom.slice(0,40);
+  /* categoría */
+  let cat=catAuto(nom+' '+N.slice(0,4).join(' '),'g');
+  if(cat==='otro_g'||cat==='sumin'){
+    const cuenta=re=>(todo.match(re)||[]).length;
+    const rest=cuenta(/menu|racion|tapa|bocadillo|hamburgues|pizza|ensalada|postre|\bvino\b|comensal|\bmesa\b|camarero|plato|cubierto|paella|entrecot|pollo|pescado|bocata|kebab|sushi/g),
+      cafe=cuenta(/\bcafe|cortado|carajillo|infusion|tostada|croissant|desayuno|\bcana\b|cerveza|\bcopa\b|refresco|tercio|botellin|zumo/g),
+      sup=cuenta(/eur ?kg|€ ?kg|\bkg\b|supermerc|hipermerc/g);
+    cat=sup>=3&&sup>rest?'super':rest>=cafe&&rest?'rest':cafe?'cafe':sup?'super':'rest';
+  }
+  if(!S.cat.some(c=>c.id===cat&&!c.oculta))cat=S.cat.some(c=>c.id==='rest')?'rest':'';
+  /* forma de pago → cartera */
+  let cart='';
+  const efec=/efectivo|entregado|metalico/.test(todo),tarj=/tarjeta|visa|mastercard|contactless|maestro|datafono|\btpv\b|x{4}|\* ?\* ?\* ?\*/.test(todo);
+  const esEf=c=>c.id==='efectivo'||/efectivo|metalico|cartera|monedero/i.test(normC(c.nom));
+  if(efec&&!tarj){const c=S.cart.find(esEf);if(c)cart=c.id}
+  else if(tarj){const u=cartOf(S.cfg.ultCart);cart=u&&!esEf(u)?u.id:((S.cart.find(c=>!esEf(c))||{}).id||'')}
+  return {imp:r2(imp),fecha,nom,cat,cart,pago:efec&&!tarj?'efectivo':tarj?'tarjeta':''};
+}
+let tkCarga=null,tkLeyendo=false;
+function tkEspera(on,txt){if(on){if(!tkCarga){tkCarga=document.createElement('div');tkCarga.style.cssText='position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.55);display:grid;place-items:center;color:#fff;font-weight:700;font-size:17px;text-align:center;padding:20px';document.body.appendChild(tkCarga)}tkCarga.innerHTML='<div><div style="font-size:44px">🧾</div>'+esc(txt||'Leyendo el ticket…')+'</div>'}else if(tkCarga){tkCarga.remove();tkCarga=null}}
+function tkResultado(res){
+  tkLeyendo=false;tkEspera(false);
+  if(!res||!res.lineas){return}
+  const r=leerTicket(res.lineas);
+  if(!res.lineas.length){toast('No he podido leer texto en el ticket');}
+  const pre={imp:r.imp||'',nota:r.nom,cat:r.cat,fecha:r.fecha||hoy(),cart:r.cart,adj:res.img||'',ticket:r};
+  if(S.cfg.ticketDirecto&&r.imp>0&&r.cat){
+    const cart=r.cart||(S.cfg.ultCart&&cartOf(S.cfg.ultCart)?S.cfg.ultCart:S.cart[0]&&S.cart[0].id);
+    const n={id:uid(),t:'g',imp:r.imp,cat:r.cat,cart,dest:'',fecha:pre.fecha,nota:r.nom,con:'',adj:pre.adj};
+    S.tx.push(n);S.cfg.ultCart=cart;cerrar();save();render();
+    toast('🧾 Anotado '+fmt(r.imp)+' · '+catOf(r.cat).nom);return}
+  editTx(null,'g',pre);
+  if(!r.imp)setTimeout(()=>toast('No he encontrado el total: escríbelo tú'),300);
+}
+window.__ticket=tkResultado;
+window.__ticketLeyendo=()=>{tkLeyendo=true;tkEspera(true,'Leyendo el ticket…')};
+window.__ticketError=m=>{tkLeyendo=false;tkEspera(false);toast('No se pudo escanear: '+m)};
+const TESS='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+let tkTess=null;
+function tkScript(u){return new Promise((ok,ko)=>{if(window.Tesseract)return ok();const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>ko(new Error('sin conexión'));document.head.appendChild(s)})}
+function escanearTicket(){
+  if(window.Escaner&&window.Escaner.escanearTicket){tkLeyendo=false;tkEspera(true,'Abriendo el escáner…');
+    try{window.Escaner.escanearTicket()}catch(e){tkEspera(false);toast('No se pudo abrir el escáner')}
+    /* al volver del escáner sin nada, quita la espera */
+    const fin=()=>{if(!document.hidden){document.removeEventListener('visibilitychange',fin);setTimeout(()=>{if(tkCarga&&!tkLeyendo)tkEspera(false)},2500)}};
+    document.addEventListener('visibilitychange',fin);return}
+  /* web (iPhone): foto + lector de texto en el navegador */
+  const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.setAttribute('capture','environment');
+  inp.onchange=async()=>{const f=inp.files[0];if(!f)return;tkEspera(true,'Leyendo el ticket…');
+    try{const img=await leerFoto(f);
+      const grande=await new Promise((ok,ko)=>{const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{const k=Math.min(1,1800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');x.filter='grayscale(1) contrast(1.4)';x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c)};im.onerror=ko;im.src=u});
+      await tkScript(TESS);if(!tkTess)tkTess=Tesseract.createWorker('spa');const w=await tkTess;
+      const {data}=await w.recognize(grande);
+      const lineas=(data.lines||[]).map(l=>({t:l.text.trim(),x0:l.bbox.x0,y0:l.bbox.y0,x1:l.bbox.x1,y1:l.bbox.y1}));
+      tkResultado({img,lineas});
+    }catch(e){tkEspera(false);tkTess=null;toast('No se pudo leer el ticket ('+(e&&e.message||'error')+')')}};
+  inp.click();
+}
 /* ---------- Vistas ---------- */
 let V={tab:'inicio',sub:null,mes:mesAct(),fT:'',q:'',rCart:'',rMes:mesAct()};
 function go(o){Object.assign(V,o);render();scrollTo(0,0)}

@@ -60,4 +60,7 @@ android {
 dependencies {
     // Escáner de documentos de Google, solo para Mis Décimos
     loteriaImplementation 'com.google.android.gms:play-services-mlkit-document-scanner:16.0.0-beta1'
+    // Mi Dinero: escanear tickets y leer su texto en el móvil
+    dineroImplementation 'com.google.android.gms:play-services-mlkit-document-scanner:16.0.0-beta1'
+    dineroImplementation 'com.google.android.gms:play-services-mlkit-text-recognition:19.0.1'
 }
