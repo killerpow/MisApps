@@ -128,8 +128,20 @@ function httpGet(url){
     const id='mf'+(++nreq)+'_'+Date.now();
     cbs[id]={ok,ko,to:setTimeout(()=>{if(cbs[id]){delete cbs[id];ko(new Error('Tiempo agotado'))}},25000)};
     try{A.http(id,'GET',url,'{"Accept":"application/json"}','')}catch(e){delete cbs[id];ko(e)}});
-  return fetch(url,{headers:{Accept:'application/json'}}).then(r=>{if(!r.ok)throw new Error('Error '+r.status);return r.text()});
+  /* Web (iPhone): el navegador no deja leer ESPN, así que se usa la copia que GitHub descarga cada 30 min */
+  const loc=espejo(url);
+  const directo=()=>fetch(url,{headers:{Accept:'application/json'}}).then(r=>{if(!r.ok)throw new Error('Error '+r.status);return r.text()});
+  if(!loc||location.protocol==='file:')return directo();
+  return fetch(loc,{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(r.status===404?'Sin datos':'Error '+r.status);return r.text()})
+    .catch(e=>directo().catch(()=>{throw e}));
 }
+function espejo(u){let m;
+  if(m=u.match(/soccer\/(esp\.\d)\/teams$/))return 'datos/teams_'+m[1]+'.json';
+  if(m=u.match(/soccer\/(esp\.\d)\/standings$/))return 'datos/standings_'+m[1]+'.json';
+  if(m=u.match(/soccer\/(esp\.\d)\/teams\/(\d+)\/schedule(\?fixture=true)?$/))return 'datos/'+(m[3]?'fix_':'sched_')+m[1]+'_'+m[2]+'.json';
+  if(m=u.match(/summary\?event=(\d+)$/))return 'datos/sum_'+m[1]+'.json';
+  return null}
+const WEB=!(window.AndroidApp&&window.AndroidApp.http);
 const enCurso={};
 /* Pide datos con caché: key, url, ttl (ms), parser. Devuelve lo de caché si es reciente o si falla la red. */
 function datos(key,url,ttl,parse,forzar){
@@ -359,7 +371,7 @@ function vPartido(v,f){
       x+=campoHtml(ph?Object.assign(ph,{n:eh.n}):vac(eh),pa?Object.assign(pa,{n:ea.n}):vac(ea),nota);
     }else x+=`<div class="card note">Todavía no hay datos de alineaciones para estos equipos.</div>`;
     pintar(h+x,'Partido');
-  }).catch(err=>{if(vigente(g))pintar(hero(e)+`<div class="err">No se pudo cargar el partido (${esc(err.message)}).</div>`,'Partido')});
+  }).catch(err=>{if(vigente(g))pintar(hero(e)+(WEB&&err.message==='Sin datos'?`<div class="card note">En la versión web solo están las fichas de los partidos de las últimas 3 semanas y de los próximos 3 días. En la app de Android puedes ver todas.</div>`:`<div class="err">No se pudo cargar el partido (${esc(err.message)}).</div>`),'Partido')});
 }
 
 let pickLg='esp.1';
@@ -382,7 +394,7 @@ function vAjustes(){
     <div class="lab">Avisos</div><div class="card"><div class="opt"><span>Avisarme antes de cada partido${nat?'':'<br><small style="color:var(--mut)">Solo en la app de Android</small>'}</span>${sw('avisos',S.cfg.avisos)}</div>
     ${S.cfg.avisos?`<div class="opt"><span>Con cuánta antelación</span><select data-a="antes" style="border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px">${[[15,'15 min'],[30,'30 min'],[60,'1 hora'],[120,'2 horas'],[1440,'1 día']].map(([m,n])=>`<option value="${m}" ${+S.cfg.antes===m?'selected':''}>${n}</option>`).join('')}</select></div>`:''}</div>
     <div class="lab">Apariencia</div><div class="card"><div class="opt"><div class="seg" style="margin:0;width:100%">${[['auto','Automático'],['claro','Claro'],['oscuro','Oscuro']].map(([k,n])=>`<button class="${S.cfg.tema===k?'on':''}" data-a="tema" data-t="${k}">${n}</button>`).join('')}</div></div></div>
-    <div class="lab">Datos</div><div class="card"><div class="note">Resultados, calendario, clasificación y alineaciones de LALIGA EA Sports y LALIGA Hypermotion, obtenidos de los datos públicos de ESPN. Solo partidos de liga. Las alineaciones oficiales aparecen ~1 hora antes de cada partido.</div>
+    <div class="lab">Datos</div><div class="card"><div class="note">Resultados, calendario, clasificación y alineaciones de LALIGA EA Sports y LALIGA Hypermotion, obtenidos de los datos públicos de ESPN. Solo partidos de liga. Las alineaciones oficiales aparecen ~1 hora antes de cada partido.${WEB?' En la versión web los datos se actualizan cada 30 minutos.':''}</div>
     <div class="opt"><button class="btn sec" style="width:100%" data-a="borrarCache">Borrar datos descargados</button></div></div>
     <div class="note" style="text-align:center">Mi Fútbol · app personal, sin relación con LALIGA ni con ESPN</div>`,'Ajustes');
 }

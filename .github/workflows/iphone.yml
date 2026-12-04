@@ -6,6 +6,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Cada 30 minutos, para que Mi Fútbol tenga datos frescos en la versión web
+  schedule:
+    - cron: '7,37 * * * *'
 
 permissions:
   contents: write
@@ -21,6 +24,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Preparar la web
         run: python3 iphone.py
+      - name: Datos de fútbol para Mi Fútbol
+        continue-on-error: true
+        run: python3 futbol_datos.py
       - name: Publicar en la rama gh-pages
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
