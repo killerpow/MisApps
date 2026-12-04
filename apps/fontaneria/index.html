@@ -692,7 +692,7 @@
 
   // ---------- WhatsApp ----------
   function textoWa(){
-    const pend=[...trabajos].filter(t=>!t.completado).sort(porPrioridad);
+    const pend=[...trabajos].filter(t=>!t.completado&&!t.archivado).sort(porPrioridad);
     if(!pend.length) return null;
     let s=`🛠️ *TRABAJOS PENDIENTES* (${fechaCorta(new Date())})\n`;
     const todos={};
@@ -730,7 +730,7 @@
   $('#waCerrar').onclick=()=>$('#capaWa').classList.remove('ver');
   // Fotos de los trabajos pendientes, en el mismo orden que la lista del mensaje
   function fotosPendientes(){
-    const pend=[...trabajos].filter(t=>!t.completado).sort(porPrioridad), r=[];
+    const pend=[...trabajos].filter(t=>!t.completado&&!t.archivado).sort(porPrioridad), r=[];
     pend.forEach((t,i)=>(t.fotos||[]).forEach(f=>r.push({f, rotulo:`${i+1}. ${t.cliente||'Sin nombre'}${t.motivo?' – '+String(t.motivo).replace(/\s+/g,' ').trim():''}`, n:i+1, cli:t.cliente||'trabajo'})));
     return r;
   }
