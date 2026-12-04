@@ -580,6 +580,7 @@
     const motivo=$('#fMotivo').value.trim(), cliente=$('#fCliente').value.trim();
     if(!motivo && !cliente){ toast('Escribe al menos el cliente o el motivo'); return; }
     const t={
+      ...(editando||{}), // conserva «hay que volver», historial y lo demás que no está en el formulario
       id: editando?.id || ('t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),
       fecha: editando?.fecha || Date.now(),
       orden: editando ? getOrden(editando) : Math.min(0, ...trabajos.map(getOrden)) - 1,
