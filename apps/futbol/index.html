@@ -173,7 +173,7 @@ function pEventos(j){return (j.events||[]).map(ev=>{const co=(ev.competitions||[
     h:side('home'),a:side('away'),ven:co.venue&&co.venue.fullName||''}})}
 const RX={G:/^(G|GK)$/,D:/(^|-)(CD|D|LB|RB|SW|LWB|RWB|WB|CB|LCB|RCB)(-|$)/,DM:/(^|-)(DM|CDM)(-|$)/,M:/(^|-)(CM|M|LM|RM|MF)(-|$)/,AM:/(^|-)(AM|CAM|LAM|RAM)(-|$)/};
 function linea(p){p=String(p||'').toUpperCase();if(RX.G.test(p))return 0;if(RX.D.test(p))return 1;if(RX.DM.test(p))return 2;if(RX.M.test(p))return 3;if(RX.AM.test(p))return 4;return p?5:3}
-function lado(p){p=String(p||'').toUpperCase();if(/-L$|^L/.test(p))return 0;if(/-R$|^R/.test(p))return 2;return 1}
+function lado(p){p=String(p||'').toUpperCase();if(/^L/.test(p))return 0;if(/-L$/.test(p))return 1;if(/^R/.test(p))return 4;if(/-R$/.test(p))return 3;return 2}
 function pResumen(j){
   const hc=(((j.header||{}).competitions||[])[0])||{},st=((hc.status||{}).type)||{};
   const out={st:st.state||'',fin:!!st.completed,det:st.shortDetail||st.detail||'',sc:{},lu:[],ev:[],ven:'',arb:''};
