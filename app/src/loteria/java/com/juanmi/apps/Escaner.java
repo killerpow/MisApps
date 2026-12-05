@@ -124,6 +124,27 @@ public class Escaner {
         }).start();
     }
 
+    /** Lee la página pública de resultados de una administración de lotería (solo las permitidas). */
+    @JavascriptInterface
+    public void leerWeb(String url) {
+        final String u = url == null ? "" : url;
+        if (!u.startsWith("https://www.elpollitodeoro.com/") && !u.startsWith("https://www.loteriaelcachirulo.es/")) { js("window.__web&&window.__web('Página no permitida')"); return; }
+        new Thread(() -> {
+            String res;
+            try {
+                java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL(u).openConnection();
+                h.setConnectTimeout(15000); h.setReadTimeout(20000);
+                h.setRequestProperty("User-Agent", "MisDecimos/1.0 (app personal de décimos; Android)");
+                int code = h.getResponseCode();
+                java.io.InputStream in = code < 400 ? h.getInputStream() : h.getErrorStream();
+                String t = in == null ? "" : Comprobador.leer(in);
+                h.disconnect();
+                res = "HTTP " + code + "\n" + t;
+            } catch (Throwable e) { res = "ERROR " + e; }
+            js("window.__web&&window.__web(" + JSONObject.quote(res) + ")");
+        }).start();
+    }
+
     /** Lo llama MainActivity desde onActivityResult; devuelve true si era nuestro. */
     public boolean resultado(int req, int code, Intent data) {
         if (req != REQ) return false;

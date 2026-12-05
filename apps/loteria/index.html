@@ -224,6 +224,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
   <div class="box" id="rssBox">
     <h2>Fuente oficial de resultados (prueba)</h2>
     <p>Lee el canal RSS oficial de Loterías con los resultados de Lotería Nacional. Pulsa el botón y manda a Claude una captura de lo que salga, o cópialo y pégaselo.</p>
+    <div class="row"><button class="btn gold" id="bWeb1">Leer tabla: El Pollito de Oro</button><button class="btn gold" id="bWeb2">Leer tabla: El Cachirulo</button></div>
     <div class="row"><button class="btn" id="bRss">Leer canal oficial</button><button class="btn" id="bRssDet" style="display:none">Leer el detalle del último sorteo</button><button class="btn ghost" id="bRssCopia">Copiar</button></div>
     <pre id="rssOut" class="small mono" style="white-space:pre-wrap;max-height:420px;overflow:auto;background:var(--bg);padding:10px;border-radius:10px;display:none"></pre>
   </div>
@@ -1275,6 +1276,16 @@ window.__rss=t=>{busy('');const o=$('rssOut');o.style.display='block';t=String(t
   const limpio=t.replace(/<!\[CDATA\[|\]\]>/g,'').replace(/<(script|style)[\s\S]*?<\/\1>/gi,'').replace(/<br\s*\/?>|<\/(p|div|li|tr|h\d)>/gi,'\n').replace(/<[^>]+>/g,' ')
     .replace(/&nbsp;/g,' ').replace(/&aacute;/g,'á').replace(/&eacute;/g,'é').replace(/&iacute;/g,'í').replace(/&oacute;/g,'ó').replace(/&uacute;/g,'ú').replace(/&ntilde;/g,'ñ').replace(/&ordm;/g,'º').replace(/&amp;/g,'&').replace(/[ \t]+/g,' ').replace(/\n\s*\n+/g,'\n');
   o.textContent=(o.dataset.det?'DETALLE\n':'')+limpio.slice(0,8000);};
+/* Página de una administración: texto con las tablas en filas "a | b | c" */
+window.__web=t=>{busy('');const o=$('rssOut');o.style.display='block';t=String(t);
+  const cuerpo=t.replace(/<(script|style|noscript|svg)[\s\S]*?<\/\1>/gi,'').replace(/<\/t[dh]>/gi,' | ').replace(/<\/tr>|<br\s*\/?>|<\/(p|div|li|h\d|option)>/gi,'\n').replace(/<[^>]+>/g,' ')
+    .replace(/&nbsp;/g,' ').replace(/&euro;/g,'€').replace(/&aacute;/g,'á').replace(/&eacute;/g,'é').replace(/&iacute;/g,'í').replace(/&oacute;/g,'ó').replace(/&uacute;/g,'ú').replace(/&ntilde;/g,'ñ').replace(/&ordm;/g,'º').replace(/&amp;/g,'&').replace(/[ \t]+/g,' ').replace(/\n\s*\n+/g,'\n');
+  /* Lo útil: desde "Seleccionar sorteo" o "Categoría" en adelante */
+  let i=cuerpo.search(/Seleccionar sorteo/i);if(i<0)i=cuerpo.search(/Categor[ií]a/i);
+  o.textContent='WEB\n'+t.slice(0,9)+'\n'+cuerpo.slice(Math.max(0,i-200),Math.max(0,i-200)+9000);};
+const leerWeb=u=>{const E=window.Escaner;if(!E||!E.leerWeb){toast('Solo funciona en la app instalada');return;}busy('Leyendo la tabla de premios…');E.leerWeb(u);};
+$('bWeb1').onclick=()=>leerWeb('https://www.elpollitodeoro.com/comprobar-loteria-nacional');
+$('bWeb2').onclick=()=>leerWeb('https://www.loteriaelcachirulo.es/resultados-loteria-nacional');
 $('bRssDet').onclick=()=>{const E=window.Escaner;if(!E||!E.leerRssUrl||!rssDet)return;$('rssOut').dataset.det=1;busy('Leyendo el detalle del sorteo…');E.leerRssUrl(rssDet);};
 $('bRss').onclick=()=>{const E=window.Escaner;if(!E||!E.leerRss){toast('Solo funciona en la app instalada');return;}rssDet='';delete $('rssOut').dataset.det;busy('Leyendo el canal oficial…');E.leerRss();};
 $('bRssCopia').onclick=()=>{const t=$('rssOut').textContent;if(!t){toast('Primero pulsa Leer canal oficial');return;}
