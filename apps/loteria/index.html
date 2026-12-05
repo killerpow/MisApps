@@ -374,13 +374,20 @@ function resumen(cuenta){const p=[];if(cuenta.nuevo)p.push(cuenta.nuevo+' nuevo'
 /* Un sorteo ya se ha celebrado una hora antes de la hora de comprobarlo (sábado 13:00, jueves 21:30) */
 const yaCelebrado=s=>Date.now()>horaSorteo(s)-3600000;
 const FILTROS_GEN=['todos','proximos','pasados','pendientes'];
-const filtroEsSorteo=()=>!FILTROS_GEN.includes(D.filtro);
+const filtroEsSorteo=()=>!FILTROS_GEN.includes(D.filtro)&&!String(D.filtro).startsWith('tipo:');
+/* Tipo de sorteo, para agrupar: todos los jueves juntos, todos los sábados juntos… */
+function tipoDe(s){
+  if(s.tipo==='navidad')return 'navidad';if(s.tipo==='nino')return 'nino';
+  const dia=new Date(s.fecha+'T12:00:00').getDay();return dia===4?'jueves':dia===6?'sabado':'otros';
+}
+const TIPOS={navidad:'Navidad',nino:'El Niño',jueves:'Jueves',sabado:'Sábado',otros:'Otros sorteos'};
 function enFiltro(d){
   if(D.filtro==='todos')return true;
   /* Pendientes: lo que aún no se ha sorteado, lo que falta por comprobar y los premios sin cobrar */
   if(D.filtro==='pendientes'){const s=sorteo(d.sorteo);return !yaCelebrado(s)||d.premio==null||(gan(d)>0&&!d.cobrado);}
   if(D.filtro==='proximos')return !yaCelebrado(sorteo(d.sorteo));
   if(D.filtro==='pasados')return yaCelebrado(sorteo(d.sorteo));
+  if(String(D.filtro).startsWith('tipo:'))return tipoDe(sorteo(d.sorteo))===D.filtro.slice(5);
   return d.sorteo===D.filtro;
 }
 function grupos(){
@@ -476,8 +483,10 @@ function render(){
   $('sEur').textContent=eur(gT);$('sEurL').textContent='gastado';
   $('sGan').textContent=eur(wT);
   $('sBal').textContent=(wT-gT>=0?'+':'')+eur(wT-gT);
-  $('sFil').textContent=({pendientes:'Pendientes',todos:'Todos tus décimos',pasados:'Sorteos pasados'}[D.filtro]||sorteo(D.filtro).nombre)+': '+todos.length+' décimo'+(todos.length===1?'':'s')+' de '+gs.length+' número'+(gs.length===1?'':'s')+(rc?' · '+eur(rc)+' de recargos incluidos en el gasto':'');
-  $('chips').innerHTML=[{id:'pendientes',nombre:'Pendientes'},{id:'todos',nombre:'Todos'},{id:'pasados',nombre:'Pasados'}].concat(sorteosUsados().filter(s=>D.decimos.some(d=>d.sorteo===s.id)||SORTEOS.some(x=>x.id===s.id&&x.fecha>=hoy()))).map(s=>'<button class="chip'+(D.filtro===s.id?' on':'')+'" data-f="'+esc(s.id)+'">'+esc(s.nombre)+'</button>').join('');
+  $('sFil').textContent=({pendientes:'Pendientes',todos:'Todos tus décimos',pasados:'Sorteos pasados'}[D.filtro]||(String(D.filtro).startsWith('tipo:')?'Todos los de '+TIPOS[D.filtro.slice(5)]:sorteo(D.filtro).nombre))+': '+todos.length+' décimo'+(todos.length===1?'':'s')+' de '+gs.length+' número'+(gs.length===1?'':'s')+(rc?' · '+eur(rc)+' de recargos incluidos en el gasto':'');
+  /* Botones: generales, uno por tipo de sorteo (no uno por fecha) y, si vienes del historial, el de ese día */
+  const tiposUsados=['navidad','nino','jueves','sabado','otros'].filter(t=>D.decimos.some(d=>tipoDe(sorteo(d.sorteo))===t)||(t==='navidad'||t==='nino')&&SORTEOS.some(x=>tipoDe(x)===t&&x.fecha>=hoy()));
+  $('chips').innerHTML=[{id:'pendientes',nombre:'Pendientes'},{id:'todos',nombre:'Todos'},{id:'pasados',nombre:'Pasados'}].concat(tiposUsados.map(t=>({id:'tipo:'+t,nombre:TIPOS[t]}))).concat(filtroEsSorteo()?[sorteo(D.filtro)]:[]).map(s=>'<button class="chip'+(D.filtro===s.id?' on':'')+'" data-f="'+esc(s.id)+'">'+esc(s.nombre)+'</button>').join('');
   if(!gs.length)$('lista').innerHTML=D.filtro==='pendientes'&&D.decimos.length?'<div class="empty"><i>✅</i>No tienes nada pendiente.<br>Los sorteos que ya han pasado están en <b>Pasados</b> y en 🏆 Resultados → Historial.</div>':'<div class="empty"><i>🎫</i>Aún no tienes décimos aquí.<br>Escanéalos con la cámara, elige fotos o escríbelos a mano.</div>';
   else $('lista').innerHTML=gs.map((g,gi)=>{
     const d=g[0],s=sorteo(d.sorteo),f=g.find(x=>fotoUrl(x.foto)),u=d.num.slice(-1),term=D.ordenPor==='term';
