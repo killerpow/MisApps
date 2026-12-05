@@ -219,6 +219,12 @@ label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
     </div>
     <input type="file" id="fImp" accept=".json,application/json,text/plain" hidden>
   </div>
+  <div class="box" id="rssBox">
+    <h2>Fuente oficial de resultados (prueba)</h2>
+    <p>Lee el canal RSS oficial de Loterías con los resultados de Lotería Nacional. Pulsa el botón y manda a Claude una captura de lo que salga, o cópialo y pégaselo.</p>
+    <div class="row"><button class="btn" id="bRss">Leer canal oficial</button><button class="btn ghost" id="bRssCopia">Copiar</button></div>
+    <pre id="rssOut" class="small mono" style="white-space:pre-wrap;max-height:420px;overflow:auto;background:var(--bg);padding:10px;border-radius:10px;display:none"></pre>
+  </div>
   <p class="small" style="padding:0 18px">La comprobación automática usa servicios públicos de resultados. Antes de cobrar, confirma siempre el premio en la web oficial de Loterías o en tu administración.</p>
 </section>
 
@@ -1252,6 +1258,10 @@ function programarAvisos(manual){
   });
   if(manual)toast(n?'Avisos programados: '+n:'No hay sorteos próximos con décimos');
 }
+window.__rss=t=>{busy('');const o=$('rssOut');o.style.display='block';o.textContent=String(t).slice(0,6000);};
+$('bRss').onclick=()=>{const E=window.Escaner;if(!E||!E.leerRss){toast('Solo funciona en la app instalada');return;}busy('Leyendo el canal oficial…');E.leerRss();};
+$('bRssCopia').onclick=()=>{const t=$('rssOut').textContent;if(!t){toast('Primero pulsa Leer canal oficial');return;}
+  if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>toast('Copiado: pégaselo a Claude')).catch(()=>toast('No se pudo copiar; haz una captura'));else toast('Haz una captura');};
 $('bAvisos').onclick=()=>{programarAvisos(true);renderAvisos();};
 /* Qué ha hecho el móvil con cada sorteo (comprobación con la app cerrada) */
 function renderAvisos(){

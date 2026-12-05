@@ -88,6 +88,26 @@ public class Escaner {
         }).start();
     }
 
+    /** Lee el canal RSS oficial de resultados de Lotería Nacional (público, para lectores de noticias). */
+    @JavascriptInterface
+    public void leerRss() {
+        new Thread(() -> {
+            String res;
+            try {
+                java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL("https://www.loteriasyapuestas.es/es/loteria-nacional/.formatoRSS").openConnection();
+                h.setConnectTimeout(15000); h.setReadTimeout(20000);
+                h.setRequestProperty("User-Agent", "MisDecimos/1.0 (lector RSS personal; Android)");
+                h.setRequestProperty("Accept", "application/rss+xml, application/xml, text/xml");
+                int code = h.getResponseCode();
+                java.io.InputStream in = code < 400 ? h.getInputStream() : h.getErrorStream();
+                String t = in == null ? "" : Comprobador.leer(in);
+                h.disconnect();
+                res = "HTTP " + code + "\n" + t;
+            } catch (Throwable e) { res = "ERROR " + e; }
+            js("window.__rss&&window.__rss(" + JSONObject.quote(res) + ")");
+        }).start();
+    }
+
     /** Lo llama MainActivity desde onActivityResult; devuelve true si era nuestro. */
     public boolean resultado(int req, int code, Intent data) {
         if (req != REQ) return false;
