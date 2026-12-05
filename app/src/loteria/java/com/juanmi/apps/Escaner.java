@@ -90,11 +90,17 @@ public class Escaner {
 
     /** Lee el canal RSS oficial de resultados de Lotería Nacional (público, para lectores de noticias). */
     @JavascriptInterface
-    public void leerRss() {
+    public void leerRss() { leerRssUrl(""); }
+
+    /** Solo las páginas del propio canal RSS de Loterías (terminan en .formatoRSS). */
+    @JavascriptInterface
+    public void leerRssUrl(String url) {
+        final String u = url == null || url.isEmpty() ? "https://www.loteriasyapuestas.es/es/loteria-nacional/.formatoRSS" : url;
+        if (!u.startsWith("https://www.loteriasyapuestas.es/") || !u.endsWith(".formatoRSS")) { js("window.__rss&&window.__rss('Enlace no permitido')"); return; }
         new Thread(() -> {
             String res;
             try {
-                java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL("https://www.loteriasyapuestas.es/es/loteria-nacional/.formatoRSS").openConnection();
+                java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL(u).openConnection();
                 h.setConnectTimeout(15000); h.setReadTimeout(20000);
                 h.setRequestProperty("User-Agent", "MisDecimos/1.0 (lector RSS personal; Android)");
                 h.setRequestProperty("Accept", "application/rss+xml, application/xml, text/xml");

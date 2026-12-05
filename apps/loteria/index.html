@@ -222,7 +222,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
   <div class="box" id="rssBox">
     <h2>Fuente oficial de resultados (prueba)</h2>
     <p>Lee el canal RSS oficial de Loterías con los resultados de Lotería Nacional. Pulsa el botón y manda a Claude una captura de lo que salga, o cópialo y pégaselo.</p>
-    <div class="row"><button class="btn" id="bRss">Leer canal oficial</button><button class="btn ghost" id="bRssCopia">Copiar</button></div>
+    <div class="row"><button class="btn" id="bRss">Leer canal oficial</button><button class="btn" id="bRssDet" style="display:none">Leer el detalle del último sorteo</button><button class="btn ghost" id="bRssCopia">Copiar</button></div>
     <pre id="rssOut" class="small mono" style="white-space:pre-wrap;max-height:420px;overflow:auto;background:var(--bg);padding:10px;border-radius:10px;display:none"></pre>
   </div>
   <p class="small" style="padding:0 18px">La comprobación automática usa servicios públicos de resultados. Antes de cobrar, confirma siempre el premio en la web oficial de Loterías o en tu administración.</p>
@@ -1258,8 +1258,17 @@ function programarAvisos(manual){
   });
   if(manual)toast(n?'Avisos programados: '+n:'No hay sorteos próximos con décimos');
 }
-window.__rss=t=>{busy('');const o=$('rssOut');o.style.display='block';o.textContent=String(t).slice(0,6000);};
-$('bRss').onclick=()=>{const E=window.Escaner;if(!E||!E.leerRss){toast('Solo funciona en la app instalada');return;}busy('Leyendo el canal oficial…');E.leerRss();};
+let rssDet='';
+window.__rss=t=>{busy('');const o=$('rssOut');o.style.display='block';t=String(t);
+  /* Del canal: el enlace al detalle del sorteo más reciente */
+  const m=/<item>[\s\S]*?<link>\s*(?:<!\[CDATA\[)?\s*(https:\/\/www\.loteriasyapuestas\.es\/[^<\]\s]+\.formatoRSS)/.exec(t);
+  if(m&&!rssDet){rssDet=m[1];$('bRssDet').style.display='';}
+  /* Lo que interesa del detalle: el texto sin etiquetas */
+  const limpio=t.replace(/<!\[CDATA\[|\]\]>/g,'').replace(/<(script|style)[\s\S]*?<\/\1>/gi,'').replace(/<br\s*\/?>|<\/(p|div|li|tr|h\d)>/gi,'\n').replace(/<[^>]+>/g,' ')
+    .replace(/&nbsp;/g,' ').replace(/&aacute;/g,'á').replace(/&eacute;/g,'é').replace(/&iacute;/g,'í').replace(/&oacute;/g,'ó').replace(/&uacute;/g,'ú').replace(/&ntilde;/g,'ñ').replace(/&ordm;/g,'º').replace(/&amp;/g,'&').replace(/[ \t]+/g,' ').replace(/\n\s*\n+/g,'\n');
+  o.textContent=(o.dataset.det?'DETALLE\n':'')+limpio.slice(0,8000);};
+$('bRssDet').onclick=()=>{const E=window.Escaner;if(!E||!E.leerRssUrl||!rssDet)return;$('rssOut').dataset.det=1;busy('Leyendo el detalle del sorteo…');E.leerRssUrl(rssDet);};
+$('bRss').onclick=()=>{const E=window.Escaner;if(!E||!E.leerRss){toast('Solo funciona en la app instalada');return;}rssDet='';delete $('rssOut').dataset.det;busy('Leyendo el canal oficial…');E.leerRss();};
 $('bRssCopia').onclick=()=>{const t=$('rssOut').textContent;if(!t){toast('Primero pulsa Leer canal oficial');return;}
   if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>toast('Copiado: pégaselo a Claude')).catch(()=>toast('No se pudo copiar; haz una captura'));else toast('Haz una captura');};
 $('bAvisos').onclick=()=>{programarAvisos(true);renderAvisos();};
