@@ -19,6 +19,16 @@
   .resumen{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
   .resumen div{background:#fff;border:1px solid var(--linea);border-radius:10px;padding:8px;text-align:center}
   .resumen b{display:block;font-size:17px}
+  .btn-cuentas{width:100%;margin-bottom:12px;background:#fff;border:2px solid var(--verde);color:var(--verde);font-weight:700}
+  .cu-per{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px}
+  .cu-per button{flex:none;border:1px solid var(--linea);background:#fff;border-radius:99px;padding:7px 12px;font-size:14px;font-weight:600;color:var(--gris)}
+  .cu-per button.on{background:var(--naranja);border-color:var(--naranja);color:#fff}
+  .cu-fila{display:flex;justify-content:space-between;align-items:baseline;padding:10px 2px;border-bottom:1px solid var(--linea);font-size:16px}
+  .cu-fila b{font-size:19px;white-space:nowrap}
+  .cu-total{background:var(--verde-claro);border-radius:12px;padding:12px 14px;margin-top:12px;display:flex;justify-content:space-between;align-items:center}
+  .cu-total b{font-size:24px;color:var(--verde)}
+  .cu-tr{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:7px 0;border-bottom:1px dashed var(--linea)}
+  .cu-tr span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .resumen span{font-size:11px;color:var(--gris);text-transform:uppercase;letter-spacing:.3px}
   .acciones{display:flex;gap:8px;margin-bottom:12px}
   .btn{border:0;border-radius:10px;padding:12px 14px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
@@ -112,6 +122,8 @@
     <div><b id="rCobrar">0 €</b><span>Por cobrar</span></div>
   </div>
 
+  <button class="btn btn-cuentas" id="btnCuentas">💰 Total trabajo cobrado</button>
+
   <div class="acciones">
     <button class="btn btn-prim" id="btnNuevo">＋ Apuntar trabajo</button>
     <button class="btn btn-wa" id="btnWa">WhatsApp</button>
@@ -162,6 +174,9 @@
     <label for="fPrecio">Presupuesto (€)</label>
     <input id="fPrecio" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0,00">
 
+    <label for="fPagar">A pagar (material, ayudante, gastos…) (€)</label>
+    <input id="fPagar" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0,00">
+
     <label>Cobro</label>
     <div class="opciones">
       <label><input type="radio" name="cobro" value="pendiente" checked><span>Pendiente de cobrar</span></label>
@@ -191,6 +206,18 @@
       <button class="btn btn-prim" style="width:100%;margin-top:8px" id="btnPegarOk">Recuperar desde el texto</button>
     </div>
     <button class="btn btn-sec" style="width:100%;margin-top:14px" id="cerrarCopias">Cerrar</button>
+  </div>
+</div>
+
+<div class="capa" id="capaCuentas">
+  <div class="hoja">
+    <h2>💰 Total trabajo cobrado</h2>
+    <div class="cu-per" id="cuPer"></div>
+    <div id="cuDatos"></div>
+    <div style="display:flex;gap:8px;margin-top:14px">
+      <a class="btn btn-wa" id="cuWa" target="_blank" style="flex:1;text-align:center;text-decoration:none">Enviar por WhatsApp</a>
+      <button class="btn btn-sec" style="flex:1" id="cuCerrar">Cerrar</button>
+    </div>
   </div>
 </div>
 
@@ -324,6 +351,7 @@
   }
 
   async function guardar(t){
+    if(t.cobro==='cobrado'){ if(!t.cobradoEl) t={...t,cobradoEl:Date.now()}; } else if(t.cobradoEl){ t={...t}; delete t.cobradoEl; }
     if(coleccion){
       try{ const {id,...datos}=t; await coleccion.doc(id).set(datos); }
       catch(e){ toast(e && e.code==='quota_exceeded' ? 'Almacenamiento lleno: elimina trabajos antiguos' : 'No se pudo guardar'); }
@@ -387,7 +415,7 @@
             ${t.dir?`<div class="tel">📍 ${esc(t.dir)}</div>`:''}
           </div>
           <div class="derecha">
-            <div class="precio">${euros(t.precio)}</div>
+            <div class="precio">${euros(t.precio)}</div>${Number(t.pagar)>0?`<div style="font-size:12px;color:var(--rojo);font-weight:600;text-align:right">− ${euros(t.pagar)} a pagar</div>`:''}
             <div class="mover" ${enHist?'style="display:none"':''}>
               <button data-a="subir" data-id="${t.id}" aria-label="Subir" ${puedeSubir?'':'disabled'}>▲</button>
               <button data-a="bajar" data-id="${t.id}" aria-label="Bajar" ${puedeBajar?'':'disabled'}>▼</button>
@@ -563,7 +591,7 @@
     const d=new Date(t?.fecha||Date.now());
     $('#formFecha').textContent = (t?'Apuntado el ':'Fecha: ') + cap(fechaLarga(d)) + ' · ' + hora(d);
     $('#fCliente').value=t?.cliente||''; $('#fTel').value=t?.tel||''; $('#fDir').value=t?.dir||'';
-    $('#fMotivo').value=t?.motivo||''; $('#fPrecio').value=t?.precio??'';
+    $('#fMotivo').value=t?.motivo||''; $('#fPrecio').value=t?.precio??''; $('#fPagar').value=t?.pagar||'';
     document.querySelector(`input[name=cobro][value=${t?.cobro==='cobrado'?'cobrado':'pendiente'}]`).checked=true;
     $('#mats').innerHTML='';
     (t?.materiales?.length?t.materiales:[{}]).forEach(filaMat);
@@ -587,6 +615,7 @@
       urgente: editando?.urgente || false,
       cliente, tel:$('#fTel').value.trim(), dir:$('#fDir').value.trim(), motivo, materiales,
       precio: parseFloat(String($('#fPrecio').value).replace(',','.'))||0,
+      pagar: parseFloat(String($('#fPagar').value).replace(',','.'))||0,
       cobro: document.querySelector('input[name=cobro]:checked').value,
       completado: editando?.completado||false,
       completadoEl: editando?.completadoEl||null,
@@ -811,6 +840,36 @@
     toast('Copia recuperada: '+nuevos+' trabajo'+(nuevos===1?'':'s')+' nuevo'+(nuevos===1?'':'s'));
   }
   window.restaurarCopiaApp = recuperarDe;
+  /* ---------- Cuentas: total cobrado, a pagar y a repartir entre 2 ---------- */
+  let cuPer='mes';
+  const cuandoCobrado=t=>t.cobradoEl||t.completadoEl||t.archivadoEl||t.fecha||0;
+  function cuRango(p){const n=new Date();
+    if(p==='mes')return [new Date(n.getFullYear(),n.getMonth(),1).getTime(),Infinity];
+    if(p==='ant')return [new Date(n.getFullYear(),n.getMonth()-1,1).getTime(),new Date(n.getFullYear(),n.getMonth(),1).getTime()];
+    if(p==='ano')return [new Date(n.getFullYear(),0,1).getTime(),Infinity];
+    return [0,Infinity];}
+  function cuNombre(p){const n=new Date(),m=d=>cap(d.toLocaleDateString('es-ES',{month:'long',year:'numeric'}));
+    return p==='mes'?m(n):p==='ant'?m(new Date(n.getFullYear(),n.getMonth()-1,1)):p==='ano'?'Año '+n.getFullYear():'Desde el principio'}
+  function cuPintar(){
+    $('#cuPer').innerHTML=[['mes','Este mes'],['ant','Mes pasado'],['ano','Este año'],['todo','Todo']].map(([k,n])=>`<button data-p="${k}" class="${k===cuPer?'on':''}">${n}</button>`).join('');
+    const [a,b]=cuRango(cuPer);
+    const cob=trabajos.filter(t=>t.cobro==='cobrado'&&cuandoCobrado(t)>=a&&cuandoCobrado(t)<b).sort((x,y)=>cuandoCobrado(y)-cuandoCobrado(x));
+    const total=cob.reduce((s,t)=>s+(Number(t.precio)||0),0),pagar=cob.reduce((s,t)=>s+(Number(t.pagar)||0),0),neto=total-pagar,cada=neto/2;
+    const pendCobrar=trabajos.filter(t=>t.cobro!=='cobrado').reduce((s,t)=>s+(Number(t.precio)||0),0);
+    $('#cuDatos').innerHTML=`<div style="font-size:13px;color:var(--gris);margin-bottom:4px">${esc(cuNombre(cuPer))} · ${cob.length} trabajo${cob.length===1?'':'s'} cobrado${cob.length===1?'':'s'}</div>
+      <div class="cu-fila"><span>💶 Total cobrado</span><b>${euros(total)}</b></div>
+      <div class="cu-fila"><span>🧾 Total a pagar</span><b style="color:var(--rojo)">− ${euros(pagar)}</b></div>
+      <div class="cu-fila"><span>Queda (cobrado − a pagar)</span><b>${euros(neto)}</b></div>
+      <div class="cu-total"><span><b style="font-size:15px;color:var(--tinta)">🤝 A repartir</b><br><span style="font-size:13px;color:var(--gris)">${euros(neto)} ÷ 2</span></span><b>${euros(cada)} cada uno</b></div>
+      ${pendCobrar>0?`<div style="font-size:13px;color:var(--gris);margin-top:8px">Aún queda por cobrar: ${euros(pendCobrar)} (no entra en estas cuentas)</div>`:''}
+      ${cob.length?`<div class="etiqueta" style="margin-top:14px">Trabajos cobrados</div>${cob.map(t=>`<div class="cu-tr"><span>${new Date(cuandoCobrado(t)).toLocaleDateString('es-ES',{day:'numeric',month:'numeric'})} · ${esc(t.cliente||'Sin nombre')}${t.motivo?' – '+esc(String(t.motivo).slice(0,40)):''}</span><span style="white-space:nowrap"><b>${euros(t.precio)}</b>${Number(t.pagar)>0?` <span style="color:var(--rojo)">−${euros(t.pagar)}</span>`:''}</span></div>`).join('')}`:'<div class="vacio" style="padding:14px 0">No hay trabajos cobrados en este periodo.</div>'}`;
+    const txt=`💰 *Cuentas · ${cuNombre(cuPer)}*\n\n💶 Total cobrado: ${euros(total)}\n🧾 Total a pagar: ${euros(pagar)}\n➖ Queda: ${euros(neto)}\n🤝 *A repartir: ${euros(cada)} cada uno*\n\n`+cob.map(t=>`• ${t.cliente||'Sin nombre'}${t.motivo?' – '+String(t.motivo).replace(/\s+/g,' ').slice(0,40):''}: ${euros(t.precio)}${Number(t.pagar)>0?' (a pagar '+euros(t.pagar)+')':''}`).join('\n');
+    $('#cuWa').href='https://api.whatsapp.com/send?text='+encodeURIComponent(txt);
+  }
+  $('#btnCuentas').onclick=()=>{cuPintar();$('#capaCuentas').classList.add('ver')};
+  $('#cuPer').onclick=e=>{const b=e.target.closest('button');if(!b)return;cuPer=b.dataset.p;cuPintar()};
+  $('#cuCerrar').onclick=()=>$('#capaCuentas').classList.remove('ver');
+
   $('#btnCopias').onclick=()=>$('#capaCopias').classList.add('ver');
   $('#cerrarCopias').onclick=()=>$('#capaCopias').classList.remove('ver');
   $('#capaCopias').onclick=e=>{ if(e.target.id==='capaCopias') $('#capaCopias').classList.remove('ver'); };
