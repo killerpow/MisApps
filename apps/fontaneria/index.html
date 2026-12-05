@@ -152,6 +152,7 @@
 
     <label for="fCliente">Cliente</label>
     <input id="fCliente" placeholder="Nombre del cliente" autocomplete="off">
+    <div id="fDupe" style="display:none;background:#fff7ed;border:1px solid #fdba74;color:#9a3412;border-radius:10px;padding:8px 10px;margin-top:6px;font-size:14px"></div>
 
     <label for="fTel">Nº de teléfono</label>
     <input id="fTel" type="tel" placeholder="600 000 000" autocomplete="off">
@@ -600,8 +601,30 @@
     $('#mats').innerHTML='';
     (t?.materiales?.length?t.materiales:[{}]).forEach(filaMat);
     fotosForm=[...(t?.fotos||[])]; fotosNuevas=[]; pintarFotosForm();
+    avisarDuplicado();
     $('#capaForm').classList.add('ver'); window.scrollTo(0,0);
   }
+  /* Aviso si el cliente ya tiene un trabajo pendiente */
+  const normN=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9ñ ]/g,' ').replace(/\s+/g,' ').trim();
+  const normT=x=>String(x||'').replace(/\D/g,'').slice(-9);
+  function duplicados(){
+    const n=normN($('#fCliente').value),tl=normT($('#fTel').value);
+    if(!n&&tl.length<9)return [];
+    return trabajos.filter(t=>!t.completado&&!t.archivado&&(!editando||t.id!==editando.id)&&(()=>{
+      const m=normN(t.cliente),mt=normT(t.tel);
+      if(tl.length===9&&mt===tl)return true;
+      if(!n||!m)return false;
+      return m===n||(n.length>=4&&m.length>=4&&(m.includes(n)||n.includes(m)));})());
+  }
+  function avisarDuplicado(){
+    const d=duplicados(),box=$('#fDupe');
+    if(!d.length){box.style.display='none';return}
+    box.innerHTML='⚠️ <b>Ya tienes pendiente'+(d.length>1?'s '+d.length+' trabajos':' un trabajo')+' de este cliente:</b>'+d.slice(0,3).map(t=>`<div style="margin-top:4px">• ${esc(t.cliente||'Sin nombre')}${t.motivo?' – '+esc(String(t.motivo).slice(0,50)):''} <span style="opacity:.75">(${new Date(t.fecha).toLocaleDateString('es-ES')})</span></div>`).join('');
+    box.style.display='block';
+  }
+  $('#fCliente').addEventListener('input',avisarDuplicado);
+  $('#fTel').addEventListener('input',avisarDuplicado);
+
   function cerrarForm(){ $('#capaForm').classList.remove('ver'); editando=null; fotosNuevas=[]; }
   $('#btnNuevo').onclick=()=>abrirForm();
   $('#cancelar').onclick=()=>{ fotosNuevas.forEach(fotoDel); cerrarForm(); };
@@ -611,6 +634,7 @@
     const materiales=[...document.querySelectorAll('#mats .fila-mat')].map(f=>({cant:f.querySelector('.c').value.trim(), nombre:f.querySelector('.n').value.trim()})).filter(m=>m.nombre);
     const motivo=$('#fMotivo').value.trim(), cliente=$('#fCliente').value.trim();
     if(!motivo && !cliente){ toast('Escribe al menos el cliente o el motivo'); return; }
+    if(!editando){ const d=duplicados(); if(d.length && !confirm(`⚠️ Ya tienes pendiente${d.length>1?'s '+d.length+' trabajos':' un trabajo'} de ${d[0].cliente||'este cliente'}${d[0].motivo?' («'+String(d[0].motivo).slice(0,40)+'»)':''}.\n\n¿Apuntar este trabajo nuevo igualmente?`)) return; }
     const t={
       ...(editando||{}), // conserva «hay que volver», historial y lo demás que no está en el formulario
       id: editando?.id || ('t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),
