@@ -20,6 +20,8 @@
   .resumen div{background:#fff;border:1px solid var(--linea);border-radius:10px;padding:8px;text-align:center}
   .resumen b{display:block;font-size:17px}
   .btn-cuentas{width:100%;margin-bottom:12px;background:#fff;border:2px solid var(--verde);color:var(--verde);font-weight:700}
+  .wa-num{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;font-weight:600;color:var(--gris)}
+  .wa-num input{flex:1;border:1px solid var(--linea);border-radius:10px;padding:9px 10px;font-size:16px;font-family:inherit}
   .cu-per{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px}
   .cu-per button{flex:none;border:1px solid var(--linea);background:#fff;border-radius:99px;padding:7px 12px;font-size:14px;font-weight:600;color:var(--gris)}
   .cu-per button.on{background:var(--naranja);border-color:var(--naranja);color:#fff}
@@ -214,6 +216,7 @@
     <h2>💰 Total trabajo cobrado</h2>
     <div class="cu-per" id="cuPer"></div>
     <div id="cuDatos"></div>
+    <div style="margin-top:12px"><div class="wa-num"><span>📱 Enviar a</span><input type="tel" inputmode="tel" class="waNum" placeholder="Número (ej. 600 123 456)" autocomplete="off"></div></div>
     <div style="display:flex;gap:8px;margin-top:14px">
       <a class="btn btn-wa" id="cuWa" target="_blank" style="flex:1;text-align:center;text-decoration:none">Enviar por WhatsApp</a>
       <button class="btn btn-sec" style="flex:1" id="cuCerrar">Cerrar</button>
@@ -239,6 +242,7 @@
     <h2>Enviar por WhatsApp</h2>
     <div class="hoy">Trabajos pendientes con sus materiales</div>
     <textarea class="wa-texto" id="waTexto" readonly></textarea>
+    <div class="wa-num"><span>📱 Enviar a</span><input type="tel" inputmode="tel" class="waNum" placeholder="Número (ej. 600 123 456)" autocomplete="off"></div>
     <div class="pie">
       <button class="btn btn-sec" id="waCerrar">Cerrar</button>
       <button class="btn btn-sec" id="waCopiar">Copiar</button>
@@ -752,10 +756,10 @@
     const s=textoWa();
     if(!s){ toast('No hay trabajos pendientes'); return; }
     $('#waTexto').value=s;
-    $('#waEnviar').href='https://api.whatsapp.com/send?text='+encodeURIComponent(s);
+    $('#waEnviar').href=waLink(s);
     const nf=fotosPendientes().length;
     $('#waEnviar').textContent = nf ? `Enviar con ${nf===1?'la foto':'las '+nf+' fotos'}` : 'Abrir WhatsApp';
-    $('#capaWa').classList.add('ver');
+    waRefrescar(); $('#capaWa').classList.add('ver');
   };
   $('#waCerrar').onclick=()=>$('#capaWa').classList.remove('ver');
   // Fotos de los trabajos pendientes, en el mismo orden que la lista del mensaje
@@ -788,7 +792,7 @@
       const slug=String(o.cli).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'trabajo';
       files.push({name:`${String(k+1).padStart(2,'0')}-trabajo-${o.n}-${slug}.jpg`, data:await rotular(d,o.rotulo)}); }
     const texto=$('#waTexto').value;
-    if(nativo){ Escaner.enviarWhatsApp(JSON.stringify({phone:'', text:texto, files})); $('#capaWa').classList.remove('ver'); return; }
+    if(nativo){ Escaner.enviarWhatsApp(JSON.stringify({phone:waNum(), text:texto, files})); $('#capaWa').classList.remove('ver'); return; }
     try{ const fs=await Promise.all(files.map(async f=>new File([await (await fetch(f.data)).blob()], f.name, {type:'image/jpeg'})));
       await navigator.share({files:fs, text:texto}); $('#capaWa').classList.remove('ver'); }
     catch(er){ if(!(er&&er.name==='AbortError')) window.open($('#waEnviar').href,'_blank'); }
@@ -841,7 +845,15 @@
   }
   window.restaurarCopiaApp = recuperarDe;
   /* ---------- Cuentas: total cobrado, a pagar y a repartir entre 2 ---------- */
-  let cuPer='mes';
+  let cuPer='mes',cuTxt='';
+  /* Número de WhatsApp guardado para enviar los trabajos y las cuentas directamente */
+  const WA_LS='misTrabajos_waNum';
+  function waNum(){let n=String(localStorage.getItem(WA_LS)||'').replace(/[^0-9]/g,'');if(n.startsWith('00'))n=n.slice(2);if(/^[6789]\d{8}$/.test(n))n='34'+n;return n}
+  const waLink=t=>'https://api.whatsapp.com/send?'+(waNum()?'phone='+waNum()+'&':'')+'text='+encodeURIComponent(t);
+  function waRefrescar(){document.querySelectorAll('.waNum').forEach(i=>{if(document.activeElement!==i)i.value=localStorage.getItem(WA_LS)||''});
+    if($('#waTexto').value)$('#waEnviar').href=waLink($('#waTexto').value);if(cuTxt)$('#cuWa').href=waLink(cuTxt);}
+  document.querySelectorAll('.waNum').forEach(i=>i.addEventListener('input',()=>{try{localStorage.setItem(WA_LS,i.value.trim())}catch(e){}waRefrescar()}));
+  waRefrescar();
   const cuandoCobrado=t=>t.cobradoEl||t.completadoEl||t.archivadoEl||t.fecha||0;
   function cuRango(p){const n=new Date();
     if(p==='mes')return [new Date(n.getFullYear(),n.getMonth(),1).getTime(),Infinity];
@@ -864,9 +876,9 @@
       ${pendCobrar>0?`<div style="font-size:13px;color:var(--gris);margin-top:8px">Aún queda por cobrar: ${euros(pendCobrar)} (no entra en estas cuentas)</div>`:''}
       ${cob.length?`<div class="etiqueta" style="margin-top:14px">Trabajos cobrados</div>${cob.map(t=>`<div class="cu-tr"><span>${new Date(cuandoCobrado(t)).toLocaleDateString('es-ES',{day:'numeric',month:'numeric'})} · ${esc(t.cliente||'Sin nombre')}${t.motivo?' – '+esc(String(t.motivo).slice(0,40)):''}</span><span style="white-space:nowrap"><b>${euros(t.precio)}</b>${Number(t.pagar)>0?` <span style="color:var(--rojo)">−${euros(t.pagar)}</span>`:''}</span></div>`).join('')}`:'<div class="vacio" style="padding:14px 0">No hay trabajos cobrados en este periodo.</div>'}`;
     const txt=`💰 *Cuentas · ${cuNombre(cuPer)}*\n\n💶 Total cobrado: ${euros(total)}\n🧾 Total a pagar: ${euros(pagar)}\n➖ Queda: ${euros(neto)}\n🤝 *A repartir: ${euros(cada)} cada uno*\n\n`+cob.map(t=>`• ${t.cliente||'Sin nombre'}${t.motivo?' – '+String(t.motivo).replace(/\s+/g,' ').slice(0,40):''}: ${euros(t.precio)}${Number(t.pagar)>0?' (a pagar '+euros(t.pagar)+')':''}`).join('\n');
-    $('#cuWa').href='https://api.whatsapp.com/send?text='+encodeURIComponent(txt);
+    cuTxt=txt; $('#cuWa').href=waLink(txt);
   }
-  $('#btnCuentas').onclick=()=>{cuPintar();$('#capaCuentas').classList.add('ver')};
+  $('#btnCuentas').onclick=()=>{cuPintar();waRefrescar();$('#capaCuentas').classList.add('ver')};
   $('#cuPer').onclick=e=>{const b=e.target.closest('button');if(!b)return;cuPer=b.dataset.p;cuPintar()};
   $('#cuCerrar').onclick=()=>$('#capaCuentas').classList.remove('ver');
 
