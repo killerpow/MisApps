@@ -246,6 +246,17 @@
   </div>
 </div>
 
+<div class="capa" id="capaSeCobro">
+  <div class="hoja dialogo">
+    <h2>✔ Trabajo completado</h2>
+    <p id="scTxt">¿Se ha cobrado ya este trabajo?</p>
+    <div class="pie">
+      <button type="button" class="btn btn-sec" id="scNo">No, pendiente de cobrar</button>
+      <button type="button" class="btn btn-prim" id="scSi" style="background:var(--verde)">Sí, cobrado</button>
+    </div>
+  </div>
+</div>
+
 <div class="capa" id="capaBorrar">
   <div class="hoja dialogo">
     <h2 id="borrarTit">¿Eliminar?</h2>
@@ -484,7 +495,10 @@
     const b=e.target.closest('button[data-a]'); if(!b) return;
     const t=trabajos.find(x=>x.id===b.dataset.id); if(!t) return;
     const a=b.dataset.a;
-    if(a==='hecho'){ guardar({...t, completado:!t.completado, completadoEl: !t.completado?Date.now():null}); toast(!t.completado?'Marcado como completado':'Vuelve a pendiente'); }
+    if(a==='hecho'){
+      if(t.completado || t.cobro==='cobrado'){ guardar({...t, completado:!t.completado, completadoEl: !t.completado?Date.now():null}); toast(!t.completado?'Marcado como completado':'Vuelve a pendiente'); }
+      else preguntarCobro(t);
+    }
     if(a==='cobro'){ if(t.cobro==='cobrado') guardar({...t, cobro:'pendiente'}); else abrirCobro(t,false); }
     if(a==='editar'){ abrirForm(t); }
     if(a==='urgente'){ guardar({...t, urgente:!t.urgente}); toast(!t.urgente?'Marcado como urgente: sube arriba':'Ya no es urgente'); }
@@ -636,6 +650,12 @@
     $('#coSi').textContent=terminar?'✅ Hecho y cobrado':'Confirmar cobro';
     coTotal(); $('#capaCobrar').classList.add('ver');
   }
+  let scT=null;
+  function preguntarCobro(t){ scT=t; $('#scTxt').textContent='¿Se ha cobrado ya el trabajo de '+(t.cliente||'este cliente')+'?'; $('#capaSeCobro').classList.add('ver'); }
+  $('#scNo').onclick=()=>{ const t=scT; scT=null; $('#capaSeCobro').classList.remove('ver'); if(!t) return;
+    guardar({...t, completado:true, completadoEl:Date.now(), cobro:'pendiente'}); toast('Completado · pendiente de cobrar'); };
+  $('#scSi').onclick=()=>{ const t=scT; scT=null; $('#capaSeCobro').classList.remove('ver'); if(!t) return;
+    const c={...t, completado:true, completadoEl:Date.now()}; guardar(c); abrirCobro(c,false); };
   ['#coImp','#coExtra'].forEach(id=>$(id).addEventListener('input',coTotal));
   $('#coNo').onclick=()=>{ $('#capaCobrar').classList.remove('ver'); cobrando=null; };
   $('#coSi').onclick=()=>{
