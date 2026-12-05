@@ -37,6 +37,7 @@ main{max-width:760px;margin:0 auto;padding:10px 10px 20px}
 .res.G{background:var(--w)}.res.E{background:var(--d)}.res.P{background:var(--l)}
 .form{display:flex;gap:3px}.form .res{width:20px;height:20px;font-size:11px;border-radius:5px}
 .live{color:var(--live);font-weight:800}
+.fl{font-size:12px;vertical-align:1px}
 .cmp{font-size:12px;font-weight:700;color:var(--pri);padding:0 14px 8px 84px;margin-top:-6px}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
 .chips button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:7px 13px;font-weight:600;font-size:14px;color:var(--mut)}.chips button.on{background:var(--pri);border-color:var(--pri);color:#fff}
@@ -119,6 +120,10 @@ const LGL=new Proxy({},{get:(o,k)=>COMP[k]?COMP[k][1]:''});
 const compCorto=e=>COMP[e.lg]?COMP[e.lg][0]:(e.lgn||'');
 const compLargo=e=>COMP[e.lg]?COMP[e.lg][1]:(e.lgn||'');
 const esLiga=lg=>lg==='esp.1'||lg==='esp.2';
+/* banderita 🇪🇸 para los equipos españoles en competiciones extranjeras */
+const extranjera=lg=>/^(uefa|fifa|club)\./.test(lg||'');
+const espIds=()=>{const m=new Set();['esp.1','esp.2'].forEach(l=>((C['t:'+l]||{}).d||[]).forEach(t=>m.add(t.id)));S.favs.forEach(t=>m.add(t.id));return m};
+const bandera=(lg,id)=>extranjera(lg)&&espIds().has(String(id))?' <small class="fl" title="Equipo español">🇪🇸</small>':'';
 const RONDA=[[/first round/i,'1ª ronda'],[/second round/i,'2ª ronda'],[/third round/i,'3ª ronda'],[/round of 32/i,'Dieciseisavos'],[/round of 16/i,'Octavos'],[/quarter/i,'Cuartos'],[/semi/i,'Semifinal'],[/knockout round playoff|play-?off/i,'Playoff'],[/league phase|league stage/i,'Fase liga'],[/group/i,'Fase de grupos'],[/final/i,'Final']];
 const trRonda=r=>{if(!r)return '';r=String(r).replace(/^.*?,\s*/,'');for(const [re,t] of RONDA)if(re.test(r))return t+(/leg 1|1st leg/i.test(r)?' (ida)':/leg 2|2nd leg/i.test(r)?' (vuelta)':'');return ''};
 const BASE='https://site.api.espn.com/apis/';
@@ -255,8 +260,8 @@ function filaPartido(e,yo){
   const r=yo&&e.fin?resDe(e,yo):'';
   return `<div class="mrow" data-a="partido" data-id="${e.id}" data-lg="${e.lg||''}">
     <div class="when">${vivo?`<b class="live">● ${esc(e.det)}</b>`:jug?`<b>${esc(cuando(e.d))}</b>${e.st==='post'&&!e.fin?esc(e.det):'Final'}`:`<b>${esc(cuando(e.d))}</b>${/postp|aplaz|tbd/i.test(e.nm+e.det)?'Aplazado':hhmm(e.d)}`}</div>
-    <div class="tm"><div${w(e.h,e.a)}>${escudo(e.h,'s')}<span>${esc(e.h.n)}</span>${jug?`<i>${esc(e.h.s??'')}</i>`:''}</div>
-    <div${w(e.a,e.h)}>${escudo(e.a,'s')}<span>${esc(e.a.n)}</span>${jug?`<i>${esc(e.a.s??'')}</i>`:''}</div></div>
+    <div class="tm"><div${w(e.h,e.a)}>${escudo(e.h,'s')}<span>${esc(e.h.n)}${bandera(e.lg,e.h.id)}</span>${jug?`<i>${esc(e.h.s??'')}</i>`:''}</div>
+    <div${w(e.a,e.h)}>${escudo(e.a,'s')}<span>${esc(e.a.n)}${bandera(e.lg,e.a.id)}</span>${jug?`<i>${esc(e.a.s??'')}</i>`:''}</div></div>
     ${r?`<span class="res ${r}">${r}</span>`:''}</div>${!esLiga(e.lg)&&compCorto(e)?`<div class="cmp">${COMP[e.lg]?COMP[e.lg][2]:'🏆'} ${esc(compCorto(e))}${e.ro?' · '+esc(e.ro):''}</div>`:''}`}
 const esqueleto=n=>'<div class="sk"></div>'.repeat(n||3);
 const errHtml=()=>ERR?`<div class="err">${esc(ERR)}</div>`:'';
@@ -312,11 +317,11 @@ function vPartidos(f){
     pintar(h,'Partidos');
   });
 }
-function tablaHtml(tb,yo){
+function tablaHtml(tb,yo,lg){
   if(!tb||!tb.filas.length)return '<div class="note">Clasificación no disponible.</div>';
   const fav=new Set(S.favs.map(t=>t.id));
   let h=`<table class="cl"><tr><th></th><th>#</th><th style="text-align:left">Equipo</th><th>PJ</th><th>G</th><th>E</th><th>P</th><th>DG</th><th>Pts</th></tr>`;
-  tb.filas.forEach(r=>h+=`<tr class="${r.id===yo||(!yo&&fav.has(r.id))?'me':''}" data-a="equipoT" data-id="${r.id}"><td class="z" style="background:${esc(r.zc)||'transparent'}"></td><td>${r.pos}</td><td class="n">${escudo(r,'s')}<span>${esc(r.n)}</span></td><td>${r.pj}</td><td>${r.g}</td><td>${r.e}</td><td>${r.p}</td><td>${r.dg>0?'+':''}${r.dg}</td><td class="p">${r.pts}</td></tr>`);
+  tb.filas.forEach(r=>h+=`<tr class="${r.id===yo||(!yo&&fav.has(r.id))?'me':''}" data-a="equipoT" data-id="${r.id}"><td class="z" style="background:${esc(r.zc)||'transparent'}"></td><td>${r.pos}</td><td class="n">${escudo(r,'s')}<span>${esc(r.n)}${bandera(lg,r.id)}</span></td><td>${r.pj}</td><td>${r.g}</td><td>${r.e}</td><td>${r.p}</td><td>${r.dg>0?'+':''}${r.dg}</td><td class="p">${r.pts}</td></tr>`);
   h+='</table>';
   const zs={};tb.filas.forEach(r=>{if(r.zc&&r.zd)zs[r.zd]=r.zc});
   const k=Object.keys(zs);if(k.length)h+=`<div class="zl">${k.map(z=>`<span><i style="background:${esc(zs[z])}"></i>${esc(trZona(z))}</span>`).join('')}</div>`;
@@ -326,7 +331,7 @@ function vTabla(f){
   const lg=S.cfg.lgTabla,g=++gen;
   const seg=`<div class="chips">${Object.keys(TABLAS).map(l=>`<button class="${l===lg?'on':''}" data-a="lgTabla" data-l="${l}">${TABLAS[l]}</button>`).join('')}</div>`;
   pintar(seg+esqueleto(6),'Clasificación');
-  getTabla(lg,f).then(tb=>{if(!vigente(g))return;pintar(seg+errHtml()+`<div class="lab">${esc(LGL[lg])}${esLiga(lg)?'':' · fase liga'}</div><div class="card">${tablaHtml(tb)}</div>`+(esLiga(lg)?'':`<div class="note">La Copa del Rey y las eliminatorias no tienen clasificación: sus partidos salen en «Partidos» y en la ficha de cada equipo.</div>`),'Clasificación')})
+  getTabla(lg,f).then(tb=>{if(!vigente(g))return;pintar(seg+errHtml()+`<div class="lab">${esc(LGL[lg])}${esLiga(lg)?'':' · fase liga'}</div><div class="card">${tablaHtml(tb,'',lg)}</div>`+(esLiga(lg)?'':`<div class="note">La Copa del Rey y las eliminatorias no tienen clasificación: sus partidos salen en «Partidos» y en la ficha de cada equipo.</div>`),'Clasificación')})
     .catch(e=>{if(vigente(g))pintar(seg+`<div class="err">No se pudo cargar la clasificación (${esc(e.message)}).</div>`,'Clasificación')});
 }
 function equipoInfo(id,lg){const f=S.favs.find(t=>t.id===id);if(f)return f;
@@ -343,7 +348,7 @@ function vEquipo(v,f){
       const eu=[...new Set([...c.pas,...c.pro,...c.viv].map(e=>e.lg).filter(l=>/^uefa\.(champions|europa)/.test(l)))];
       const ls=[...(TABLAS[t.lg]?[t.lg]:[]),...eu.filter(l=>l!==t.lg)];
       return Promise.all(ls.map(l=>getTabla(l,f).catch(()=>null))).then(tbs=>{if(!vigente(g))return;
-        pintar(cab+seg+errHtml()+(ls.length?ls.map((l,i)=>`<div class="lab">${esc(LGL[l])}</div><div class="card">${tablaHtml(tbs[i],t.id)}</div>`).join(''):'<div class="card note">Sin clasificación disponible.</div>'),t.n)})});
+        pintar(cab+seg+errHtml()+(ls.length?ls.map((l,i)=>`<div class="lab">${esc(LGL[l])}</div><div class="card">${tablaHtml(tbs[i],t.id,l)}</div>`).join(''):'<div class="card note">Sin clasificación disponible.</div>'),t.n)})});
   getCal(t,f).then(c=>{if(!vigente(g))return;
     const l=sub==='pro'?[...c.viv,...c.pro]:c.pas;
     pintar(cab+seg+errHtml()+`<div class="card">${l.length?l.map(e=>filaPartido(e,t.id)).join(''):`<div class="note">${sub==='pro'?'No hay partidos programados.':'Aún no hay resultados esta temporada.'}</div>`}</div>`,t.n)})
@@ -382,9 +387,9 @@ async function ultimoOnce(t,antesDe){
 function vPartido(v,f){
   const g=++gen,e=buscarEvento(v.id);let lg=v.lg||(e&&e.lg)||'esp.1';
   const hero=(e,r)=>{const h=e?e.h:{n:'Local'},a=e?e.a:{n:'Visitante'},st=r&&r.st||e&&e.st,sh=r&&r.sc.home!=null?r.sc.home:h.s,sa=r&&r.sc.away!=null?r.sc.away:a.s;
-    return `<div class="hero"><div class="lg">${COMP[lg]?COMP[lg][2]+' ':''}${esc(e?compLargo(e):LGL[lg])}${e&&e.ro?' · '+esc(e.ro):''}</div><div class="vs"><div data-a="equipo" data-id="${h.id}" data-lg="${lg}">${escudo(h,'l')}${esc(h.n)}</div>
+    return `<div class="hero"><div class="lg">${COMP[lg]?COMP[lg][2]+' ':''}${esc(e?compLargo(e):LGL[lg])}${e&&e.ro?' · '+esc(e.ro):''}</div><div class="vs"><div data-a="equipo" data-id="${h.id}" data-lg="${lg}">${escudo(h,'l')}<span>${esc(h.n)}${bandera(lg,h.id)}</span></div>
       ${st==='pre'?`<div class="hr">${e?hhmm(e.d):''}</div>`:`<div class="sc">${esc(sh??'-')} - ${esc(sa??'-')}</div>`}
-      <div data-a="equipo" data-id="${a.id}" data-lg="${lg}">${escudo(a,'l')}${esc(a.n)}</div></div>
+      <div data-a="equipo" data-id="${a.id}" data-lg="${lg}">${escudo(a,'l')}<span>${esc(a.n)}${bandera(lg,a.id)}</span></div></div>
       <div class="st">${st==='in'?`<span style="color:#fecdd3;font-weight:800">● ${esc(r&&r.det||e.det)}</span>`:st==='pre'?(e?esc(largo(e.d))+(faltan(e.d)?' · '+faltan(e.d):''):''):'Final'}</div>
       ${(r&&r.ven)||(e&&e.ven)?`<div class="st" style="opacity:.75;font-size:13px">🏟 ${esc((r&&r.ven)||e.ven)}${r&&r.arb?' · 🧑‍⚖️ '+esc(r.arb):''}</div>`:''}</div>`};
   pintar(hero(e)+esqueleto(3),'Partido');
@@ -497,6 +502,7 @@ let ultVis=Date.now();document.addEventListener('visibilitychange',()=>{if(!docu
 setInterval(()=>{if(document.hidden)return;const v=V.stack[V.stack.length-1];if(v&&v.t==='partido'){const c=C['m'+v.id],e=buscarEvento(v.id);if(c&&c.d&&(c.d.st==='in'||(c.d.st==='pre'&&e&&e.d-Date.now()<75*MIN&&!c.d.lu.some(l=>l.xi.length))))vPartido(v,true);return}
   if(!v&&(V.tab==='inicio'||V.tab==='partidos')&&main.querySelector('.live'))render()},60000);
 aplicarTema();render();
+['esp.1','esp.2'].forEach(l=>getTeams(l).catch(()=>{}));
 })();
 </script>
 </body></html>
