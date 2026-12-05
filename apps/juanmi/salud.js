@@ -44,8 +44,37 @@
       try { Salud.leerPasos(dia(i)); } catch (e) { }
       try { Salud.leerDistancia(dia(i)); } catch (e) { }
     }
+    // Peso de la báscula (AllFit, Samsung Health...): últimos 60 días
+    if (pesoOk()) { try { Salud.leerPesos(Date.now() - 60 * 864e5); } catch (e) { } }
     enviar();
   }
+
+  function pesoOk() { try { return !!(Salud.pesoPermitido && Salud.pesoPermitido()); } catch (e) { return false; } }
+  // Llegan los pesos de Health Connect: el último de cada día se apunta en «Peso»
+  window.saludPesos = function (lista) {
+    if (!listo() || !lista || !lista.length) return;
+    var c = cfg(); c.pesoT = c.pesoT || {};
+    if (!c.pesoIni) c.pesoIni = Date.now();
+    var porDia = {};
+    lista.forEach(function (w) { if (w && w.kg >= 20 && w.kg <= 400 && (!porDia[w.d] || w.t > porDia[w.d].t)) porDia[w.d] = w; });
+    var cambios = 0, hoyKg = 0;
+    Object.keys(porDia).forEach(function (d) {
+      var w = porDia[d], ya = (S.weights || []).find(function (x) { return x.date === d; });
+      if (w.t <= (c.pesoT[d] || 0)) return;                       // ya apuntado (o corregido a mano después)
+      if (ya && !c.pesoT[d] && w.t < c.pesoIni) return;            // al conectar, no tocar lo que ya tenías apuntado
+      var kg = Math.round(w.kg * 10) / 10;
+      c.pesoT[d] = w.t;
+      if (ya && ya.kg === kg) return;
+      S.weights = (S.weights || []).filter(function (x) { return x.date !== d; });
+      S.weights.push({ date: d, kg: kg });
+      cambios++; if (d === dia(0)) hoyKg = kg;
+    });
+    put(c);
+    if (!cambios) return;
+    S.weights.sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+    save(); pintar();
+    aviso(hoyKg ? '⚖️ Peso de la báscula: ' + hoyKg.toLocaleString('es-ES') + ' kg' : '⚖️ ' + cambios + ' peso' + (cambios > 1 ? 's' : '') + ' de la báscula apuntado' + (cambios > 1 ? 's' : ''));
+  };
 
   window.saludPasos = function (d, n) {
     n = Math.round(+n || 0);
@@ -147,6 +176,7 @@
     var tarjeta = stepsCard;
     stepsCard = function () {
       var h = tarjeta.apply(this, arguments);
+      if (estado() === 'ok' && !pesoOk()) h += '<button class="card actbtn" onclick="saludConectar()"><span style="font-size:24px">⚖️</span><span style="flex:1;text-align:left"><b>Conectar báscula</b><small class="mut" style="display:block">El peso de tu báscula (AllFit, Samsung Health…) se apuntará solo</small></span><span class="mut">›</span></button>';
       if (estado() === 'ok') return h + '<button class="card actbtn" onclick="saludSincronizar()" style="padding:10px 14px"><span style="font-size:20px">🔄</span><span style="flex:1;text-align:left"><b>Sincronizar con Samsung Health</b><small class="mut" style="display:block">Coge ahora los pasos y envía los entrenos pendientes</small></span></button>';
       return h + '<button class="card actbtn" onclick="saludConectar()"><span style="font-size:24px">🔗</span><span style="flex:1;text-align:left"><b>Conectar con Samsung Health</b><small class="mut" style="display:block">Tus pasos se pondrán solos y tus entrenos aparecerán en Samsung Health</small></span><span class="mut">›</span></button>';
     };

@@ -8,6 +8,9 @@ import android.health.connect.HealthConnectException;
 import android.health.connect.HealthConnectManager;
 import android.health.connect.InsertRecordsResponse;
 import android.health.connect.LocalTimeRangeFilter;
+import android.health.connect.ReadRecordsRequestUsingFilters;
+import android.health.connect.ReadRecordsResponse;
+import android.health.connect.datatypes.WeightRecord;
 import android.health.connect.TimeInstantRangeFilter;
 import android.health.connect.datatypes.ActiveCaloriesBurnedRecord;
 import android.health.connect.datatypes.DistanceRecord;
@@ -23,6 +26,7 @@ import android.os.OutcomeReceiver;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.time.Instant;
@@ -40,6 +44,8 @@ public class Salud {
             "android.permission.health.WRITE_EXERCISE",
             "android.permission.health.WRITE_ACTIVE_CALORIES_BURNED"
     };
+    /** Peso (básculas): aparte, para no desconectar los pasos a quien aún no lo ha permitido. */
+    static final String PESO = "android.permission.health.READ_WEIGHT";
 
     private final Activity act;
     private final WebView web;
@@ -70,7 +76,9 @@ public class Salud {
     @JavascriptInterface
     public void pedirPermisos() {
         if (hc() == null) { js("window.saludPermisos&&window.saludPermisos('no')"); return; }
-        act.runOnUiThread(() -> act.requestPermissions(PERMISOS, REQ));
+        String[] todos = java.util.Arrays.copyOf(PERMISOS, PERMISOS.length + 1);
+        todos[PERMISOS.length] = PESO;
+        act.runOnUiThread(() -> act.requestPermissions(todos, REQ));
     }
 
     /** Llamado desde MainActivity.onRequestPermissionsResult. */
@@ -179,6 +187,43 @@ public class Salud {
         } catch (Throwable t) {
             js("window.saludGuardado&&window.saludGuardado(" + JSONObject.quote(id) + ",false," + JSONObject.quote(String.valueOf(t.getMessage())) + ")");
         }
+    }
+
+    @JavascriptInterface
+    public boolean pesoPermitido() {
+        return hc() != null && act.checkSelfPermission(PESO) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    /**
+     * Pesos guardados en Health Connect desde 'desde' (ms) hasta ahora, de cualquier app (báscula, Samsung Health...).
+     * Responde con window.saludPesos([{t: ms, d: 'yyyy-mm-dd', kg, app}]).
+     */
+    @JavascriptInterface
+    public void leerPesos(double desde) {
+        HealthConnectManager m = hc();
+        if (m == null || !pesoPermitido()) return;
+        try {
+            ReadRecordsRequestUsingFilters<WeightRecord> req = new ReadRecordsRequestUsingFilters.Builder<>(WeightRecord.class)
+                    .setTimeRangeFilter(new TimeInstantRangeFilter.Builder()
+                            .setStartTime(Instant.ofEpochMilli((long) desde)).setEndTime(Instant.now().plusSeconds(60)).build())
+                    .setPageSize(1000).build();
+            m.readRecords(req, act.getMainExecutor(), new OutcomeReceiver<ReadRecordsResponse<WeightRecord>, HealthConnectException>() {
+                @Override public void onResult(ReadRecordsResponse<WeightRecord> r) {
+                    try {
+                        JSONArray a = new JSONArray();
+                        for (WeightRecord w : r.getRecords()) {
+                            Instant t = w.getTime();
+                            a.put(new JSONObject().put("t", t.toEpochMilli())
+                                    .put("d", t.atZone(ZoneId.systemDefault()).toLocalDate().toString())
+                                    .put("kg", w.getWeight().getInGrams() / 1000.0)
+                                    .put("app", w.getMetadata().getDataOrigin().getPackageName()));
+                        }
+                        js("window.saludPesos&&window.saludPesos(" + a + ")");
+                    } catch (Throwable ignored) { }
+                }
+                @Override public void onError(HealthConnectException e) { }
+            });
+        } catch (Throwable ignored) { }
     }
 
     /** Abre los ajustes de Health Connect. */
