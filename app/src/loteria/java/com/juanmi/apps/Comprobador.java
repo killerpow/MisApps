@@ -143,7 +143,23 @@ public class Comprobador extends JobService {
                 else if (!rssFallo) error = "Loterías aún no ha publicado este sorteo";
             }
             boolean publicado = !api.isEmpty() || primero != null || rssFallo;
-            // 3) Con resultados ya publicados: Gemini, como mucho una vez por hora y 4 veces por sorteo (para no gastar cupo)
+            // 3) Con el sorteo publicado: la tabla completa de premios que publican las administraciones (sin Gemini)
+            if (premios == null && api.isEmpty() && publicado) {
+                TablaPremios tb = TablaPremios.buscar(s.getString("fecha"));
+                if (tb != null) {
+                    double precio = 0;
+                    for (int k = 0; k < nums.length(); k++) precio = Math.max(precio, nums.getJSONObject(k).optDouble("imp", 20));
+                    if (precio <= 0) precio = 20;
+                    JSONObject pr = new JSONObject();
+                    for (int k = 0; k < nums.length(); k++) {
+                        String n = nums.getJSONObject(k).getString("num");
+                        pr.put(n, tb.premio(n) * 20 / precio);   // como décimo de 20 € (igual que en la página)
+                    }
+                    premios = pr; fin = true; estado = "Comprobado con la tabla completa de premios";
+                    error = "";
+                } else if (primero != null) error = "La tabla completa de premios aún no está publicada";
+            }
+            // 4) Si no hay tabla: Gemini, como mucho una vez por hora y 4 veces por sorteo (para no gastar cupo)
             boolean tocaGemini = forzar || (r.optInt("intentosGemini") < 4 && ahora - r.optLong("ultimoGemini") > 55 * 60 * 1000L);
             if (premios == null && !gem.isEmpty() && conCupo(c) && publicado && tocaGemini) {
                 r.put("intentosGemini", r.optInt("intentosGemini") + 1);
