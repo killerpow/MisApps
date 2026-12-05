@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 
 BASE = 'https://site.api.espn.com/apis/'
 LIGAS = ['esp.1', 'esp.2']
+TABLAS = ['esp.1', 'esp.2', 'uefa.champions', 'uefa.europa', 'uefa.europa.conf']
 DEST = os.path.join(os.path.dirname(os.path.abspath(__file__)), '_site', 'futbol', 'datos')
 AHORA = time.time()
 
@@ -66,7 +67,9 @@ def rec_eventos(j):
             if isinstance(s, dict):
                 s = {'displayValue': s.get('displayValue'), 'value': s.get('value')}
             cs.append({'homeAway': c.get('homeAway'), 'team': equipo(c.get('team')), 'score': s, 'shootoutScore': c.get('shootoutScore')})
-        out.append({'id': ev.get('id'), 'date': ev.get('date'), 'league': {'slug': (ev.get('league') or {}).get('slug')},
+        lgo = ev.get('league') or {}
+        out.append({'id': ev.get('id'), 'date': ev.get('date'), 'league': {'slug': lgo.get('slug'), 'name': lgo.get('name'), 'shortName': lgo.get('shortName')},
+                    'altGameNote': co.get('altGameNote') or ev.get('altGameNote'), 'season': {'slug': (ev.get('season') or {}).get('slug')},
                     'competitions': [{'venue': {'fullName': (co.get('venue') or {}).get('fullName')},
                                       'status': {'type': {k: st.get(k) for k in ('state', 'completed', 'shortDetail', 'detail', 'name')}},
                                       'competitors': cs}]})
@@ -124,11 +127,13 @@ def main():
         t = rec_teams(j)
         guardar(f'teams_{lg}.json', t)
         equipos[lg] = [x['team']['id'] for x in t['sports'][0]['leagues'][0]['teams']]
-        trabajos[f'standings_{lg}.json'] = (BASE + f'v2/sports/soccer/{lg}/standings', rec_tabla)
         for tid in equipos[lg]:
-            u = BASE + f'site/v2/sports/soccer/{lg}/teams/{tid}/schedule'
-            trabajos[f'sched_{lg}_{tid}.json'] = (u, rec_eventos)
-            trabajos[f'fix_{lg}_{tid}.json'] = (u + '?fixture=true', rec_eventos)
+            # calendario con todas las competiciones (liga, Copa, Champions...)
+            u = BASE + f'site/v2/sports/soccer/all/teams/{tid}/schedule'
+            trabajos[f'sched_all_{tid}.json'] = (u, rec_eventos)
+            trabajos[f'fix_all_{tid}.json'] = (u + '?fixture=true', rec_eventos)
+    for lg in TABLAS:
+        trabajos[f'standings_{lg}.json'] = (BASE + f'v2/sports/soccer/{lg}/standings', rec_tabla)
 
     def hacer(item):
         nombre, (url, rec) = item
@@ -147,9 +152,9 @@ def main():
     for nombre, d in res.items():
         if not d or not nombre.startswith(('sched_', 'fix_')):
             continue
-        lg = nombre.split('_')[1]
         for ev in d['events']:
             ts = fecha(ev.get('date') or '')
+            lg = (ev.get('league') or {}).get('slug') or 'esp.1'
             if AHORA - 21 * 86400 < ts < AHORA + 3 * 86400:
                 partidos[ev['id']] = lg
 

@@ -6,7 +6,7 @@ export default {
     const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET' };
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
     const u = new URL(req.url);
-    if (req.method !== 'GET' || !/^\/apis\/(site\/)?v2\/sports\/soccer\/esp\.[12]\//.test(u.pathname))
+    if (req.method !== 'GET' || !/^\/apis\/(site\/)?v2\/sports\/soccer\/[a-z0-9._]+\//.test(u.pathname))
       return new Response('Mi Fútbol: no permitido', { status: 403, headers: cors });
     const vivo = /summary|scoreboard|schedule/.test(u.pathname);
     const r = await fetch('https://site.api.espn.com' + u.pathname + u.search, {
