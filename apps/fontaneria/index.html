@@ -228,6 +228,24 @@
   </div>
 </div>
 
+<div class="capa" id="capaCobrar">
+  <div class="hoja dialogo" style="text-align:left">
+    <h2 style="text-align:center">💶 Cobrar</h2>
+    <div id="coCli" style="text-align:center;font-size:14px;color:var(--gris);margin-bottom:6px"></div>
+    <label for="coImp">Cantidad cobrada (€)</label>
+    <input id="coImp" type="number" inputmode="decimal" step="0.01" min="0">
+    <label for="coExtra">Propina / dinero de más (€)</label>
+    <input id="coExtra" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0,00">
+    <label for="coPagar">A pagar (material, ayudante…) (€)</label>
+    <input id="coPagar" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0,00">
+    <div id="coTot" style="margin-top:10px;font-weight:700;text-align:center"></div>
+    <div class="pie" style="margin-top:12px">
+      <button type="button" class="btn btn-sec" id="coNo">Cancelar</button>
+      <button type="button" class="btn btn-prim" id="coSi" style="background:var(--verde)">Confirmar</button>
+    </div>
+  </div>
+</div>
+
 <div class="capa" id="capaBorrar">
   <div class="hoja dialogo">
     <h2 id="borrarTit">¿Eliminar?</h2>
@@ -467,7 +485,7 @@
     const t=trabajos.find(x=>x.id===b.dataset.id); if(!t) return;
     const a=b.dataset.a;
     if(a==='hecho'){ guardar({...t, completado:!t.completado, completadoEl: !t.completado?Date.now():null}); toast(!t.completado?'Marcado como completado':'Vuelve a pendiente'); }
-    if(a==='cobro'){ guardar({...t, cobro: t.cobro==='cobrado'?'pendiente':'cobrado'}); }
+    if(a==='cobro'){ if(t.cobro==='cobrado') guardar({...t, cobro:'pendiente'}); else abrirCobro(t,false); }
     if(a==='editar'){ abrirForm(t); }
     if(a==='urgente'){ guardar({...t, urgente:!t.urgente}); toast(!t.urgente?'Marcado como urgente: sube arriba':'Ya no es urgente'); }
     if(a==='subir'||a==='bajar'){
@@ -480,7 +498,7 @@
       guardar({...t, orden:oo}).then(()=>guardar({...o, orden:ot}));
     }
     if(a==='borrar'){ pedirBorrar(t); }
-    if(a==='terminar'){ guardar({...t, completado:true, completadoEl:t.completadoEl||Date.now(), cobro:'cobrado', archivado:true, archivadoEl:Date.now()}); toast('✅ Hecho y cobrado: pasado al historial'); }
+    if(a==='terminar'){ abrirCobro(t,true); }
     if(a==='avisar'){ abrirAviso(t); }
     if(a==='volver'){ abrirVolver(t); }
     if(a==='foto'){ hacerFoto(t.id); }
@@ -607,6 +625,27 @@
     avisarDuplicado();
     $('#capaForm').classList.add('ver'); window.scrollTo(0,0);
   }
+  /* Ventana de cobro: cantidad cobrada, propina y lo que hay que pagar */
+  let cobrando=null;
+  const numV=id=>parseFloat(String($(id).value).replace(',','.'))||0;
+  function coTotal(){ const c=numV('#coImp'),e=numV('#coExtra'); $('#coTot').textContent='Total cobrado: '+euros(c+e); }
+  function abrirCobro(t,terminar){
+    cobrando={t,terminar};
+    $('#coCli').textContent=(t.cliente||'Sin nombre')+(t.motivo?' – '+String(t.motivo).slice(0,50):'');
+    $('#coImp').value=t.precio||''; $('#coExtra').value=t.extra||''; $('#coPagar').value=t.pagar||'';
+    $('#coSi').textContent=terminar?'✅ Hecho y cobrado':'Confirmar cobro';
+    coTotal(); $('#capaCobrar').classList.add('ver');
+  }
+  ['#coImp','#coExtra'].forEach(id=>$(id).addEventListener('input',coTotal));
+  $('#coNo').onclick=()=>{ $('#capaCobrar').classList.remove('ver'); cobrando=null; };
+  $('#coSi').onclick=()=>{
+    if(!cobrando) return; const {t,terminar}=cobrando;
+    let n={...t, precio:numV('#coImp'), extra:numV('#coExtra'), pagar:numV('#coPagar'), cobro:'cobrado'};
+    if(terminar) n={...n, completado:true, completadoEl:t.completadoEl||Date.now(), archivado:true, archivadoEl:Date.now()};
+    guardar(n); $('#capaCobrar').classList.remove('ver'); cobrando=null;
+    toast(terminar?'✅ Hecho y cobrado: pasado al historial':'💶 Cobrado: '+euros(n.precio+n.extra));
+  };
+
   /* Aviso si el cliente ya tiene un trabajo pendiente */
   const normN=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9ñ ]/g,' ').replace(/\s+/g,' ').trim();
   const normT=x=>String(x||'').replace(/\D/g,'').slice(-9);
