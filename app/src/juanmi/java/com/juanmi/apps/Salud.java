@@ -11,6 +11,12 @@ import android.health.connect.LocalTimeRangeFilter;
 import android.health.connect.ReadRecordsRequestUsingFilters;
 import android.health.connect.ReadRecordsResponse;
 import android.health.connect.datatypes.WeightRecord;
+import android.health.connect.datatypes.BodyFatRecord;
+import android.health.connect.datatypes.LeanBodyMassRecord;
+import android.health.connect.datatypes.BoneMassRecord;
+import android.health.connect.datatypes.BodyWaterMassRecord;
+import android.health.connect.datatypes.BasalMetabolicRateRecord;
+import android.health.connect.datatypes.HeightRecord;
 import android.health.connect.TimeInstantRangeFilter;
 import android.health.connect.datatypes.ActiveCaloriesBurnedRecord;
 import android.health.connect.datatypes.DistanceRecord;
@@ -46,6 +52,15 @@ public class Salud {
     };
     /** Peso (básculas): aparte, para no desconectar los pasos a quien aún no lo ha permitido. */
     static final String PESO = "android.permission.health.READ_WEIGHT";
+    /** Composición corporal (básculas con bioimpedancia) y altura para el IMC. */
+    static final String[] CUERPO = {
+            "android.permission.health.READ_BODY_FAT",
+            "android.permission.health.READ_LEAN_BODY_MASS",
+            "android.permission.health.READ_BONE_MASS",
+            "android.permission.health.READ_BODY_WATER_MASS",
+            "android.permission.health.READ_BASAL_METABOLIC_RATE",
+            "android.permission.health.READ_HEIGHT"
+    };
 
     private final Activity act;
     private final WebView web;
@@ -76,8 +91,10 @@ public class Salud {
     @JavascriptInterface
     public void pedirPermisos() {
         if (hc() == null) { js("window.saludPermisos&&window.saludPermisos('no')"); return; }
-        String[] todos = java.util.Arrays.copyOf(PERMISOS, PERMISOS.length + 1);
-        todos[PERMISOS.length] = PESO;
+        List<String> l = new ArrayList<>(java.util.Arrays.asList(PERMISOS));
+        l.add(PESO);
+        l.addAll(java.util.Arrays.asList(CUERPO));
+        String[] todos = l.toArray(new String[0]);
         act.runOnUiThread(() -> act.requestPermissions(todos, REQ));
     }
 
@@ -221,9 +238,74 @@ public class Salud {
                         js("window.saludPesos&&window.saludPesos(" + a + ")");
                     } catch (Throwable ignored) { }
                 }
-                @Override public void onError(HealthConnectException e) { }
+                @Override public void onError(HealthConnectException e) {
+                    js("window.saludPesosError&&window.saludPesosError(" + JSONObject.quote(String.valueOf(e.getMessage())) + ")");
+                }
             });
-        } catch (Throwable ignored) { }
+        } catch (Throwable t) {
+            js("window.saludPesosError&&window.saludPesosError(" + JSONObject.quote(String.valueOf(t.getMessage())) + ")");
+        }
+    }
+
+    private interface Valor<T> { double de(T r); Instant hora(T r); }
+
+    private <T extends Record> void leerTipo(HealthConnectManager m, Class<T> c, String permiso, String nombre, long desde, Valor<T> v) {
+        if (act.checkSelfPermission(permiso) != PackageManager.PERMISSION_GRANTED) {
+            js("window.saludCuerpo&&window.saludCuerpo(" + JSONObject.quote(nombre) + ",null)");
+            return;
+        }
+        try {
+            ReadRecordsRequestUsingFilters<T> req = new ReadRecordsRequestUsingFilters.Builder<>(c)
+                    .setTimeRangeFilter(new TimeInstantRangeFilter.Builder()
+                            .setStartTime(Instant.ofEpochMilli(desde)).setEndTime(Instant.now().plusSeconds(60)).build())
+                    .setPageSize(1000).build();
+            m.readRecords(req, act.getMainExecutor(), new OutcomeReceiver<ReadRecordsResponse<T>, HealthConnectException>() {
+                @Override public void onResult(ReadRecordsResponse<T> r) {
+                    try {
+                        JSONArray a = new JSONArray();
+                        for (T x : r.getRecords()) {
+                            Instant t = v.hora(x);
+                            a.put(new JSONObject().put("t", t.toEpochMilli())
+                                    .put("d", t.atZone(ZoneId.systemDefault()).toLocalDate().toString())
+                                    .put("v", v.de(x)));
+                        }
+                        js("window.saludCuerpo&&window.saludCuerpo(" + JSONObject.quote(nombre) + "," + a + ")");
+                    } catch (Throwable ignored) { }
+                }
+                @Override public void onError(HealthConnectException e) {
+                    js("window.saludCuerpo&&window.saludCuerpo(" + JSONObject.quote(nombre) + ",null," + JSONObject.quote(String.valueOf(e.getMessage())) + ")");
+                }
+            });
+        } catch (Throwable t) {
+            js("window.saludCuerpo&&window.saludCuerpo(" + JSONObject.quote(nombre) + ",null," + JSONObject.quote(String.valueOf(t.getMessage())) + ")");
+        }
+    }
+
+    /** Composición corporal desde 'desde' (ms). Responde con window.saludCuerpo(tipo, [{t, d, v}]) por cada tipo. */
+    @JavascriptInterface
+    public void leerCuerpo(double desde) {
+        HealthConnectManager m = hc();
+        if (m == null) return;
+        long d = (long) desde;
+        leerTipo(m, BodyFatRecord.class, CUERPO[0], "grasa", d, new Valor<BodyFatRecord>() {
+            public double de(BodyFatRecord r) { return r.getPercentage().getValue(); }
+            public Instant hora(BodyFatRecord r) { return r.getTime(); } });
+        leerTipo(m, LeanBodyMassRecord.class, CUERPO[1], "magra", d, new Valor<LeanBodyMassRecord>() {
+            public double de(LeanBodyMassRecord r) { return r.getMass().getInGrams() / 1000.0; }
+            public Instant hora(LeanBodyMassRecord r) { return r.getTime(); } });
+        leerTipo(m, BoneMassRecord.class, CUERPO[2], "hueso", d, new Valor<BoneMassRecord>() {
+            public double de(BoneMassRecord r) { return r.getMass().getInGrams() / 1000.0; }
+            public Instant hora(BoneMassRecord r) { return r.getTime(); } });
+        leerTipo(m, BodyWaterMassRecord.class, CUERPO[3], "agua", d, new Valor<BodyWaterMassRecord>() {
+            public double de(BodyWaterMassRecord r) { return r.getBodyWaterMass().getInGrams() / 1000.0; }
+            public Instant hora(BodyWaterMassRecord r) { return r.getTime(); } });
+        leerTipo(m, BasalMetabolicRateRecord.class, CUERPO[4], "basal", d, new Valor<BasalMetabolicRateRecord>() {
+            public double de(BasalMetabolicRateRecord r) { return r.getBasalMetabolicRate().getInWatts() * 20.6362; }
+            public Instant hora(BasalMetabolicRateRecord r) { return r.getTime(); } });
+        // La altura casi nunca cambia: se busca en los últimos 10 años
+        leerTipo(m, HeightRecord.class, CUERPO[5], "altura", System.currentTimeMillis() - 3650L * 86400000L, new Valor<HeightRecord>() {
+            public double de(HeightRecord r) { return r.getHeight().getInMeters(); }
+            public Instant hora(HeightRecord r) { return r.getTime(); } });
     }
 
     /** Abre los ajustes de Health Connect. */
