@@ -133,8 +133,21 @@ public class Comprobador extends JobService {
                     else error = "El sorteo aún no ha terminado";
                 } catch (Exception e) { error = "No responde el servicio de resultados"; }
             }
-            // 2) Resto de sorteos (o si lo anterior falla): Gemini con búsqueda en Google
-            if (premios == null && !gem.isEmpty()) {
+            // 2) Jueves, sábado y extraordinarios: el canal RSS oficial dice si ya hay resultados y el 1er premio
+            String primero = null;
+            boolean rssFallo = false;
+            if (premios == null && api.isEmpty()) {
+                try { primero = primeroRss(s.getString("fecha")); }
+                catch (Exception e) { rssFallo = true; }
+                if (primero != null) r.put("primero", primero);
+                else if (!rssFallo) error = "Loterías aún no ha publicado este sorteo";
+            }
+            boolean publicado = !api.isEmpty() || primero != null || rssFallo;
+            // 3) Con resultados ya publicados: Gemini, como mucho una vez por hora y 4 veces por sorteo (para no gastar cupo)
+            boolean tocaGemini = forzar || (r.optInt("intentosGemini") < 4 && ahora - r.optLong("ultimoGemini") > 55 * 60 * 1000L);
+            if (premios == null && !gem.isEmpty() && conCupo(c) && publicado && tocaGemini) {
+                r.put("intentosGemini", r.optInt("intentosGemini") + 1);
+                r.put("ultimoGemini", ahora);
                 try {
                     double precio = 0;
                     StringBuilder lista = new StringBuilder();
@@ -146,6 +159,7 @@ public class Comprobador extends JobService {
                     }
                     String prompt = "Busca los resultados oficiales del sorteo de Lotería Nacional de España \"" + s.optString("nombre") + "\" celebrado el " + s.getString("fecha")
                             + (s.optString("sorteoNum").isEmpty() ? "" : " (sorteo " + s.optString("sorteoNum") + ")")
+                            + (primero != null ? ". El primer premio oficial ha sido el " + primero : "")
                             + ". El décimo de ese sorteo cuesta " + fmt(precio) + " €. Para cada uno de estos números di el premio total en euros que cobra UN décimo, sumando todas las categorías (primer y segundo premio, aproximaciones, centenas, terminaciones o extracciones de cifras, reintegro): "
                             + lista + ". Responde SOLO con JSON {\"terminado\":true|false,\"resultados\":[{\"numero\":\"12345\",\"premio\":0}]}. Si el sorteo aún no se ha celebrado o no encuentras los resultados, terminado=false.";
                     JSONObject j = gemini(gem, modelo, prompt);
@@ -162,12 +176,32 @@ public class Comprobador extends JobService {
                     } else error = "Gemini aún no encuentra los resultados publicados";
                 } catch (Exception e) {
                     String m = String.valueOf(e.getMessage());
+                    if (m.contains("429")) {
+                        java.util.Calendar cal = java.util.Calendar.getInstance();
+                        cal.set(java.util.Calendar.HOUR_OF_DAY, 9); cal.set(java.util.Calendar.MINUTE, 5);
+                        if (cal.getTimeInMillis() <= System.currentTimeMillis()) cal.add(java.util.Calendar.DAY_OF_MONTH, 1);
+                        prefs(c).edit().putLong("sinCupoHasta", cal.getTimeInMillis()).apply();
+                    }
                     error = m.contains("429") ? "Cupo gratis de Gemini gastado por hoy (se renueva hacia las 9:00)"
                           : m.contains("404") ? "Ningún modelo de Gemini disponible"
                           : m.matches(".*\\b(400|401|403)\\b.*") ? "Gemini no acepta la clave"
                           : "Gemini: " + m;
                 }
-            } else if (premios == null && gem.isEmpty() && api.isEmpty()) error = "Falta la clave de Gemini para este sorteo";
+            } else if (premios == null && publicado && gem.isEmpty() && api.isEmpty()) error = "Hay resultados, pero falta la clave de Gemini para comprobarlos todos";
+            else if (premios == null && publicado && !gem.isEmpty() && !conCupo(c)) error = "Hay resultados, pero el cupo de Gemini está gastado hasta mañana a las 9:00";
+            // Sin comprobación completa pero con el 1er premio oficial: avisar una vez con lo que se sabe
+            if (premios == null && primero != null && !r.optBoolean("avisadoPrimero")) {
+                StringBuilder pista = new StringBuilder();
+                for (int k = 0; k < nums.length(); k++) {
+                    String n = nums.getJSONObject(k).getString("num"), rel = relacion(n, primero);
+                    if (rel != null) pista.append(n).append(": ").append(rel).append("\n");
+                }
+                String nombre = s.optString("nombre", "el sorteo");
+                if (pista.length() > 0) notificar(c, id, "🎉 Puede que te haya tocado algo", nombre + " · 1er premio " + primero + "\n" + pista.toString().trim());
+                else notificar(c, id, "Resultados del " + nombre, "1er premio: " + primero + ". Ninguno de tus números coincide con él. "
+                        + (error.isEmpty() ? "Falta comprobar el 2º, las terminaciones y los reintegros." : error + "; mira el resto en la web oficial."));
+                r.put("avisadoPrimero", true);
+            }
             r.put("error", premios == null ? error : "");
             if (premios == null) {
                 r.put("intentos", r.optInt("intentos") + 1);
@@ -276,6 +310,46 @@ public class Comprobador extends JobService {
         }
         throw new Exception("respuesta incompleta");
     }
+
+    // ---------- Canal RSS oficial de Loterías (público, solo trae el 1er premio) ----------
+    static final String[] MESES = {"enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"};
+
+    /** El 1er premio del sorteo de ese día, o null si aún no está publicado. */
+    static String primeroRss(String fecha) throws Exception {
+        HttpURLConnection h = (HttpURLConnection) new URL("https://www.loteriasyapuestas.es/es/loteria-nacional/.formatoRSS").openConnection();
+        h.setConnectTimeout(15000); h.setReadTimeout(20000);
+        h.setRequestProperty("User-Agent", "MisDecimos/1.0 (lector RSS personal; Android)");
+        h.setRequestProperty("Accept", "application/rss+xml, application/xml, text/xml");
+        if (h.getResponseCode() != 200) { h.disconnect(); throw new Exception("RSS " + h.getResponseCode()); }
+        String t;
+        try (InputStream in = h.getInputStream()) { t = leer(in); } finally { h.disconnect(); }
+        String[] f = fecha.split("-");
+        String clave = "del " + f[2] + " de " + MESES[Integer.parseInt(f[1]) - 1] + " de " + f[0];
+        for (String item : t.split("<item>")) {
+            int ti = item.indexOf("<title>");
+            if (ti < 0) continue;
+            String titulo = item.substring(ti, item.indexOf("</title>", ti));
+            if (!titulo.contains(clave)) continue;
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("<strong>\\s*(\\d{1,5})\\s*</strong>").matcher(item);
+            if (m.find()) return String.format(Locale.ROOT, "%05d", Integer.parseInt(m.group(1)));
+        }
+        return null;
+    }
+
+    /** Qué tiene que ver un número con el 1er premio (o null si nada). */
+    static String relacion(String n, String p) {
+        if (n.equals(p)) return "¡es el 1er premio!";
+        int a = Integer.parseInt(n), b = Integer.parseInt(p);
+        if ((a + 1) % 100000 == b || (b + 1) % 100000 == a) return "es el anterior o el posterior al 1er premio";
+        if (n.substring(0, 3).equals(p.substring(0, 3))) return "está en la centena del 1er premio";
+        if (n.endsWith(p.substring(1))) return "termina en las 4 últimas cifras del 1er premio";
+        if (n.endsWith(p.substring(2))) return "termina en las 3 últimas cifras del 1er premio";
+        if (n.endsWith(p.substring(3))) return "termina en las 2 últimas cifras del 1er premio";
+        if (n.endsWith(p.substring(4))) return "termina igual que el 1er premio: tiene al menos el reintegro";
+        return null;
+    }
+
+    static boolean conCupo(Context c) { return System.currentTimeMillis() > prefs(c).getLong("sinCupoHasta", 0); }
 
     static int peso(int c) { return c == 429 ? 3 : c >= 500 ? 2 : 1; }
 

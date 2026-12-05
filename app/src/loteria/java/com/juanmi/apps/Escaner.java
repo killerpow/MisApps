@@ -79,6 +79,16 @@ public class Escaner {
         });
     }
 
+    /** Comprobación al abrir la app: respeta las esperas para no gastar cupo de Gemini. */
+    @JavascriptInterface
+    public void comprobarSuave() {
+        new Thread(() -> {
+            try { Comprobador.comprobarTodo(act, false); } catch (Throwable ignored) { }
+            Comprobador.programar(act);
+            js("window.__comprobado&&window.__comprobado(true)");
+        }).start();
+    }
+
     @JavascriptInterface
     public void comprobarYa() {
         new Thread(() -> {
