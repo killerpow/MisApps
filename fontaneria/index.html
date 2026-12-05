@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<link rel="apple-touch-icon" href="icono-ios.png"><link rel="icon" href="icono-ios.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Mis Trabajos"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#0f766e">
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Mis Trabajos de Fontanería</title>
+<style>
+  :root{
+    --naranja:#E8731A; --naranja-claro:#FDF0E5; --tinta:#1f2328; --gris:#6b7280;
+    --linea:#e5e7eb; --fondo:#f7f5f2; --verde:#1f9d55; --verde-claro:#e6f6ec;
+    --rojo:#c0392b; --rojo-claro:#fbeaea; --azul:#2563eb;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--fondo);color:var(--tinta);font-size:16px}
+  header{background:#fff;border-bottom:3px solid var(--naranja);padding:14px 16px 10px;position:sticky;top:0;z-index:5}
+  header h1{margin:0;font-size:19px;letter-spacing:.3px;color:var(--naranja);text-transform:uppercase}
+  header .sub{font-size:13px;color:var(--gris);margin-top:2px}
+  main{max-width:640px;margin:0 auto;padding:14px 12px 110px}
+  .resumen{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+  .resumen div{background:#fff;border:1px solid var(--linea);border-radius:10px;padding:8px;text-align:center}
+  .resumen b{display:block;font-size:17px}
+  .btn-cuentas{width:100%;margin-bottom:12px;background:#fff;border:2px solid var(--verde);color:var(--verde);font-weight:700}
+  .wa-num{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;font-weight:600;color:var(--gris)}
+  .wa-num input{flex:1;border:1px solid var(--linea);border-radius:10px;padding:9px 10px;font-size:16px;font-family:inherit}
+  .cu-per{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px}
+  .cu-per button{flex:none;border:1px solid var(--linea);background:#fff;border-radius:99px;padding:7px 12px;font-size:14px;font-weight:600;color:var(--gris)}
+  .cu-per button.on{background:var(--naranja);border-color:var(--naranja);color:#fff}
+  .cu-fila{display:flex;justify-content:space-between;align-items:baseline;padding:10px 2px;border-bottom:1px solid var(--linea);font-size:16px}
+  .cu-fila b{font-size:19px;white-space:nowrap}
+  .cu-total{background:var(--verde-claro);border-radius:12px;padding:12px 14px;margin-top:12px;display:flex;justify-content:space-between;align-items:center}
+  .cu-total b{font-size:24px;color:var(--verde)}
+  .cu-tr{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:7px 0;border-bottom:1px dashed var(--linea)}
+  .cu-tr span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .resumen span{font-size:11px;color:var(--gris);text-transform:uppercase;letter-spacing:.3px}
+  .acciones{display:flex;gap:8px;margin-bottom:12px}
+  .btn{border:0;border-radius:10px;padding:12px 14px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+  .btn-prim{background:var(--naranja);color:#fff;flex:1}
+  .btn-wa{background:#25D366;color:#fff;flex:1}
+  .btn-sec{background:#fff;color:var(--tinta);border:1px solid var(--linea)}
+  .btn-peq{padding:8px 10px;font-size:13px;border-radius:8px}
+  .filtros{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;padding-bottom:2px}
+  .filtros button{flex:none;border:1px solid var(--linea);background:#fff;border-radius:20px;padding:7px 13px;font-size:14px;font-family:inherit;color:var(--tinta)}
+  .filtros button.on{background:var(--naranja);border-color:var(--naranja);color:#fff}
+  .ficha{background:#fff;border:1px solid var(--linea);border-left:5px solid var(--naranja);border-radius:10px;padding:12px;margin-bottom:10px}
+  .ficha.hecho{border-left-color:var(--verde)}
+  .ficha.urg{border-left-color:var(--rojo);background:#fffafa}
+  .derecha{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+  .mover{display:flex;gap:4px}
+  .mover button{width:38px;height:34px;border:1px solid var(--linea);background:#fff;border-radius:8px;font-size:15px;color:var(--tinta);padding:0}
+  .mover button:disabled{opacity:.25}
+  .mover button:active{background:var(--naranja-claro)}
+  .b-urg{background:var(--rojo);color:#fff}
+  .b-volver{background:#7c3aed;color:#fff}
+  .volver{background:#f5f3ff;border:1px solid #ddd6fe;border-left:4px solid #7c3aed;border-radius:8px;padding:8px 10px;margin:8px 0;font-size:14px;white-space:pre-wrap}
+  .btn-urg-on{background:var(--rojo-claro);color:var(--rojo);border:1px solid var(--rojo)}
+  .ficha.hecho .motivo{text-decoration:line-through;color:var(--gris)}
+  .ficha-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+  .fecha{font-size:12px;color:var(--gris)}
+  .cliente{font-weight:700;font-size:16px;margin-top:2px}
+  .tel{font-size:13px;color:var(--gris)}
+  .precio{font-weight:700;font-size:18px;white-space:nowrap}
+  .motivo{margin:8px 0 6px;white-space:pre-wrap}
+  .etiqueta{font-size:11px;font-weight:700;text-transform:uppercase;color:var(--naranja);letter-spacing:.4px;margin-top:6px}
+  ul.mats{margin:4px 0 0;padding-left:18px;font-size:14px}
+  .badges{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 8px}
+  .badge{font-size:12px;font-weight:700;padding:4px 9px;border-radius:12px}
+  .b-pend{background:var(--naranja-claro);color:var(--naranja)}
+  .b-hecho{background:var(--verde-claro);color:var(--verde)}
+  .b-cobrar{background:var(--rojo-claro);color:var(--rojo)}
+  .b-cobrado{background:var(--verde-claro);color:var(--verde)}
+  .botones{display:flex;gap:6px;flex-wrap:wrap}
+  .vacio{text-align:center;color:var(--gris);padding:40px 10px}
+  .aviso{background:var(--naranja-claro);color:#8a4a12;font-size:13px;padding:8px 10px;border-radius:8px;margin-bottom:10px;display:none}
+  /* Formulario (estilo hoja) */
+  .capa{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:20;overflow-y:auto}
+  .capa.ver{display:block}
+  .hoja{background:#fff;max-width:600px;margin:16px auto;border-radius:12px;padding:18px 16px;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+  .hoja h2{color:var(--naranja);text-align:center;margin:0 0 4px;font-size:20px;text-transform:uppercase}
+  .hoja .hoy{text-align:center;font-size:14px;color:var(--gris);margin-bottom:14px}
+  label{display:block;font-size:13px;font-weight:600;margin:12px 0 4px}
+  input,textarea,select{width:100%;font-family:inherit;font-size:16px;border:0;border-bottom:1.5px solid #bbb;padding:8px 2px;background:transparent;outline:none;border-radius:0}
+  input:focus,textarea:focus{border-bottom-color:var(--naranja)}
+  textarea{border:1.5px solid #ddd;border-radius:8px;padding:8px;min-height:80px;resize:vertical;
+    background-image:repeating-linear-gradient(transparent,transparent 27px,#eee 27px,#eee 28px);line-height:28px}
+  .fila-mat{display:flex;gap:6px;align-items:center;margin-top:6px}
+  .fila-mat input.n{flex:1}
+  .fila-mat input.c{width:70px}
+  .fila-mat button{border:0;background:var(--rojo-claro);color:var(--rojo);border-radius:8px;width:34px;height:34px;font-size:18px}
+  .opciones{display:flex;gap:8px;margin-top:6px}
+  .opciones label{flex:1;margin:0;border:1.5px solid var(--linea);border-radius:10px;padding:10px;text-align:center;font-weight:600;cursor:pointer}
+  .opciones input{display:none}
+  .opciones input:checked + span{color:var(--naranja)}
+  .opciones label:has(input:checked){border-color:var(--naranja);background:var(--naranja-claro)}
+  .pie{display:flex;gap:8px;margin-top:18px}
+  .pie .btn{flex:1}
+  .dialogo{max-width:360px;text-align:center}
+  .dialogo p{margin:6px 0 16px}
+  .btn-rojo{background:var(--rojo);color:#fff}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;display:none;z-index:30}
+  .wa-texto{width:100%;min-height:200px;font-size:14px;background:#fafafa;line-height:1.4;background-image:none}
+  .fotos{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+  .fotos .ft{position:relative;width:72px;height:72px;border-radius:8px;overflow:hidden;border:1px solid var(--linea);background:#f3f3f3;padding:0;cursor:pointer}
+  .fotos .ft img{width:100%;height:100%;object-fit:cover;display:block}
+  .fotos .ft .x{position:absolute;top:2px;right:2px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:14px;line-height:22px;padding:0;cursor:pointer}
+  .visor{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:80;display:none;flex-direction:column;align-items:center;justify-content:center;padding:14px;gap:12px}
+  .visor.ver{display:flex}
+  .visor img{max-width:100%;max-height:calc(100vh - 110px);object-fit:contain;border-radius:6px}
+  .visor .pie-v{display:flex;gap:8px;width:100%;max-width:480px}
+</style>
+</head>
+<body>
+<header>
+  <button id="btnCopias" aria-label="Copia de seguridad" style="position:absolute;right:12px;top:10px;border:1px solid var(--linea);background:#fff;border-radius:10px;width:40px;height:40px;font-size:19px;cursor:pointer">🛡️</button>
+  <h1>🔧 Mis Trabajos</h1>
+  <div class="sub" id="hoyCab"></div>
+</header>
+
+<main>
+  <div class="aviso" id="aviso"></div>
+
+  <div class="resumen">
+    <div><b id="rPend">0</b><span>Pendientes</span></div>
+    <div><b id="rHechos">0</b><span>Completados</span></div>
+    <div><b id="rCobrar">0 €</b><span>Por cobrar</span></div>
+  </div>
+
+  <button class="btn btn-cuentas" id="btnCuentas">💰 Total trabajo cobrado</button>
+
+  <div class="acciones">
+    <button class="btn btn-prim" id="btnNuevo">＋ Apuntar trabajo</button>
+    <button class="btn btn-wa" id="btnWa">WhatsApp</button>
+  </div>
+
+  <div class="filtros" id="filtros">
+    <button data-f="todos" class="on">Todos</button>
+    <button data-f="pendientes">Pendientes</button>
+    <button data-f="completados">Completados</button>
+    <button data-f="cobrar">Por cobrar</button>
+    <button data-f="cobrados">Cobrados</button>
+    <button data-f="historial">📁 Historial</button>
+  </div>
+
+  <div id="lista"><div class="vacio">Cargando…</div></div>
+
+</main>
+
+<!-- Formulario -->
+<div class="capa" id="capaForm">
+  <form class="hoja" id="form">
+    <h2>Parte de trabajo</h2>
+    <div class="hoy" id="formFecha"></div>
+
+    <label for="fCliente">Cliente</label>
+    <input id="fCliente" placeholder="Nombre del cliente" autocomplete="off">
+    <div id="fDupe" style="display:none;background:#fff7ed;border:1px solid #fdba74;color:#9a3412;border-radius:10px;padding:8px 10px;margin-top:6px;font-size:14px"></div>
+
+    <label for="fTel">Nº de teléfono</label>
+    <input id="fTel" type="tel" placeholder="600 000 000" autocomplete="off">
+
+    <label for="fDir">Dirección</label>
+    <input id="fDir" placeholder="Calle, número, piso…" autocomplete="off">
+
+    <label for="fMotivo">Motivo del trabajo</label>
+    <textarea id="fMotivo" placeholder="Ej.: Fuga en el sifón del fregadero"></textarea>
+
+    <label>Materiales</label>
+    <div id="mats"></div>
+    <button type="button" class="btn btn-sec btn-peq" id="addMat" style="margin-top:8px">＋ Añadir material</button>
+
+    <label>Fotos del trabajo</label>
+    <div class="fotos" id="fFotos"></div>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button type="button" class="btn btn-sec btn-peq" id="fotoCam" style="flex:1">📷 Hacer foto</button>
+      <button type="button" class="btn btn-sec btn-peq" id="fotoGal" style="flex:1">🖼 De la galería</button>
+    </div>
+
+    <label for="fPrecio">Presupuesto (€)</label>
+    <input id="fPrecio" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0,00">
+
+    <label for="fExtra">Propina / dinero de más (€)</label>
+    <input id="fExtra" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0,00">
+
+    <label for="fPagar">A pagar (material, ayudante, gastos…) (€)</label>
+    <input id="fPagar" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0,00">
+
+    <label>Cobro</label>
+    <div class="opciones">
+      <label><input type="radio" name="cobro" value="pendiente" checked><span>Pendiente de cobrar</span></label>
+      <label><input type="radio" name="cobro" value="cobrado"><span>Cobrado</span></label>
+    </div>
+
+    <div class="pie">
+      <button type="button" class="btn btn-sec" id="cancelar">Cancelar</button>
+      <button type="submit" class="btn btn-prim">Guardar</button>
+    </div>
+  </form>
+</div>
+
+<!-- Confirmar borrado -->
+<div class="capa" id="capaCopias">
+  <div class="hoja">
+    <h2>🛡️ Copia de seguridad</h2>
+    <div style="font-size:13px;opacity:.75;margin-bottom:10px">La app ya guarda una copia sola cada día en Descargas › MisApps. Aquí puedes hacer una cuando quieras o recuperarla.</div>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-sec" style="flex:1" id="btnCopia">💾 Guardar copia</button>
+      <button class="btn btn-sec" style="flex:1" id="btnRecuperar">📂 Recuperar copia</button>
+    </div>
+    <input type="file" id="fCopia" accept=".json,application/json,text/plain" style="display:none">
+    <button class="btn btn-sec" style="width:100%;margin-top:8px" id="btnPegar">📋 Pegar texto de una copia</button>
+    <div id="zonaPegar" style="display:none;margin-top:8px">
+      <textarea id="txtCopia" rows="5" placeholder="Pega aquí el texto de la copia" style="width:100%;box-sizing:border-box;border:1px solid var(--linea);border-radius:10px;padding:10px;font-size:13px;font-family:inherit"></textarea>
+      <button class="btn btn-prim" style="width:100%;margin-top:8px" id="btnPegarOk">Recuperar desde el texto</button>
+    </div>
+    <button class="btn btn-sec" style="width:100%;margin-top:14px" id="cerrarCopias">Cerrar</button>
+  </div>
+</div>
+
+<div class="capa" id="capaCuentas">
+  <div class="hoja">
+    <h2>💰 Total trabajo cobrado</h2>
+    <div class="cu-per" id="cuPer"></div>
+    <div id="cuDatos"></div>
+    <div style="margin-top:12px"><div class="wa-num"><span>📱 Enviar a</span><input type="tel" inputmode="tel" class="waNum" placeholder="Número (ej. 600 123 456)" autocomplete="off"></div></div>
+    <div style="display:flex;gap:8px;margin-top:14px">
+      <a class="btn btn-wa" id="cuWa" target="_blank" style="flex:1;text-align:center;text-decoration:none">Enviar por WhatsApp</a>
+      <button class="btn btn-sec" style="flex:1" id="cuCerrar">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<div class="capa" id="capaCobrar">
+  <div class="hoja dialogo" style="text-align:left">
+    <h2 style="text-align:center">💶 Cobrar</h2>
+    <div id="coCli" style="text-align:center;font-size:14px;color:var(--gris);margin-bottom:6px"></div>
+    <label for="coImp">Cantidad cobrada (€)</label>
+    <input id="coImp" type="number" inputmode="decimal" step="0.01" min="0">
+    <label for="coExtra">Propina / dinero de más (€)</label>
+    <input id="coExtra" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0,00">
+    <label for="coPagar">A pagar (material, ayudante…) (€)</label>
+    <input id="coPagar" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0,00">
+    <div id="coTot" style="margin-top:10px;font-weight:700;text-align:center"></div>
+    <div class="pie" style="margin-top:12px">
+      <button type="button" class="btn btn-sec" id="coNo">Cancelar</button>
+      <button type="button" class="btn btn-prim" id="coSi" style="background:var(--verde)">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<div class="capa" id="capaSeCobro">
+  <div class="hoja dialogo">
+    <h2>✔ Trabajo completado</h2>
+    <p id="scTxt">¿Se ha cobrado ya este trabajo?</p>
+    <div class="pie">
+      <button type="button" class="btn btn-sec" id="scNo">No, pendiente de cobrar</button>
+      <button type="button" class="btn btn-prim" id="scSi" style="background:var(--verde)">Sí, cobrado</button>
+    </div>
+  </div>
+</div>
+
+<div class="capa" id="capaBorrar">
+  <div class="hoja dialogo">
+    <h2 id="borrarTit">¿Eliminar?</h2>
+    <p id="borrarTxt">Este trabajo se borrará para siempre.</p>
+    <button class="btn btn-prim" id="aHistorial" style="width:100%;margin-bottom:10px">📁 Pasar al historial (no se borra)</button>
+    <div class="pie">
+      <button class="btn btn-sec" id="noBorrar">No, dejarlo</button>
+      <button class="btn btn-rojo" id="siBorrar">Sí, eliminar</button>
+    </div>
+  </div>
+</div>
+
+<!-- WhatsApp -->
+<div class="capa" id="capaWa">
+  <div class="hoja">
+    <h2>Enviar por WhatsApp</h2>
+    <div class="hoy">Trabajos pendientes con sus materiales</div>
+    <textarea class="wa-texto" id="waTexto" readonly></textarea>
+    <div class="wa-num"><span>📱 Enviar a</span><input type="tel" inputmode="tel" class="waNum" placeholder="Número (ej. 600 123 456)" autocomplete="off"></div>
+    <div class="pie">
+      <button class="btn btn-sec" id="waCerrar">Cerrar</button>
+      <button class="btn btn-sec" id="waCopiar">Copiar</button>
+      <a class="btn btn-wa" id="waEnviar" href="#" target="_blank" rel="noopener">Abrir WhatsApp</a>
+    </div>
+  </div>
+</div>
+
+<div class="capa" id="capaAviso">
+  <div class="hoja">
+    <h2>💬 Avisar al cliente</h2>
+    <div class="hoy" id="avCliente"></div>
+    <label for="avTel">Teléfono</label>
+    <input id="avTel" type="tel" placeholder="600 000 000">
+    <label>Elige un mensaje (puedes cambiarlo)</label>
+    <div id="avOpciones" style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px"></div>
+    <textarea class="wa-texto" id="avTexto" style="min-height:110px"></textarea>
+    <div class="pie">
+      <button class="btn btn-sec" id="avCerrar">Cerrar</button>
+      <button class="btn btn-wa" id="avEnviar">Enviar por WhatsApp</button>
+    </div>
+  </div>
+</div>
+
+<div class="capa" id="capaVolver">
+  <div class="hoja">
+    <h2>🔁 Hay que volver</h2>
+    <div class="hoy" id="vuCliente"></div>
+    <label for="vuNota">¿Qué ha quedado pendiente?</label>
+    <textarea id="vuNota" rows="4" placeholder="Ej: falta cambiar la llave de paso, traer el latiguillo de 40 cm…"></textarea>
+    <label>¿Cuándo volvemos?</label>
+    <div id="vuCuando" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
+      <button type="button" class="btn btn-sec btn-peq" data-c="">Sin fecha</button>
+      <button type="button" class="btn btn-sec btn-peq" data-c="asap">⚡ Lo antes posible</button>
+      <button type="button" class="btn btn-sec btn-peq" data-c="dia">📅 Elegir día</button>
+    </div>
+    <input id="vuFecha" type="date" style="display:none">
+    <div class="pie">
+      <button class="btn btn-sec" id="vuCerrar">Cancelar</button>
+      <button class="btn btn-prim" id="vuGuardar">Guardar</button>
+    </div>
+    <button class="btn btn-sec" id="vuQuitar" style="width:100%;margin-top:10px">✔ Ya hemos vuelto (quitar aviso)</button>
+  </div>
+</div>
+
+<!-- Ver una foto -->
+<div class="visor" id="visor">
+  <img id="visorImg" alt="Foto del trabajo">
+  <div class="pie-v">
+    <button type="button" class="btn btn-sec" id="visorCompartir" style="flex:1">📤 Compartir</button>
+    <button type="button" class="btn btn-sec" id="visorBorrar" style="flex:1;color:var(--rojo)">🗑 Borrar</button>
+    <button type="button" class="btn btn-prim" id="visorCerrar" style="flex:1">Cerrar</button>
+  </div>
+</div>
+<input type="file" id="fotoInCam" accept="image/*" capture="environment" style="display:none">
+<input type="file" id="fotoInGal" accept="image/*" multiple style="display:none">
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  const $ = s => document.querySelector(s);
+  const DIAS = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+  const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  const fechaLarga = d => `${DIAS[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]} de ${d.getFullYear()}`;
+  const fechaCorta = d => `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`;
+  const hora = d => `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+  const euros = n => (Number(n)||0).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' €';
+  const esc = s => String(s??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  const cap = t => t.charAt(0).toUpperCase()+t.slice(1);
+  $('#hoyCab').textContent = 'Hoy: ' + cap(fechaLarga(new Date()));
+
+  // ---------- Almacenamiento ----------
+  let trabajos = [];
+  let coleccion = null;       // db collection
+  let modoLocal = false;
+  const LS = 'trabajos_fontaneria_v1';
+
+  function avisar(t){ const a=$('#aviso'); a.textContent=t; a.style.display=t?'block':'none'; }
+  function toast(t){ const e=$('#toast'); e.textContent=t; e.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>e.style.display='none',2200); }
+
+  function cargarLocal(){
+    modoLocal = true;
+    try{ trabajos = JSON.parse(localStorage.getItem(LS)||'[]'); }catch(e){ trabajos=[]; }
+    pintar();
+  }
+  function guardarLocal(){ try{ localStorage.setItem(LS, JSON.stringify(trabajos)); }catch(e){} }
+
+  async function iniciar(){
+    let db=null, user=null;
+    try{ [db,user] = await Promise.all([window.claude?.use?.('db'), window.claude?.use?.('user')]); }catch(e){}
+    let uid=null;
+    try{ uid = user ? await user.id() : null; }catch(e){}
+    if(!db || !uid){
+      cargarLocal();
+      return;
+    }
+    coleccion = db.collection('data/users/'+uid);
+    const temp = setTimeout(()=>avisar('No se pueden cargar los datos todavía. Revisa la conexión.'),10000);
+    coleccion.onSnapshot(snap=>{
+      if(!snap.metadata.fromCache){ clearTimeout(temp); avisar(''); }
+      trabajos = snap.docs.map(d=>({id:d.id, ...d.data()}));
+      pintar();
+    }, err=>{
+      clearTimeout(temp);
+      avisar('No se pudieron cargar los datos guardados. Se usará el almacenamiento del móvil.');
+      coleccion=null; cargarLocal();
+    });
+  }
+
+  async function guardar(t){
+    if(t.cobro==='cobrado'){ if(!t.cobradoEl) t={...t,cobradoEl:Date.now()}; } else if(t.cobradoEl){ t={...t}; delete t.cobradoEl; }
+    if(coleccion){
+      try{ const {id,...datos}=t; await coleccion.doc(id).set(datos); }
+      catch(e){ toast(e && e.code==='quota_exceeded' ? 'Almacenamiento lleno: elimina trabajos antiguos' : 'No se pudo guardar'); }
+    } else {
+      const i = trabajos.findIndex(x=>x.id===t.id);
+      if(i>=0) trabajos[i]=t; else trabajos.push(t);
+      guardarLocal(); pintar();
+    }
+  }
+  async function borrar(id){
+    const tb=trabajos.find(x=>x.id===id); if(tb) (tb.fotos||[]).forEach(fotoDel);
+    if(coleccion){ try{ await coleccion.doc(id).delete(); }catch(e){ toast('No se pudo eliminar'); } }
+    else { trabajos = trabajos.filter(x=>x.id!==id); guardarLocal(); pintar(); }
+  }
+
+  // ---------- Pintar lista ----------
+  let filtro='todos';
+  $('#filtros').addEventListener('click',e=>{
+    const b=e.target.closest('button'); if(!b) return;
+    filtro=b.dataset.f;
+    document.querySelectorAll('#filtros button').forEach(x=>x.classList.toggle('on',x===b));
+    pintar();
+  });
+
+  const getOrden = t => (typeof t.orden==='number') ? t.orden : -(t.fecha||0);
+  const porPrioridad = (a,b) => ((b.urgente?1:0)-(a.urgente?1:0)) || (getOrden(a)-getOrden(b));
+  function pintar(){
+    const todo = [...trabajos].sort(porPrioridad);
+    const orden = todo.filter(t=>!t.archivado);
+    const pend = orden.filter(t=>!t.completado);
+    $('#rPend').textContent = pend.length;
+    $('#rHechos').textContent = orden.length - pend.length;
+    $('#rCobrar').textContent = euros(todo.filter(t=>t.cobro!=='cobrado').reduce((s,t)=>s+(Number(t.precio)||0),0));
+
+    const enHist = filtro==='historial';
+    const vis = enHist
+      ? todo.filter(t=>t.archivado).sort((a,b)=>(b.archivadoEl||0)-(a.archivadoEl||0))
+      : orden.filter(t=>{
+      if(filtro==='pendientes') return !t.completado;
+      if(filtro==='completados') return t.completado;
+      if(filtro==='cobrar') return t.cobro!=='cobrado';
+      if(filtro==='cobrados') return t.cobro==='cobrado';
+      return true;
+    });
+    const L=$('#lista');
+    if(!vis.length){ L.innerHTML = enHist
+      ? '<div class="vacio">El historial está vacío.<br>Aquí irán los trabajos que pases al historial.</div>'
+      : '<div class="vacio">No hay trabajos aquí.<br>Pulsa <b>＋ Apuntar trabajo</b> para empezar.</div>'; return; }
+    const cab = enHist ? `<div class="vacio" style="padding:6px 0 12px;font-size:14px">📁 ${vis.length} trabajo${vis.length===1?'':'s'} en el historial · ${euros(vis.reduce((s,t)=>s+(Number(t.precio)||0),0))}</div>` : '';
+    L.innerHTML = cab + vis.map((t,i)=>{
+      const d=new Date(t.fecha||Date.now());
+      const mats=(t.materiales||[]).filter(m=>m.nombre);
+      const puedeSubir = i>0 && !!vis[i-1].urgente===!!t.urgente;
+      const puedeBajar = i<vis.length-1 && !!vis[i+1].urgente===!!t.urgente;
+      return `<div class="ficha ${t.completado?'hecho':''} ${t.urgente&&!t.completado?'urg':''}">
+        <div class="ficha-top">
+          <div>
+            <div class="fecha">📅 ${cap(fechaLarga(d))} · ${hora(d)}</div>
+            <div class="cliente">${esc(t.cliente||'Sin nombre')}</div>
+            ${t.tel?`<div class="tel">📞 ${esc(t.tel)}</div>`:''}
+            ${t.dir?`<div class="tel">📍 ${esc(t.dir)}</div>`:''}
+          </div>
+          <div class="derecha">
+            <div class="precio">${euros(t.precio)}</div>${Number(t.extra)>0?`<div style="font-size:12px;color:var(--verde);font-weight:600;text-align:right">+ ${euros(t.extra)} propina</div>`:''}${Number(t.pagar)>0?`<div style="font-size:12px;color:var(--rojo);font-weight:600;text-align:right">− ${euros(t.pagar)} a pagar</div>`:''}
+            <div class="mover" ${enHist?'style="display:none"':''}>
+              <button data-a="subir" data-id="${t.id}" aria-label="Subir" ${puedeSubir?'':'disabled'}>▲</button>
+              <button data-a="bajar" data-id="${t.id}" aria-label="Bajar" ${puedeBajar?'':'disabled'}>▼</button>
+            </div>
+          </div>
+        </div>
+        ${t.motivo?`<div class="etiqueta">Motivo</div><div class="motivo">${esc(t.motivo)}</div>`:''}
+        ${mats.length?`<div class="etiqueta">Materiales</div><ul class="mats">${mats.map(m=>`<li>${m.cant?esc(m.cant)+' × ':''}${esc(m.nombre)}</li>`).join('')}</ul>`:''}
+        ${(t.fotos||[]).length?`<div class="etiqueta">Fotos</div><div class="fotos">${t.fotos.map(f=>`<button type="button" class="ft" data-foto="${esc(f)}" data-tid="${t.id}"><img data-fid="${esc(f)}" alt="Foto"></button>`).join('')}</div>`:''}
+        ${t.volver&&t.volver.nota&&!t.completado?`<div class="etiqueta">Queda pendiente</div><div class="volver">${esc(t.volver.nota)}</div>`:''}
+        <div class="badges">
+          ${t.volver&&!t.completado?`<span class="badge b-volver">🔁 Hay que volver${t.volver.fecha?' · '+cap(diaVolver(t.volver.fecha)):''}</span>`:''}
+          ${t.urgente?'<span class="badge b-urg">🔥 URGENTE</span>':''}
+          <span class="badge ${t.completado?'b-hecho':'b-pend'}">${t.completado?'✔ Completado':'⏳ Pendiente'}</span>
+          <span class="badge ${t.cobro==='cobrado'?'b-cobrado':'b-cobrar'}">${t.cobro==='cobrado'?'💶 Cobrado':'💶 Pendiente de cobrar'}</span>
+        </div>
+        ${t.archivado?`<div class="botones">
+          <button class="btn btn-sec btn-peq" data-a="desarchivar" data-id="${t.id}">↩ Sacar del historial</button>
+          <button class="btn btn-sec btn-peq" data-a="cobro" data-id="${t.id}">${t.cobro==='cobrado'?'Marcar sin cobrar':'Marcar cobrado'}</button>
+          <button class="btn btn-sec btn-peq" data-a="editar" data-id="${t.id}">✏️ Editar</button>
+          <button class="btn btn-sec btn-peq" data-a="borrar" data-id="${t.id}" style="color:var(--rojo)">🗑 Eliminar</button>
+        </div>`:`<div class="botones">
+          ${!t.completado?`<button class="btn btn-wa btn-peq" data-a="avisar" data-id="${t.id}" style="flex:1 1 100%;width:100%">💬 Avisar al cliente por WhatsApp</button>`:''}
+          ${!t.completado?`<button class="btn btn-sec btn-peq" data-a="volver" data-id="${t.id}" style="flex:1 1 100%;width:100%;color:#7c3aed;border-color:#ddd6fe">🔁 ${t.volver?'Cambiar lo que queda pendiente':'Hay que volver otro día'}</button>`:''}
+          <button class="btn btn-sec btn-peq" data-a="foto" data-id="${t.id}" style="flex:1 1 100%;width:100%">📷 Hacer foto del trabajo</button>
+          <button class="btn btn-prim btn-peq" data-a="terminar" data-id="${t.id}" style="flex:1 1 100%;width:100%;background:#16a34a">✅ Hecho y cobrado → Historial</button>
+          <button class="btn ${t.completado?'btn-sec':'btn-prim'} btn-peq" data-a="hecho" data-id="${t.id}">${t.completado?'↩ Marcar pendiente':'✔ Completado'}</button>
+          <button class="btn btn-sec btn-peq" data-a="cobro" data-id="${t.id}">${t.cobro==='cobrado'?'Marcar sin cobrar':'Marcar cobrado'}</button>
+          <button class="btn ${t.urgente?'btn-urg-on':'btn-sec'} btn-peq" data-a="urgente" data-id="${t.id}">${t.urgente?'🔥 Quitar urgente':'🔥 Urgente'}</button>
+          <button class="btn btn-sec btn-peq" data-a="editar" data-id="${t.id}">✏️ Editar</button>
+          <button class="btn btn-sec btn-peq" data-a="borrar" data-id="${t.id}" style="color:var(--rojo)">🗑 Eliminar</button>
+        </div>`}
+      </div>`;
+    }).join('');
+    cargarMiniaturas(L);
+  }
+
+  $('#lista').addEventListener('click',e=>{
+    const fb=e.target.closest('button[data-foto]'); if(fb){ abrirVisor(fb.dataset.foto, fb.dataset.tid); return; }
+    const b=e.target.closest('button[data-a]'); if(!b) return;
+    const t=trabajos.find(x=>x.id===b.dataset.id); if(!t) return;
+    const a=b.dataset.a;
+    if(a==='hecho'){
+      if(t.completado || t.cobro==='cobrado'){ guardar({...t, completado:!t.completado, completadoEl: !t.completado?Date.now():null}); toast(!t.completado?'Marcado como completado':'Vuelve a pendiente'); }
+      else preguntarCobro(t);
+    }
+    if(a==='cobro'){ if(t.cobro==='cobrado') guardar({...t, cobro:'pendiente'}); else abrirCobro(t,false); }
+    if(a==='editar'){ abrirForm(t); }
+    if(a==='urgente'){ guardar({...t, urgente:!t.urgente}); toast(!t.urgente?'Marcado como urgente: sube arriba':'Ya no es urgente'); }
+    if(a==='subir'||a==='bajar'){
+      const vis=[...document.querySelectorAll('#lista button[data-a=subir]')].map(x=>x.dataset.id);
+      const i=vis.indexOf(t.id), j=a==='subir'?i-1:i+1;
+      const o=trabajos.find(x=>x.id===vis[j]);
+      if(!o || !!o.urgente!==!!t.urgente) return;
+      let ot=getOrden(t), oo=getOrden(o);
+      if(ot===oo){ oo = a==='subir' ? ot-1 : ot+1; }
+      guardar({...t, orden:oo}).then(()=>guardar({...o, orden:ot}));
+    }
+    if(a==='borrar'){ pedirBorrar(t); }
+    if(a==='terminar'){ abrirCobro(t,true); }
+    if(a==='avisar'){ abrirAviso(t); }
+    if(a==='volver'){ abrirVolver(t); }
+    if(a==='foto'){ hacerFoto(t.id); }
+    if(a==='desarchivar'){ guardar({...t, archivado:false, archivadoEl:null}); toast('Vuelve a la lista principal'); }
+  });
+
+  // ---------- Fotos (se guardan en el móvil, aparte de los datos) ----------
+  let fotosDB=null;
+  function abrirFotosDB(){
+    if(fotosDB) return fotosDB;
+    fotosDB=new Promise((ok,ko)=>{ try{ const r=indexedDB.open('mis-trabajos-fotos',1);
+      r.onupgradeneeded=()=>r.result.createObjectStore('f');
+      r.onsuccess=()=>ok(r.result); r.onerror=()=>ko(r.error); }catch(e){ ko(e); } });
+    return fotosDB;
+  }
+  const fotoCache={};
+  function fotoGet(id){
+    if(fotoCache[id]) return Promise.resolve(fotoCache[id]);
+    return abrirFotosDB().then(db=>new Promise(ok=>{ const q=db.transaction('f').objectStore('f').get(id); q.onsuccess=()=>{ if(q.result) fotoCache[id]=q.result; ok(q.result||null); }; q.onerror=()=>ok(null); })).catch(()=>null);
+  }
+  function fotoPut(id,data){
+    fotoCache[id]=data;
+    return abrirFotosDB().then(db=>new Promise((ok,ko)=>{ const tx=db.transaction('f','readwrite'); tx.objectStore('f').put(data,id); tx.oncomplete=()=>ok(); tx.onerror=()=>ko(tx.error); }));
+  }
+  function fotoDel(id){
+    delete fotoCache[id];
+    abrirFotosDB().then(db=>{ db.transaction('f','readwrite').objectStore('f').delete(id); }).catch(()=>{});
+  }
+  const nuevaFotoId=()=>'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+  function cargarMiniaturas(raiz){
+    raiz.querySelectorAll('img[data-fid]').forEach(im=>{ fotoGet(im.dataset.fid).then(d=>{ if(d) im.src=d; else im.closest('.ft')&&(im.closest('.ft').style.opacity='.35'); }); });
+  }
+  function comprimir(file){
+    return new Promise((ok,ko)=>{ const u=URL.createObjectURL(file), im=new Image();
+      im.onload=()=>{ const M=1600, k=Math.min(1,M/Math.max(im.naturalWidth,im.naturalHeight)), c=document.createElement('canvas');
+        c.width=Math.round(im.naturalWidth*k); c.height=Math.round(im.naturalHeight*k);
+        const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(im,0,0,c.width,c.height);
+        URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg',0.82)); };
+      im.onerror=()=>{ URL.revokeObjectURL(u); ko(); }; im.src=u; });
+  }
+  // Destino de la foto: 'form' (formulario abierto) o el id de un trabajo
+  let fotoDestino=null;
+  async function recibirFoto(data){
+    if(!data || !fotoDestino) return;
+    const id=nuevaFotoId();
+    try{ await fotoPut(id,data); }catch(e){ toast('No se pudo guardar la foto'); return; }
+    if(fotoDestino==='form'){ fotosForm.push(id); fotosNuevas.push(id); pintarFotosForm(); toast('📷 Foto añadida'); return; }
+    const t=trabajos.find(x=>x.id===fotoDestino); if(!t){ fotoDel(id); return; }
+    await guardar({...t, fotos:[...(t.fotos||[]), id]}); toast('📷 Foto guardada en el trabajo de '+(t.cliente||'este cliente'));
+  }
+  window.__fotoHecha=d=>{ recibirFoto(d); };
+  const camaraNativa=()=>{ try{ return !!(window.Escaner&&Escaner.fotoDisponible&&Escaner.fotoDisponible()); }catch(e){ return false; } };
+  function hacerFoto(destino){
+    fotoDestino=destino;
+    if(camaraNativa()){ try{ Escaner.foto(); return; }catch(e){} }
+    $('#fotoInCam').click();
+  }
+  async function archivosAFotos(files){
+    const L=[...(files||[])].filter(f=>/^image\//.test(f.type)); if(!L.length) return;
+    toast('Añadiendo '+(L.length===1?'foto':L.length+' fotos')+'…');
+    for(const f of L){ try{ await recibirFoto(await comprimir(f)); }catch(e){} }
+  }
+  $('#fotoInCam').onchange=e=>{ const f=e.target.files; archivosAFotos(f).then(()=>{ e.target.value=''; }); };
+  $('#fotoInGal').onchange=e=>{ const f=e.target.files; archivosAFotos(f).then(()=>{ e.target.value=''; }); };
+  $('#fotoCam').onclick=()=>hacerFoto('form');
+  $('#fotoGal').onclick=()=>{ fotoDestino='form'; $('#fotoInGal').click(); };
+  let fotosForm=[], fotosNuevas=[];
+  function pintarFotosForm(){
+    const c=$('#fFotos');
+    c.innerHTML=fotosForm.map(f=>`<div class="ft"><img data-fid="${esc(f)}" alt="Foto" data-ver="${esc(f)}"><button type="button" class="x" data-quitar="${esc(f)}" aria-label="Quitar">×</button></div>`).join('');
+    cargarMiniaturas(c);
+  }
+  $('#fFotos').addEventListener('click',e=>{
+    const q=e.target.closest('[data-quitar]'); if(q){ fotosForm=fotosForm.filter(f=>f!==q.dataset.quitar); pintarFotosForm(); return; }
+    const v=e.target.closest('[data-ver]'); if(v) abrirVisor(v.dataset.ver, null);
+  });
+  // Visor
+  let visorF=null, visorT=null;
+  function abrirVisor(f,tid){
+    visorF=f; visorT=tid;
+    $('#visorBorrar').style.display=tid?'':'none';
+    $('#visorImg').removeAttribute('src');
+    fotoGet(f).then(d=>{ if(d) $('#visorImg').src=d; else toast('Esta foto no está en este móvil'); });
+    $('#visor').classList.add('ver');
+  }
+  $('#visorCerrar').onclick=()=>$('#visor').classList.remove('ver');
+  $('#visor').onclick=e=>{ if(e.target.id==='visor') $('#visor').classList.remove('ver'); };
+  $('#visorBorrar').onclick=()=>{
+    const t=trabajos.find(x=>x.id===visorT); if(!t||!visorF) return;
+    if(!confirm('¿Borrar esta foto del trabajo?')) return;
+    fotoDel(visorF); guardar({...t, fotos:(t.fotos||[]).filter(f=>f!==visorF)});
+    $('#visor').classList.remove('ver'); toast('Foto borrada');
+  };
+  $('#visorCompartir').onclick=async()=>{
+    const d=visorF&&await fotoGet(visorF); if(!d) return;
+    const t=trabajos.find(x=>x.id===visorT);
+    const nombre='trabajo-'+String((t&&t.cliente)||'foto').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'.jpg';
+    if(window.AndroidApp&&AndroidApp.shareFile){ AndroidApp.shareFile(nombre,d,''); return; }
+    try{ const b=await (await fetch(d)).blob(); const file=new File([b],nombre,{type:'image/jpeg'});
+      if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file]}); return; } }catch(e){ if(e&&e.name==='AbortError') return; }
+    const a=document.createElement('a'); a.href=d; a.download=nombre; document.body.appendChild(a); a.click(); a.remove();
+  };
+
+  // ---------- Formulario ----------
+  let editando=null;
+  function filaMat(m={}){
+    const f=document.createElement('div'); f.className='fila-mat';
+    f.innerHTML=`<input class="c" placeholder="Cant." value="${esc(m.cant||'')}"><input class="n" placeholder="Material (ej.: tubo PVC 40mm)" value="${esc(m.nombre||'')}"><button type="button" aria-label="Quitar">×</button>`;
+    f.querySelector('button').onclick=()=>f.remove();
+    $('#mats').appendChild(f);
+  }
+  $('#addMat').onclick=()=>{ filaMat(); $('#mats').lastElementChild.querySelector('.n').focus(); };
+
+  function abrirForm(t){
+    editando=t||null;
+    const d=new Date(t?.fecha||Date.now());
+    $('#formFecha').textContent = (t?'Apuntado el ':'Fecha: ') + cap(fechaLarga(d)) + ' · ' + hora(d);
+    $('#fCliente').value=t?.cliente||''; $('#fTel').value=t?.tel||''; $('#fDir').value=t?.dir||'';
+    $('#fMotivo').value=t?.motivo||''; $('#fPrecio').value=t?.precio??''; $('#fPagar').value=t?.pagar||''; $('#fExtra').value=t?.extra||'';
+    document.querySelector(`input[name=cobro][value=${t?.cobro==='cobrado'?'cobrado':'pendiente'}]`).checked=true;
+    $('#mats').innerHTML='';
+    (t?.materiales?.length?t.materiales:[{}]).forEach(filaMat);
+    fotosForm=[...(t?.fotos||[])]; fotosNuevas=[]; pintarFotosForm();
+    avisarDuplicado();
+    $('#capaForm').classList.add('ver'); window.scrollTo(0,0);
+  }
+  /* Ventana de cobro: cantidad cobrada, propina y lo que hay que pagar */
+  let cobrando=null;
+  const numV=id=>parseFloat(String($(id).value).replace(',','.'))||0;
+  function coTotal(){ const c=numV('#coImp'),e=numV('#coExtra'); $('#coTot').textContent='Total cobrado: '+euros(c+e); }
+  function abrirCobro(t,terminar){
+    cobrando={t,terminar};
+    $('#coCli').textContent=(t.cliente||'Sin nombre')+(t.motivo?' – '+String(t.motivo).slice(0,50):'');
+    $('#coImp').value=t.precio||''; $('#coExtra').value=t.extra||''; $('#coPagar').value=t.pagar||'';
+    $('#coSi').textContent=terminar?'✅ Hecho y cobrado':'Confirmar cobro';
+    coTotal(); $('#capaCobrar').classList.add('ver');
+  }
+  let scT=null;
+  function preguntarCobro(t){ scT=t; $('#scTxt').textContent='¿Se ha cobrado ya el trabajo de '+(t.cliente||'este cliente')+'?'; $('#capaSeCobro').classList.add('ver'); }
+  $('#scNo').onclick=()=>{ const t=scT; scT=null; $('#capaSeCobro').classList.remove('ver'); if(!t) return;
+    guardar({...t, completado:true, completadoEl:Date.now(), cobro:'pendiente'}); toast('Completado · pendiente de cobrar'); };
+  $('#scSi').onclick=()=>{ const t=scT; scT=null; $('#capaSeCobro').classList.remove('ver'); if(!t) return;
+    const c={...t, completado:true, completadoEl:Date.now()}; guardar(c); abrirCobro(c,false); };
+  ['#coImp','#coExtra'].forEach(id=>$(id).addEventListener('input',coTotal));
+  $('#coNo').onclick=()=>{ $('#capaCobrar').classList.remove('ver'); cobrando=null; };
+  $('#coSi').onclick=()=>{
+    if(!cobrando) return; const {t,terminar}=cobrando;
+    let n={...t, precio:numV('#coImp'), extra:numV('#coExtra'), pagar:numV('#coPagar'), cobro:'cobrado'};
+    if(terminar) n={...n, completado:true, completadoEl:t.completadoEl||Date.now(), archivado:true, archivadoEl:Date.now()};
+    guardar(n); $('#capaCobrar').classList.remove('ver'); cobrando=null;
+    toast(terminar?'✅ Hecho y cobrado: pasado al historial':'💶 Cobrado: '+euros(n.precio+n.extra));
+  };
+
+  /* Aviso si el cliente ya tiene un trabajo pendiente */
+  const normN=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9ñ ]/g,' ').replace(/\s+/g,' ').trim();
+  const normT=x=>String(x||'').replace(/\D/g,'').slice(-9);
+  function duplicados(){
+    const n=normN($('#fCliente').value),tl=normT($('#fTel').value);
+    if(!n&&tl.length<9)return [];
+    return trabajos.filter(t=>!t.completado&&!t.archivado&&(!editando||t.id!==editando.id)&&(()=>{
+      const m=normN(t.cliente),mt=normT(t.tel);
+      if(tl.length===9&&mt===tl)return true;
+      if(!n||!m)return false;
+      return m===n||(n.length>=4&&m.length>=4&&(m.includes(n)||n.includes(m)));})());
+  }
+  function avisarDuplicado(){
+    const d=duplicados(),box=$('#fDupe');
+    if(!d.length){box.style.display='none';return}
+    box.innerHTML='⚠️ <b>Ya tienes pendiente'+(d.length>1?'s '+d.length+' trabajos':' un trabajo')+' de este cliente:</b>'+d.slice(0,3).map(t=>`<div style="margin-top:4px">• ${esc(t.cliente||'Sin nombre')}${t.motivo?' – '+esc(String(t.motivo).slice(0,50)):''} <span style="opacity:.75">(${new Date(t.fecha).toLocaleDateString('es-ES')})</span></div>`).join('');
+    box.style.display='block';
+  }
+  $('#fCliente').addEventListener('input',avisarDuplicado);
+  $('#fTel').addEventListener('input',avisarDuplicado);
+
+  function cerrarForm(){ $('#capaForm').classList.remove('ver'); editando=null; fotosNuevas=[]; }
+  $('#btnNuevo').onclick=()=>abrirForm();
+  $('#cancelar').onclick=()=>{ fotosNuevas.forEach(fotoDel); cerrarForm(); };
+
+  $('#form').addEventListener('submit',e=>{
+    e.preventDefault();
+    const materiales=[...document.querySelectorAll('#mats .fila-mat')].map(f=>({cant:f.querySelector('.c').value.trim(), nombre:f.querySelector('.n').value.trim()})).filter(m=>m.nombre);
+    const motivo=$('#fMotivo').value.trim(), cliente=$('#fCliente').value.trim();
+    if(!motivo && !cliente){ toast('Escribe al menos el cliente o el motivo'); return; }
+    if(!editando){ const d=duplicados(); if(d.length && !confirm(`⚠️ Ya tienes pendiente${d.length>1?'s '+d.length+' trabajos':' un trabajo'} de ${d[0].cliente||'este cliente'}${d[0].motivo?' («'+String(d[0].motivo).slice(0,40)+'»)':''}.\n\n¿Apuntar este trabajo nuevo igualmente?`)) return; }
+    const t={
+      ...(editando||{}), // conserva «hay que volver», historial y lo demás que no está en el formulario
+      id: editando?.id || ('t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),
+      fecha: editando?.fecha || Date.now(),
+      orden: editando ? getOrden(editando) : Math.min(0, ...trabajos.map(getOrden)) - 1,
+      urgente: editando?.urgente || false,
+      cliente, tel:$('#fTel').value.trim(), dir:$('#fDir').value.trim(), motivo, materiales,
+      precio: parseFloat(String($('#fPrecio').value).replace(',','.'))||0,
+      pagar: parseFloat(String($('#fPagar').value).replace(',','.'))||0,
+      extra: parseFloat(String($('#fExtra').value).replace(',','.'))||0,
+      cobro: document.querySelector('input[name=cobro]:checked').value,
+      completado: editando?.completado||false,
+      completadoEl: editando?.completadoEl||null,
+      fotos: [...fotosForm]
+    };
+    (editando?.fotos||[]).filter(f=>!fotosForm.includes(f)).forEach(fotoDel);
+    fotosNuevas=[];
+    const eraEdicion=!!editando;
+    guardar(t); cerrarForm(); toast(eraEdicion?'Cambios guardados':'Trabajo apuntado');
+  });
+
+  // ---------- Borrar ----------
+  let aBorrar=null;
+  function pedirBorrar(t){
+    aBorrar=t;
+    const h=!!t.archivado;
+    $('#borrarTit').textContent = h ? '¿Eliminar para siempre?' : '¿Quitar de la lista?';
+    $('#borrarTxt').textContent = h ? `Se borrará el trabajo de ${t.cliente||'este cliente'} para siempre.` : `Puedes guardar el trabajo de ${t.cliente||'este cliente'} en el historial, o borrarlo para siempre.`;
+    $('#aHistorial').style.display = h ? 'none' : '';
+    $('#siBorrar').textContent = h ? 'Sí, eliminar' : 'Eliminar para siempre';
+    $('#capaBorrar').classList.add('ver');
+  }
+  $('#aHistorial').onclick=()=>{ if(aBorrar) guardar({...aBorrar, archivado:true, archivadoEl:Date.now()}); $('#capaBorrar').classList.remove('ver'); toast('📁 Pasado al historial'); aBorrar=null; };
+  $('#noBorrar').onclick=()=>{ $('#capaBorrar').classList.remove('ver'); aBorrar=null; };
+  $('#siBorrar').onclick=()=>{ if(aBorrar) borrar(aBorrar.id); $('#capaBorrar').classList.remove('ver'); toast('Trabajo eliminado'); aBorrar=null; };
+
+  // ---------- Hay que volver ----------
+  const diaVolver = iso => { if(iso==='asap') return 'lo antes posible'; const [y,m,d]=iso.split('-').map(Number); const f=new Date(y,m-1,d);
+    const hoy=new Date(); hoy.setHours(0,0,0,0); const dif=Math.round((f-hoy)/864e5);
+    if(dif===0) return 'hoy'; if(dif===1) return 'mañana';
+    return `${DIAS[f.getDay()]} ${d} de ${MESES[m-1]}`; };
+  let vuT=null;
+  function abrirVolver(t){
+    vuT=t;
+    $('#vuCliente').textContent=t.cliente||'Cliente sin nombre';
+    $('#vuNota').value=(t.volver&&t.volver.nota)||'';
+    const f=(t.volver&&t.volver.fecha)||'';
+    $('#vuFecha').value=/^\d{4}-/.test(f)?f:'';
+    marcarCuando(/^\d{4}-/.test(f)?'dia':f);
+    $('#vuQuitar').style.display=t.volver?'':'none';
+    $('#capaVolver').classList.add('ver');
+    setTimeout(()=>$('#vuNota').focus(),100);
+  }
+  let vuCuando='';
+  function marcarCuando(c){
+    vuCuando=c;
+    document.querySelectorAll('#vuCuando button').forEach(b=>{ const on=b.dataset.c===c;
+      b.style.background=on?'#7c3aed':''; b.style.color=on?'#fff':''; b.style.borderColor=on?'#7c3aed':''; });
+    $('#vuFecha').style.display = c==='dia' ? '' : 'none';
+    if(c==='dia' && !$('#vuFecha').value){ try{ $('#vuFecha').showPicker(); }catch(e){} }
+  }
+  $('#vuCuando').onclick=e=>{ const b=e.target.closest('button[data-c]'); if(b) marcarCuando(b.dataset.c); };
+  $('#vuCerrar').onclick=()=>$('#capaVolver').classList.remove('ver');
+  $('#vuGuardar').onclick=()=>{
+    if(!vuT) return;
+    const nota=$('#vuNota').value.trim();
+    const fecha = vuCuando==='dia' ? $('#vuFecha').value : vuCuando;
+    if(vuCuando==='dia' && !fecha){ toast('Elige el día o pon «Sin fecha»'); return; }
+    guardar({...vuT, completado:false, volver:{nota, fecha, desde:Date.now()}});
+    $('#capaVolver').classList.remove('ver'); toast('🔁 Apuntado: hay que volver');
+  };
+  $('#vuQuitar').onclick=()=>{
+    if(!vuT) return;
+    const {volver, ...resto}=vuT;
+    guardar({...resto, volver:null});
+    $('#capaVolver').classList.remove('ver'); toast('Aviso de volver quitado');
+  };
+
+  // ---------- Avisar al cliente ----------
+  let avT=null;
+  function saludo(){ const h=new Date().getHours(); return h<14?'Buenos días':h<21?'Buenas tardes':'Buenas noches'; }
+  function abrirAviso(t){
+    avT=t;
+    const nom=(t.cliente||'').trim().split(/\s+/)[0]||'';
+    const s=saludo()+(nom?', '+nom:'')+'.';
+    // Si hay que volver: "terminar el trabajo (lo que queda pendiente)"; si no: "hacer el trabajo (motivo)"
+    const vu = t.volver && !t.completado;
+    const txt = vu ? (t.volver.nota||'') : (t.motivo||'');
+    const que = txt.trim() ? ` (${txt.trim().replace(/\s+/g,' ').replace(/\.$/,'')})` : '';
+    const hacer = vu ? 'terminar el trabajo' : 'hacer el trabajo';
+    const ops=[
+      ['Hoy', `${s} ¿Le va bien que nos acerquemos hoy a ${hacer}${que}?`],
+      ['Mañana', `${s} ¿Le va bien que nos pasemos mañana a ${hacer}${que}?`],
+      ['De camino', `${s} Vamos de camino para ${hacer}${que}. Llegamos en unos 15 minutos.`],
+      ['¿Cuándo?', `${s} ¿Cuándo le vendría bien que pasemos a ${hacer}${que}?`]
+    ];
+    $('#avCliente').textContent=t.cliente||'Cliente sin nombre';
+    $('#avTel').value=t.tel||'';
+    $('#avOpciones').innerHTML=ops.map((o,i)=>`<button type="button" class="btn btn-sec btn-peq" data-i="${i}" style="justify-content:flex-start;text-align:left">${o[0]}</button>`).join('');
+    $('#avOpciones').onclick=e=>{ const b=e.target.closest('button[data-i]'); if(b) $('#avTexto').value=ops[+b.dataset.i][1]; };
+    $('#avTexto').value=ops[0][1];
+    $('#capaAviso').classList.add('ver');
+  }
+  $('#avCerrar').onclick=()=>$('#capaAviso').classList.remove('ver');
+  $('#avEnviar').onclick=()=>{
+    let n=($('#avTel').value||'').replace(/[^\d+]/g,'');
+    if(n.startsWith('+')) n=n.slice(1); else if(n.startsWith('00')) n=n.slice(2); else if(n.length===9) n='34'+n;
+    if(n.length<9){ toast('Pon el teléfono del cliente'); $('#avTel').focus(); return; }
+    if(avT && !avT.tel && $('#avTel').value.trim()) guardar({...avT, tel:$('#avTel').value.trim()});
+    const url='https://wa.me/'+n+'?text='+encodeURIComponent($('#avTexto').value.trim());
+    if(window.AndroidApp&&AndroidApp.openExternal) AndroidApp.openExternal(url); else window.open(url,'_blank');
+    $('#capaAviso').classList.remove('ver');
+  };
+
+  // ---------- WhatsApp ----------
+  function textoWa(){
+    const pend=[...trabajos].filter(t=>!t.completado&&!t.archivado).sort(porPrioridad);
+    if(!pend.length) return null;
+    let s=`🛠️ *TRABAJOS PENDIENTES* (${fechaCorta(new Date())})\n`;
+    const todos={};
+    pend.forEach((t,i)=>{
+      s+=`\n*${i+1}. ${t.cliente||'Sin nombre'}* (${fechaCorta(new Date(t.fecha))})${t.urgente?' 🔥 *URGENTE*':''}\n`;
+      if(t.tel) s+=`📞 *Tel:* ${t.tel}\n`;
+      if(t.dir) s+=`📍 *Dirección:* ${t.dir}\n`;
+      if(t.motivo) s+=`🔧 *Trabajo:* ${t.motivo}\n`;
+      if(t.volver) s+=`🔁 *Hay que volver*${t.volver.fecha?' ('+diaVolver(t.volver.fecha)+')':''}${t.volver.nota?': '+t.volver.nota:''}\n`;
+      const mats=(t.materiales||[]).filter(m=>m.nombre);
+      if(mats.length){ s+=`📦 *Materiales:*\n`; mats.forEach(m=>{ s+=`   - ${m.cant?m.cant+' x ':''}${m.nombre}\n`;
+        const k=m.nombre.toLowerCase(); const n=parseFloat(String(m.cant).replace(',','.'));
+        if(!todos[k]) todos[k]={nombre:m.nombre,total:0,sinNum:false};
+        if(isNaN(n)) todos[k].sinNum=true; else todos[k].total+=n; }); }
+      s+=`💶 *Presupuesto:* ${euros(t.precio)} (${t.cobro==='cobrado'?'cobrado':'pendiente de cobrar'})\n`;
+      const nf=(t.fotos||[]).length; if(nf) s+=`📷 *${nf===1?'1 foto':nf+' fotos'}* (marcada${nf===1?'':'s'} con «${i+1}. ${t.cliente||'Sin nombre'}»)\n`;
+    });
+    const lista=Object.values(todos);
+    if(lista.length){
+      s+=`\n🧰 *MATERIALES EN TOTAL*\n`;
+      lista.forEach(m=>{ s+=`   - ${m.total?m.total.toLocaleString('es-ES')+' x ':''}${m.nombre}${m.sinNum&&m.total?' (+ sin cantidad)':''}\n`; });
+    }
+    s+=`\n💰 *Total presupuestado:* ${euros(pend.reduce((a,t)=>a+(Number(t.precio)||0),0))}`;
+    return s;
+  }
+  $('#btnWa').onclick=()=>{
+    const s=textoWa();
+    if(!s){ toast('No hay trabajos pendientes'); return; }
+    $('#waTexto').value=s;
+    $('#waEnviar').href=waLink(s);
+    const nf=fotosPendientes().length;
+    $('#waEnviar').textContent = nf ? `Enviar con ${nf===1?'la foto':'las '+nf+' fotos'}` : 'Abrir WhatsApp';
+    waRefrescar(); $('#capaWa').classList.add('ver');
+  };
+  $('#waCerrar').onclick=()=>$('#capaWa').classList.remove('ver');
+  // Fotos de los trabajos pendientes, en el mismo orden que la lista del mensaje
+  function fotosPendientes(){
+    const pend=[...trabajos].filter(t=>!t.completado&&!t.archivado).sort(porPrioridad), r=[];
+    pend.forEach((t,i)=>(t.fotos||[]).forEach(f=>r.push({f, rotulo:`${i+1}. ${t.cliente||'Sin nombre'}${t.motivo?' – '+String(t.motivo).replace(/\s+/g,' ').trim():''}`, n:i+1, cli:t.cliente||'trabajo'})));
+    return r;
+  }
+  // Pone arriba de la foto una franja con el número y el cliente del trabajo
+  function rotular(data, texto){
+    return new Promise(ok=>{ const im=new Image();
+      im.onload=()=>{ const w=im.naturalWidth, h=im.naturalHeight, fs=Math.max(18,Math.round(w*0.045)), bh=Math.round(fs*2.1);
+        const c=document.createElement('canvas'); c.width=w; c.height=h+bh; const x=c.getContext('2d');
+        x.fillStyle='#ea580c'; x.fillRect(0,0,w,bh); x.drawImage(im,0,bh,w,h);
+        x.fillStyle='#fff'; x.font=`bold ${fs}px sans-serif`; x.textBaseline='middle';
+        let t=texto; while(t.length>4 && x.measureText(t).width>w-fs*1.2) t=t.slice(0,-2);
+        if(t!==texto) t=t.replace(/\s*\S?$/,'')+'…';
+        x.fillText(t, Math.round(fs*0.6), Math.round(bh/2));
+        ok(c.toDataURL('image/jpeg',0.85)); };
+      im.onerror=()=>ok(data); im.src=data; });
+  }
+  $('#waEnviar').addEventListener('click', async e=>{
+    const L=fotosPendientes(); if(!L.length) return;
+    const nativo = window.Escaner && Escaner.enviarWhatsApp;
+    if(!nativo && !(navigator.canShare && navigator.share)) return; // sin fotos: solo el texto
+    e.preventDefault();
+    toast('Preparando las fotos…');
+    const files=[];
+    for(const [k,o] of L.entries()){ const d=await fotoGet(o.f); if(!d) continue;
+      const slug=String(o.cli).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'trabajo';
+      files.push({name:`${String(k+1).padStart(2,'0')}-trabajo-${o.n}-${slug}.jpg`, data:await rotular(d,o.rotulo)}); }
+    const texto=$('#waTexto').value;
+    if(nativo){ Escaner.enviarWhatsApp(JSON.stringify({phone:waNum(), text:texto, files})); $('#capaWa').classList.remove('ver'); return; }
+    try{ const fs=await Promise.all(files.map(async f=>new File([await (await fetch(f.data)).blob()], f.name, {type:'image/jpeg'})));
+      await navigator.share({files:fs, text:texto}); $('#capaWa').classList.remove('ver'); }
+    catch(er){ if(!(er&&er.name==='AbortError')) window.open($('#waEnviar').href,'_blank'); }
+  });
+  $('#waCopiar').onclick=async()=>{
+    try{ await navigator.clipboard.writeText($('#waTexto').value); toast('Copiado. Pégalo en WhatsApp'); }
+    catch(e){ const t=$('#waTexto'); t.removeAttribute('readonly'); t.select(); toast('Selecciona y copia el texto'); }
+  };
+
+  // ---------- Copias de seguridad ----------
+  function hoyIso(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+  $('#btnCopia').onclick=()=>{
+    if(!trabajos.length){ toast('No hay trabajos todavía'); return; }
+    const ids=[].concat(...trabajos.map(t=>t.fotos||[]));
+    Promise.all(ids.map(f=>fotoGet(f).then(d=>[f,d]))).then(pares=>{
+    const fotosDatos={}; pares.forEach(([f,d])=>{ if(d) fotosDatos[f]=d; });
+    const txt=JSON.stringify({app:'mis-trabajos',fecha:new Date().toISOString(),trabajos,fotosDatos},null,2);
+    const nombre='Copia_Mis_Trabajos_'+hoyIso()+'.json';
+    if(window.AndroidApp&&AndroidApp.saveText){ AndroidApp.saveText(nombre,txt,'application/json'); return; }
+    const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'})); a.download=nombre; document.body.appendChild(a); a.click(); a.remove();
+    toast('Copia guardada en Descargas');
+    });
+  };
+  $('#btnRecuperar').onclick=()=>$('#fCopia').click();
+  $('#fCopia').onchange=e=>{
+    const f=e.target.files[0]; e.target.value=''; if(!f) return;
+    const r=new FileReader(); r.onload=()=>recuperarDe(String(r.result)); r.readAsText(f);
+  };
+  async function recuperarDe(txt){
+    let d; try{ d=JSON.parse(txt); }catch(e){ alert('Ese archivo no es una copia válida.'); return; }
+    let lista = Array.isArray(d) ? d : (d && Array.isArray(d.trabajos)) ? d.trabajos : null;
+    if(!lista && d && typeof d==='object'){
+      // copia automática de la app: todo el almacenamiento guardado
+      const datos = d.datos || d.data || d.localStorage || d;
+      const v = datos && datos[LS];
+      if(v){ try{ lista = typeof v==='string' ? JSON.parse(v) : v; }catch(e){} }
+    }
+    if(!Array.isArray(lista)){ alert('Ese archivo no es una copia de Mis Trabajos.'); return; }
+    if(d && d.fotosDatos && typeof d.fotosDatos==='object'){ for(const f in d.fotosDatos){ try{ await fotoPut(f, d.fotosDatos[f]); }catch(e){} } }
+    let nuevos=0;
+    for(const t of lista){
+      if(!t||!t.id) continue;
+      const i=trabajos.findIndex(x=>x.id===t.id);
+      if(i<0){ trabajos.push(t); nuevos++; } else trabajos[i]=Object.assign({},trabajos[i],t);
+      if(coleccion){ try{ const {id,...datos}=t; await coleccion.doc(id).set(datos); }catch(e){} }
+    }
+    guardarLocal(); pintar();
+    $('#capaCopias').classList.remove('ver');
+    toast('Copia recuperada: '+nuevos+' trabajo'+(nuevos===1?'':'s')+' nuevo'+(nuevos===1?'':'s'));
+  }
+  window.restaurarCopiaApp = recuperarDe;
+  /* ---------- Cuentas: total cobrado, a pagar y a repartir entre 2 ---------- */
+  let cuPer='sin',cuTxt='';
+  /* Número de WhatsApp guardado para enviar los trabajos y las cuentas directamente */
+  const WA_LS='misTrabajos_waNum';
+  function waNum(){let n=String(localStorage.getItem(WA_LS)||'').replace(/[^0-9]/g,'');if(n.startsWith('00'))n=n.slice(2);if(/^[6789]\d{8}$/.test(n))n='34'+n;return n}
+  const waLink=t=>'https://api.whatsapp.com/send?'+(waNum()?'phone='+waNum()+'&':'')+'text='+encodeURIComponent(t);
+  function waRefrescar(){document.querySelectorAll('.waNum').forEach(i=>{if(document.activeElement!==i)i.value=localStorage.getItem(WA_LS)||''});
+    if($('#waTexto').value)$('#waEnviar').href=waLink($('#waTexto').value);if(cuTxt)$('#cuWa').href=waLink(cuTxt);}
+  document.querySelectorAll('.waNum').forEach(i=>i.addEventListener('input',()=>{try{localStorage.setItem(WA_LS,i.value.trim())}catch(e){}waRefrescar()}));
+  waRefrescar();
+  const cuandoCobrado=t=>t.cobradoEl||t.completadoEl||t.archivadoEl||t.fecha||0;
+  function cuRango(p){const n=new Date();
+    if(p==='mes')return [new Date(n.getFullYear(),n.getMonth(),1).getTime(),Infinity];
+    if(p==='ant')return [new Date(n.getFullYear(),n.getMonth()-1,1).getTime(),new Date(n.getFullYear(),n.getMonth(),1).getTime()];
+    if(p==='ano')return [new Date(n.getFullYear(),0,1).getTime(),Infinity];
+    return [0,Infinity];}
+  function cuNombre(p){const n=new Date(),m=d=>cap(d.toLocaleDateString('es-ES',{month:'long',year:'numeric'}));
+    return p==='sin'?'Pendiente de repartir':p==='mes'?m(n):p==='ant'?m(new Date(n.getFullYear(),n.getMonth()-1,1)):p==='ano'?'Año '+n.getFullYear():'Desde el principio'}
+  function cuPintar(){
+    $('#cuPer').innerHTML=[['sin','Sin repartir'],['rep','Repartos hechos'],['mes','Este mes'],['ant','Mes pasado'],['ano','Este año'],['todo','Todo']].map(([k,n])=>`<button data-p="${k}" class="${k===cuPer?'on':''}">${n}</button>`).join('');
+    if(cuPer==='rep')return cuRepartos();
+    const [a,b]=cuRango(cuPer);
+    const cob=trabajos.filter(t=>t.cobro==='cobrado'&&(cuPer==='sin'?!t.repartidoEl:cuandoCobrado(t)>=a&&cuandoCobrado(t)<b)).sort((x,y)=>cuandoCobrado(y)-cuandoCobrado(x));
+    const propinas=cob.reduce((s,t)=>s+(Number(t.extra)||0),0);
+    const total=cob.reduce((s,t)=>s+(Number(t.precio)||0)+(Number(t.extra)||0),0),pagar=cob.reduce((s,t)=>s+(Number(t.pagar)||0),0),neto=total-pagar,cada=neto/2;
+    const pendCobrar=trabajos.filter(t=>t.cobro!=='cobrado').reduce((s,t)=>s+(Number(t.precio)||0),0);
+    $('#cuDatos').innerHTML=`<div style="font-size:13px;color:var(--gris);margin-bottom:4px">${esc(cuNombre(cuPer))} · ${cob.length} trabajo${cob.length===1?'':'s'} cobrado${cob.length===1?'':'s'}</div>
+      <div class="cu-fila"><span>💶 Total cobrado${propinas>0?`<br><small style="color:var(--gris)">incluye ${euros(propinas)} de propinas</small>`:''}</span><b>${euros(total)}</b></div>
+      <div class="cu-fila"><span>🧾 Total a pagar</span><b style="color:var(--rojo)">− ${euros(pagar)}</b></div>
+      <div class="cu-fila"><span>Queda (cobrado − a pagar)</span><b>${euros(neto)}</b></div>
+      <div class="cu-total"><span><b style="font-size:15px;color:var(--tinta)">🤝 A repartir</b><br><span style="font-size:13px;color:var(--gris)">${euros(neto)} ÷ 2</span></span><b>${euros(cada)} cada uno</b></div>
+      ${cuPer==='sin'&&cob.length?`<button class="btn btn-prim" id="cuRepartir" style="width:100%;margin-top:10px;background:var(--verde)">🤝 Repartir ${euros(cada)} cada uno</button>`:''}
+      ${pendCobrar>0?`<div style="font-size:13px;color:var(--gris);margin-top:8px">Aún queda por cobrar: ${euros(pendCobrar)} (no entra en estas cuentas)</div>`:''}
+      ${cob.length?`<div class="etiqueta" style="margin-top:14px">Trabajos cobrados</div>${cob.map(t=>`<div class="cu-tr"><span>${new Date(cuandoCobrado(t)).toLocaleDateString('es-ES',{day:'numeric',month:'numeric'})} · ${esc(t.cliente||'Sin nombre')}${t.motivo?' – '+esc(String(t.motivo).slice(0,40)):''}</span><span style="white-space:nowrap">${t.repartidoEl&&cuPer!=='sin'?'<span title="Ya repartido">🤝</span> ':''}<b>${euros(t.precio)}</b>${Number(t.extra)>0?` <span style="color:var(--verde)">+${euros(t.extra)}</span>`:''}${Number(t.pagar)>0?` <span style="color:var(--rojo)">−${euros(t.pagar)}</span>`:''}</span></div>`).join('')}`:'<div class="vacio" style="padding:14px 0">'+(cuPer==='sin'?'Todo lo cobrado ya está repartido. 👍':'No hay trabajos cobrados en este periodo.')+'</div>'}`;
+    const br=$('#cuRepartir');if(br)br.onclick=()=>cuRepartir(cob,total,pagar,neto,cada);
+    const txt=`💰 *Cuentas · ${cuNombre(cuPer)}*\n\n💶 Total cobrado: ${euros(total)}${propinas>0?' (con '+euros(propinas)+' de propinas)':''}\n🧾 Total a pagar: ${euros(pagar)}\n➖ Queda: ${euros(neto)}\n🤝 *A repartir: ${euros(cada)} cada uno*\n\n`+cob.map(t=>`• ${t.cliente||'Sin nombre'}${t.motivo?' – '+String(t.motivo).replace(/\s+/g,' ').slice(0,40):''}: ${euros(t.precio)}${Number(t.extra)>0?' + propina '+euros(t.extra):''}${Number(t.pagar)>0?' (a pagar '+euros(t.pagar)+')':''}`).join('\n');
+    cuTxt=txt; $('#cuWa').href=waLink(txt);
+  }
+  async function cuRepartir(cob,total,pagar,neto,cada){
+    if(!confirm(`¿Confirmas el reparto?\n\nTotal cobrado: ${euros(total)}\nA pagar: ${euros(pagar)}\nA repartir: ${euros(neto)}\n\n${euros(cada)} para cada uno (${cob.length} trabajo${cob.length===1?'':'s'}).`))return;
+    const ts=Date.now();
+    for(const t of cob) await guardar({...t,repartidoEl:ts});
+    toast('🤝 Reparto hecho: '+euros(cada)+' cada uno');
+    cuTxt=`🤝 *Reparto hecho el ${new Date(ts).toLocaleDateString('es-ES')}*\n\n💶 Total cobrado: ${euros(total)}\n🧾 Total a pagar: ${euros(pagar)}\n➖ Queda: ${euros(neto)}\n🤝 *${euros(cada)} para cada uno*\n\n`+cob.map(t=>`• ${t.cliente||'Sin nombre'}${t.motivo?' – '+String(t.motivo).replace(/\s+/g,' ').slice(0,40):''}: ${euros(t.precio)}${Number(t.extra)>0?' + propina '+euros(t.extra):''}${Number(t.pagar)>0?' (a pagar '+euros(t.pagar)+')':''}`).join('\n');
+    cuPer='rep';setTimeout(()=>{cuPintar();},300);
+  }
+  function cuRepartos(){
+    const g={};trabajos.filter(t=>t.repartidoEl).forEach(t=>(g[t.repartidoEl]=g[t.repartidoEl]||[]).push(t));
+    const ks=Object.keys(g).map(Number).sort((a,b)=>b-a);
+    const tot=L=>{const c=L.reduce((s,t)=>s+(Number(t.precio)||0)+(Number(t.extra)||0),0),p=L.reduce((s,t)=>s+(Number(t.pagar)||0),0);return {c,p,n:c-p,e:(c-p)/2}};
+    $('#cuDatos').innerHTML=ks.length?ks.map((k,i)=>{const L=g[k],x=tot(L);return `<div style="border:1px solid var(--linea);border-radius:12px;padding:10px 12px;margin-bottom:8px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><b>🤝 ${new Date(k).toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'})}</b><b style="color:var(--verde)">${euros(x.e)} c/u</b></div>
+      <div style="font-size:13px;color:var(--gris);margin-top:2px">${L.length} trabajo${L.length===1?'':'s'} · cobrado ${euros(x.c)} · a pagar ${euros(x.p)}</div>
+      ${i===0?`<button class="btn btn-sec btn-peq" data-deshacer="${k}" style="margin-top:8px">Deshacer este reparto</button>`:''}</div>`}).join(''):'<div class="vacio" style="padding:14px 0">Todavía no has hecho ningún reparto.</div>';
+    if(ks.length){const k=ks[0],x=tot(g[k]);if(!cuTxt||!/Reparto hecho/.test(cuTxt))cuTxt=`🤝 *Reparto del ${new Date(k).toLocaleDateString('es-ES')}*\n\n💶 Total cobrado: ${euros(x.c)}\n🧾 Total a pagar: ${euros(x.p)}\n🤝 *${euros(x.e)} para cada uno*`;}
+    $('#cuWa').href=waLink(cuTxt||'');
+    const bd=document.querySelector('[data-deshacer]');
+    if(bd)bd.onclick=async()=>{if(!confirm('¿Deshacer este reparto? Sus trabajos volverán a «Sin repartir».'))return;const k=+bd.dataset.deshacer;
+      for(const t of trabajos.filter(t=>t.repartidoEl===k)){const n={...t};delete n.repartidoEl;await guardar(n);}toast('Reparto deshecho');cuTxt='';cuPer='sin';setTimeout(cuPintar,300)};
+  }
+  $('#btnCuentas').onclick=()=>{cuTxt='';cuPer='sin';cuPintar();waRefrescar();$('#capaCuentas').classList.add('ver')};
+  $('#cuPer').onclick=e=>{const b=e.target.closest('button');if(!b)return;cuPer=b.dataset.p;cuPintar()};
+  $('#cuCerrar').onclick=()=>$('#capaCuentas').classList.remove('ver');
+
+  $('#btnCopias').onclick=()=>$('#capaCopias').classList.add('ver');
+  $('#cerrarCopias').onclick=()=>$('#capaCopias').classList.remove('ver');
+  $('#capaCopias').onclick=e=>{ if(e.target.id==='capaCopias') $('#capaCopias').classList.remove('ver'); };
+  $('#btnPegar').onclick=async()=>{
+    const z=$('#zonaPegar'); z.style.display = z.style.display==='none' ? 'block' : 'none';
+    if(z.style.display==='block'){
+      try{ const t=await navigator.clipboard.readText(); if(t && t.trim().length>2) $('#txtCopia').value=t; }catch(e){}
+      $('#txtCopia').focus();
+    }
+  };
+  $('#btnPegarOk').onclick=()=>{
+    const t=$('#txtCopia').value.trim();
+    if(!t){ toast('Pega primero el texto'); return; }
+    recuperarDe(t).then(()=>{ $('#txtCopia').value=''; $('#zonaPegar').style.display='none'; });
+  };
+  iniciar();
+})();
+</script>
+</body>
+</html>
+
+<script id="widget-datos">/* Resumen para el widget de la pantalla de inicio (Android) */
+(function(){var _p2=function(n){return String(n).padStart(2,'0')},_iso=function(d){return d.getFullYear()+'-'+_p2(d.getMonth()+1)+'-'+_p2(d.getDate())},_hoy=function(){return _iso(new Date())},
+_eu=function(n){return (+n||0).toLocaleString('es-ES',{style:'currency',currency:'EUR'})},_n=function(n){return (+n||0).toLocaleString('es-ES')},_ls=function(k,d){try{var v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
+window.widgetDatos=function(){var T=_ls('trabajos_fontaneria_v1',[]);if(!Array.isArray(T))return null;
+ var vivo=T.filter(function(t){return !t.archivado}),pend=vivo.filter(function(t){return !t.completado}),cobrar=T.filter(function(t){return t.cobro!=='cobrado'}).reduce(function(s,t){return s+(Number(t.precio)||0)},0);
+ var nom=function(t){return String(t.cliente||'Sin nombre').trim()+(t.motivo?' — '+String(t.motivo).trim():'')};
+ var l=[];pend.filter(function(t){return t.urgente}).forEach(function(t){l.push({t:'🔴 '+nom(t),c:'bad'})});
+ pend.filter(function(t){return !t.urgente&&t.volver}).sort(function(a,b){return String(a.volver.fecha||'9').localeCompare(String(b.volver.fecha||'9'))}).forEach(function(t){l.push(t.volver.fecha?{t:'🔁 '+nom(t),d:String(t.volver.fecha).slice(0,10),c:'auto'}:{t:'🔁 '+nom(t)})});
+ pend.filter(function(t){return !t.urgente&&!t.volver}).forEach(function(t){l.push({t:'🔧 '+nom(t)})});
+ return {g:pend.length+(pend.length===1?' trabajo pendiente':' trabajos pendientes'),gs:'Por cobrar: '+_eu(cobrar),l:l.slice(0,4)}};
+})();</script>

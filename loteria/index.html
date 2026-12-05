@@ -1,0 +1,1399 @@
+<!DOCTYPE html>
+<html lang="es"><head>
+<link rel="apple-touch-icon" href="icono-ios.png"><link rel="icon" href="icono-ios.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Mis Décimos"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#0b1f3a">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mis Décimos</title>
+<style>
+/* VOICE: alegre pero clara, como un décimo de Navidad
+   IDEA: cada número es un montón de décimos de papel; tocarlo abre tus décimos con su foto
+   PICTURE: resumen arriba (décimos, números, dinero) y los décimos como tiras con su miniatura
+   COLOUR: azul noche #0b1f3a, oro #e8b923, rojo premio #d7263d
+   TYPE: sistema; números grandes, monoespaciados y tabulares */
+:root{--bg:#f4f1ea;--card:#fff;--ink:#14213d;--mut:#6b7280;--nav:#0b1f3a;--gold:#e8b923;--red:#d7263d;--line:#e5e0d3}
+@media(prefers-color-scheme:dark){:root{--bg:#0a1424;--card:#13223a;--ink:#eef2f8;--mut:#9aa7bb;--line:#22344f}}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:84px}
+button,input,select,textarea{font:inherit;color:inherit}
+header{background:var(--nav);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 18px 22px;position:relative;overflow:hidden}
+header:after{content:"";position:absolute;right:-40px;top:-40px;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,#e8b92355,transparent 70%)}
+h1{margin:0 0 12px;font-size:22px;font-weight:800}
+h1 span{color:var(--gold)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.stat.gan b{color:#ff8a9a}
+.stfil{margin:8px 0 0;font-size:13px;opacity:.8}
+.stat{background:#ffffff14;border:1px solid #ffffff22;border-radius:14px;padding:10px 12px}
+.stat{padding:8px 8px!important}.stat small{font-size:12px!important;white-space:nowrap}
+.stat b{display:block;white-space:nowrap;font-size:clamp(16px,5vw,28px);line-height:1.1;font-variant-numeric:tabular-nums;color:var(--gold)}
+.stat small{font-size:13px;opacity:.85}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:14px 16px 4px;scrollbar-width:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;font-size:14px}
+.chip.on{background:var(--nav);color:#fff;border-color:var(--nav)}
+.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:12px 16px}
+.big{border:0;border-radius:16px;padding:14px 6px;background:var(--card);box-shadow:0 1px 0 var(--line),0 4px 14px #0000000d;display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:700;font-size:14px}
+.big i{font-style:normal;font-size:26px}
+.big.main{background:var(--gold);color:#14213d}
+.ordbar{display:flex;align-items:center;gap:8px;padding:0 16px 8px;font-size:14px;color:var(--mut);flex-wrap:wrap}
+.ordbar .dir{margin-left:auto}
+.thdr{display:flex;justify-content:space-between;align-items:baseline;margin:8px 2px -2px;font-weight:800;font-size:15px}
+.thdr b{font:800 22px ui-monospace,monospace;color:var(--red)}
+.thdr span{font-size:13px;font-weight:500;color:var(--mut)}
+.num .u{color:var(--red)}
+.list{padding:4px 16px 16px;display:grid;gap:10px}
+.dec{background:var(--card);border-radius:14px;display:grid;grid-template-columns:56px 1fr auto;align-items:center;gap:12px;padding:8px 12px 8px 8px;border-left:6px solid var(--gold);box-shadow:0 1px 0 var(--line)}
+.dec.win{border-left-color:var(--red);background:linear-gradient(90deg,#d7263d14,var(--card) 60%)}
+.dec.lose{opacity:.72;border-left-color:var(--mut)}
+/* Etiqueta del día para los sorteos de jueves y sábado */
+.tag{display:inline-block;vertical-align:middle;margin-left:8px;padding:3px 8px;border-radius:999px;font:800 11px/1.2 system-ui,sans-serif;letter-spacing:.6px;color:#fff;position:relative;top:-3px}
+.tag.jue{background:#1f8a3b}.tag.sab{background:#7c3aed}
+/* Fondo según la nota: azul clarito si tiene nota, verde clarito si es una participación */
+:root{--nota:#e3f0fc;--part:#e3f6e6}
+@media(prefers-color-scheme:dark){:root{--nota:#173252;--part:#173d26}}
+.dec.nota{background:var(--nota)}.dec.part{background:var(--part)}
+.dec.win.nota{background:linear-gradient(90deg,#d7263d1f,var(--nota) 60%)}.dec.win.part{background:linear-gradient(90deg,#d7263d1f,var(--part) 60%)}
+.thumb{width:56px;height:56px;border-radius:10px;background:var(--bg) center/cover no-repeat;display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--mut)}
+.num{font-size:28px;font-weight:800;letter-spacing:2px;font-variant-numeric:tabular-nums;font-family:ui-monospace,"Roboto Mono",monospace;line-height:1.1}
+.meta{font-size:13px;color:var(--mut);line-height:1.3;overflow:hidden;text-overflow:ellipsis}
+.pr{color:var(--red);font-weight:800;font-size:15px}
+.cnt{font-size:20px;font-weight:800;background:var(--bg);border-radius:12px;padding:6px 10px;font-variant-numeric:tabular-nums}
+.empty{text-align:center;color:var(--mut);padding:40px 20px}
+.empty i{font-size:54px;font-style:normal;display:block}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{border:0;background:none;padding:10px 0 12px;font-size:12px;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button i{font-style:normal;font-size:22px}
+nav button.on{color:var(--ink);font-weight:700}
+.view{display:none}.view.on{display:block}
+.box{background:var(--card);border-radius:16px;margin:14px 16px;padding:16px;box-shadow:0 1px 0 var(--line)}
+.box h2{margin:0 0 6px;font-size:18px}
+.box p{margin:6px 0;color:var(--mut);font-size:14px}
+.btn{border:0;border-radius:12px;padding:12px 16px;background:var(--nav);color:#fff;font-weight:700;min-height:44px;text-decoration:none;display:inline-flex;align-items:center}
+.btn.gold{background:var(--gold);color:#14213d}.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.red{background:var(--red)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+input[type=text],input[type=number],input[type=password],input[type=date],input:not([type]),select{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;font-size:16px}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.grid4 input{text-align:center;font-family:ui-monospace,monospace;padding:8px 4px}
+.res{font-size:15px;margin-top:10px;display:grid;gap:6px}
+.hrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
+.hrow b{font-size:15px}.hrow .r{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.tot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}
+.tot div{background:var(--bg);border-radius:12px;padding:8px 10px}.tot b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.tot small{font-size:12px;color:var(--mut)}
+.badge{display:inline-block;font-size:12px;border-radius:999px;padding:2px 8px;background:var(--bg);border:1px solid var(--line)}
+.won{font-size:34px;font-weight:800;color:var(--red);font-variant-numeric:tabular-nums}
+.small{font-size:13px;color:var(--mut)}
+.mono{font-family:ui-monospace,monospace;overflow-wrap:anywhere}
+.dlg{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;justify-content:center;z-index:20}
+.dlg.on{display:flex}
+#dConf{z-index:65}
+.sheet{background:var(--card);width:100%;max-width:560px;max-height:94vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+.sheet h3{margin:0 0 8px;font-size:19px}
+.f3{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px}
+.f3 input{font-family:ui-monospace,monospace}.f3 input[type=text]{font-family:inherit}
+.f2{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:8px}
+.f3 .n{font-size:20px;font-weight:800;letter-spacing:2px}
+.cand{display:grid;grid-template-columns:64px 1fr;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.cand .thumb{width:64px;height:84px}
+.alts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;align-items:center}
+.alts button{border:1px dashed var(--line);background:none;border-radius:8px;padding:4px 10px;font-family:ui-monospace,monospace;font-size:14px}
+.x{border:0;background:none;color:var(--mut);font-size:13px;text-decoration:underline;padding:6px 0}
+.vhead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.vhead .num{font-size:40px}
+.piece{border:1px solid var(--line);border-radius:14px;padding:10px;margin-top:12px}
+.photo{width:100%;aspect-ratio:3/2;border-radius:10px;background:var(--bg) center/contain no-repeat;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;color:var(--mut);border:0;font-size:14px}
+.photo b{font-size:30px}
+#full{position:fixed;inset:0;background:#000;z-index:45;display:none;flex-direction:column}
+#full.on{display:flex}
+#fullWrap{flex:1;overflow:auto;display:flex;align-items:center;justify-content:center}
+#fullImg{max-width:100%;max-height:100%}
+#full.zoom #fullWrap{display:block}
+#full.zoom #fullImg{max-width:none;max-height:none;width:260%}
+.fullbar{display:flex;gap:10px;justify-content:space-between;padding:12px 16px calc(14px + env(safe-area-inset-bottom))}
+.fullbar .btn{background:#ffffff22}
+#cam{position:fixed;inset:0;background:#000;z-index:30;display:none;flex-direction:column}
+#cam.on{display:flex}
+.camv{position:relative;flex:1;min-height:0;overflow:hidden}
+#vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.guide{position:absolute;left:4%;right:4%;top:46%;transform:translateY(-50%);aspect-ratio:1.7/1;border:3px solid var(--gold);border-radius:12px;box-shadow:0 0 0 999px #0009;pointer-events:none;transition:border-color .2s}
+.guide:before{content:"";position:absolute;left:34%;right:20%;top:12%;height:22%;border:2px dashed #ffffff88;border-radius:8px}
+.guide:after{content:"";position:absolute;left:36%;right:4%;bottom:4%;height:9%;border:2px dashed #ffffff66;border-radius:6px}
+.guide.ok{border-color:#22c55e}
+.ghint{position:absolute;left:12px;right:12px;top:calc(46% - 28vw - 52px);text-align:center;color:#fff;font-size:15px;text-shadow:0 1px 3px #000;z-index:1}
+.live{position:absolute;left:0;right:0;top:calc(46% + 28vw + 12px);text-align:center;color:#fff;font:800 34px ui-monospace,monospace;letter-spacing:4px;text-shadow:0 2px 6px #000}
+.camtop{position:absolute;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));display:flex;justify-content:space-between;gap:10px;color:#fff;font-size:14px;text-shadow:0 1px 3px #000}
+.cambar{display:flex;justify-content:space-around;align-items:center;padding:14px 16px calc(18px + env(safe-area-inset-bottom));background:#000}
+.shot{width:70px;height:70px;border-radius:50%;border:5px solid #fff;background:var(--gold)}
+.cambar .btn{background:#ffffff22}
+#panel{position:absolute;left:0;right:0;bottom:0;background:var(--card);color:var(--ink);border-radius:20px 20px 0 0;padding:16px 16px 16px;display:none;z-index:2;max-height:80%;overflow:auto}
+#panel.on{display:block}
+#busy{position:fixed;inset:0;background:#000b;z-index:60;display:none;align-items:center;justify-content:center;color:#fff;text-align:center;padding:30px}
+#busy.on{display:flex}
+.spin{width:46px;height:46px;border:5px solid #ffffff33;border-top-color:var(--gold);border-radius:50%;margin:0 auto 14px;animation:s 1s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+#toast{position:fixed;left:16px;right:16px;bottom:96px;background:#14213d;color:#fff;border-radius:12px;padding:12px 14px;z-index:70;display:none;font-size:15px}
+</style></head><body>
+
+<header>
+  <h1>🎄 Mis <span>Décimos</span></h1>
+  <div class="stats">
+    <div class="stat"><b id="sDec">0</b><small>décimos</small></div>
+    <div class="stat"><b id="sEur">0 €</b><small id="sEurL">gastado</small></div>
+    <div class="stat gan"><b id="sGan">0 €</b><small>recuperado</small></div>
+    <div class="stat"><b id="sBal">0 €</b><small>balance</small></div>
+  </div>
+  <p class="stfil" id="sFil"></p>
+  <b id="sNum" hidden></b>
+</header>
+
+<section class="view on" id="vLista">
+  <div class="chips" id="chips"></div>
+  <div class="acts">
+    <button class="big main" id="bCam"><i>📷</i>Escanear</button>
+    <button class="big" id="bFotos"><i>🖼️</i>Fotos</button>
+    <button class="big" id="bMano"><i>✍️</i>A mano</button>
+  </div>
+  <div class="ordbar" id="ordbar"><button class="chip" data-o="term">Por terminación</button><button class="chip" data-o="num">Por número</button><button class="chip dir" id="bOrden"></button></div>
+  <div class="list" id="lista"></div>
+</section>
+
+<section class="view" id="vRes">
+  <div class="box">
+    <h2 id="rTit">Resultados</h2>
+    <p id="rInfo"></p>
+    <p id="rAuto" class="small" style="font-weight:600"></p>
+    <div id="rWon"></div>
+    <div class="row">
+      <button class="btn gold" id="bCheck">🔎 Comprobar ahora</button>
+      <button class="btn ghost" id="bOficial">Web oficial</button>
+    </div>
+    <div class="res" id="rOut"></div>
+  </div>
+  <div class="box">
+    <h2>Historial de sorteos</h2>
+    <p>Todos tus sorteos, los que ya han pasado y los que vienen. Toca uno para ver sus décimos.</p>
+    <div id="hTot"></div>
+    <div id="hist" class="res"></div>
+  </div>
+  <div class="box" id="manualBox">
+    <h2>Premios principales a mano</h2>
+    <p>Por si la comprobación automática no responde: escribe los premios grandes y la app calcula aproximaciones, centenas, terminaciones y reintegro. La pedrea no se incluye.</p>
+    <label>1º · 2º · 3º premio</label>
+    <div class="grid4"><input id="m1" inputmode="numeric" maxlength="5" placeholder="1º"><input id="m2" inputmode="numeric" maxlength="5" placeholder="2º"><input id="m3" inputmode="numeric" maxlength="5" placeholder="3º"></div>
+    <label>4º premios (2)</label>
+    <div class="grid4"><input id="m4a" inputmode="numeric" maxlength="5"><input id="m4b" inputmode="numeric" maxlength="5"></div>
+    <label>5º premios (8)</label>
+    <div class="grid4" id="m5"></div>
+    <div class="row"><button class="btn" id="bManual">Calcular mis premios</button></div>
+  </div>
+</section>
+
+<section class="view" id="vAj">
+  <div class="box">
+    <h2>Lectura de décimos</h2>
+    <p>Sin configurar nada, la app lee el número, la serie, la fracción y el código de barras con su propio lector (necesita internet la primera vez). Con una clave gratuita de Google Gemini lee mucho mejor.</p>
+    <label for="kGem">Clave de Gemini (opcional)</label>
+    <input type="password" id="kGem" placeholder="AIza…" autocomplete="off">
+    <label for="mGem">Modelo</label>
+    <input type="text" id="mGem" placeholder="Automático (déjalo vacío)">
+    <p id="kEst" class="small" style="font-weight:700"></p>
+    <label style="display:flex;gap:10px;align-items:center;font-size:15px;color:var(--ink)"><input type="checkbox" id="gemLeer" style="width:22px;height:22px"> Usar Gemini también para leer los décimos al escanear</label>
+    <p class="small">Déjalo desactivado: el escáner ya lee bien el número, la serie y la fracción, y así el cupo gratis de Gemini queda para comprobar los premios.</p>
+    <div class="row"><button class="btn" id="bGuardaK">Guardar y probar</button><a class="btn ghost" id="aKey" href="https://aistudio.google.com/apikey">Conseguir clave</a></div>
+  </div>
+  <div class="box">
+    <h2>Códigos leídos</h2>
+    <p>La línea de debajo del código de barras de cada décimo: tipo · sorteo · año · fracción · serie &gt; número · control. De ahí saca la app el número, la serie, la fracción y el sorteo.</p>
+    <div id="codes" class="res mono"></div>
+  </div>
+  <div class="box">
+    <h2>Avisos</h2>
+    <p>A la hora de cada sorteo (los jueves a las 22:30 y el resto de días a las 14:00) el móvil comprueba tus décimos <b>aunque la app esté cerrada</b> y te avisa: si te ha tocado y cuánto, o si no ha tocado nada. Si los resultados aún no están, vuelve a mirar cada media hora. Para los sorteos que no son Navidad ni el Niño necesita la clave de Gemini.</p>
+    <div id="avEst" class="res"></div>
+    <div class="row"><button class="btn gold" id="bYa">🔎 Comprobar ahora en segundo plano</button><button class="btn ghost" id="bAvisos">Volver a programar</button></div>
+  </div>
+  <div class="box">
+    <h2>Compartir y copia</h2>
+    <p>La copia incluye las fotos de los décimos.</p>
+    <div class="row">
+      <button class="btn ghost" id="bShare">Compartir lista</button>
+      <button class="btn ghost" id="bExport">Guardar copia</button>
+      <button class="btn ghost" id="bImport">Cargar copia</button>
+      <button class="btn red" id="bBorrar">Borrar todo</button>
+    </div>
+    <input type="file" id="fImp" accept=".json,application/json,text/plain" hidden>
+  </div>
+  <div class="box" id="rssBox">
+    <h2>Fuente oficial de resultados (prueba)</h2>
+    <p>Lee el canal RSS oficial de Loterías con los resultados de Lotería Nacional. Pulsa el botón y manda a Claude una captura de lo que salga, o cópialo y pégaselo.</p>
+    <div class="row"><button class="btn" id="bRss">Leer canal oficial</button><button class="btn" id="bRssDet" style="display:none">Leer el detalle del último sorteo</button><button class="btn ghost" id="bRssCopia">Copiar</button></div>
+    <pre id="rssOut" class="small mono" style="white-space:pre-wrap;max-height:420px;overflow:auto;background:var(--bg);padding:10px;border-radius:10px;display:none"></pre>
+  </div>
+  <p class="small" style="padding:0 18px">La comprobación automática usa servicios públicos de resultados. Antes de cobrar, confirma siempre el premio en la web oficial de Loterías o en tu administración.</p>
+</section>
+
+<nav>
+  <button class="on" data-v="vLista"><i>🎫</i>Décimos</button>
+  <button data-v="vRes"><i>🏆</i>Resultados</button>
+  <button data-v="vAj"><i>⚙️</i>Ajustes</button>
+</nav>
+
+<div class="dlg" id="dRev"><div class="sheet">
+  <h3 id="revTit">Revisa los décimos</h3>
+  <p class="small" id="revSub"></p>
+  <div class="row" style="margin-top:4px"><label for="revRec" style="margin:0">Recargo por décimo €</label><input id="revRec" inputmode="decimal" placeholder="0" style="width:90px"></div>
+  <div id="revList"></div>
+  <div class="row"><button class="btn ghost" id="revMas">+ Otro décimo</button></div>
+  <div class="row"><button class="btn gold" id="revOk">Guardar</button><button class="btn ghost" id="revNo">Cancelar</button></div>
+</div></div>
+
+<div class="dlg" id="dVer"><div class="sheet" id="verSheet"></div></div>
+
+<div class="dlg" id="dConf"><div class="sheet">
+  <h3 id="cfTxt"></h3>
+  <div class="row"><button class="btn red" id="cfOk">Sí</button><button class="btn ghost" id="cfNo">No</button></div>
+</div></div>
+
+<div id="full"><div id="fullWrap"><img id="fullImg" alt="Foto del décimo"></div>
+  <div class="fullbar"><button class="btn" id="fullZoom">🔍 Ampliar</button><button class="btn" id="fullNo">Cerrar</button></div></div>
+
+<div id="cam">
+  <div class="camv">
+    <video id="vid" playsinline autoplay muted></video>
+    <div class="ghint">Encaja el décimo entero en el recuadro, con el número arriba y la línea del código abajo</div>
+    <div class="guide" id="guide"></div>
+    <div class="live" id="live"></div>
+    <div class="camtop"><span id="camStat">Preparando el escáner…</span><span id="camCnt"></span></div>
+    <div id="panel"></div>
+  </div>
+  <div class="cambar">
+    <button class="btn" id="camNo">Terminar</button>
+    <button class="shot" id="camShot" aria-label="Leer ahora"></button>
+    <button class="btn" id="camLuz">🔦 Luz</button>
+  </div>
+</div>
+<input type="file" id="fGal" accept="image/*" multiple hidden>
+<input type="file" id="fFoto" accept="image/*" hidden>
+<div id="busy"><div><div class="spin"></div><div id="busyTxt">Leyendo…</div></div></div>
+<div id="toast"></div>
+
+<script>
+{
+const $=s=>document.getElementById(s);
+const B=window.AndroidApp||null;
+const PRECIO=20;
+const imp=d=>+d.importe||PRECIO;
+/* El premio guardado es el de un décimo de 20 €; una participación cobra en proporción */
+const gan=d=>(d.premio||0)*imp(d)/PRECIO;
+/* Recargo o propina del vendedor: cuenta como gasto, no para el premio */
+const rec=d=>+d.recargo||0;
+const gasto=ds=>ds.reduce((a,d)=>a+imp(d)+rec(d),0);
+const num2=v=>{const x=+String(v||'').replace(',','.');return isFinite(x)&&x>0?Math.round(x*100)/100:0;};
+let recargoUltimo=0;
+const sumaGan=ds=>ds.reduce((a,d)=>a+gan(d),0);
+
+/* ================= Sorteos ================= */
+const SORTEOS=[
+  {id:'navidad2026',nombre:'Navidad 2026',fecha:'2026-12-22',tipo:'navidad',api:'LoteriaNavidadPremiados'},
+  {id:'nino2027',nombre:'El Niño 2027',fecha:'2027-01-06',tipo:'nino',api:'LoteriaNinoPremiados'}
+];
+function sorteo(id){
+  const s=SORTEOS.find(x=>x.id===id);if(s)return s;
+  const m=/^ln-(\d{4}-\d{2}-\d{2})$/.exec(id||'');
+  if(m){const [y,mo,d]=m[1].split('-'),dia=new Date(m[1]+'T12:00:00').getDay();
+    const tipo=dia===4?'Jueves':dia===6?'Sábado':'Lotería Nacional';
+    return {id,nombre:tipo+' '+d+'/'+mo+'/'+y,fecha:m[1],tipo:'nacional'};}
+  return SORTEOS[0];
+}
+function sorteoPorFecha(f){const s=SORTEOS.find(x=>x.fecha===f);return s?s.id:'ln-'+f;}
+
+/* ================= Datos ================= */
+const KEY='misdecimos.v1';
+let D={decimos:[],filtro:'todos',gem:'',gemModel:'',manual:{},estado:{}};
+try{const t=localStorage.getItem(KEY);if(t)D=Object.assign(D,JSON.parse(t));}catch(e){}
+/* Versión anterior guardaba "cant": ahora hay un registro por cada décimo */
+D.decimos=D.decimos.flatMap(d=>{const n=d.cant||1;delete d.cant;return Array.from({length:n},(_,i)=>Object.assign({},d,{id:d.id+(i?'-'+i:'')}));});
+function save(){try{localStorage.setItem(KEY,JSON.stringify(D));}catch(e){toast('No queda espacio para guardar');}
+  clearTimeout(save.t);save.t=setTimeout(()=>{try{sincronizarNativo();}catch(e){}},800);}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const pad=n=>String(n).replace(/\D/g,'').slice(-5).padStart(5,'0');
+D.decimos.forEach(d=>{d.num=pad(d.num);});
+if(!D.ordenPor){D.ordenPor='term';D.orden='desc';}
+if(!D.filtroV2){D.filtroV2=1;if(D.filtro==='todos'||D.filtro==='proximos')D.filtro='pendientes';}
+const eur=v=>(Math.round(v*100)/100).toLocaleString('es-ES',{maximumFractionDigits:2})+' €';
+const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function hoy(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+const espera=ms=>new Promise(r=>setTimeout(r,ms));
+
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3500);}
+function busy(t){$('busyTxt').textContent=t||'';$('busy').classList.toggle('on',!!t);}
+function confirmar(txt,si,no){return new Promise(r=>{$('cfTxt').textContent=txt;$('cfOk').textContent=si||'Sí';$('cfNo').textContent=no||'No';$('dConf').classList.add('on');
+  $('cfOk').onclick=()=>{$('dConf').classList.remove('on');r(true)};$('cfNo').onclick=()=>{$('dConf').classList.remove('on');r(false)};});}
+
+/* ================= Fotos (IndexedDB) ================= */
+const URLS={};let db=null;
+function idbOpen(){return new Promise((ok,ko)=>{const r=indexedDB.open('misdecimos-fotos',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error);});}
+function tx(mode,fn){return new Promise((ok,ko)=>{const t=db.transaction('f',mode),st=t.objectStore('f');const q=fn(st);t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>ko(t.error);});}
+async function fotoGuardar(blob){if(!db||!blob)return null;const id='f'+uid();await tx('readwrite',st=>st.put(blob,id));URLS[id]=URL.createObjectURL(blob);return id;}
+function fotoBorrar(id){if(!db||!id)return;tx('readwrite',st=>st.delete(id)).catch(()=>{});if(URLS[id]){URL.revokeObjectURL(URLS[id]);delete URLS[id];}}
+const fotoUrl=id=>id&&URLS[id]||'';
+
+/* ================= Décimos ================= */
+function nuevoDecimo(o){return {id:uid(),num:pad(o.num),sorteo:o.sorteo,sorteoNum:o.sorteoNum||'',importe:+o.importe||PRECIO,recargo:num2(o.recargo),serie:o.serie||'',frac:o.frac||'',codigo:o.codigo||'',foto:o.foto||null,nota:o.nota||'',premio:null,det:null};}
+/* ¿Este décimo ya lo tengo? Mismo código de barras, o mismo número y sorteo con serie y fracción compatibles */
+function buscarIgual(v,sid,codigo){
+  if(codigo){const k=D.decimos.find(d=>d.codigo===codigo);if(k)return k;}
+  const n=pad(v.num),ok=(a,b)=>!a||!b||a===b;
+  const c=D.decimos.filter(d=>d.sorteo===sid&&d.num===n&&ok(v.serie,d.serie)&&ok(v.frac,d.frac));
+  return c.find(d=>!d.foto)||c[0]||null;
+}
+/* Guarda un décimo; si ya lo tengo y llega con foto, se la pone al que ya está en vez de duplicarlo.
+   Devuelve 'nuevo', 'foto' (le ha puesto foto), 'cambiada' o 'repe' (no ha hecho nada) */
+async function guardarDecimo(v,sid,codigo,fotoBlob,recargo,extra){
+  extra=extra||{};aprenderSorteo(extra.sorteoNum,sid);
+  const ig=buscarIgual(v,sid,codigo);
+  const exacto=ig&&(codigo&&ig.codigo===codigo||(v.serie&&v.frac&&ig.serie===v.serie&&ig.frac===v.frac));
+  if(ig&&(fotoBlob||exacto)){
+    const txt='Ya tienes el '+ig.num+(sf(ig)?' ('+sf(ig)+')':'');
+    if(fotoBlob){
+      let cambiar=true;
+      if(ig.foto)cambiar=await confirmar(txt+' con su foto. ¿Le pongo esta foto nueva o es otro décimo distinto?','Cambiar la foto','Es otro décimo');
+      else if(!exacto)cambiar=await confirmar(txt+' sin foto. ¿Le pongo esta foto o es otro décimo distinto?','Ponerle la foto','Es otro décimo');
+      if(cambiar){
+        const old=ig.foto;ig.foto=await fotoGuardar(fotoBlob).catch(()=>null)||old;if(old&&old!==ig.foto)fotoBorrar(old);
+        if(!ig.serie&&v.serie)ig.serie=v.serie;if(!ig.frac&&v.frac)ig.frac=v.frac;if(!ig.codigo&&codigo)ig.codigo=codigo;
+        return old?'cambiada':'foto';
+      }
+    }else if(!await confirmar(txt+'. ¿Lo añado otra vez?','Añadir otra vez','No'))return 'repe';
+  }
+  const foto=fotoBlob?await fotoGuardar(fotoBlob).catch(()=>null):null;
+  D.decimos.push(nuevoDecimo({num:v.num,sorteo:sid,serie:v.serie,frac:v.frac,codigo,foto,recargo,importe:v.importe||extra.importe,sorteoNum:extra.sorteoNum}));
+  return 'nuevo';
+}
+const RES={nuevo:'añadido',foto:'le he puesto la foto',cambiada:'foto cambiada',repe:'no se ha añadido'};
+function resumen(cuenta){const p=[];if(cuenta.nuevo)p.push(cuenta.nuevo+' nuevo'+(cuenta.nuevo>1?'s':''));if(cuenta.foto)p.push(cuenta.foto+' que ya tenías, ahora con foto');if(cuenta.cambiada)p.push(cuenta.cambiada+' con la foto cambiada');return p.join(' · ');}
+/* Un sorteo ya se ha celebrado una hora antes de la hora de comprobarlo (sábado 13:00, jueves 21:30) */
+const yaCelebrado=s=>Date.now()>horaSorteo(s)-3600000;
+const FILTROS_GEN=['todos','proximos','pasados','pendientes'];
+const filtroEsSorteo=()=>!FILTROS_GEN.includes(D.filtro);
+function enFiltro(d){
+  if(D.filtro==='todos')return true;
+  /* Pendientes: lo que aún no se ha sorteado, lo que falta por comprobar y los premios sin cobrar */
+  if(D.filtro==='pendientes'){const s=sorteo(d.sorteo);return !yaCelebrado(s)||d.premio==null||(gan(d)>0&&!d.cobrado);}
+  if(D.filtro==='proximos')return !yaCelebrado(sorteo(d.sorteo));
+  if(D.filtro==='pasados')return yaCelebrado(sorteo(d.sorteo));
+  return d.sorteo===D.filtro;
+}
+function grupos(){
+  const m=new Map();
+  D.decimos.filter(enFiltro).forEach(d=>{const k=d.num+'|'+d.sorteo;if(!m.has(k))m.set(k,[]);m.get(k).push(d);});
+  const dir=D.orden==='desc'?-1:1,term=D.ordenPor==='term';
+  /* Por terminación: grupos por la última cifra y, dentro, por decenas, luego centenas… (01, 11, 21…) */
+  const inv=n=>n.slice(0,4).split('').reverse().join('');
+  return [...m.values()].sort((a,b)=>(term?(+a[0].num%10-+b[0].num%10)*dir||(inv(a[0].num)<inv(b[0].num)?-1:inv(a[0].num)>inv(b[0].num)?1:0):(+a[0].num-+b[0].num)*dir)||(sorteo(a[0].sorteo).fecha<sorteo(b[0].sorteo).fecha?-1:1));
+}
+function sorteosUsados(){const ids=[...new Set(D.decimos.map(d=>d.sorteo))];SORTEOS.forEach(s=>{if(!ids.includes(s.id))ids.push(s.id)});return ids.map(sorteo).sort((a,b)=>a.fecha.localeCompare(b.fecha));}
+function sorteoPorDefecto(){return filtroEsSorteo()?D.filtro:(SORTEOS.find(s=>s.fecha>=hoy())||SORTEOS[0]).id;}
+function opcionesSorteo(sel){
+  const l=sorteosUsados();if(sel&&!l.some(s=>s.id===sel))l.unshift(sorteo(sel));
+  return (sel===''?'<option value="" selected>— Elige el sorteo —</option>':'')+l.map(s=>'<option value="'+esc(s.id)+'"'+(s.id===sel?' selected':'')+'>'+esc(s.nombre)+'</option>').join('')+'<option value="__otro">Otro sorteo (elegir fecha)…</option>';
+}
+function pedirFecha(){return new Promise(r=>{
+  $('cfTxt').innerHTML='Fecha del sorteo<input type="date" id="fSort" style="margin-top:10px">';
+  $('cfOk').textContent='Aceptar';$('cfNo').textContent='Cancelar';$('dConf').classList.add('on');
+  const fin=v=>{$('dConf').classList.remove('on');r(v)};
+  $('cfOk').onclick=()=>fin($('fSort').value||null);$('cfNo').onclick=()=>fin(null);});}
+async function selSorteo(sel,prev){
+  if(sel.value!=='__otro')return sel.value;
+  const f=await pedirFecha();
+  if(!f){sel.value=prev||SORTEOS[0].id;return sel.value;}
+  const id=sorteoPorFecha(f);if(!sel.querySelector('option[value="'+id+'"]'))sel.insertAdjacentHTML('afterbegin','<option value="'+id+'">'+esc(sorteo(id).nombre)+'</option>');
+  sel.value=id;return id;
+}
+function aprenderSorteo(num,sid){if(!num||!sid||!/^ln-/.test(sid))return;D.sorteoFechas=D.sorteoFechas||{};if(D.sorteoFechas[num]!==sid){D.sorteoFechas[num]=sid;save();}}
+const sorteoDeNum=num=>num&&D.sorteoFechas&&D.sorteoFechas[num]||null;
+function coherente(sid,sorteoNum){
+  if(!sid||!sorteoNum)return sid||null;
+  const n=parseInt(sorteoNum,10),sv=sorteo(sid);
+  if(sv.tipo==='navidad'&&n!==102)return null;
+  if(sv.tipo==='nino'&&n!==2)return null;
+  return sid;
+}
+/* Fecha en cualquier forma: 2026-12-03, 3/12/2026, 3 de diciembre de 2026 */
+function fechaISO(f){
+  if(!f)return null;f=String(f).trim();
+  let m=/^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(f);if(m)return m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0');
+  m=/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/.exec(f);if(m)return m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');
+  const t=f.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  m=new RegExp('(\\d{1,2}) (?:DE )?('+MESES.join('|')+')(?: DE)? (\\d{4})').exec(t);
+  if(m)return m[3]+'-'+String(MESES.indexOf(m[2])+1).padStart(2,'0')+'-'+m[1].padStart(2,'0');
+  return null;
+}
+const sf=d=>[d.serie?'S '+d.serie:'',d.frac?'F '+d.frac:''].filter(Boolean).join(' · ');
+/* Dibujo de un décimo con sus datos (para los que no tienen foto) */
+function decimoSVG(d){
+  const s=sorteo(d.sorteo),k=String(d.id).replace(/\W/g,'');
+  const pal=s.tipo==='navidad'?['#f7efdc','#b91c2c','#1f6b3a']:s.tipo==='nino'?['#eef3fb','#1d4ed8','#c08a12']:['#f3f0e6','#0b1f3a','#8a6d1f'];
+  const fecha=new Date(s.fecha+'T12:00:00').toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'});
+  const src=(d.codigo||'').replace(/\D/g,'')||(d.num+(d.serie||'0')+(d.frac||'0')+'7319');
+  let x=196,bars='';
+  for(let i=0;i<src.length*2&&x<290;i++){const v=+src[i%src.length],w=1+(v+i)%3;if(i%2===0)bars+='<rect x="'+x+'" y="168" width="'+w+'" height="20"/>';x+=w+1+(v%2);}
+  const est='<path d="M0-9 2.6-2.8 9.5-2.8 4-1 6 6 0 2 -6 6 -4-1 -9.5-2.8 -2.6-2.8Z"/>';
+  return '<svg viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;font-family:system-ui,sans-serif">'+
+   '<defs><pattern id="g'+k+'" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="7" cy="7" r="6" fill="none" stroke="'+pal[1]+'" stroke-opacity=".09"/><circle cx="0" cy="0" r="6" fill="none" stroke="'+pal[2]+'" stroke-opacity=".08"/></pattern></defs>'+
+   '<rect width="300" height="200" rx="10" fill="'+pal[0]+'"/><rect width="300" height="200" rx="10" fill="url(#g'+k+')"/>'+
+   '<rect x="0" y="0" width="26" height="200" rx="10" fill="'+pal[1]+'"/><rect x="16" y="0" width="10" height="200" fill="'+pal[1]+'"/>'+
+   '<text transform="translate(18 100) rotate(-90)" text-anchor="middle" font-size="11" font-weight="800" fill="#fff" letter-spacing="3">DÉCIMO</text>'+
+   '<text x="40" y="24" font-size="10" font-weight="800" fill="'+pal[1]+'" letter-spacing="2">LOTERÍA NACIONAL</text>'+
+   '<text x="40" y="40" font-size="12" font-weight="700" fill="#222">'+esc(s.nombre)+'</text>'+
+   '<text x="40" y="54" font-size="9.5" fill="#555">Sorteo del '+esc(fecha)+'</text>'+
+   '<g fill="'+pal[2]+'" transform="translate(272 30)">'+est+'</g><g fill="'+pal[1]+'" opacity=".6" transform="translate(252 20) scale(.55)">'+est+'</g>'+
+   '<rect x="40" y="70" width="248" height="70" rx="8" fill="#fff" fill-opacity=".75" stroke="'+pal[1]+'" stroke-opacity=".35"/>'+
+   '<text x="164" y="124" text-anchor="middle" font-size="50" font-weight="800" fill="#111" letter-spacing="6" font-family="ui-monospace,Roboto Mono,monospace">'+d.num+'</text>'+
+   '<text x="40" y="160" font-size="11" font-weight="700" fill="#222">SERIE '+esc(d.serie||'—')+(d.serie?'ª':'')+'</text>'+
+   '<text x="40" y="178" font-size="11" font-weight="700" fill="#222">FRACCIÓN '+esc(d.frac||'—')+(d.frac?'ª':'')+'</text>'+
+   '<text x="150" y="171" font-size="16" font-weight="800" fill="'+pal[1]+'">'+esc(String(imp(d)).replace('.',','))+' €</text>'+
+   '<g fill="#222">'+bars+'</g>'+
+   (d.codigo?'':'<text x="243" y="196" text-anchor="middle" font-size="6" fill="#777">sin foto · dibujo</text>')+
+  '</svg>';
+}
+const svgUrl=d=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(decimoSVG(d).replace('style="width:100%;height:100%;display:block;','width="900" height="600" style="'));
+
+/* ================= Lista ================= */
+function diaTag(s){
+  if(s.tipo!=='nacional')return '';
+  const dia=new Date(s.fecha+'T12:00:00').getDay();
+  return dia===4?'<span class="tag jue">JUEVES</span>':dia===6?'<span class="tag sab">SÁBADO</span>':'';
+}
+function render(){
+  const gs=grupos(),todos=gs.flat();
+  $('sDec').textContent=todos.length;$('sNum').textContent=gs.length;
+  $('ordbar').style.display=gs.length>1?'':'none';
+  $('ordbar').querySelectorAll('[data-o]').forEach(b=>b.classList.toggle('on',b.dataset.o===D.ordenPor));
+  $('bOrden').textContent=D.orden==='desc'?'9 → 0 ⇅':'0 → 9 ⇅';
+  const ganado=sumaGan(todos);
+  /* El dinero es siempre de todos tus décimos; la lista y la cuenta de décimos, de lo que estás viendo */
+  const T=D.decimos,gT=gasto(T),wT=sumaGan(T),rc=T.reduce((a,d)=>a+rec(d),0);
+  $('sEur').textContent=eur(gT);$('sEurL').textContent='gastado';
+  $('sGan').textContent=eur(wT);
+  $('sBal').textContent=(wT-gT>=0?'+':'')+eur(wT-gT);
+  $('sFil').textContent=({pendientes:'Pendientes',todos:'Todos tus décimos',pasados:'Sorteos pasados'}[D.filtro]||sorteo(D.filtro).nombre)+': '+todos.length+' décimo'+(todos.length===1?'':'s')+' de '+gs.length+' número'+(gs.length===1?'':'s')+(rc?' · '+eur(rc)+' de recargos incluidos en el gasto':'');
+  $('chips').innerHTML=[{id:'pendientes',nombre:'Pendientes'},{id:'todos',nombre:'Todos'},{id:'pasados',nombre:'Pasados'}].concat(sorteosUsados().filter(s=>D.decimos.some(d=>d.sorteo===s.id)||SORTEOS.some(x=>x.id===s.id&&x.fecha>=hoy()))).map(s=>'<button class="chip'+(D.filtro===s.id?' on':'')+'" data-f="'+esc(s.id)+'">'+esc(s.nombre)+'</button>').join('');
+  if(!gs.length)$('lista').innerHTML=D.filtro==='pendientes'&&D.decimos.length?'<div class="empty"><i>✅</i>No tienes nada pendiente.<br>Los sorteos que ya han pasado están en <b>Pasados</b> y en 🏆 Resultados → Historial.</div>':'<div class="empty"><i>🎫</i>Aún no tienes décimos aquí.<br>Escanéalos con la cámara, elige fotos o escríbelos a mano.</div>';
+  else $('lista').innerHTML=gs.map((g,gi)=>{
+    const d=g[0],s=sorteo(d.sorteo),f=g.find(x=>fotoUrl(x.foto)),u=d.num.slice(-1),term=D.ordenPor==='term';
+    let hdr='';
+    if(term&&(gi===0||gs[gi-1][0].num.slice(-1)!==u)){
+      const mismos=gs.filter(x=>x[0].num.slice(-1)===u);
+      hdr='<div class="thdr"><div>Terminados en <b>'+u+'</b></div><span>'+mismos.length+' número'+(mismos.length>1?'s':'')+' · '+mismos.flat().length+' décimo'+(mismos.flat().length>1?'s':'')+'</span></div>';
+    }
+    let st='Sin comprobar',cls='';
+    if(d.premio>0){cls=' win';st='<span class="pr">🎉 '+eur(gan(d))+' / décimo</span>';}
+    else if(d.premio===0){cls=' lose';st='Sin premio';}
+    const series=g.map(sf).filter(Boolean).join(' | ');
+    const notas=g.map(x=>(x.nota||'').trim()).filter(Boolean),sinAcento=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+    if(notas.some(t=>sinAcento(t).includes('participacion')))cls+=' part';else if(notas.length)cls+=' nota';
+    return hdr+'<div class="dec'+cls+'" data-k="'+esc(d.num+'|'+d.sorteo)+'"><div class="thumb"'+(f?' style="background-image:url('+fotoUrl(f.foto)+')"':' style="overflow:hidden"')+'>'+(f?'':decimoSVG(d))+'</div>'+
+      '<div><div class="num">'+(term?d.num.slice(0,4)+'<span class="u">'+u+'</span>':d.num)+diaTag(s)+'</div><div class="meta">'+esc(s.nombre)+(series?' · '+esc(series):'')+'<br>'+st+'</div></div>'+
+      '<div class="cnt">×'+g.length+'</div></div>';
+  }).join('');
+  renderRes();renderCodes();
+}
+$('bOrden').onclick=()=>{D.orden=D.orden==='desc'?'asc':'desc';save();render();};
+$('ordbar').onclick=e=>{const b=e.target.closest('[data-o]');if(!b)return;D.ordenPor=b.dataset.o;save();render();};
+$('chips').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;D.filtro=b.dataset.f;save();render();pintarManual();};
+$('lista').onclick=e=>{const r=e.target.closest('[data-k]');if(r)abrirVisor(r.dataset.k);};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===b.dataset.v));window.scrollTo(0,0);});
+
+/* ================= Visor de un número: sus décimos con foto ================= */
+let verK=null,fotoPara=null;
+function abrirVisor(k){
+  verK=k;const [num,sid]=k.split('|');
+  const g=D.decimos.filter(d=>d.num===num&&d.sorteo===sid);
+  if(!g.length){$('dVer').classList.remove('on');render();return;}
+  const p=g[0].premio;
+  let h='<div class="vhead"><span class="num">'+num+'</span><span class="badge">'+g.length+' décimo'+(g.length>1?'s':'')+'</span></div>'+
+    '<label>Sorteo</label><select id="vSort">'+opcionesSorteo(sid)+'</select>'+
+    (p>0?'<p class="pr">🎉 '+eur(gan(g[0]))+' por décimo'+(g.length>1?' · '+eur(sumaGan(g))+' en total':'')+(g[0].det?'<br><span class="small">'+esc(g[0].det)+'</span>':'')+'</p>':p===0?'<p class="small">Sin premio</p>':'');
+  g.forEach((d,i)=>{
+    const u=fotoUrl(d.foto);
+    h+='<div class="piece" data-id="'+d.id+'">'+
+      (u?'<button class="photo" data-full="'+d.id+'" style="background-image:url('+u+')" aria-label="Ver foto"></button>':'<button class="photo" data-dib="'+d.id+'" style="overflow:hidden;padding:0" aria-label="Ver dibujo del décimo">'+decimoSVG(d)+'</button>'+
+       '<div class="row"><button class="btn gold" data-addf="'+d.id+'">📷 Añadir foto real</button></div>')+
+      '<div class="f3" style="margin-top:8px"><div><label>Décimo '+(i+1)+'</label><input class="n" value="'+d.num+'" disabled></div>'+
+      '<div><label>Serie</label><input data-c="serie" inputmode="numeric" value="'+esc(d.serie)+'"></div>'+
+      '<div><label>Fracción</label><input data-c="frac" inputmode="numeric" value="'+esc(d.frac)+'"></div></div>'+
+      '<div class="f2"><div><label>Premio de este décimo € (si lo sabes)</label><input data-pm inputmode="decimal" placeholder="Sin comprobar" value="'+(d.premio==null?'':String(Math.round(gan(d)*100)/100).replace('.',','))+'"></div><div></div></div>'+
+      (gan(d)>0?'<label style="display:flex;align-items:center;gap:8px;font-size:15px;color:var(--ink)"><input type="checkbox" data-cob '+(d.cobrado?'checked':'')+' style="width:22px;height:22px"> Ya he cobrado este premio ('+eur(gan(d))+')</label>':'')+
+      '<div class="f3"><div><label>Nota (quién, dónde…)</label><input type="text" data-c="nota" value="'+esc(d.nota)+'"></div><div><label>Importe €</label><input data-c="importe" inputmode="decimal" value="'+imp(d)+'"></div><div><label>Recargo €</label><input data-c="recargo" inputmode="decimal" placeholder="0" value="'+(rec(d)||'')+'"></div></div>'+
+      (d.codigo?'<p class="small mono">Código: '+esc(d.codigo)+'</p>':'')+
+      '<div class="row">'+(u?'<button class="x" data-addf="'+d.id+'">Cambiar foto</button>':'')+'<button class="x" data-del="'+d.id+'">Eliminar este décimo</button></div></div>';
+  });
+  h+='<div class="row"><button class="btn ghost" id="vMas">+ Otro décimo del '+num+'</button></div>'+
+    '<div class="row"><button class="btn" id="vOk">Guardar</button><button class="btn ghost" id="vNo">Cerrar</button></div>';
+  $('verSheet').innerHTML=h;$('dVer').classList.add('on');
+  $('vSort').onchange=()=>selSorteo($('vSort'),sid);
+  $('vNo').onclick=()=>{guardarVisor();$('dVer').classList.remove('on');render();};
+  $('vOk').onclick=()=>{guardarVisor();$('dVer').classList.remove('on');render();programarAvisos();};
+  $('vMas').onclick=()=>{guardarVisor();const [n2,s2]=verK.split('|');D.decimos.push(nuevoDecimo({num:n2,sorteo:s2}));save();render();abrirVisor(verK);};
+}
+function guardarVisor(){
+  const sel=$('vSort');if(!sel)return;
+  const ns=sel.value==='__otro'?null:sel.value;
+  $('verSheet').querySelectorAll('.piece').forEach(p=>{
+    const d=D.decimos.find(x=>x.id===p.dataset.id);if(!d)return;
+    p.querySelectorAll('[data-c]').forEach(i=>{const c=i.dataset.c;d[c]=c==='nota'?i.value.trim():c==='importe'?(num2(i.value)||PRECIO):c==='recargo'?num2(i.value):i.value.replace(/\D/g,'');});
+    const cb=p.querySelector('[data-cob]');if(cb)d.cobrado=cb.checked;
+    const pm=p.querySelector('[data-pm]');
+    if(pm){const v=pm.value.trim();const antes=d.premio==null?'':String(Math.round(gan(d)*100)/100).replace('.',',');
+      if(v!==antes){if(v===''){d.premio=null;d.det=null;}else{const e=+v.replace(',','.')||0;d.premio=e*PRECIO/imp(d);d.det='a mano';}}}
+    if(ns&&ns!==d.sorteo){d.sorteo=ns;d.premio=null;d.det=null;}
+  });
+  if(ns)verK=verK.split('|')[0]+'|'+ns;
+  save();
+}
+$('verSheet').onclick=async e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.full){const d=D.decimos.find(x=>x.id===t.dataset.full);verFoto(fotoUrl(d&&d.foto));}
+  else if(t.dataset.dib){guardarVisor();const d=D.decimos.find(x=>x.id===t.dataset.dib);if(d)verFoto(svgUrl(d));}
+  else if(t.dataset.addf){guardarVisor();fotoPara=t.dataset.addf;$('fFoto').value='';$('fFoto').click();}
+  else if(t.dataset.del){const d=D.decimos.find(x=>x.id===t.dataset.del);
+    if(d&&await confirmar('¿Eliminar este décimo del '+d.num+(sf(d)?' ('+sf(d)+')':'')+'?')){guardarVisor();fotoBorrar(d.foto);D.decimos=D.decimos.filter(x=>x!==d);save();render();abrirVisor(verK);}}
+};
+$('fFoto').onchange=async e=>{
+  const f=e.target.files[0],d=D.decimos.find(x=>x.id===fotoPara);if(!f||!d)return;
+  busy('Guardando foto…');
+  try{let b=await reducirBlob(f,1600);if(D.gem&&D.gemLeer&&conCupo()){busy('Recortando el décimo…');const rb=await recortarConGemini(b);if(rb)b=rb;}const old=d.foto;d.foto=await fotoGuardar(b);fotoBorrar(old);
+    if(!d.codigo){const c=await leerCodigo(await reducir(b,1600));if(c)d.codigo=c;}
+    if(!d.foto)toast('Este móvil no deja guardar fotos');
+    save();}catch(err){toast('No se pudo guardar la foto');}
+  busy('');render();abrirVisor(verK);
+};
+function verFoto(u){if(!u)return;$('fullImg').src=u;$('full').classList.remove('zoom');$('fullZoom').textContent='🔍 Ampliar';$('full').classList.add('on');}
+$('fullNo').onclick=()=>$('full').classList.remove('on');
+$('fullZoom').onclick=()=>{const z=$('full').classList.toggle('zoom');$('fullZoom').textContent=z?'↩︎ Ajustar':'🔍 Ampliar';};
+$('fullImg').ondblclick=()=>$('fullZoom').click();
+
+/* ================= Imagen ================= */
+function cargarImg(blob){return new Promise((ok,ko)=>{const u=URL.createObjectURL(blob);const i=new Image();i.onload=()=>{URL.revokeObjectURL(u);ok(i)};i.onerror=ko;i.src=u;});}
+async function reducir(src,max){
+  const img=src instanceof HTMLCanvasElement?src:await cargarImg(src);
+  const w=img.naturalWidth||img.width,h=img.naturalHeight||img.height,k=Math.min(1,max/Math.max(w,h));
+  const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c;
+}
+const aBlob=(c,q)=>new Promise(r=>c.toBlob(r,'image/jpeg',q||.85));
+async function reducirBlob(b,max){return aBlob(await reducir(b,max));}
+/* Recorte del décimo: caja [ymin,xmin,ymax,xmax] de 0 a 1000 (formato de Gemini) */
+function errGem(e){const c=+String(e&&e.message||'').replace(/\D/g,'');
+  return c===401||c===400||c===403?'Gemini no acepta tu clave: revísala en Ajustes.':c===429?'Gemini: se ha gastado el cupo gratis de hoy (se renueva hacia las 9:00 de la mañana).':c===404?'Gemini: ningún modelo responde.':c>=500?'Google está saturado; prueba en un rato.':'No conecto con Gemini (¿internet?).';}
+function cajaValida(c){
+  if(!Array.isArray(c)||c.length!==4)return null;
+  let [y0,x0,y1,x1]=c.map(Number);if(![y0,x0,y1,x1].every(isFinite))return null;
+  if(y1<y0)[y0,y1]=[y1,y0];if(x1<x0)[x0,x1]=[x1,x0];
+  y0=Math.max(0,y0);x0=Math.max(0,x0);y1=Math.min(1000,y1);x1=Math.min(1000,x1);
+  const area=(y1-y0)*(x1-x0)/1e6;
+  const ar=(x1-x0)/(y1-y0);
+  return area>.12&&area<.98&&ar>.3&&ar<3.5?[y0,x0,y1,x1]:null;
+}
+async function recortar(src,caja){
+  if(!caja)return null;
+  const img=src instanceof HTMLCanvasElement?src:await cargarImg(src);
+  const W=img.naturalWidth||img.width,H=img.naturalHeight||img.height,m=12;
+  const y0=Math.max(0,caja[0]-m)/1000*H,x0=Math.max(0,caja[1]-m)/1000*W,y1=Math.min(1000,caja[2]+m)/1000*H,x1=Math.min(1000,caja[3]+m)/1000*W;
+  const w=x1-x0,h=y1-y0,k=Math.min(1,1600/Math.max(w,h));
+  const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);
+  c.getContext('2d').drawImage(img,x0,y0,w,h,0,0,c.width,c.height);
+  return aBlob(c,.88);
+}
+/* Para una foto suelta: Gemini solo dice dónde está el décimo */
+/* Homografía: lleva los 4 puntos d (destino) a s (origen) */
+function homografia(d,s){
+  const A=[],b=[];
+  for(let i=0;i<4;i++){const [u,v]=d[i],[x,y]=s[i];A.push([u,v,1,0,0,0,-u*x,-v*x]);b.push(x);A.push([0,0,0,u,v,1,-u*y,-v*y]);b.push(y);}
+  for(let c=0;c<8;c++){let p=c;for(let q=c+1;q<8;q++)if(Math.abs(A[q][c])>Math.abs(A[p][c]))p=q;
+    [A[c],A[p]]=[A[p],A[c]];[b[c],b[p]]=[b[p],b[c]];
+    for(let q=0;q<8;q++){if(q===c)continue;const f=A[q][c]/A[c][c];for(let k=c;k<8;k++)A[q][k]-=f*A[c][k];b[q]-=f*b[c];}}
+  return b.map((v,i)=>v/A[i][i]);
+}
+/* Esquinas [[y,x]×4] de 0 a 1000: arriba-izq, arriba-dcha, abajo-dcha, abajo-izq */
+function esquinasValidas(e){
+  if(!Array.isArray(e)||e.length!==4||!e.every(p=>Array.isArray(p)&&p.length===2&&p.every(n=>isFinite(+n))))return null;
+  const P=e.map(([y,x])=>[Math.min(1000,Math.max(0,+x)),Math.min(1000,Math.max(0,+y))]);
+  let a=0;for(let i=0;i<4;i++){const [x1,y1]=P[i],[x2,y2]=P[(i+1)%4];a+=x1*y2-x2*y1;}
+  a=Math.abs(a)/2/1e6;
+  let sg=0;for(let i=0;i<4;i++){const [ax,ay]=P[i],[bx,by]=P[(i+1)%4],[cx,cy]=P[(i+2)%4];const z=(bx-ax)*(cy-by)-(by-ay)*(cx-bx);sg+=z>0?1:z<0?-1:0;}
+  return a>.06&&Math.abs(sg)===4?P:null;
+}
+function enderezar(img,P){
+  const W0=img.width,H0=img.height,S=P.map(([x,y])=>[x/1000*W0,y/1000*H0]);
+  const dd=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  let w=Math.max(dd(S[0],S[1]),dd(S[3],S[2])),h=Math.max(dd(S[0],S[3]),dd(S[1],S[2]));
+  const k=Math.min(1.6,1600/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);
+  const H=homografia([[0,0],[w,0],[w,h],[0,h]],S);
+  const sc=img.getContext('2d').getImageData(0,0,W0,H0).data;
+  const out=document.createElement('canvas');out.width=w;out.height=h;
+  const ctx=out.getContext('2d'),od=ctx.createImageData(w,h),o=od.data;
+  for(let v=0;v<h;v++)for(let u=0;u<w;u++){
+    const den=H[6]*u+H[7]*v+1,x=(H[0]*u+H[1]*v+H[2])/den,y=(H[3]*u+H[4]*v+H[5])/den,i=(v*w+u)*4;
+    const x0=Math.floor(x),y0=Math.floor(y);o[i+3]=255;
+    if(x0<0||y0<0||x0>=W0-1||y0>=H0-1){o[i]=o[i+1]=o[i+2]=255;continue;}
+    const fx=x-x0,fy=y-y0,j=(y0*W0+x0)*4,j2=j+W0*4;
+    for(let c=0;c<3;c++)o[i+c]=(sc[j+c]*(1-fx)+sc[j+4+c]*fx)*(1-fy)+(sc[j2+c]*(1-fx)+sc[j2+4+c]*fx)*fy;
+  }
+  ctx.putImageData(od,0,0);return out;
+}
+/* Limpia la luz: el papel claro pasa a blanco y los negros a negro, como un escáner */
+function mejorar(c){
+  const x=c.getContext('2d'),im=x.getImageData(0,0,c.width,c.height),p=im.data,n=p.length/4;
+  const hs=[0,1,2].map(()=>new Uint32Array(256)),hl=new Uint32Array(256);
+  for(let i=0;i<p.length;i+=16){hs[0][p[i]]++;hs[1][p[i+1]]++;hs[2][p[i+2]]++;hl[(p[i]*.3+p[i+1]*.59+p[i+2]*.11)|0]++;}
+  const tot=Math.ceil(n/4),pct=(h,q)=>{let a=0;for(let v=0;v<256;v++){a+=h[v];if(a>=tot*q)return v;}return 255;};
+  const lo=pct(hl,.01),hi=hs.map(h=>pct(h,.9));
+  if(hi.some(v=>v-lo<50))return c;
+  const lut=hi.map(H=>{const t=new Uint8ClampedArray(256);for(let v=0;v<256;v++)t[v]=(v-lo)*255/(H-lo);return t;});
+  for(let i=0;i<p.length;i+=4){p[i]=lut[0][p[i]];p[i+1]=lut[1][p[i+1]];p[i+2]=lut[2][p[i+2]];}
+  x.putImageData(im,0,0);return c;
+}
+/* Foto final del décimo: escaneado con esquinas; si no, recorte con la caja; si no, nada */
+async function afinarEsquinas(c,P){
+  if(!D.gem)return P;
+  try{
+    const W=c.width,H=c.height,xs=P.map(p=>p[0]/1000*W),ys=P.map(p=>p[1]/1000*H);
+    const mx=(Math.max(...xs)-Math.min(...xs))*.08,my=(Math.max(...ys)-Math.min(...ys))*.08;
+    const x0=Math.max(0,Math.min(...xs)-mx),y0=Math.max(0,Math.min(...ys)-my),x1=Math.min(W,Math.max(...xs)+mx),y1=Math.min(H,Math.max(...ys)+my);
+    const k=Math.min(1,1400/Math.max(x1-x0,y1-y0)),z=document.createElement('canvas');z.width=Math.round((x1-x0)*k);z.height=Math.round((y1-y0)*k);
+    z.getContext('2d').drawImage(c,x0,y0,x1-x0,y1-y0,0,0,z.width,z.height);
+    const txt=await gemini([{inline_data:{mime_type:'image/jpeg',data:z.toDataURL('image/jpeg',.88).split(',')[1]}},{text:
+      'En esta imagen hay un décimo de lotería de papel. Marca con la máxima precisión las 4 esquinas EXACTAS del borde del papel (justo donde acaba el papel y empieza el fondo), '+
+      'en orden arriba-izquierda, arriba-derecha, abajo-derecha, abajo-izquierda según se lee el décimo. Devuelve SOLO JSON {"esquinas":[[y,x],[y,x],[y,x],[y,x]]} con valores de 0 a 1000 relativos a ESTA imagen.'}]);
+    const Q=esquinasValidas(jsonDe(txt).esquinas);if(!Q)return P;
+    const R=Q.map(([x,y])=>[(x0+x/1000*(x1-x0))/W*1000,(y0+y/1000*(y1-y0))/H*1000]);
+    /* Si la segunda pasada se va muy lejos de la primera, no se fía */
+    const lejos=R.some((q,i)=>Math.hypot(q[0]-P[i][0],q[1]-P[i][1])>120);
+    return lejos?P:R;
+  }catch(e){return P;}
+}
+async function fotoDecimo(src,g){
+  try{
+    const c=src instanceof HTMLCanvasElement?src:await reducir(src,2200);
+    let P=esquinasValidas(g&&g.esquinas);
+    if(P){P=await afinarEsquinas(c,P);if(g)g.enderezado=true;return aBlob(mejorar(enderezar(c,P)),.9);}
+    if(g&&g.caja){const b=await recortar(c,g.caja);if(b)return aBlob(mejorar(await reducir(b,1600)),.9);}
+  }catch(e){}
+  return null;
+}
+async function recortarConGemini(blob){
+  if(!D.gem)return null;
+  try{
+    const b64=(await reducir(blob,1200)).toDataURL('image/jpeg',.85).split(',')[1];
+    const txt=await gemini([{inline_data:{mime_type:'image/jpeg',data:b64}},{text:'Localiza el décimo de lotería de papel ENTERO en la imagen. Devuelve SOLO JSON {"caja":[ymin,xmin,ymax,xmax],"esquinas":[[y,x],[y,x],[y,x],[y,x]]}. '+
+    '"esquinas" son las 4 esquinas del papel en este orden según se lee el décimo: arriba-izquierda, arriba-derecha, abajo-derecha, abajo-izquierda. Todos los valores de 0 a 1000 relativos a la imagen. Si no hay ningún décimo, {"caja":null,"esquinas":null}.'}]);
+    const j=jsonDe(txt);return await fotoDecimo(blob,{caja:cajaValida(j.caja),esquinas:j.esquinas});
+  }catch(e){return null;}
+}
+/* Gris + umbral automático (Otsu): cifras negras sobre blanco */
+function binarizar(c){
+  const x=c.getContext('2d'),im=x.getImageData(0,0,c.width,c.height),p=im.data,n=p.length/4,hist=new Array(256).fill(0),g=new Uint8Array(n);
+  for(let i=0;i<n;i++){const v=(.3*p[i*4]+.59*p[i*4+1]+.11*p[i*4+2])|0;g[i]=v;hist[v]++;}
+  let sum=0;for(let i=0;i<256;i++)sum+=i*hist[i];
+  let sB=0,wB=0,max=0,th=128;
+  for(let t=0;t<256;t++){wB+=hist[t];if(!wB)continue;const wF=n-wB;if(!wF)break;sB+=t*hist[t];const mB=sB/wB,mF=(sum-sB)/wF,v=wB*wF*(mB-mF)*(mB-mF);if(v>max){max=v;th=t;}}
+  let osc=0;for(let i=0;i<n;i++)if(g[i]<=th)osc++;
+  const inv=osc>n*.6;
+  for(let i=0;i<n;i++){let v=g[i]>th?255:0;if(inv)v=255-v;p[i*4]=p[i*4+1]=p[i*4+2]=v;}
+  x.putImageData(im,0,0);return c;
+}
+function rotar(c){const r=document.createElement('canvas');r.width=c.height;r.height=c.width;const x=r.getContext('2d');x.translate(r.width,0);x.rotate(Math.PI/2);x.drawImage(c,0,0);return r;}
+
+/* ================= Lectores (se descargan la primera vez) ================= */
+const scripts={};
+function cargarScript(url){if(!scripts[url])scripts[url]=new Promise((ok,ko)=>{const s=document.createElement('script');s.src=url;s.onload=ok;s.onerror=()=>{delete scripts[url];ko(new Error('sin red'))};document.head.appendChild(s);});return scripts[url];}
+const TESS='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+let wDig=null,wTxt=null,pDig=null,pTxt=null;
+function lectorCifras(){
+  if(!pDig)pDig=(async()=>{await cargarScript(TESS);const w=await Tesseract.createWorker('eng');
+    await w.setParameters({tessedit_char_whitelist:'0123456789',tessedit_pageseg_mode:'11'});return wDig=w;})().catch(e=>{pDig=null;throw e;});
+  return pDig;
+}
+let pCod=null,wCod=null;
+function lectorLinea(){
+  if(!pCod)pCod=(async()=>{await cargarScript(TESS);const w=await Tesseract.createWorker('eng');
+    await w.setParameters({tessedit_char_whitelist:'0123456789>',tessedit_pageseg_mode:'7'});return wCod=w;})().catch(e=>{pCod=null;throw e;});
+  return pCod;
+}
+function lectorTexto(){
+  if(!pTxt)pTxt=(async()=>{await cargarScript(TESS);return wTxt=await Tesseract.createWorker('spa');})().catch(e=>{pTxt=null;throw e;});
+  return pTxt;
+}
+/* Grupos de 5 cifras, juntando cifras sueltas de la misma línea; puntúa por tamaño y confianza */
+function candidatos(data){
+  const out=[];
+  (data.lines||[]).forEach(l=>{
+    const ws=(l.words||[]).filter(w=>/^\d+$/.test(w.text)).sort((a,b)=>a.bbox.x0-b.bbox.x0);
+    for(let i=0;i<ws.length;i++){
+      let txt='',conf=0,k=0,prev=null;const h=ws[i].bbox.y1-ws[i].bbox.y0;
+      for(let j=i;j<ws.length&&txt.length<5;j++){
+        const w=ws[j],wh=w.bbox.y1-w.bbox.y0;
+        if(prev&&(w.bbox.x0-prev.bbox.x1>1.2*h||wh/h>1.5||h/wh>1.5))break;
+        txt+=w.text;conf+=w.confidence;k++;prev=w;
+      }
+      if(txt.length===5)out.push({num:txt,score:h*(conf/k/100)});
+    }
+  });
+  out.sort((a,b)=>b.score-a.score);
+  const seen=[];out.forEach(c=>{if(!seen.includes(c.num))seen.push(c.num)});
+  return seen;
+}
+/* Serie, fracción, sorteo y fecha a partir del texto del décimo */
+const MESES=['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
+/* Línea bajo el código de barras, p. ej. 5102604086>0404657793 =
+   5 · sorteo 102 · año (2)6 · fracción 04 · serie 086 > 0 · número 40465 · control 7793 */
+function parseCodigo(t,deBarras){
+  if(!t)return null;
+  const prueba=(a,b)=>{
+    const m=/^(\d)(\d{3})(\d)(\d{2})(\d{3})(\d)(\d{5})(\d{4})$/.exec(a+b);if(!m)return null;
+    const frac=+m[4],serie=+m[5],sn=+m[2];
+    if(frac<1||frac>10||serie<1||sn<1)return null;
+    let y=2020+ +m[3];const ya=new Date().getFullYear();while(y<ya-3)y+=10;while(y>ya+5)y-=10;
+    let sorteo=null;
+    if(sn===102)sorteo=y===2026?'navidad2026':'ln-'+y+'-12-22';
+    else if(sn===2)sorteo=y===2027?'nino2027':'ln-'+y+'-01-06';
+    sorteo=sorteo||sorteoDeNum(sn+'/'+String(y).slice(2));
+    return {num:m[7],serie:String(serie),frac:String(frac),sorteo,sorteoNum:sn+'/'+String(y).slice(2),codigo:m[1]+m[2]+m[3]+m[4]+m[5]+'>'+m[6]+m[7]+m[8]};
+  };
+  for(const linea of String(t).split(/[\n\r]+/)){
+    /* Con el ">" en su sitio: 10 cifras > 10 cifras */
+    const m=/(\d[\d ]{9,13})>\s*(\d[\d ]{9,13})/.exec(linea);
+    if(m){const a=m[1].replace(/\D/g,''),b=m[2].replace(/\D/g,'');if(a.length>=10&&b.length>=10){const pc=prueba(a.slice(-10),b.slice(0,10));if(pc)return pc;}continue;}
+    /* Sin ">": solo del código de barras (lleva su propia comprobación) */
+    if(!deBarras)continue;
+    const d=linea.replace(/\D/g,'');
+    if(d.length<20||d.length>23)continue;
+    for(let k=0;k+20<=d.length;k++){const pc=prueba(d.slice(k,k+10),d.slice(k+10,k+20));if(pc)return pc;}
+  }
+  return null;
+}
+const mezclar=(a,p)=>p?Object.assign(a,{num:p.num,serie:p.serie,frac:p.frac,sorteo:p.sorteo||a.sorteo,sorteoNum:p.sorteoNum,codigo:p.codigo,deCodigo:true}):a;
+function datosTexto(t){
+  t=t.toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ');
+  const r={};
+  /* En los décimos el número va encima de la palabra: "86ª SERIE", "4ª FRACCIÓN" */
+  let m=/\b(\d{1,3})\s*[ªA°º.:]*\s*SERIE/.exec(t)||/SERIE\s*[:.]?\s*(\d{1,3})\b/.exec(t);if(m&&+m[1]>0)r.serie=String(+m[1]);
+  m=/\b(\d{1,2})\s*[ªA°º.:]*\s*FRACC/.exec(t)||/FRACCION\s*[:.]?\s*(\d{1,2})\b/.exec(t);if(m&&+m[1]>=1&&+m[1]<=10)r.frac=String(+m[1]);
+  if(/NAVIDAD/.test(t))r.sorteo='navidad2026';else if(/\bNINO\b/.test(t))r.sorteo='nino2027';
+  m=new RegExp('\\b(\\d{1,2}) (?:DE )?('+MESES.join('|')+')(?: DE)? (\\d{4})').exec(t);
+  const pr=/PRECIO\D{0,4}(\d{1,3})/.exec(t)||/\b(\d{1,3}) ?(?:€|EUROS)/.exec(t);if(pr&&+pr[1]>=1&&+pr[1]<=200)r.importe=+pr[1];
+  if(m&&!r.sorteo)r.sorteo=sorteoPorFecha(m[3]+'-'+String(MESES.indexOf(m[2])+1).padStart(2,'0')+'-'+m[1].padStart(2,'0'));
+  r.codPosible=parseCodigo(t);
+  return r;
+}
+/* Código de barras: lector del propio móvil si lo tiene; si no, ZXing */
+let detector=null;
+async function leerCodigo(c){
+  try{
+    if(detector===null){detector=false;if('BarcodeDetector' in window){try{detector=new BarcodeDetector();}catch(e){}}}
+    if(detector){try{const r=await detector.detect(c);if(r&&r.length)return r.map(x=>x.rawValue).sort((a,b)=>b.length-a.length)[0];}catch(e){}}
+    await cargarScript('https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js');
+    const Z=window.ZXing,hints=new Map();hints.set(Z.DecodeHintType.TRY_HARDER,true);
+    const rd=new Z.MultiFormatReader();rd.setHints(hints);
+    for(const cc of [c,rotar(c)]){
+      try{const r=rd.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(cc))));if(r&&r.getText())return r.getText();}catch(e){}
+    }
+  }catch(e){}
+  return '';
+}
+
+/* ================= Red y Gemini ================= */
+let hN=0;const hCb={};
+if(B&&B.http){const prev=window.__httpFin;window.__httpFin=function(id,code,txt){if(hCb[id]){const f=hCb[id];delete hCb[id];f({code,txt});}else if(prev)prev(id,code,txt);};}
+function http(method,url,headers,body){
+  if(B&&B.http)return new Promise(res=>{const id='lot'+(++hN);hCb[id]=res;setTimeout(()=>{if(hCb[id]){delete hCb[id];res({code:0,txt:'tiempo agotado'});}},70000);B.http(id,method,url,JSON.stringify(headers||{}),body||'');});
+  return fetch(url,{method,headers,body:body||undefined}).then(async r=>({code:r.status,txt:await r.text()})).catch(e=>({code:0,txt:String(e)}));
+}
+function jsonCon(txt,clave){
+  const t=String(txt||'');let i=t.indexOf('"'+clave+'"');if(i<0)return jsonDe(t);
+  let a=t.lastIndexOf('{',i);if(a<0)throw new Error('sin json');
+  let n=0,enStr=false;
+  for(let k=a;k<t.length;k++){const ch=t[k];
+    if(enStr){if(ch==='\\')k++;else if(ch==='"')enStr=false;continue;}
+    if(ch==='"')enStr=true;else if(ch==='{')n++;else if(ch==='}'){n--;if(!n)return JSON.parse(t.slice(a,k+1));}}
+  throw new Error('json incompleto');
+}
+function jsonDe(txt){const i=txt.indexOf('{'),j=txt.lastIndexOf('}');if(i<0||j<i)throw new Error('sin json');return JSON.parse(txt.slice(i,j+1));}
+/* Igual que en Juanmi Booster: prueba varios modelos de Gemini y se queda con el que funcione */
+const MODELOS=['gemini-flash-latest','gemini-2.5-flash','gemini-flash-lite-latest','gemini-2.5-flash-lite','gemini-2.0-flash'];
+let modeloBueno=null;
+async function gemini(parts,conBusqueda){
+  const propio=(D.gemModel||'').trim(),pref=propio||modeloBueno;
+  const lista=pref?[pref].concat(MODELOS.filter(x=>x!==pref)):MODELOS;
+  const body={contents:[{role:'user',parts}],generationConfig:{temperature:0}};
+  if(conBusqueda)body.tools=[{google_search:{}}];else body.generationConfig.responseMimeType='application/json';
+  let ultimo=new Error('Gemini 0');
+  for(const m of lista){
+    const r=await http('POST','https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(m)+':generateContent?key='+encodeURIComponent(D.gem),{'Content-Type':'application/json'},JSON.stringify(body));
+    /* 404: ese modelo no existe; 429: cupo gratis de ese modelo gastado (cada modelo tiene el suyo); 5xx: saturado */
+    if(r.code===404||r.code===429||r.code>=500){
+      const peso=c=>c===429?3:c>=500?2:1,prev=+String(ultimo.message).replace(/\D/g,'')||0;
+      if(!prev||peso(r.code)>=peso(prev))ultimo=new Error('Gemini '+r.code);continue;}
+    if(r.code!==200){let msg='';try{msg=JSON.parse(r.txt).error.message||'';}catch(e){}
+      throw new Error('Gemini '+(r.code===429?429:(/API.?key|permission/i.test(msg)||r.code===403)?401:r.code||0));}
+    modeloBueno=m;
+    const j=JSON.parse(r.txt);
+    return ((j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[]).map(p=>p.text||'').join('');
+  }
+  if(/429/.test(ultimo.message)){const m=new Date();m.setHours(9,5,0,0);if(m<=new Date())m.setDate(m.getDate()+1);D.sinCupoHasta=m.getTime();save();}
+  throw ultimo;
+}
+const conCupo=()=>!D.sinCupoHasta||Date.now()>D.sinCupoHasta;
+const soloNum=v=>{const x=String(v||'').replace(/\D/g,'');return x?String(+x):'';};
+async function leerGemini(c){
+  const b64=(await reducir(c,1600)).toDataURL('image/jpeg',.88).split(',')[1];
+  const txt=await gemini([{inline_data:{mime_type:'image/jpeg',data:b64}},{text:
+    'En la imagen hay uno o varios décimos de la Lotería Nacional de España. Para cada décimo devuelve SOLO JSON: '+
+    '{"decimos":[{"numero":"12345","serie":"12","fraccion":"3","sorteo":"navidad|nino|otro","fecha":"AAAA-MM-DD o null","precio":20,"caja":[ymin,xmin,ymax,xmax],"esquinas":[[y,x],[y,x],[y,x],[y,x]]}]}. '+
+    '"codigo": copia exactamente los dígitos impresos debajo del código de barras (p. ej. "5102604086>0404657793"), o "" si no se ven. '+
+    '"precio": euros que cuesta el décimo según lo impreso (p. ej. 3, 6, 12, 20). "fecha": la fecha del sorteo impresa en el décimo. '+
+    '"esquinas": las 4 esquinas del papel [[y,x],[y,x],[y,x],[y,x]] en orden arriba-izquierda, arriba-derecha, abajo-derecha, abajo-izquierda según se lee el décimo, de 0 a 1000. '+
+    '"caja" es el rectángulo que encierra el décimo de papel ENTERO (todo su borde), con valores de 0 a 1000 relativos al tamaño de la imagen. '+
+    'El número tiene 5 cifras y es el más grande impreso. La serie y la fracción vienen indicadas en el décimo (por ejemplo "SERIE 045", "FRACCIÓN 7ª"). '+
+    'No confundas con el precio, el número de sorteo (por ejemplo 102/2026) ni el código de barras. Si un dato no se ve, pon "". Si no hay décimos, {"decimos":[]}.'}]);
+  const j=jsonDe(txt);
+  return (j.decimos||[]).filter(d=>/\d/.test(d.numero||'')).map(d=>{
+    let sid=null;const fi=fechaISO(d.fecha);
+    if(fi)sid=sorteoPorFecha(fi);else if(d.sorteo==='navidad')sid='navidad2026';else if(d.sorteo==='nino')sid='nino2027';
+    return {num:pad(d.numero),serie:soloNum(d.serie),frac:soloNum(d.fraccion),sorteo:sid,alts:[],caja:cajaValida(d.caja),esquinas:d.esquinas,codTxt:d.codigo||'',importe:(()=>{const v=num2(String(d.precio||'').replace(/[^\d.,]/g,''));return v>0&&v<=200?v:null;})(),fuente:'Gemini'};
+  });
+}
+/* Lectura completa de una foto de la galería */
+function zonaDe(c,z,ancho){
+  const x=c.width*z[0],y=c.height*z[1],w=c.width*(z[2]-z[0]),h=c.height*(z[3]-z[1]),k=Math.min(2.5,(ancho||1400)/w);
+  const o=document.createElement('canvas');o.width=Math.round(w*k);o.height=Math.round(h*k);o.getContext('2d').drawImage(c,x,y,w,h,0,0,o.width,o.height);return o;
+}
+/* En un escaneado el papel ocupa toda la imagen: se lee la línea del código y el número en su sitio */
+async function leerZonas(c){
+  const out={};
+  try{const wl=await lectorLinea();const {data}=await wl.recognize(binarizar(zonaDe(c,[.30,.78,1,1],1600)));out.pc=parseCodigo(data.text);}catch(e){}
+  try{const w=await lectorCifras();const {data}=await w.recognize(binarizar(zonaDe(c,[.25,.02,.88,.42],1100)));out.nums=candidatos(data);}catch(e){out.nums=[];}
+  return out;
+}
+async function leerFoto(blob,esEscaneo){
+  const c=await reducir(blob,1800);
+  const cod=await leerCodigo(c);
+  let pcod=parseCodigo(cod,true);
+  const zonas=esEscaneo&&c.width>c.height?await leerZonas(c):null;
+  /* La línea leída por zonas vale si su número coincide con el leído arriba */
+  if(!pcod&&zonas&&zonas.pc&&zonas.nums.includes(zonas.pc.num))pcod=zonas.pc;
+  if(D.gem&&D.gemLeer&&conCupo()){try{const r=await leerGemini(c);if(r.length){r.forEach(x=>{const pc=parseCodigo(x.codTxt);if(pc&&pc.num===x.num)mezclar(x,pc);});
+    if(r.length===1&&!pcod&&zonas&&zonas.pc&&zonas.pc.num===r[0].num)pcod=zonas.pc;
+    if(r.length===1&&(!r[0].sorteo||!r[0].importe)){try{const t=await lectorTexto();const tx=await t.recognize(c);const x=datosTexto(tx.data.text||'');if(!r[0].sorteo&&x.sorteo)r[0].sorteo=x.sorteo;if(!r[0].importe&&x.importe)r[0].importe=x.importe;}catch(e){}}if(r.length===1){if(pcod)mezclar(r[0],pcod);else if(cod&&!r[0].codigo)r[0].codigo=cod;}return r;}}catch(e){toast(errGem(e)+' Uso el lector normal.');var errG=errGem(e);}}
+  const w=await lectorCifras();
+  const {data}=await w.recognize(binarizar(await reducir(c,1800)));
+  const nums=zonas&&zonas.nums.length?zonas.nums.concat(candidatos(data).filter(n=>!zonas.nums.includes(n))):candidatos(data);
+  let extra={};try{const t=await lectorTexto();const r=await t.recognize(c);extra=datosTexto(r.data.text||'');}catch(e){}
+  if(!nums.length&&!cod&&!extra.deCodigo)return [];
+  if(typeof errG!=='undefined')extra.aviso=errG;
+  const res=Object.assign({num:nums[0]||'',alts:nums.slice(1,5),codigo:cod,fuente:'lector de la app'},extra);
+  if(pcod)mezclar(res,pcod);
+  else if(extra.codPosible&&nums.includes(extra.codPosible.num))mezclar(res,extra.codPosible);
+  if(res.deCodigo)res.alts=nums.filter(n=>n!==res.num).slice(0,3);
+  return [res];
+}
+
+/* ================= Revisión (fotos / a mano) ================= */
+let revItems=[];
+function abrirRevision(items,titulo,sub){
+  revItems=items;$('revRec').value='';$('revTit').textContent=titulo;$('revSub').textContent=sub||'';
+  items.forEach(i=>{i.sorteo=coherente(i.sorteo,i.sorteoNum);});
+  const comun=(items.find(i=>i.sorteo)||{}).sorteo||null;
+  items.forEach(i=>{if(!i.sorteo&&!i.sorteoNum&&comun)i.sorteo=comun;});
+  $('revList').innerHTML='';items.forEach(filaRev);$('dRev').classList.add('on');
+}
+function filaRev(it){
+  const div=document.createElement('div');div.className='cand';it.el=div;
+  const u=it.fotoBlob?URL.createObjectURL(it.fotoBlob):'';
+  div.innerHTML='<div class="thumb"'+(u?' style="background-image:url('+u+')"':'')+'>'+(u?'':'🎫')+'</div><div>'+
+    '<div class="f3"><div><label>Número</label><input class="n" data-c="num" inputmode="numeric" maxlength="5" placeholder="00000"></div>'+
+    '<div><label>Serie</label><input data-c="serie" inputmode="numeric"></div><div><label>Fracción</label><input data-c="frac" inputmode="numeric"></div></div>'+
+    (it.alts&&it.alts.length?'<div class="alts"><span class="small">¿O es…?</span></div>':'')+
+    '<div class="f2"><div><label>Sorteo'+(it.sorteoNum?' '+esc(it.sorteoNum):'')+'</label><select data-s></select></div><div><label>Precio €</label><input data-p inputmode="decimal"></div></div>'+
+    (it.aviso?'<p class="pr" style="font-size:13px">⚠️ '+esc(it.aviso)+'</p>':'')+
+    (it.sorteoNum&&!it.sorteo?'<p class="pr" style="font-size:13px">⚠️ No sé la fecha del sorteo '+esc(it.sorteoNum)+': elígela en Sorteo → "Otro sorteo".</p>':'')+
+    '<p class="small mono">'+(it.fuente?'Leído con '+esc(it.fuente)+(it.deCodigo?' y el código del décimo':'')+'<br>':'')+(it.codigo?'Código: '+esc(it.codigo):'')+'</p>'+
+    '<button class="x" data-q>Quitar</button></div>';
+  div.querySelectorAll('[data-c]').forEach(i=>i.value=it[i.dataset.c]||'');
+  const sel=div.querySelector('[data-s]');sel.innerHTML=opcionesSorteo(it.sorteo||(it.sorteoNum?'':sorteoPorDefecto()));
+  sel.onchange=()=>selSorteo(sel,it.sorteo);
+  const sv=sorteo(sel.value||sorteoPorDefecto());
+  div.querySelector('[data-p]').value=it.importe||(sv.tipo!=='nacional'?PRECIO:'')||'';
+  (it.alts||[]).forEach(a=>{const b=document.createElement('button');b.textContent=a;b.onclick=()=>div.querySelector('[data-c=num]').value=a;div.querySelector('.alts').appendChild(b);});
+  div.querySelector('[data-q]').onclick=()=>{it.quitado=true;div.remove();};
+  $('revList').appendChild(div);return div;
+}
+$('revMas').onclick=()=>{const it={num:''};revItems.push(it);filaRev(it).querySelector('input').focus();};
+$('revNo').onclick=()=>$('dRev').classList.remove('on');
+$('revOk').onclick=async()=>{
+  const vals=revItems.filter(it=>!it.quitado).map(it=>{const v={it};it.el.querySelectorAll('[data-c]').forEach(i=>v[i.dataset.c]=i.value.replace(/\D/g,''));
+    v.sid=it.el.querySelector('[data-s]').value;v.importe=num2(it.el.querySelector('[data-p]').value)||PRECIO;return v;}).filter(v=>v.num);
+  if(vals.some(v=>!v.sid||v.sid==='__otro')){toast('Elige el sorteo de cada décimo');return;}
+  if(vals.some(v=>v.num.length!==5)&&!await confirmar('Hay números con menos de 5 cifras. Se completarán con ceros delante. ¿Seguir?','Seguir','Corregir'))return;
+  const rec=$('revRec').value,cuenta={};
+  $('dRev').classList.remove('on');
+  for(const v of vals){const r=await guardarDecimo(v,v.sid,v.it.codigo,v.it.fotoBlob,rec,{importe:v.importe,sorteoNum:v.it.sorteoNum});cuenta[r]=(cuenta[r]||0)+1;}
+  save();render();programarAvisos();
+  const t=resumen(cuenta);if(t)toast('✓ '+t);
+};
+$('bMano').onclick=()=>abrirRevision([{num:''}],'Añadir a mano','Escribe el número; la serie y la fracción son opcionales.');
+
+$('bFotos').onclick=()=>{$('fGal').value='';$('fGal').click();};
+$('fGal').onchange=e=>{const files=[...e.target.files];if(files.length)procesarImagenes(files,false);};
+async function procesarImagenes(files,esEscaneo){
+  const items=[];
+  try{
+    for(let i=0;i<files.length;i++){
+      busy((esEscaneo?'Leyendo décimo ':'Leyendo foto ')+(i+1)+' de '+files.length+'…'+(i===0&&!wDig?' (la primera vez tarda más)':''));
+      const fb=esEscaneo?files[i]:await reducirBlob(files[i],1600);
+      let r=[];try{r=await leerFoto(fb,esEscaneo);}catch(err){toast('No se pudo cargar el lector (¿sin internet?)');}
+      if(!r.length)r=[{num:''}];
+      /* Un escaneado ya viene recto y recortado: se guarda tal cual */
+      for(const x of r){x.fotoBlob=esEscaneo?fb:((await fotoDecimo(files[i],x))||fb);items.push(x);}
+    }
+  }finally{busy('');}
+  abrirRevision(items,'Revisa '+items.length+' décimo'+(items.length>1?'s':''),'Corrige lo que haga falta. Si el número no es el bueno, toca una alternativa.');
+};
+
+/* ================= Escáner en vivo ================= */
+let stream=null,escaneando=false,lecturas=[],nCiclo=0,codVivo='',guardadosCam=0,track=null,luz=false;
+/* Escáner de documentos de Google (dentro de la app instalada) */
+const ESC=window.Escaner||null;
+window.__escaneado=async lista=>{
+  busy('');if(!lista||!lista.length)return;
+  const blobs=[];for(const u of lista){try{blobs.push(await (await fetch(u)).blob());}catch(e){}}
+  if(blobs.length)procesarImagenes(blobs,true);
+};
+window.__escaneadoError=m=>{busy('');toast('No se pudo abrir el escáner del móvil ('+m+'). Uso el de la app.');abrirEscanerVivo();};
+$('bCam').onclick=()=>{
+  if(ESC&&ESC.escanear){busy('Abriendo el escáner…');setTimeout(()=>{if($('busyTxt').textContent==='Abriendo el escáner…')busy('');},4000);ESC.escanear(30);return;}
+  abrirEscanerVivo();
+};
+async function abrirEscanerVivo(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('Este móvil no deja usar la cámara aquí; usa Fotos');return;}
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});}
+  catch(e){toast('No se pudo abrir la cámara. Usa el botón Fotos.');return;}
+  track=stream.getVideoTracks()[0];luz=false;
+  try{const caps=track.getCapabilities&&track.getCapabilities();if(caps&&caps.focusMode&&caps.focusMode.includes('continuous'))track.applyConstraints({advanced:[{focusMode:'continuous'}]});}catch(e){}
+  $('vid').srcObject=stream;$('cam').classList.add('on');$('panel').classList.remove('on');
+  guardadosCam=0;$('camCnt').textContent='';$('live').textContent='';
+  $('camStat').textContent=wDig?'Buscando número…':'Preparando el lector… (la primera vez tarda)';
+  try{await lectorCifras();}catch(e){toast('Sin internet no puedo cargar el lector');cerrarCam();return;}
+  if(!stream)return;
+  lectorTexto().catch(()=>{});
+  lecturas=[];codVivo='';escaneando=true;$('camStat').textContent='Buscando número…';bucle();
+};
+function cerrarCam(){escaneando=false;$('cam').classList.remove('on');$('panel').classList.remove('on');if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}render();if(guardadosCam)programarAvisos();}
+$('camNo').onclick=cerrarCam;
+$('camLuz').onclick=()=>{if(!track)return;luz=!luz;track.applyConstraints({advanced:[{torch:luz}]}).catch(()=>{luz=false;toast('Este móvil no deja encender la luz desde aquí');});};
+function fotograma(){const v=$('vid'),c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);return c;}
+/* Recorta del vídeo justo lo que se ve dentro del recuadro */
+function recorteGuia(margen,ancho,zona){
+  margen=margen||0;
+  const v=$('vid'),vr=v.getBoundingClientRect(),G=$('guide').getBoundingClientRect();
+  const z=zona||[0,0,1,1],g={left:G.left+G.width*z[0],top:G.top+G.height*z[1],width:G.width*(z[2]-z[0]),height:G.height*(z[3]-z[1])};
+  const k=Math.max(vr.width/v.videoWidth,vr.height/v.videoHeight),ox=(vr.width-v.videoWidth*k)/2,oy=(vr.height-v.videoHeight*k)/2;
+  const mx=g.width*margen,my=g.height*margen;
+  const x=Math.max(0,(g.left-mx-vr.left-ox)/k),y=Math.max(0,(g.top-my-vr.top-oy)/k),w=Math.min(v.videoWidth-x,(g.width+2*mx)/k),h=Math.min(v.videoHeight-y,(g.height+2*my)/k);
+  const s=Math.min(2.5,(ancho||1400)/w),c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);
+  c.getContext('2d').drawImage(v,x,y,w,h,0,0,c.width,c.height);return c;
+}
+/* Zonas dentro del recuadro (izquierda, arriba, derecha, abajo) */
+const ZNUM=[.30,.05,.84,.40],ZCOD=[.32,.82,1,1];
+let codLecturas=[];
+async function bucle(){
+  while(escaneando){
+    const v=$('vid');
+    if(!v.videoWidth){await espera(200);continue;}
+    try{
+      nCiclo++;
+      if(nCiclo%2===1){
+        /* Número grande: hacen falta 3 lecturas iguales de las últimas 5 */
+        const {data}=await wDig.recognize(binarizar(recorteGuia(.03,1100,ZNUM)));
+        if(!escaneando)break;
+        const n=candidatos(data)[0]||null;
+        lecturas.push(n);if(lecturas.length>5)lecturas.shift();
+        $('live').textContent=n||'';
+        const veces=n?lecturas.filter(x=>x===n).length:0;
+        $('guide').classList.toggle('ok',veces>=2);
+        if(veces>=3){await detectado(n,lecturas.filter(x=>x&&x!==n));break;}
+      }else{
+        /* Línea del código: vale si se lee igual dos veces, o si su número coincide con el leído arriba */
+        const wl=await lectorLinea();
+        const {data}=await wl.recognize(binarizar(recorteGuia(.03,1500,ZCOD)));
+        if(!escaneando)break;
+        const pc=parseCodigo(data.text);
+        if(pc){
+          codLecturas.push(pc.codigo);if(codLecturas.length>4)codLecturas.shift();
+          if(codLecturas.filter(x=>x===pc.codigo).length>=2||lecturas.includes(pc.num)){$('live').textContent=pc.num;await detectado(pc.num,[],pc,true);break;}
+        }
+      }
+      /* Código de barras de verdad (lleva su propia comprobación) */
+      if(nCiclo%3===0&&!codVivo)leerCodigo(await reducir(fotograma(),1600)).then(c=>{if(!c||!escaneando)return;codVivo=c;const pc=parseCodigo(c,true);if(pc){$('live').textContent=pc.num;detectado(pc.num,[],pc);}});
+    }catch(e){await espera(400);}
+  }
+}
+$('camShot').onclick=async()=>{
+  if(!stream||!$('vid').videoWidth||$('panel').classList.contains('on'))return;
+  await detectado(lecturas.filter(Boolean).pop()||'',[]);
+};
+async function detectado(num,alts,pre,propio){
+  if(pre&&!propio&&!escaneando)return;
+  escaneando=false;$('guide').classList.remove('ok');$('camStat').textContent='¡Leído!';
+  try{navigator.vibrate&&navigator.vibrate(90);}catch(e){}
+  const frame=fotograma(),fotoBlob=await aBlob(mejorar(recorteGuia(.04,1600)),.9);
+  const it={k:uid(),num,alts:[...new Set(alts)].slice(0,3),codigo:codVivo,fotoBlob,serie:'',frac:'',sorteo:null};
+  if(pre)mezclar(it,pre);else{const pc=parseCodigo(codVivo,true);if(pc)mezclar(it,pc);}
+  mostrarPanel(it,'Buscando serie, fracción y código de barras…');
+  /* En segundo plano: Gemini (si hay clave), lector de texto y código de barras */
+  let fin;it.listo=new Promise(ok=>fin=ok);
+  try{
+    if(D.gem&&D.gemLeer&&conCupo()){try{const r=await leerGemini(frame);const g=r[0];if(!g)it.aviso='Gemini no ve ningún décimo en la foto. Acerca la cámara y que se vea entero.';{const pg=g&&parseCodigo(g.codTxt);if(pg&&!it.deCodigo&&(pg.num===g.num||pg.num===it.num))mezclar(it,pg);}
+      if(g&&!it.deCodigo){if(g.num&&g.num!==it.num){if(it.num)it.alts.unshift(it.num);it.num=g.num;}it.serie=g.serie||'';it.frac=g.frac||'';it.sorteo=g.sorteo;}
+      if(g){const sg=coherente(g.sorteo,it.sorteoNum);if(!it.sorteo&&sg)it.sorteo=sg;if(!it.importe&&g.importe)it.importe=g.importe;}
+      if(g){if($('panel').dataset.k===it.k)mostrarPanel(it,'Enderezando la foto del décimo…');const rb=await fotoDecimo(frame,g);if(rb){it.fotoBlob=rb;it.recto=!!g.enderezado;}}}catch(e){it.aviso=errGem(e);}}
+    if(!it.codigo){it.codigo=await leerCodigo(await reducir(frame,1800));const pc=parseCodigo(it.codigo,true);if(pc&&!it.deCodigo){if(it.num&&it.num!==pc.num)it.alts.unshift(it.num);mezclar(it,pc);}}
+    if(!it.serie||!it.frac||!it.sorteo||!it.importe){const t=await lectorTexto();const r=await t.recognize(await reducir(frame,1800));const x=datosTexto(r.data.text||'');const pt=x.codPosible;if(pt&&!it.deCodigo&&(pt.num===it.num||it.alts.includes(pt.num)))mezclar(it,pt);it.serie=it.serie||x.serie||'';it.frac=it.frac||x.frac||'';it.sorteo=it.sorteo||coherente(x.sorteo,it.sorteoNum)||null;it.importe=it.importe||x.importe||null;}
+  }catch(e){}
+  fin();it.listo=null;
+  if($('panel').classList.contains('on')&&$('panel').dataset.k===it.k)mostrarPanel(it,'');
+}
+function mostrarPanel(it,estado){
+  const p=$('panel'),prev={},misma=p.dataset.k===it.k;
+  if(misma)p.querySelectorAll('[data-c]').forEach(i=>{if(i.dataset.t)prev[i.dataset.c]=i.value;});
+  const prevSort=misma&&$('pSort')&&$('pSort').dataset.t?$('pSort').value:null;
+  const prevRec=misma&&$('pRec')?$('pRec').value:null,prevImp=misma&&$('pImp')&&$('pImp').dataset.t?$('pImp').value:null;
+  p.dataset.k=it.k;
+  const dup=it.codigo&&D.decimos.find(d=>d.codigo===it.codigo);
+  p.innerHTML='<div class="f3"><div><label>Número</label><input class="n" data-c="num" inputmode="numeric" maxlength="5"></div>'+
+    '<div><label>Serie</label><input data-c="serie" inputmode="numeric"></div><div><label>Fracción</label><input data-c="frac" inputmode="numeric"></div></div>'+
+    (it.alts.length?'<div class="alts"><span class="small">¿O es…?</span></div>':'')+
+    '<div class="f3"><div><label>Sorteo'+(it.sorteoNum?' '+esc(it.sorteoNum):'')+'</label><select id="pSort">'+opcionesSorteo(prevSort||it.sorteo||(it.sorteoNum?'':sorteoPorDefecto()))+'</select></div><div><label>Precio €</label><input id="pImp" inputmode="decimal"></div><div><label>Recargo €</label><input id="pRec" inputmode="decimal" placeholder="0"></div></div>'+
+    (!estado&&it.sorteoNum&&!it.sorteo?'<p class="pr" style="font-size:14px">⚠️ No sé la fecha del sorteo '+esc(it.sorteoNum)+'. Elígela en Sorteo → "Otro sorteo". La próxima vez lo sabré.</p>':'')+
+    (it.recto&&!estado?'<p class="small" style="color:#15803d;font-weight:700">📐 Foto enderezada como un escaneado</p>':'')+
+    (it.aviso&&!estado?'<p class="pr" style="font-size:14px">⚠️ '+esc(it.aviso)+'</p>':'')+
+    '<p class="small mono">'+(it.deCodigo?'✅ Leído del código del décimo: '+esc(it.codigo)+'<br>':'')+(estado?'⏳ '+esc(estado):it.deCodigo?'':it.codigo?'Código: '+esc(it.codigo):'No he podido leer el código de barras')+'</p>'+
+    (dup?'<p class="pr" style="font-size:14px">Este décimo ya lo tienes (mismo código de barras): al guardar te preguntaré si le cambio la foto.</p>':'')+
+    '<div class="row"><button class="btn gold" id="pOk">Guardar y seguir</button><button class="btn ghost" id="pNo">Repetir</button></div>';
+  p.querySelectorAll('[data-c]').forEach(i=>{const c=i.dataset.c;i.value=prev[c]!=null?prev[c]:(it[c]||'');if(prev[c]!=null)i.dataset.t=1;i.oninput=()=>i.dataset.t=1;});
+  it.alts.forEach(a=>{const b=document.createElement('button');b.textContent=a;b.onclick=()=>{const i=p.querySelector('[data-c=num]');i.value=a;i.dataset.t=1;};p.querySelector('.alts').appendChild(b);});
+  if(prevSort)$('pSort').dataset.t=1;
+  $('pSort').onchange=()=>{$('pSort').dataset.t=1;selSorteo($('pSort'));};
+  $('pImp').oninput=()=>$('pImp').dataset.t=1;if(prevImp!=null)$('pImp').dataset.t=1;
+  $('pRec').value=prevRec!=null?prevRec:(recargoUltimo||'');
+  const sAct=sorteo(prevSort||it.sorteo||sorteoPorDefecto());
+  $('pImp').value=prevImp!=null?prevImp:(it.importe||(sAct.tipo==='navidad'||sAct.tipo==='nino'?PRECIO:'')||PRECIO);
+  p.classList.add('on');
+  $('pNo').onclick=seguir;
+  $('pOk').onclick=async()=>{
+    if(it.listo){busy('Terminando la foto del décimo…');await Promise.race([it.listo,espera(25000)]);busy('');}
+    const v={};p.querySelectorAll('[data-c]').forEach(i=>v[i.dataset.c]=i.value.replace(/\D/g,''));
+    if(!v.num){toast('Falta el número');return;}
+    const sid=$('pSort').value;
+    if(!sid||sid==='__otro'){toast('Elige primero el sorteo');return;}
+    recargoUltimo=num2($('pRec').value);
+    const res=await guardarDecimo(v,sid,it.codigo,it.fotoBlob,recargoUltimo,{importe:num2($('pImp').value)||it.importe,sorteoNum:it.sorteoNum});save();
+    if(res!=='repe'){guardadosCam++;$('camCnt').textContent=guardadosCam+' guardado'+(guardadosCam>1?'s':'');}
+    toast('✓ '+pad(v.num)+': '+RES[res]+'. Pon el siguiente décimo');seguir();
+  };
+}
+function seguir(){const p=$('panel');p.classList.remove('on');p.dataset.k='';lecturas=[];codLecturas=[];codVivo='';$('live').textContent='';
+  $('camStat').textContent='Buscando número…';if(stream&&!escaneando){escaneando=true;bucle();}}
+
+/* ================= Comprobar premios ================= */
+function sorteoActivo(){
+  if(filtroEsSorteo())return sorteo(D.filtro);
+  const us=sorteosUsados().filter(s=>D.decimos.some(d=>d.sorteo===s.id)),l=us.length?us:SORTEOS;
+  return l.filter(s=>s.fecha<=hoy()).pop()||l[0];
+}
+const ESTADOS={0:'El sorteo no ha empezado',1:'Sorteo en marcha',2:'Sorteo terminado (lista provisional)',3:'Lista semioficial',4:'Lista oficial'};
+function renderHist(){
+  const ss=sorteosUsados().filter(s=>D.decimos.some(d=>d.sorteo===s.id)).sort((a,b)=>b.fecha.localeCompare(a.fecha));
+  const todos=D.decimos,gastoT=gasto(todos),ganT=sumaGan(todos),porCobrar=todos.filter(d=>gan(d)>0&&!d.cobrado).reduce((a,d)=>a+gan(d),0);
+  $('hTot').innerHTML=ss.length?'<div class="tot"><div><small>Gastado</small><b>'+eur(gastoT)+'</b></div><div><small>Ganado</small><b style="color:var(--red)">'+eur(ganT)+'</b></div><div><small>Balance</small><b>'+(ganT-gastoT>=0?'+':'')+eur(ganT-gastoT)+'</b></div></div>'+
+    (porCobrar>0?'<p class="pr">💶 Te quedan por cobrar '+eur(porCobrar)+'</p>':''):'<p class="small">Todavía no tienes décimos.</p>';
+  $('hist').innerHTML=ss.map(s=>{
+    const ds=D.decimos.filter(d=>d.sorteo===s.id),g=sumaGan(ds),comp=ds.some(d=>d.premio!=null),pasado=yaCelebrado(s);
+    const est=g>0?'<span class="pr">🎉 '+eur(g)+'</span>':comp?'<span class="small">Sin premio</span>':pasado?'<span class="small">Sin comprobar</span>':'<span class="small">Próximo</span>';
+    const cob=g>0?(ds.filter(d=>gan(d)>0).every(d=>d.cobrado)?' · cobrado ✓':' · por cobrar'):'';
+    return '<div class="hrow" data-h="'+esc(s.id)+'"><div><b>'+esc(s.nombre)+'</b><br><span class="small">'+ds.length+' décimo'+(ds.length>1?'s':'')+' · gastado '+eur(gasto(ds))+cob+'</span></div><div class="r">'+est+'</div></div>';
+  }).join('');
+}
+$('hist').onclick=e=>{const h=e.target.closest('[data-h]');if(!h)return;D.filtro=h.dataset.h;save();render();pintarManual();window.scrollTo(0,0);};
+function textoAuto(s){
+  const comp=D.decimos.some(d=>d.sorteo===s.id&&d.premio!=null);
+  const hora=t=>new Date(t).toLocaleString('es-ES',{weekday:'short',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});
+  let x={};try{const E=NATIVO();if(E)x=(JSON.parse(E.resultadosComprobacion()||'{}'))[s.id]||{};}catch(e){}
+  if(comp&&(x.final||D.estado[s.id]))return '🤖 Comprobado automáticamente'+(x.cuando?' el '+hora(x.cuando):'')+'.';
+  if(!yaCelebrado(s))return '🤖 Se comprobará solo el '+hora(horaSorteo(s))+' y te llegará un aviso, aunque tengas la app cerrada.';
+  if(x.error)return '🤖 Comprobación automática: ⏳ '+x.error+(x.siguiente?'. Vuelve a intentarlo el '+hora(x.siguiente)+'.':'.');
+  if(D.autoMotivo&&D.autoMotivo[s.id])return '🤖 Comprobación automática: ⏳ '+D.autoMotivo[s.id];
+  return '🤖 Se está comprobando solo en segundo plano.';
+}
+function renderRes(){
+  renderHist();
+  const s=sorteoActivo(),ds=D.decimos.filter(d=>d.sorteo===s.id),nums=[...new Set(ds.map(d=>d.num))];
+  $('rAuto').textContent=ds.length?textoAuto(s):'';
+  $('rTit').textContent=s.nombre;
+  const fecha=new Date(s.fecha+'T12:00:00').toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  $('rInfo').textContent=fecha+' · '+ds.length+' décimo'+(ds.length===1?'':'s')+' de '+nums.length+' número'+(nums.length===1?'':'s')+' · gastado '+eur(gasto(ds))+(ds.some(rec)?' (con recargos)':'')+(D.estado[s.id]?' · '+D.estado[s.id]:'');
+  const g=sumaGan(ds),comp=ds.filter(d=>d.premio!=null).length;
+  $('rWon').innerHTML=comp?'<div class="won">'+eur(g)+'</div><div class="small">'+(g>0?'ganado en total':'Por ahora no ha tocado nada')+' · '+comp+' de '+ds.length+' décimos comprobados</div>':'';
+  const pr=nums.map(n=>ds.filter(d=>d.num===n)).filter(x=>x[0].premio>0).sort((a,b)=>b[0].premio-a[0].premio);
+  $('rOut').innerHTML=pr.map(x=>'<div>🎉 <b class="mono" style="font-size:20px">'+x[0].num+'</b> · <span class="pr">'+eur(gan(x[0]))+'</span> por décimo'+(x.length>1?' × '+x.length+' = '+eur(sumaGan(x)):'')+(x[0].det?' <span class="badge">'+esc(x[0].det)+'</span>':'')+'</div>').join('');
+  $('manualBox').style.display=s.tipo==='navidad'?'':'none';
+}
+function ponPremio(s,num,premio,det){D.decimos.forEach(d=>{if(d.sorteo===s.id&&d.num===num){d.premio=premio;d.det=det||null;}});}
+async function comprobar(silencioso){
+  const s=sorteoActivo(),nums=[...new Set(D.decimos.filter(d=>d.sorteo===s.id).map(d=>d.num))];
+  if(!nums.length){if(!silencioso)toast('No tienes décimos de '+s.nombre);return;}
+  if(s.fecha>hoy()){if(!silencioso)toast('El sorteo es el '+s.fecha.split('-').reverse().join('/')+'. Te aviso ese día.');return;}
+  let ok=false;
+  if(s.api){
+    let fallos=0,estado=null;
+    for(let i=0;i<nums.length;i++){
+      if(!silencioso)busy('Comprobando '+(i+1)+' de '+nums.length+'…');
+      const r=await http('GET','https://api.elpais.com/ws/'+s.api+'?n='+(+nums[i]),{'User-Agent':'Mozilla/5.0'});
+      try{const j=jsonDe(r.txt);if(j.error&&+j.error!==0)throw 0;estado=j.status;if(+j.status>0)ponPremio(s,nums[i],+j.premio||0);}catch(e){fallos++;}
+    }
+    busy('');
+    if(fallos<nums.length){ok=true;D.estado[s.id]=ESTADOS[estado]||'';if(+estado===0&&!silencioso)toast('El sorteo todavía no ha empezado');}
+  }
+  if(!ok&&!s.api&&NATIVO()&&NATIVO().comprobarYa){
+    if(silencioso){if(NATIVO().comprobarSuave)NATIVO().comprobarSuave();return;}
+    busy('Comprobando con los resultados oficiales…');setTimeout(()=>{if($('busyTxt').textContent==='Comprobando con los resultados oficiales…')busy('');},90000);
+    NATIVO().comprobarYa();return;
+  }
+  let motivo='';
+  D.ultGem=D.ultGem||{};
+  const esperar=silencioso&&!s.api&&D.ultGem[s.id]&&Date.now()-D.ultGem[s.id]<30*60000;
+  if(!ok&&D.gem&&esperar){busy('');return;}
+  if(!ok&&D.gem){D.ultGem[s.id]=Date.now();try{if(!silencioso)busy('Consultando resultados con Gemini…');await comprobarGemini(s,nums);ok=true;}
+    catch(e){const m=String(e&&e.message||'');motivo=m==='sin datos'?'Gemini todavía no encuentra los resultados de este sorteo.':/^Gemini \d/.test(m)?errGem(e):'Gemini ha contestado algo que no entiendo ('+m.slice(0,80)+').';}busy('');}
+  else if(!ok&&!D.gem&&!s.api)motivo='Para este sorteo hace falta la clave de Gemini (Ajustes).';
+  if(!ok&&s.tipo==='navidad'&&D.manual[s.id]&&D.manual[s.id].p1){calcularManual();ok=true;}
+  save();render();
+  D.autoMotivo=D.autoMotivo||{};if(!ok&&motivo)D.autoMotivo[s.id]=motivo;else delete D.autoMotivo[s.id];
+  if(!ok){save();renderRes();}
+  if(!ok){if(!silencioso&&motivo){toast(motivo+' Prueba en un rato o usa la web oficial.');return;}if(!silencioso)toast('No he podido conectar con los resultados. Prueba en un rato, usa la web oficial o pon los premios a mano.');return;}
+  const g=sumaGan(D.decimos.filter(d=>d.sorteo===s.id));
+  if(g>0)toast('🎉 ¡Te ha tocado! '+eur(g)+' en total');else if(!silencioso)toast('Comprobado: de momento no ha tocado');
+}
+const precioSorteo=s=>Math.max(0,...D.decimos.filter(d=>d.sorteo===s.id).map(imp));
+async function comprobarGemini(s,nums){
+  const txt=await gemini([{text:'Busca los resultados oficiales del sorteo de Lotería Nacional de España "'+s.nombre+'" del '+s.fecha+
+    (s.tipo==='nacional'&&precioSorteo(s)?'. El décimo de ese sorteo cuesta '+precioSorteo(s)+' €':'')+'. Para cada número di el premio total en euros que cobra UN décimo, sumando todas las categorías (pedrea, aproximaciones, centenas, terminaciones o extracciones de cifras y reintegro): '+nums.join(', ')+
+    '. Responde SOLO JSON {"terminado":true|false,"resultados":[{"numero":"12345","premio":0}]}. Si no se ha celebrado o no hay datos, terminado=false.'}],true);
+  const j=jsonCon(txt,'terminado');if(!j.terminado)throw new Error('sin datos');
+  /* Se guarda como premio de un décimo de 20 €; gan() lo ajusta al precio de cada décimo */
+  const pr=precioSorteo(s)||PRECIO;
+  (j.resultados||[]).forEach(r=>ponPremio(s,pad(r.numero),(+r.premio||0)*PRECIO/pr,'Gemini'));
+  D.estado[s.id]='Consultado con Gemini: confírmalo en la web oficial';
+}
+function premioNavidad(n,P){
+  const N=+n;let t=0;const det=[];const add=(v,x)=>{t+=v;det.push(x)};
+  const ant=x=>(x+99999)%100000,pos=x=>(x+1)%100000;
+  [[P.p1,400000,2000,'1º'],[P.p2,125000,1250,'2º'],[P.p3,50000,960,'3º']].concat((P.p4||[]).map(x=>[x,20000,560,'4º'])).forEach(([x,p,a,nom])=>{
+    if(!x)return;x=+x;
+    if(N===x)add(p,nom+' premio');
+    if(N===ant(x)||N===pos(x))add(a,'aproximación '+nom);
+    if(N!==x&&Math.floor(N/100)===Math.floor(x/100))add(100,'centena '+nom);
+  });
+  (P.p5||[]).forEach(x=>{if(x&&N===+x)add(6000,'5º premio');});
+  [P.p1,P.p2,P.p3].forEach((x,i)=>{if(x&&N!==+x&&N%100===(+x)%100)add(100,'2 últimas cifras del '+(i+1)+'º');});
+  if(P.p1&&N!==+P.p1&&N%10===(+P.p1)%10)add(20,'reintegro');
+  return {t,det:det.join(', ')};
+}
+function leerManual(){
+  const v=id=>{const x=$(id).value.replace(/\D/g,'');return x?x.padStart(5,'0'):''};
+  return {p1:v('m1'),p2:v('m2'),p3:v('m3'),p4:[v('m4a'),v('m4b')].filter(Boolean),p5:[...$('m5').querySelectorAll('input')].map(i=>i.value.replace(/\D/g,'')).filter(Boolean).map(x=>x.padStart(5,'0'))};
+}
+function calcularManual(){
+  const s=sorteoActivo(),P=D.manual[s.id];if(!P||!P.p1)return;
+  [...new Set(D.decimos.filter(d=>d.sorteo===s.id).map(d=>d.num))].forEach(n=>{const r=premioNavidad(n,P);ponPremio(s,n,r.t,r.det);});
+  D.estado[s.id]='Calculado con los premios escritos a mano (sin pedrea)';
+}
+$('m5').innerHTML=Array.from({length:8},()=>'<input inputmode="numeric" maxlength="5">').join('');
+function pintarManual(){const P=D.manual[sorteoActivo().id]||{};$('m1').value=P.p1||'';$('m2').value=P.p2||'';$('m3').value=P.p3||'';$('m4a').value=(P.p4||[])[0]||'';$('m4b').value=(P.p4||[])[1]||'';[...$('m5').querySelectorAll('input')].forEach((i,k)=>i.value=(P.p5||[])[k]||'');}
+$('bManual').onclick=()=>{const s=sorteoActivo(),P=leerManual();if(!P.p1){toast('Escribe al menos el 1º premio');return;}D.manual[s.id]=P;calcularManual();save();render();
+  const g=sumaGan(D.decimos.filter(d=>d.sorteo===s.id));toast(g>0?'🎉 Te ha tocado '+eur(g)+' (más la pedrea, si la hay)':'Con esos premios no te toca nada (falta mirar la pedrea)');};
+$('bCheck').onclick=()=>comprobar(false);
+function abrirFuera(u){if(B&&B.openExternal)B.openExternal(u);else window.open(u);}
+$('bOficial').onclick=()=>abrirFuera('https://www.loteriasyapuestas.es/es/loteria-nacional');
+$('aKey').onclick=e=>{e.preventDefault();abrirFuera('https://aistudio.google.com/apikey');};
+
+/* ================= Avisos ================= */
+/* Hora a la que mirar el resultado: jueves 22:30 (el sorteo es por la noche), resto 14:00 */
+const horaSorteo=s=>new Date(s.fecha+(new Date(s.fecha+'T12:00:00').getDay()===4?'T22:30:00':'T14:00:00')).getTime();
+const NATIVO=()=>window.Escaner&&window.Escaner.guardarComprobacion?window.Escaner:null;
+function sincronizarNativo(){
+  const E=NATIVO();if(!E)return;
+  const sorteos=sorteosUsados().map(s=>{
+    const ds=D.decimos.filter(d=>d.sorteo===s.id);if(!ds.length)return null;
+    const m={};ds.forEach(d=>{const k=d.num+'|'+imp(d);m[k]=m[k]||{num:d.num,imp:imp(d),cant:0};m[k].cant++;});
+    return {id:s.id,nombre:s.nombre,fecha:s.fecha,api:s.api||'',sorteoNum:(ds.find(d=>d.sorteoNum)||{}).sorteoNum||'',cuando:horaSorteo(s),nums:Object.values(m)};
+  }).filter(Boolean);
+  try{E.guardarComprobacion(JSON.stringify({gem:D.gem||'',modelo:D.gemModel||'',sorteos}));}catch(e){}
+}
+/* Lo que el móvil ha comprobado con la app cerrada */
+function leerResultadosNativos(){
+  const E=NATIVO();if(!E||!E.resultadosComprobacion)return;
+  let r;try{r=JSON.parse(E.resultadosComprobacion()||'{}');}catch(e){return;}
+  let cambio=false;
+  for(const id in r){const x=r[id];if(!x)continue;
+    if(!x.premios){if(x.primero){const t='1er premio oficial: '+x.primero+(x.error?' · '+x.error:'');if(D.estado[id]!==t){D.estado[id]=t;cambio=true;}}continue;}
+    for(const n in x.premios){const v=+x.premios[n]||0;D.decimos.forEach(d=>{if(d.sorteo===id&&d.num===n&&d.premio!==v){d.premio=v;d.det=/Gemini/.test(x.estado||'')?'Gemini':null;cambio=true;}});}
+    if(x.estado&&D.estado[id]!==x.estado&&D.estado[id]!==ESTADOS[4]){D.estado[id]=x.estado;cambio=true;}
+  }
+  if(cambio){save();render();}
+}
+window.__comprobado=suave=>{busy('');leerResultadosNativos();try{renderAvisos();}catch(e){}if(!suave)toast('Comprobación terminada: mira el aviso y cómo ha quedado en Resultados');};
+function programarAvisos(manual){
+  if(NATIVO()){sincronizarNativo();sorteosUsados().forEach(s=>{try{B.cancelarAviso('sorteo-'+s.id);}catch(e){}});
+    if(manual)toast('Listo: te avisaré con el resultado de cada sorteo');return;}
+  if(!B||!B.programarAviso){if(manual)toast('Los avisos solo funcionan en la app instalada');return;}
+  let n=0;
+  sorteosUsados().forEach(s=>{
+    const cuantos=D.decimos.filter(d=>d.sorteo===s.id).length,id='sorteo-'+s.id,cuando=horaSorteo(s);
+    if(!cuantos||cuando<Date.now()){try{B.cancelarAviso(id);}catch(e){}return;}
+    try{B.programarAviso(id,cuando,'🎄 Hoy es el sorteo: '+s.nombre,'Tienes '+cuantos+' décimo'+(cuantos>1?'s':'')+'. Abre Mis Décimos y mira si te ha tocado.');n++;}catch(e){}
+  });
+  if(manual)toast(n?'Avisos programados: '+n:'No hay sorteos próximos con décimos');
+}
+let rssDet='';
+window.__rss=t=>{busy('');const o=$('rssOut');o.style.display='block';t=String(t);
+  /* Del canal: el enlace al detalle del sorteo más reciente */
+  const m=/<item>[\s\S]*?<link>\s*(?:<!\[CDATA\[)?\s*(https:\/\/www\.loteriasyapuestas\.es\/[^<\]\s]+\.formatoRSS)/.exec(t);
+  if(m&&!rssDet){rssDet=m[1];$('bRssDet').style.display='';}
+  /* Lo que interesa del detalle: el texto sin etiquetas */
+  const limpio=t.replace(/<!\[CDATA\[|\]\]>/g,'').replace(/<(script|style)[\s\S]*?<\/\1>/gi,'').replace(/<br\s*\/?>|<\/(p|div|li|tr|h\d)>/gi,'\n').replace(/<[^>]+>/g,' ')
+    .replace(/&nbsp;/g,' ').replace(/&aacute;/g,'á').replace(/&eacute;/g,'é').replace(/&iacute;/g,'í').replace(/&oacute;/g,'ó').replace(/&uacute;/g,'ú').replace(/&ntilde;/g,'ñ').replace(/&ordm;/g,'º').replace(/&amp;/g,'&').replace(/[ \t]+/g,' ').replace(/\n\s*\n+/g,'\n');
+  o.textContent=(o.dataset.det?'DETALLE\n':'')+limpio.slice(0,8000);};
+$('bRssDet').onclick=()=>{const E=window.Escaner;if(!E||!E.leerRssUrl||!rssDet)return;$('rssOut').dataset.det=1;busy('Leyendo el detalle del sorteo…');E.leerRssUrl(rssDet);};
+$('bRss').onclick=()=>{const E=window.Escaner;if(!E||!E.leerRss){toast('Solo funciona en la app instalada');return;}rssDet='';delete $('rssOut').dataset.det;busy('Leyendo el canal oficial…');E.leerRss();};
+$('bRssCopia').onclick=()=>{const t=$('rssOut').textContent;if(!t){toast('Primero pulsa Leer canal oficial');return;}
+  if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>toast('Copiado: pégaselo a Claude')).catch(()=>toast('No se pudo copiar; haz una captura'));else toast('Haz una captura');};
+$('bAvisos').onclick=()=>{programarAvisos(true);renderAvisos();};
+/* Qué ha hecho el móvil con cada sorteo (comprobación con la app cerrada) */
+function renderAvisos(){
+  const E=NATIVO(),el=$('avEst');if(!el)return;
+  if(!E){el.innerHTML='<p class="small">La comprobación con la app cerrada solo funciona en la app instalada.</p>';$('bYa').style.display='none';return;}
+  let h='';
+  try{if(E.avisosActivos&&!E.avisosActivos())h+='<p class="pr">⚠️ Android tiene bloqueados los avisos de esta app, así que no te pueden llegar. <button class="btn red" id="bPerm" style="margin-top:6px">Activar avisos</button></p>';}catch(e){}
+  let r={};try{r=JSON.parse(E.resultadosComprobacion()||'{}');}catch(e){}
+  const hora=t=>t?new Date(t).toLocaleString('es-ES',{weekday:'short',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+  const ss=sorteosUsados().filter(s=>D.decimos.some(d=>d.sorteo===s.id)).sort((a,b)=>b.fecha.localeCompare(a.fecha)).slice(0,6);
+  h+=ss.map(s=>{const x=r[s.id]||{};let t;
+    if(x.final)t='✓ Comprobado '+hora(x.cuando||x.ultimo);
+    else if(x.error)t='⏳ '+esc(x.error)+(x.siguiente?' · vuelve a mirar '+hora(x.siguiente):'');
+    else if(horaSorteo(s)>Date.now())t='Comprobará el '+hora(horaSorteo(s));
+    else t='Pendiente de comprobar';
+    return '<div><b>'+esc(s.nombre)+'</b><br><span class="small">'+t+'</span></div>';}).join('');
+  el.innerHTML=h;
+  if($('bPerm'))$('bPerm').onclick=()=>{try{E.pedirAvisos();}catch(e){}setTimeout(renderAvisos,4000);};
+}
+$('bYa').onclick=()=>{const E=NATIVO();if(!E||!E.comprobarYa)return;sincronizarNativo();busy('Comprobando tus sorteos…');setTimeout(()=>{if($('busyTxt').textContent==='Comprobando tus sorteos…')busy('');},90000);E.comprobarYa();};
+
+/* ================= Ajustes ================= */
+function renderCodes(){
+  const c=D.decimos.filter(d=>d.codigo);
+  $('codes').innerHTML=c.length?c.map(d=>'<div><b>'+d.num+'</b> · S '+esc(d.serie||'?')+' · F '+esc(d.frac||'?')+' · '+esc(sorteo(d.sorteo).nombre)+'<br>'+esc(d.codigo)+'</div>').join(''):'<span class="small">Todavía no se ha leído ningún código de barras.</span>';
+}
+$('kGem').value=D.gem||'';$('gemLeer').checked=!!D.gemLeer;$('gemLeer').onchange=()=>{D.gemLeer=$('gemLeer').checked;save();};$('mGem').value=D.gemModel||'';if(D.gem)$('kEst').textContent='Hay una clave guardada.';
+/* Guarda la clave y la prueba con una pregunta mínima a Gemini */
+$('bGuardaK').onclick=async()=>{
+  const k=$('kGem').value.replace(/\s+/g,''),m=$('mGem').value.trim();
+  if(!k){D.gem='';D.gemModel=m;save();$('kEst').textContent='Sin clave: se usa el lector normal.';return;}
+  const antes=[D.gem,D.gemModel];D.gem=k;D.gemModel=m;
+  busy('Probando la clave con Google…');let msg,ok=false;
+  try{const t=await gemini([{text:'Responde solo: OK'}]);ok=true;msg='✓ Clave correcta. Gemini funciona.';}
+  catch(e){const c=+String(e.message).replace(/\D/g,'');
+    msg=c===400||c===401||c===403?'✗ Google no acepta esta clave. Revisa que esté copiada entera o saca una nueva.':
+        c===404?'✗ La clave parece buena, pero ningún modelo de Gemini responde. Deja el campo Modelo vacío.':
+        c>=500?'Google está saturado ahora mismo. Prueba en unos minutos.':
+        c===429?'✓ La clave es buena, pero has gastado el cupo gratis por ahora. Prueba más tarde.':
+        'Clave guardada, pero no he podido probarla: no conecto con Google. Prueba otra vez con internet.';
+    ok=c===429||!c||c>=500;}
+  busy('');
+  if(!ok){[D.gem,D.gemModel]=antes;} save();
+  $('kEst').textContent=msg;$('kEst').style.color=ok?'#15803d':'var(--red)';toast(msg);
+};
+function textoLista(){
+  return sorteosUsados().map(s=>{const ds=D.decimos.filter(d=>d.sorteo===s.id).sort((a,b)=>a.num.localeCompare(b.num));if(!ds.length)return '';
+    return s.nombre+' ('+ds.length+' décimos)\n'+ds.map(d=>d.num+(sf(d)?' ('+sf(d)+')':'')+(imp(d)!==PRECIO?' ['+imp(d)+' €]':'')+(rec(d)?' +'+rec(d)+' € recargo':'')+(d.premio>0?' → '+eur(gan(d)):'')+(d.nota?' · '+d.nota:'')).join('\n');}).filter(Boolean).join('\n\n');
+}
+$('bShare').onclick=()=>{const t=textoLista();if(!t){toast('No hay décimos');return;}if(B&&B.share)B.share('Mis décimos',t);else if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>toast('Lista copiada'));};
+const aDataUrl=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b);});
+$('bExport').onclick=async()=>{
+  busy('Preparando la copia…');const fotos={};
+  try{for(const d of D.decimos)if(fotoUrl(d.foto)){const b=await (await fetch(URLS[d.foto])).blob();fotos[d.foto]=await aDataUrl(b);}}catch(e){}
+  busy('');
+  const t=JSON.stringify({misDecimos:2,decimos:D.decimos,manual:D.manual,fotos});
+  if(window.androidSaveFile)window.androidSaveFile('mis-decimos-'+hoy()+'.json',t,'application/json');
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'application/json'}));a.download='mis-decimos.json';a.click();}
+};
+$('bImport').onclick=()=>{$('fImp').value='';$('fImp').click();};
+async function restaurar(txt){
+  try{
+    const j=JSON.parse(txt);if(!j.decimos)throw 0;
+    busy('Cargando copia…');
+    if(j.fotos&&db)for(const id in j.fotos){try{const b=await (await fetch(j.fotos[id])).blob();await tx('readwrite',st=>st.put(b,id));URLS[id]=URL.createObjectURL(b);}catch(e){}}
+    const nuevos=j.decimos.flatMap(d=>{const n=d.cant||1;delete d.cant;return Array.from({length:n},(_,i)=>Object.assign({},d,{id:(d.id||uid())+(i?'-'+i:'')}));});
+    busy('');
+    const sumar=!D.decimos.length||await confirmar('Este archivo trae '+nuevos.length+' décimos. ¿Qué hago con '+(D.decimos.length===1?'el que ya tienes':'los '+D.decimos.length+' que ya tienes')+'?','Añadirlos a los míos','Sustituirlos');
+    if(sumar){
+      let n=0,rep=0;
+      nuevos.forEach(d=>{
+        const igual=D.decimos.find(x=>x.id===d.id||(d.codigo&&x.codigo===d.codigo)||(x.num===d.num&&x.sorteo===d.sorteo&&d.serie&&x.serie===d.serie&&x.frac===d.frac));
+        if(igual){rep++;if(d.foto&&!igual.foto)igual.foto=d.foto;return;}
+        D.decimos.push(d);n++;
+      });
+      toast('Añadido'+(n===1?' 1 décimo':'s '+n+' décimos')+(rep?' ('+rep+' ya los tenías)':''));
+    }else{D.decimos=nuevos;toast('Copia cargada: '+D.decimos.length+' décimos');}
+    if(j.manual)D.manual=Object.assign({},D.manual,j.manual);
+    save();render();programarAvisos();
+  }catch(e){busy('');toast('Ese archivo no es una copia de Mis Décimos');}
+}
+window.restaurarCopiaApp=restaurar;
+$('fImp').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>restaurar(r.result);r.readAsText(f);};
+$('bBorrar').onclick=async()=>{if(await confirmar('¿Borrar todos los décimos y sus fotos?')){D.decimos.forEach(d=>fotoBorrar(d.foto));D.decimos=[];D.estado={};save();render();programarAvisos();}};
+
+/* ================= Inicio ================= */
+render();pintarManual();programarAvisos();save();
+(async()=>{
+  try{
+    db=await idbOpen();
+    await new Promise(ok=>{const t=db.transaction('f','readonly'),c=t.objectStore('f').openCursor();c.onsuccess=()=>{const cur=c.result;if(cur){URLS[cur.key]=URL.createObjectURL(cur.value);cur.continue();}else ok();};c.onerror=()=>ok();});
+    render();
+  }catch(e){db=null;}
+})();
+function autoComprobar(){const s=sorteoActivo();if(s.fecha<=hoy()&&D.decimos.some(d=>d.sorteo===s.id)&&D.estado[s.id]!==ESTADOS[4])comprobar(true);}
+leerResultadosNativos();sincronizarNativo();renderAvisos();
+/* Pedir permiso de avisos si Android lo tiene bloqueado */
+try{const E=NATIVO();if(E&&E.avisosActivos&&!E.avisosActivos()&&D.decimos.length)setTimeout(()=>toast('⚠️ Los avisos de esta app están bloqueados. Actívalos en Ajustes → Avisos.'),2500);}catch(e){}
+setTimeout(autoComprobar,1500);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!stream){leerResultadosNativos();renderAvisos();autoComprobar();}});
+setInterval(()=>{const s=sorteoActivo();if(s.api&&s.fecha===hoy()&&!document.hidden&&!stream&&D.estado[s.id]!==ESTADOS[4])comprobar(true);},180000);
+
+/* Resumen para el widget de la pantalla de inicio (Android) */
+;(function(){var _p2=function(n){return String(n).padStart(2,'0')},_iso=function(d){return d.getFullYear()+'-'+_p2(d.getMonth()+1)+'-'+_p2(d.getDate())},_hoy=function(){return _iso(new Date())},
+_eu=function(n){return (+n||0).toLocaleString('es-ES',{style:'currency',currency:'EUR'})},_n=function(n){return (+n||0).toLocaleString('es-ES')},_ls=function(k,d){try{var v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
+window.widgetDatos=function(){if(typeof D==='undefined'||!D.decimos)return null;var ds=D.decimos;if(!ds.length)return {g:'Sin décimos',gs:'Añade tus décimos para comprobarlos'};
+ var por={};ds.forEach(function(d){(por[d.sorteo]=por[d.sorteo]||[]).push(d)});var l=[],premio=0,sinCobrar=0;
+ ds.forEach(function(d){var g=gan(d);if(g>0){premio+=g*(+d.cant||1);if(!d.cobrado)sinCobrar++}});
+ Object.keys(por).map(function(id){return {s:sorteo(id),d:por[id]}}).filter(function(x){return !yaCelebrado(x.s)}).sort(function(a,b){return a.s.fecha.localeCompare(b.s.fecha)}).forEach(function(x){l.push({t:'🎫 '+x.s.nombre+': '+x.d.length+(x.d.length===1?' décimo':' décimos'),d:x.s.fecha,c:'auto'})});
+ if(sinCobrar)l.push({t:'💰 '+sinCobrar+(sinCobrar===1?' premio sin cobrar':' premios sin cobrar'),c:'ok'});
+ var pend=ds.filter(function(d){var s=sorteo(d.sorteo);return yaCelebrado(s)&&d.premio==null}).length;if(pend)l.push({t:'⏳ '+pend+' por comprobar',c:'warn'});
+ return {g:ds.length+(ds.length===1?' décimo':' décimos'),gs:premio>0?'🎉 Premios: '+eur(premio):'Sin premios todavía',l:l.slice(0,4)}};
+})();
+}
+</script>
+</body></html>
