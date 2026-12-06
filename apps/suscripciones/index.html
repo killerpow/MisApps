@@ -111,7 +111,9 @@ function sumar(s,ciclo,n,dia){const d=pD(s);n=n||1;
 const CICLOS={semana:'Semanal','1':'Mensual','2':'Bimestral','3':'Trimestral','6':'Semestral',ano:'Anual'};
 const cicloTxt=c=>CICLOS[c]||('Cada '+c+' meses');
 const porMes=s=>{const p=+s.precio||0;return s.ciclo==='semana'?p*52/12:s.ciclo==='ano'?p/12:p/(+s.ciclo||1)};
-const CATS=['Streaming','Música','Móvil e internet','Software y nube','Juegos','Deporte y salud','Prensa y lectura','Seguros','Hogar','Otros'];
+const CATS0=['Streaming','Música','Móvil e internet','Software y nube','Juegos','Deporte y salud','Prensa y lectura','Seguros','Hogar','Otros'];
+const cats=()=>[...CATS0.slice(0,-1),...(S.catsExtra||[]),'Otros'];
+const catIdx=c=>{const i=cats().indexOf(c);return i<0?99:i};
 const COLS=['#e50914','#113ccf','#00a8e1','#1db954','#f97316','#7c3aed','#0f766e','#db2777','#ca8a04','#334155','#111827','#16a34a'];
 const PLANT=[['Netflix','Streaming','#e50914'],['Disney+','Streaming','#113ccf'],['Prime Video','Streaming','#00a8e1'],['HBO Max','Streaming','#5b21b6'],['Movistar Plus+','Streaming','#019df4'],['DAZN','Deporte y salud','#111827'],['Filmin','Streaming','#ca8a04'],['Apple TV+','Streaming','#111827'],['YouTube Premium','Streaming','#dc2626'],['Spotify','Música','#1db954'],['Digi','Móvil e internet','#1e40af'],['Fibra / Internet','Móvil e internet','#0f766e'],['iCloud','Software y nube','#3b82f6'],['Google One','Software y nube','#16a34a'],['Game Pass','Juegos','#107c10'],['PlayStation Plus','Juegos','#003791'],['Gimnasio','Deporte y salud','#f97316'],['Seguro','Seguros','#334155']];
 function toast(t,btn,fn){document.querySelectorAll('.toast').forEach(x=>x.remove());const d=document.createElement('div');d.className='toast';d.textContent=t;
@@ -186,9 +188,9 @@ function vLista(){
   const F={activas:s=>s.estado==='activa',todas:()=>true,canceladas:s=>s.estado!=='activa'};
   const ls=S.subs.filter(F[V.filtro]||F.activas).sort((a,b)=>(a.estado==='activa'?0:1)-(b.estado==='activa'?0:1)||(a.prox||'9').localeCompare(b.prox||'9'));
   let h=`<div class="chips">${[['activas','Activas'],['canceladas','Canceladas y caducadas'],['todas','Todas']].map(([k,n])=>`<button class="${V.filtro===k?'on':''}" data-a="filtro" data-f="${k}">${n}</button>`).join('')}</div>`;
-  const cats={};ls.forEach(s=>(cats[s.cat||'Otros']=cats[s.cat||'Otros']||[]).push(s));
-  const ks=Object.keys(cats).sort((a,b)=>CATS.indexOf(a)-CATS.indexOf(b));
-  h+=ks.length?ks.map(k=>`<div class="lab"><span>${esc(k)}</span><span>${eur(cats[k].filter(s=>s.estado==='activa').reduce((a,s)=>a+porMes(s),0))}/mes</span></div><div class="card">${cats[k].map(fila).join('')}</div>`).join(''):'<div class="card empty"><b>📋</b>No hay suscripciones aquí.</div>';
+  const grupos={};ls.forEach(s=>(grupos[s.cat||'Otros']=grupos[s.cat||'Otros']||[]).push(s));
+  const ks=Object.keys(grupos).sort((a,b)=>catIdx(a)-catIdx(b));
+  h+=ks.length?ks.map(k=>`<div class="lab"><span>${esc(k)}</span><span>${eur(grupos[k].filter(s=>s.estado==='activa').reduce((a,s)=>a+porMes(s),0))}/mes</span></div><div class="card">${grupos[k].map(fila).join('')}</div>`).join(''):'<div class="card empty"><b>📋</b>No hay suscripciones aquí.</div>';
   main.innerHTML=h;
 }
 function vGastos(){
@@ -217,6 +219,8 @@ function vAjustes(){
   $('#tit').textContent='Ajustes';
   main.innerHTML=`<div class="lab">Avisos</div><div class="card"><div class="opt"><span>Avisarme antes de cada cobro${window.AndroidApp&&window.AndroidApp.programarAviso?'':'<br><small style="color:var(--mut)">Solo en la app de Android</small>'}</span>
     <select data-a="aviso" style="border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px">${[[0,'El mismo día'],[1,'1 día antes'],[2,'2 días antes'],[3,'3 días antes'],[7,'1 semana antes']].map(([v,n])=>`<option value="${v}" ${+S.cfg.aviso===v?'selected':''}>${n}</option>`).join('')}</select></div></div>
+    <div class="lab">Mis categorías</div><div class="card">${(S.catsExtra||[]).map((c,i)=>`<div class="opt"><span>${esc(c)}</span><button class="btn sec" style="min-height:36px;padding:6px 12px" data-a="borrarCat" data-i="${i}">Quitar</button></div>`).join('')}
+      <div class="opt"><button class="btn sec full" data-a="nuevaCat">➕ Añadir categoría</button></div></div>
     <div class="lab">Apariencia</div><div class="card"><div class="opt"><div class="chips" style="padding:0">${[['auto','Automático'],['claro','Claro'],['oscuro','Oscuro']].map(([k,n])=>`<button class="${S.cfg.tema===k?'on':''}" data-a="tema" data-t="${k}">${n}</button>`).join('')}</div></div></div>
     <div class="lab">Copia de seguridad</div><div class="card"><div class="opt"><button class="btn sec full" data-a="exportar">⬇️ Guardar copia</button></div><div class="opt"><button class="btn sec full" data-a="importar">⬆️ Cargar copia</button></div></div>
     <div class="note">Los cobros se apuntan solos en «Gastos» cuando llega la fecha de cada suscripción, y la siguiente fecha se calcula sola. Si una suscripción no se renueva (o la cancelas), deja de apuntarse.</div>`;
@@ -253,7 +257,7 @@ function editar(id,plant){const s=id?S.subs.find(x=>x.id===id):{nom:plant?plant[
    <div class="f2"><div class="f"><label>Precio (€)</label><input id="ePre" type="number" inputmode="decimal" step="0.01" min="0" value="${s.precio??''}" placeholder="0,00"></div>
      <div class="f"><label>Se paga</label><select id="eCic">${Object.entries(CICLOS).map(([k,n])=>`<option value="${k}" ${String(s.ciclo)===k?'selected':''}>${n}</option>`).join('')}</select></div></div>
    <div class="f2"><div class="f"><label>Próximo cobro</label><input id="ePro" type="date" value="${s.prox||''}"></div>
-     <div class="f"><label>Categoría</label><select id="eCat">${CATS.map(c=>`<option ${c===s.cat?'selected':''}>${c}</option>`).join('')}</select></div></div>
+     <div class="f"><label>Categoría</label><select id="eCat">${[...new Set([...cats(),...(s.cat?[s.cat]:[])])].map(c=>`<option ${c===s.cat?'selected':''}>${esc(c)}</option>`).join('')}<option value="__nueva">➕ Nueva categoría…</option></select></div></div>
    <div class="sw"><span>Se renueva sola<br><small style="color:var(--mut)">Si no, caduca en la fecha de arriba</small></span><button class="tg ${s.renueva!==false?'on':''}" id="eRen" data-a="tg"></button></div>
    <div class="f2"><div class="f"><label>Prueba gratis hasta (opcional)</label><input id="ePru" type="date" value="${s.pruebaHasta||''}"></div>
      <div class="f"><label>Termina el (opcional)</label><input id="eFin" type="date" value="${s.fin||''}"></div></div>
@@ -297,6 +301,11 @@ const ACT={
   borrar:d=>{const s=S.subs.find(x=>x.id===d.id);if(!s||!confirm('¿Borrar '+s.nom+'? Sus cobros apuntados se mantienen en Gastos.'))return;
     S.subs=S.subs.filter(x=>x!==s);tocar();cerrar();render()},
   quitarPago:d=>{const p=S.pagos.find(x=>x.id===d.p);if(!p||!confirm('¿Quitar el cobro del '+fD(p.f)+'?'))return;S.pagos=S.pagos.filter(x=>x!==p);tocar();ver(p.sid);render()},
+  nuevaCat:()=>{const n=(prompt('Nombre de la nueva categoría:')||'').trim().slice(0,30);if(!n)return;
+    if(cats().some(c=>c.toLowerCase()===n.toLowerCase())){toast('Ya existe');return}S.catsExtra=[...(S.catsExtra||[]),n];save();render();toast('Categoría añadida')},
+  borrarCat:d=>{const c=(S.catsExtra||[])[+d.i];if(!c)return;const usan=S.subs.filter(s=>s.cat===c).length;
+    if(!confirm('¿Quitar la categoría «'+c+'»?'+(usan?' Sus '+usan+' suscripción(es) pasarán a «Otros».':'')))return;
+    S.subs.forEach(s=>{if(s.cat===c)s.cat='Otros'});S.catsExtra.splice(+d.i,1);save();render()},
   tema:d=>{S.cfg.tema=d.t;save();tema();render()},
   exportar:()=>{const txt=JSON.stringify({tipo:'mis-suscripciones',v:1,fecha:new Date().toISOString(),datos:S});const n='suscripciones-'+hoy()+'.json';
     if(window.androidSaveFile){window.androidSaveFile(n,txt,'application/json');return}
@@ -304,7 +313,14 @@ const ACT={
   importar:()=>$('#fileJson').click()
 };
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el||el.tagName==='SELECT')return;const f=ACT[el.dataset.a];if(f){e.preventDefault();f(el.dataset,el)}});
-document.addEventListener('change',e=>{if(e.target.dataset.a==='aviso'){S.cfg.aviso=+e.target.value;tocar();toast('Avisos actualizados')}});
+document.addEventListener('change',e=>{
+  if(e.target.id==='eCat'&&e.target.value==='__nueva'){const n=(prompt('Nombre de la nueva categoría:')||'').trim().slice(0,30);
+    if(!n){e.target.value='Otros';return}
+    if(!cats().some(c=>c.toLowerCase()===n.toLowerCase())){S.catsExtra=[...(S.catsExtra||[]),n];save()}
+    const nom=cats().find(c=>c.toLowerCase()===n.toLowerCase())||n;
+    if(![...e.target.options].some(o=>o.value===nom)){const o=document.createElement('option');o.textContent=nom;e.target.insertBefore(o,e.target.lastElementChild)}
+    e.target.value=nom;toast('Categoría «'+nom+'» añadida');return}
+  if(e.target.dataset.a==='aviso'){S.cfg.aviso=+e.target.value;tocar();toast('Avisos actualizados')}});
 document.addEventListener('input',e=>{if(e.target.id==='eNom'&&hoja)refIco()});
 $('#fileImg').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!hoja)return;try{imgNueva=await leerImg(f);refIco();toast('Imagen puesta')}catch(x){toast('No se pudo leer la imagen')}};
 $('#fileJson').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
