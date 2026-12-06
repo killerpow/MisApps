@@ -195,9 +195,13 @@ function syncAvisos(){
         (prueba?'⏳ ':cad?'⌛ ':'📺 ')+(k===1?'Mañana ':'En '+k+' días ')+(prueba?'acaba la prueba de ':cad?'vence ':'se cobra ')+x.nom,
         prueba?'Si no la cancelas, se cobrarán '+fmt(x.precio):cad?'Vence el '+fF(x.prox):fmt(x.precio)+(ca?' en '+ca.nom:'')+' · '+fF(x.prox)]})})}}
   /* Saldo insuficiente: aviso 3 días antes del cobro que deja la cartera en negativo */
-  for(const a of alertasSaldo()){const w=Math.max(at(a.f,'10:00')-3*864e5,now+60e3),id='md|sal|'+a.cart+'|'+a.f+'|'+Math.round(a.falta);
-    if(w-now<5*60e3){S.cfg.salAv=S.cfg.salAv||{};if(S.cfg.salAv[id])continue;S.cfg.salAv[id]=1;save()}
-    want[id]=[w,'⚠️ Saldo insuficiente en '+a.nomCart,'Tienes que ingresar '+fmt(a.falta)+' para poder pagar '+a.nom+' ('+fmt(a.imp)+') el '+fF(a.f)];}
+  /* cada día a las 10, desde 3 días antes hasta el día del pago */
+  for(const a of alertasSaldo()){const base='md|sal|'+a.cart+'|'+a.f+'|'+Math.round(a.falta),tit='⚠️ Saldo insuficiente en '+a.nomCart;
+    const txt=k=>'Tienes que ingresar '+fmt(a.falta)+' para poder pagar '+a.nom+' ('+fmt(a.imp)+') '+(k===0?'hoy':k===1?'mañana':'el '+fF(a.f));
+    let alguno=false;
+    for(const k of [3,2,1,0]){const w=at(a.f,'10:00')-k*864e5;if(w>now){want[base+'|'+k]=[w,tit,txt(k)];alguno=true}}
+    if(dias(a.f)<=3&&at(hoy(),'10:00')<=now){/* hoy ya pasó la hora del aviso: avisar ahora una vez */
+      const id=base+'|ya|'+hoy();S.cfg.salAv=S.cfg.salAv||{};if(!S.cfg.salAv[id]){S.cfg.salAv[id]=1;want[id]=[now+60e3,tit,txt(dias(a.f))]}}}
   for(const p of S.pres){const i=presInfo(p);if(i.pct>=.9){}}
   let prev=[];try{prev=JSON.parse(localStorage.getItem('midinero_av')||'[]')}catch(e){}
   prev.forEach(id=>{if(!want[id])A.cancelarAviso(id)});
