@@ -1,0 +1,1 @@
+{"name": "Mi Dinero", "short_name": "Mi Dinero", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#ffffff", "theme_color": "#1c1917", "icons": [{"src": "icono-ios.png", "sizes": "192x192", "type": "image/png", "purpose": "any"}]}
