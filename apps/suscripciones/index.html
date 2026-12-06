@@ -76,7 +76,7 @@ main{max-width:720px;margin:0 auto;padding:12px 12px 20px}
 .opt{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 14px;border-top:1px solid var(--line)}
 .opt:first-child{border-top:0}
 </style></head><body>
-<div class="top"><h1 id="tit">Mis Suscripciones</h1></div>
+<div class="top"><button class="hb" id="volverMD" hidden aria-label="Volver a Mi Dinero">‹</button><h1 id="tit">Mis Suscripciones</h1></div>
 <main id="main"></main>
 <button class="fab" id="fab" data-a="nueva" aria-label="Añadir">+</button>
 <nav class="nav">
@@ -148,7 +148,10 @@ function programar(){const A=window.AndroidApp;if(!A||!A.programarAviso)return;
 window.widgetDatos=()=>{const act=S.subs.filter(s=>s.estado==='activa'),mes=act.reduce((a,s)=>a+porMes(s),0);
   const pro=act.filter(s=>s.prox).sort((a,b)=>a.prox.localeCompare(b.prox)).slice(0,4);
   return {t:'Mis Suscripciones',g:eur(mes)+' / mes',gs:act.length+' activas · '+eur(mes*12)+' al año',l:pro.length?pro.map(s=>({t:'💳 '+s.nom+' · '+eur(s.precio),d:s.prox,c:'auto'})):[{t:'Sin cobros próximos',c:'mut'}]}};
-const tocar=()=>{save();programar();try{window.actualizarWidget&&window.actualizarWidget()}catch(e){}};
+/* Dentro de Mi Dinero: los cobros se apuntan también como gastos en su cartera */
+const MD=(()=>{try{return window.parent!==window&&window.parent.MiDinero||null}catch(e){return null}})();
+const avisarMD=()=>{try{MD&&MD.sincronizarSus()}catch(e){}};
+const tocar=()=>{save();programar();avisarMD();try{window.actualizarWidget&&window.actualizarWidget()}catch(e){}};
 
 /* ---------- Vistas ---------- */
 function render(){
@@ -222,6 +225,9 @@ function vAjustes(){
     <div class="lab">Mis categorías</div><div class="card">${(S.catsExtra||[]).map((c,i)=>`<div class="opt"><span>${esc(c)}</span><button class="btn sec" style="min-height:36px;padding:6px 12px" data-a="borrarCat" data-i="${i}">Quitar</button></div>`).join('')}
       <div class="opt"><button class="btn sec full" data-a="nuevaCat">➕ Añadir categoría</button></div></div>
     <div class="lab">Apariencia</div><div class="card"><div class="opt"><div class="chips" style="padding:0">${[['auto','Automático'],['claro','Claro'],['oscuro','Oscuro']].map(([k,n])=>`<button class="${S.cfg.tema===k?'on':''}" data-a="tema" data-t="${k}">${n}</button>`).join('')}</div></div></div>
+    ${MD?`<div class="lab">Mi Dinero</div><div class="card"><div class="opt"><span>Apuntar los cobros como gastos en Mi Dinero<br><small style="color:var(--mut)">Categoría «Suscripciones», en la cartera de cada una</small></span><button class="tg ${S.cfg.md!==false?'on':''}" data-a="mdTg"></button></div>
+      <div class="opt"><button class="btn sec full" data-a="importar">📥 Traer los datos de la app Mis Suscripciones</button></div></div>`
+     :`<div class="lab">Pasar a Mi Dinero</div><div class="card"><div class="opt"><button class="btn sec full" data-a="exportar">📤 Guardar archivo para Mi Dinero</button></div><div class="note" style="padding:0 14px 12px">Luego en Mi Dinero › Planes › Suscripciones › Ajustes pulsa «Traer los datos». También sirve al revés.</div></div>`}
     <div class="lab">Copia de seguridad</div><div class="card"><div class="opt"><button class="btn sec full" data-a="exportar">⬇️ Guardar copia</button></div><div class="opt"><button class="btn sec full" data-a="importar">⬆️ Cargar copia</button></div></div>
     <div class="note">Los cobros se apuntan solos en «Gastos» cuando llega la fecha de cada suscripción, y la siguiente fecha se calcula sola. Si una suscripción no se renueva (o la cancelas), deja de apuntarse.</div>`;
 }
@@ -263,6 +269,7 @@ function editar(id,plant){const s=id?S.subs.find(x=>x.id===id):{nom:plant?plant[
      <div class="f"><label>Termina el (opcional)</label><input id="eFin" type="date" value="${s.fin||''}"></div></div>
    <div class="f2"><div class="f"><label>Forma de pago</label><input id="eMet" value="${esc(s.metodo||'')}" placeholder="Tarjeta, PayPal…" list="metodos"><datalist id="metodos">${[...new Set(S.subs.map(x=>x.metodo).filter(Boolean))].map(m=>`<option value="${esc(m)}">`).join('')}</datalist></div>
      <div class="f"><label>Desde</label><input id="eDes" type="date" value="${s.desde||''}"></div></div>
+   ${MD?`<div class="f"><label>Se paga desde (cartera de Mi Dinero)</label><select id="eCMD"><option value="">— La cartera que uses más —</option>${MD.carteras().map(c=>`<option value="${esc(c.id)}" ${s.cartMD===c.id?'selected':''}>${esc(c.nom)}</option>`).join('')}</select></div>`:''}
    <div class="f"><label>Cuenta / correo (opcional)</label><input id="eCue" value="${esc(s.cuenta||'')}" placeholder="Con qué correo está dada de alta"></div>
    <div class="f"><label>Notas</label><textarea id="eNot" rows="2">${esc(s.notas||'')}</textarea></div>
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn sec" data-a="cerrar">Cancelar</button><button class="btn" data-a="guardar" data-id="${id||''}">Guardar</button></div>`);
@@ -314,7 +321,7 @@ const ACT={
     if(!prox){toast('Pon la fecha del próximo cobro');return}
     const vie=d.id?S.subs.find(x=>x.id===d.id):null;
     const s=Object.assign(vie||{id:uid(),estado:'activa'},{nom,img:imgNueva,color:hoja.dataset.color,precio:pre,ciclo:$('#eCic').value,prox,dia:pD(prox).getDate(),cat:$('#eCat').value,
-      renueva:$('#eRen').classList.contains('on'),pruebaHasta:$('#ePru').value,fin:$('#eFin').value,metodo:$('#eMet').value.trim(),desde:$('#eDes').value,cuenta:$('#eCue').value.trim(),notas:$('#eNot').value.trim()});
+      renueva:$('#eRen').classList.contains('on'),pruebaHasta:$('#ePru').value,fin:$('#eFin').value,metodo:$('#eMet').value.trim(),desde:$('#eDes').value,cartMD:$('#eCMD')?$('#eCMD').value:(vie&&vie.cartMD||''),cuenta:$('#eCue').value.trim(),notas:$('#eNot').value.trim()});
     if(s.estado==='caducada'&&prox>=hoy())s.estado='activa';
     if(!vie)S.subs.push(s);procesar();tocar();cerrar();render();toast(vie?'Guardado':'✅ '+nom+' añadida')},
   pagoYa:d=>{const s=S.subs.find(x=>x.id===d.id);if(!s)return;const f=hoy();
@@ -331,6 +338,7 @@ const ACT={
   borrarCat:d=>{const c=(S.catsExtra||[])[+d.i];if(!c)return;const usan=S.subs.filter(s=>s.cat===c).length;
     if(!confirm('¿Quitar la categoría «'+c+'»?'+(usan?' Sus '+usan+' suscripción(es) pasarán a «Otros».':'')))return;
     S.subs.forEach(s=>{if(s.cat===c)s.cat='Otros'});S.catsExtra.splice(+d.i,1);save();render()},
+  mdTg:(d,el)=>{S.cfg.md=S.cfg.md===false;el.classList.toggle('on',S.cfg.md!==false);save();avisarMD();toast(S.cfg.md!==false?'Los cobros se apuntarán en Mi Dinero':'Ya no se apuntan en Mi Dinero')},
   tema:d=>{S.cfg.tema=d.t;save();tema();render()},
   exportar:()=>{const txt=JSON.stringify({tipo:'mis-suscripciones',v:1,fecha:new Date().toISOString(),datos:S});const n='suscripciones-'+hoy()+'.json';
     if(window.androidSaveFile){window.androidSaveFile(n,txt,'application/json');return}
@@ -350,12 +358,13 @@ document.addEventListener('input',e=>{if(e.target.id==='eNom'&&hoja)refIco()});
 $('#fileImg').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!hoja)return;try{imgNueva=await leerImg(f);refIco();toast('Imagen puesta')}catch(x){toast('No se pudo leer la imagen')}};
 $('#fileJson').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
   try{const j=JSON.parse(await f.text());if(j.tipo!=='mis-suscripciones'||!j.datos)throw 0;if(!confirm('¿Cargar la copia? Se sustituyen los datos actuales.'))return;
-    S=j.datos;S.subs=S.subs||[];S.pagos=S.pagos||[];S.cfg=Object.assign({tema:'auto',aviso:2},S.cfg||{});tocar();tema();render();toast('Copia cargada')}catch(x){toast('Ese archivo no es una copia de Mis Suscripciones')}};
+    const md=S.cfg&&S.cfg.md;S=j.datos;S.subs=S.subs||[];S.pagos=S.pagos||[];S.cfg=Object.assign({tema:'auto',aviso:2},S.cfg||{});if(MD){S.cfg.md=md;S.cfg.mdDesde=hoy()}tocar();tema();render();toast('Datos cargados')}catch(x){toast('Ese archivo no es una copia de Mis Suscripciones')}};
 window.atrasApp=()=>{if(hoja){cerrar();return true}if(V.tab!=='inicio'){V.tab='inicio';render();return true}return false};
+if(MD){$('#volverMD').hidden=false;$('#volverMD').onclick=()=>MD.cerrarSus();if(!S.cfg.mdDesde){S.cfg.mdDesde=hoy();save()}}
 function tema(){const t=S.cfg.tema==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):S.cfg.tema==='oscuro'?'dark':'light';document.documentElement.dataset.theme=t}
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',tema)}catch(e){}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){procesar();render()}});
-tema();procesar();programar();render();
+tema();procesar();programar();render();avisarMD();
 })();
 </script>
 </body></html>

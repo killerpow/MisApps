@@ -404,6 +404,8 @@ function vInicio(){
   const m=mesAct(),l=delMes(m),ing=suma(l,'i'),gas=suma(l,'g');
   let h=`<div class="hero"><div class="mut sm">Saldo total</div><div class="big">${fmt(total())}</div><div class="row2"><div><small class="mut">Ingresos · ${MES[+m.slice(5)-1]}</small><div class="in num" style="font-weight:800;font-size:18px">${fmt(ing)}</div></div><div><small class="mut">Gastos · ${MES[+m.slice(5)-1]}</small><div class="out num" style="font-weight:800;font-size:18px">${fmt(gas)}</div></div></div></div>`;
   h+=`<div class="card"><h3>Mis carteras<span style="display:flex;gap:4px"><button class="lnk" data-a="ajAbrir">⚖️ Ajustar saldo</button><button class="lnk" data-a="go" data-t="carteras">Gestionar</button></span></h3><ul class="list">${S.cart.filter(c=>!c.oculta).map(c=>{const s=saldo(c.id);return `<li class="it" data-a="verCart" data-id="${c.id}"><span class="ic">${icoH(c)}</span><span class="tx"><b>${esc(c.nom)}</b></span><span class="am ${s<0?'out':''}">${fmt(s)}</span></li>`}).join('')}</ul></div>`;
+  {const D=susDatos(),act=D&&D.subs?D.subs.filter(x=>x.estado==='activa'):[];if(act.length){const pm=x=>{const p=+x.precio||0;return x.ciclo==='semana'?p*52/12:x.ciclo==='ano'?p/12:p/(+x.ciclo||1)},px=act.filter(x=>x.prox).sort((a,b)=>a.prox.localeCompare(b.prox))[0];
+    h+=`<div class="card" data-a="abrirSus" style="cursor:pointer;display:flex;align-items:center;gap:12px;padding:12px 14px"><span class="ic">📺</span><span class="tx" style="flex:1"><b>Suscripciones · ${fmt(act.reduce((a,x)=>a+pm(x),0))}/mes</b><span class="sm mut">${act.length} activas${px?' · próxima: '+esc(px.nom)+' el '+fF(px.prox):''}</span></span><span class="mut">›</span></div>`}}
   const pend=(S.pend||[]).slice().sort((a,b)=>a.fecha.localeCompare(b.fecha));
   if(pend.length)h+=`<div class="card" style="border:2px solid #f59e0b"><h3>⏳ ¿Ya se ha cobrado?</h3><ul class="list">${pend.map(p=>{const c=catOf(p.cat),ca=cartOf(p.cart);return `<li class="it" style="flex-wrap:wrap"><span class="ic">${p.t==='tr'?'🔄':icoH(c)}</span><span class="tx" style="flex:1"><b>${esc(p.nota||c.nom)} · <span class="num ${p.t==='i'?'in':'out'}">${fmt(p.imp)}</span></b><span class="sm mut">${p.t==='i'?'Ingreso':'Pago'} del ${fF(p.fecha)}${ca?' · '+esc(ca.nom):''}</span></span>
     <div style="display:flex;gap:6px;width:100%;margin-top:8px"><button class="btn" style="flex:1;min-height:40px;padding:8px" data-a="pendSi" data-id="${p.id}">✔ Sí, ${p.t==='i'?'cobrado':'ya se ha cobrado'}</button><button class="btn sec" style="flex:1;min-height:40px;padding:8px" data-a="pendNo" data-id="${p.id}">Aún no</button><button class="btn sec" style="flex:0 0 auto;min-height:40px;padding:8px 12px" data-a="pendX" data-id="${p.id}" title="No se va a cobrar">✕</button></div></li>`}).join('')}</ul></div>`;
@@ -443,10 +445,46 @@ function vMovs(){
   <div class="stats" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="stat"><small>Ingresos</small><strong class="in" style="font-size:16px">${fmt(ing)}</strong></div><div class="stat"><small>Gastos</small><strong class="out" style="font-size:16px">${fmt(gas)}</strong></div><div class="stat"><small>Balance</small><strong style="font-size:16px">${fmt(ing-gas)}</strong></div></div>
   <div class="card">${show.length?porDias(show):'<p class="mut">No hay movimientos.</p>'}</div>`;
 }
+/* ---------- Suscripciones dentro de Mi Dinero (el mismo programa, en suscripciones.html) ---------- */
+const SUS_KEY='missuscripciones';
+const susDatos=()=>{try{return JSON.parse(localStorage.getItem(SUS_KEY))||null}catch(e){return null}};
+function susSumar(s,ciclo,dia){const [y,m,d]=s.split('-').map(Number);
+  if(ciclo==='semana'){const x=new Date(y,m-1,d+7);return iso(x)}
+  const n=ciclo==='ano'?12:(+ciclo||1),t=new Date(y,m-1+n,1);t.setDate(Math.min(dia||d,new Date(t.getFullYear(),t.getMonth()+1,0).getDate()));return iso(t)}
+/* Genera los cobros que tocan (igual que el programa) y los apunta como gastos */
+function sincronizarSus(){const D=susDatos();if(!D||!Array.isArray(D.subs))return 0;D.pagos=D.pagos||[];D.cfg=D.cfg||{};
+  const t=hoy();let cambio=false;
+  D.subs.forEach(s=>{if(s.estado!=='activa'||!s.prox)return;let n=0;
+    while(s.prox<=t&&n<120){if(s.fin&&s.prox>s.fin){s.estado='caducada';break}if(s.renueva===false){s.estado='caducada';s.caducoEl=s.prox;break}
+      if(!(s.pruebaHasta&&s.prox<=s.pruebaHasta)&&!D.pagos.some(p=>p.sid===s.id&&p.f===s.prox))D.pagos.push({id:uid(),sid:s.id,f:s.prox,imp:+s.precio||0,nom:s.nom,cat:s.cat});
+      s.prox=susSumar(s.prox,s.ciclo,s.dia);n++;cambio=true}});
+  if(!D.cfg.mdDesde){D.cfg.mdDesde=t;cambio=true}
+  if(cambio)try{localStorage.setItem(SUS_KEY,JSON.stringify(D))}catch(e){}
+  let n=0;
+  if(D.cfg.md!==false){const cat=S.cat.find(c=>c.id==='suscr')?'suscr':(S.cat.find(c=>c.t==='g')||{}).id;
+    D.pagos.forEach(p=>{if(p.f<D.cfg.mdDesde||S.tx.some(x=>x.sus===p.id))return;const sb=D.subs.find(x=>x.id===p.sid)||{};
+      const cart=sb.cartMD&&cartOf(sb.cartMD)?sb.cartMD:(S.cfg.ultCart&&cartOf(S.cfg.ultCart)?S.cfg.ultCart:S.cart[0].id);
+      S.tx.push({id:uid(),t:'g',imp:p.imp,cat,cart,dest:'',fecha:p.f,nota:p.nom,sus:p.id});n++})}
+  /* si se quita un cobro en Suscripciones, se quita también su gasto */
+  const ids=new Set(D.pagos.map(p=>p.id)),antes=S.tx.length;S.tx=S.tx.filter(x=>!x.sus||ids.has(x.sus));
+  if(n||S.tx.length!==antes){save();render()}
+  return n}
+let susFrame=null;
+function abrirSus(){if(susFrame)return;susFrame=document.createElement('iframe');susFrame.src='suscripciones.html';
+  susFrame.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:150;background:#f4f3f8';document.body.appendChild(susFrame)}
+function cerrarSus(){if(susFrame){susFrame.remove();susFrame=null;sincronizarSus();render()}}
+window.MiDinero={carteras:()=>S.cart.map(c=>({id:c.id,nom:c.nom})),sincronizarSus,cerrarSus};
+function vSusc(){const D=susDatos(),act=D&&D.subs?D.subs.filter(s=>s.estado==='activa'):[];
+  const pm=s=>{const p=+s.precio||0;return s.ciclo==='semana'?p*52/12:s.ciclo==='ano'?p/12:p/(+s.ciclo||1)};
+  const mes=act.reduce((a,s)=>a+pm(s),0),pro=act.filter(s=>s.prox).sort((a,b)=>a.prox.localeCompare(b.prox)).slice(0,5);
+  return `<div class="card"><h3>📺 Suscripciones</h3><div class="big" style="font-size:30px;font-weight:800">${fmt(mes)}<span class="sm mut"> /mes</span></div><p class="sm mut" style="margin:4px 0 10px">${act.length} activas · ${fmt(mes*12)} al año${D&&D.cfg&&D.cfg.md===false?'':' · los cobros se apuntan como gastos'}</p>
+    ${pro.length?`<ul class="list">${pro.map(s=>`<li class="it"><span class="ic">${s.img?`<img class="ico-i r" src="${s.img}" alt="">`:'📺'}</span><span class="tx"><b>${esc(s.nom)}</b><span class="sm mut">${s.renueva===false?'Caduca':'Cobro'} ${fF(s.prox)}</span></span><span class="num" style="font-weight:700">${fmt(s.precio)}</span></li>`).join('')}</ul>`:'<p class="mut">Aún no tienes suscripciones aquí. Añádelas o tráelas desde la app Mis Suscripciones (dentro, en Ajustes).</p>'}
+    <button class="btn full" style="margin-top:10px" data-a="abrirSus">Abrir Suscripciones</button></div>`}
 function vPlanes(){
-  const subs=[['pres','Presupuestos'],['metas','Ahorro'],['deudas','Deudas'],['rec','Programados']];
+  const subs=[['pres','Presupuestos'],['metas','Ahorro'],['deudas','Deudas'],['rec','Programados'],['susc','Suscripciones']];
   const s=V.sub||'pres';
   let h=`<div class="chips">${subs.map(([k,l])=>`<button class="chip${s===k?' on':''}" data-a="sub" data-s="${k}">${l}</button>`).join('')}</div>`;
+  if(s==='susc')return h+vSusc();
   if(s==='pres'){
     h+=`<p class="sm mut" style="margin-top:0">Límites de gasto para ${nomMes(mesAct())}. La rayita marca en qué punto del mes estás.</p><div class="card">${S.pres.length?S.pres.map(presHTML).join(''):'<p class="mut">Pon un tope de gasto mensual, total o por categoría, y te diré cuánto puedes gastar al día y si vas a pasarte.</p>'}</div><button class="btn full" data-a="addPres">+ Nuevo presupuesto</button>`;
   }else if(s==='metas'){
@@ -870,7 +908,7 @@ function render(){
   $('#hdT').textContent=t;$('#hdB').hidden=!back;$('#hdA').innerHTML=act;$('#main').innerHTML=h;
   const q=$('#q');if(q){q.oninput=()=>{V.q=q.value;const pos=q.selectionStart;render();const n=$('#q');n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}}}
   if(V.page==='recordatorio'){const on=$('#rOn'),hr=$('#rH');const upd=()=>{S.cfg.recordar=on.checked;S.cfg.hora=hr.value||'21:00';save();toast(on.checked?'Recordatorio a las '+S.cfg.hora:'Recordatorio desactivado')};on.onchange=upd;hr.onchange=upd}
-  if(V.page==='copia')$('#imp').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d||!Array.isArray(d.tx))throw 0;pregunta('¿Sustituir tus datos por los de la copia?',()=>{S=d;for(const k of ['cart','cat','tx','pres','metas','deudas','rec'])if(!Array.isArray(S[k]))S[k]=[];S.cfg=Object.assign({},CFG0,S.cfg||{});save();tema();go({page:null,tab:'inicio'});toast('Copia restaurada')},'Restaurar')}catch(x){toast('Ese archivo no es una copia de Mi Dinero')}};r.readAsText(f)};
+  if(V.page==='copia')$('#imp').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d||!Array.isArray(d.tx))throw 0;pregunta('¿Sustituir tus datos por los de la copia?',()=>{if(d._sus){try{localStorage.setItem(SUS_KEY,JSON.stringify(d._sus))}catch(e){}}delete d._sus;S=d;for(const k of ['cart','cat','tx','pres','metas','deudas','rec'])if(!Array.isArray(S[k]))S[k]=[];S.cfg=Object.assign({},CFG0,S.cfg||{});save();tema();go({page:null,tab:'inicio'});toast('Copia restaurada')},'Restaurar')}catch(x){toast('Ese archivo no es una copia de Mi Dinero')}};r.readAsText(f)};
 }
 function tema(){const t=S.cfg.tema==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):S.cfg.tema==='oscuro'?'dark':'light';document.documentElement.dataset.theme=t}
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',tema)}catch(e){}
@@ -881,6 +919,7 @@ const ACT={
   cerrar,back:()=>{const parent={importar:'ajustes',importarML:'ajustes',widget:'ajustes',carteras:'ajustes',categorias:'ajustes',moneda:'ajustes',recordatorio:'ajustes',tema:'ajustes',copia:'ajustes'}[V.page];go({page:parent||null})},
   tab:d=>go({tab:d.t,page:null}),go:d=>go({page:d.t}),add:()=>editTx(null),
   tx:d=>{const t=find(S.tx,d.id);if(t)editTx(t)},
+  abrirSus,
   pendSi:d=>{const p=(S.pend||[]).find(x=>x.id===d.id);if(!p)return;
     form('¿Cuánto y cuándo se cobró?',[{k:'imp',l:'Importe',t:'number',req:1,half:1},{k:'fecha',l:'Fecha',t:'date',req:1,half:1}],{imp:p.imp,fecha:hoy()},
       o=>{S.tx.push({id:uid(),t:p.t,imp:o.imp,cat:p.cat,cart:p.cart,dest:p.dest||'',fecha:o.fecha,nota:p.nota||'',rec:p.rid});S.pend=S.pend.filter(x=>x!==p);syncAvisos();toast('✔ Apuntado: '+(p.nota||catOf(p.cat).nom)+' · '+fmt(o.imp))})},
@@ -899,7 +938,7 @@ const ACT={
   addCat:d=>editCat(null,d.t),cat:d=>editCat(find(S.cat,d.id)),
   mon:d=>{S.cfg.mon=d.k;save();render()},tema:d=>{S.cfg.tema=d.t;save();tema();render()},
   csv,compartirRes:()=>{const t=resumen();if(navigator.share)navigator.share({title:'Resumen',text:t}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>toast('Copiado'),()=>{})},
-  exportar:()=>guardarArchivo('mi-dinero-copia-'+hoy()+'.json',JSON.stringify(S),'application/json'),
+  exportar:()=>guardarArchivo('mi-dinero-copia-'+hoy()+'.json',JSON.stringify(Object.assign({},S,{_sus:susDatos()})),'application/json'),
   reset:()=>pregunta('¿Borrar todos tus datos y empezar de cero?',()=>{const cfg=S.cfg;S=nuevo();S.cfg=Object.assign({},CFG0,cfg,{ultCart:''});save();go({page:null,tab:'inicio'});toast('Datos borrados')}),
   demo,
   ajAbrir:()=>ajustar(null),ajCart:d=>{cerrar();ajustar(cartOf(d.id))},
@@ -907,7 +946,7 @@ const ACT={
   widSet:d=>{S.cfg.widCart=d.id;save();render();toast('Widget actualizado')}
 };
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const f=ACT[el.dataset.a];if(f){e.preventDefault();f(el.dataset,el,e)}});
-window.atrasApp=()=>{if(!sheet.hidden){cerrar();return true}if(V.page){ACT.back();return true}if(V.tab!=='inicio'){go({tab:'inicio'});return true}return false};
+window.atrasApp=()=>{if(susFrame){let r=false;try{r=susFrame.contentWindow.atrasApp&&susFrame.contentWindow.atrasApp()}catch(e){}if(!r)cerrarSus();return true}if(!sheet.hidden){cerrar();return true}if(V.page){ACT.back();return true}if(V.tab!=='inicio'){go({tab:'inicio'});return true}return false};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){procesarRec();render()}});
 
 /* Widget de la pantalla de inicio (Android) */
@@ -926,7 +965,7 @@ window.widgetAccion=a=>{if(a==='anotar'){cerrar();editTx(null)}};
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a=ico3dSi],[data-a=ico3dNo]');if(!b)return;e.stopPropagation();
   if(b.dataset.a==='ico3dSi'){const n=await ponerIconos3D();toast(n?'✨ '+n+' iconos 3D puestos':'Todas tienen ya imagen')}
   else{const n=quitarIconos3D();toast(n?'Vuelven los emojis en '+n:'No hay iconos 3D puestos automáticamente')}},true);
-tema();procesarRec();render();syncAvisos();
+tema();procesarRec();sincronizarSus();render();syncAvisos();
 /* Una sola vez: estrenar los iconos 3D en lo que no tenga imagen propia */
 if(!S.cfg.ico3d){S.cfg.ico3d=1;save();setTimeout(()=>ponerIconos3D().then(n=>{if(n)toast('✨ Iconos 3D puestos en '+n+' categorías y carteras (Ajustes › Categorías para quitarlos)')}),600)}
 }
