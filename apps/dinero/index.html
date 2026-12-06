@@ -473,7 +473,7 @@ function vAjustes(){
 const PAGES={
   ajustes:['Ajustes',vAjustes],
   carteras:['Carteras',()=>`<div class="card"><ul class="list">${S.cart.map(c=>`<li class="it" data-a="cart" data-id="${c.id}"><span class="ic">${icoH(c)}</span><span class="tx"><b>${esc(c.nom)}</b><span class="sm mut">Saldo inicial ${fmt(c.ini)}${c.oculta?' · no cuenta en el total':''}</span></span><span class="am">${fmt(saldo(c.id))}</span></li>`).join('')}</ul></div><div class="brow"><button class="btn" data-a="addCart">+ Nueva cartera</button><button class="btn sec" data-a="impAbrir">🏦 Importar del banco</button></div><p class="sm mut">El saldo inicial es el dinero que tenías antes de empezar a usar la app. Para ajustar el saldo de hoy, toca una cartera y usa «Ajustar saldo».</p>`],
-  categorias:['Categorías',()=>['g','i'].map(t=>`<div class="card"><h3>${t==='g'?'Gastos':'Ingresos'}</h3><ul class="list">${S.cat.filter(c=>c.t===t).map(c=>`<li class="it" data-a="cat" data-id="${c.id}"><span class="ic">${icoH(c)}</span><span class="tx"><b>${esc(c.nom)}</b>${c.oculta?'<span class="sm mut">Oculta</span>':''}</span></li>`).join('')}</ul><button class="btn sec full" data-a="addCat" data-t="${t}">+ Nueva categoría</button></div>`).join('')],
+  categorias:['Categorías',()=>`<div class="brow" style="margin-bottom:10px"><button class="btn sec" data-a="ico3dSi">✨ Poner iconos 3D</button><button class="btn sec" data-a="ico3dNo">↩ Volver a los emojis</button></div>`+['g','i'].map(t=>`<div class="card"><h3>${t==='g'?'Gastos':'Ingresos'}</h3><ul class="list">${S.cat.filter(c=>c.t===t).map(c=>`<li class="it" data-a="cat" data-id="${c.id}"><span class="ic">${icoH(c)}</span><span class="tx"><b>${esc(c.nom)}</b>${c.oculta?'<span class="sm mut">Oculta</span>':''}</span></li>`).join('')}</ul><button class="btn sec full" data-a="addCat" data-t="${t}">+ Nueva categoría</button></div>`).join('')],
   importar:['Importar movimientos',()=>{return `<div class="card"><p style="margin-top:0">Descarga los movimientos desde tu banco y cárgalos aquí. La app los añade a la cartera, les pone categoría y no repite los que ya tenías.</p><button class="btn full" data-a="impAbrir">Elegir cartera y archivo</button>${ayudaBanco()}</div>`}],
   importarML:['Importar desde Money Lover',()=>`<div class="card"><p style="margin-top:0">Pasa todo lo que tienes en Money Lover: carteras, categorías, movimientos y transferencias. Si lo importas dos veces no se repite nada.</p><button class="btn full" data-a="mlAbrir">Elegir el archivo CSV</button><details style="margin-top:14px"><summary style="font-weight:700;cursor:pointer">¿Cómo saco el archivo de Money Lover?</summary><p class="sm" style="line-height:1.5">En Money Lover, ve al menú de ajustes y busca la opción de exportar a CSV. Elige todas las carteras y todo el periodo, y guarda el archivo en el móvil.</p></details></div>`],
   widget:['Widget',()=>`<div class="card"><p class="sm mut" style="margin-top:0">Qué saldo enseña el widget de la pantalla de inicio.</p><div class="tl" data-a="widSet" data-id=""><span class="ic">${!S.cfg.widCart?'●':'○'}</span>Saldo total</div>${S.cart.map(c=>`<div class="tl" data-a="widSet" data-id="${c.id}"><span class="ic">${S.cfg.widCart===c.id?'●':'○'}</span><span class="ic" style="width:32px;height:32px">${icoH(c)}</span>${esc(c.nom)}</div>`).join('')}</div>`],
@@ -543,6 +543,18 @@ function galeria3d(alElegir){
   lista.onclick=async e=>{const b=e.target.closest('[data-s]');if(!b)return;try{const d=await icono3dDato(b.dataset.s);cerrar();alElegir(d)}catch(x){alert('No se pudo cargar el icono')}};
   return cerrar;
 }
+/* Poner los iconos 3D a las categorías y carteras que no tienen imagen propia */
+const MAP3D={super:'shopping_cart',rest:'fork_and_knife_with_plate',cafe:'hot_beverage',trans:'bus',gas:'fuel_pump',casa:'house',sumin:'light_bulb',tel:'mobile_phone',salud:'pill',ropa:'t_shirt',ocio:'clapper_board',viajes:'airplane',regalo:'wrapped_gift',edu:'books',masc:'paw_prints',hijos:'teddy_bear',seguro:'shield',hogar:'couch_and_lamp',deporte:'running_shoe',suscr:'television',compras:'shopping_bags',comis:'bank',impuesto:'ledger',deu_g:'money_with_wings',otro_g:'package',
+  nomina:'briefcase',extra:'money_bag',ventas:'receipt',invers:'chart_increasing',regalo_i:'wrapped_gift',devol:'repeat_button',deu_i:'euro_banknote',otro_i:'sparkles',efectivo:'purse',banco:'bank'};
+function slug3d(o){if(MAP3D[o.id])return MAP3D[o.id];
+  const n=String(o.nom||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  for(const [,its] of ICONOS3D)for(const [sl,es] of its){const ws=es.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').split(' ');if(ws.some(w=>w.length>=3&&new RegExp('\\b'+w).test(n)))return sl}
+  return ''}
+async function ponerIconos3D(){let n=0;
+  for(const o of [...S.cat,...S.cart]){if(o.img)continue;const sl=slug3d(o);if(!sl)continue;
+    try{o.img=await icono3dDato(sl);o.img3d=1;n++}catch(e){}}
+  if(n){save();render()}return n}
+function quitarIconos3D(){let n=0;[...S.cat,...S.cart].forEach(o=>{if(o.img3d){delete o.img;delete o.img3d;n++}});if(n){save();render()}return n}
 function botonesImagen(actual){
   let img=actual||'';const caja=document.createElement('div');caja.style.cssText='display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px';
   const vista=document.createElement('span');vista.className='ic';vista.style.cssText='width:46px;height:46px';
@@ -897,7 +909,12 @@ window.widgetDatos=()=>{
   return {g:fmt(total()),gs:MES[+m.slice(5)-1][0].toUpperCase()+MES[+m.slice(5)-1].slice(1)+': +'+fmt(ing)+' · −'+fmt(gas),b:'+ Anotar',ba:'anotar',l:L.slice(0,4)};
 };
 window.widgetAccion=a=>{if(a==='anotar'){cerrar();editTx(null)}};
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-a=ico3dSi],[data-a=ico3dNo]');if(!b)return;e.stopPropagation();
+  if(b.dataset.a==='ico3dSi'){const n=await ponerIconos3D();toast(n?'✨ '+n+' iconos 3D puestos':'Todas tienen ya imagen')}
+  else{const n=quitarIconos3D();toast(n?'Vuelven los emojis en '+n:'No hay iconos 3D puestos automáticamente')}},true);
 tema();procesarRec();render();syncAvisos();
+/* Una sola vez: estrenar los iconos 3D en lo que no tenga imagen propia */
+if(!S.cfg.ico3d){S.cfg.ico3d=1;save();setTimeout(()=>ponerIconos3D().then(n=>{if(n)toast('✨ Iconos 3D puestos en '+n+' categorías y carteras (Ajustes › Categorías para quitarlos)')}),600)}
 }
 </script>
 </body></html>
