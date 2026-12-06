@@ -133,7 +133,7 @@ const CFG0={tema:'auto',mon:'EUR',recordar:false,hora:'21:00'};
 S.cfg=Object.assign({},CFG0,S.cfg||{});
 for(const k of ['cart','cat','tx','pres','metas','deudas','rec'])if(!Array.isArray(S[k]))S[k]=[];
 if(!S.cat.some(c=>c.id==='compras'))S.cat.splice(Math.max(0,S.cat.findIndex(c=>c.id==='suscr')+1),0,{id:'compras',ico:'🛍️',nom:'Compras online',t:'g'});
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('No queda espacio: quita alguna foto adjunta')}syncAvisos()}
+let tSA;function save(){clearTimeout(tSA);tSA=setTimeout(()=>{try{syncAvisos()}catch(e){}},1500);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('No queda espacio: quita alguna foto adjunta')}syncAvisos()}
 const fmt=(n,sig)=>{let s;try{s=(+n||0).toLocaleString('es-ES',{style:'currency',currency:S.cfg.mon})}catch(e){s=num(n,2)+' '+S.cfg.mon}return sig&&n>0?'+'+s:s};
 const num=(n,d=0)=>(+n||0).toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d});
 const catOf=id=>S.cat.find(c=>c.id===id)||{ico:'❔',nom:'Sin categoría',t:'g'};
@@ -188,6 +188,16 @@ function syncAvisos(){
   for(const p of (S.pend||[])){for(let i=0;i<7;i++){const d=new Date();d.setDate(d.getDate()+i);d.setHours(10,0,0,0);if(d.getTime()>now)want['md|p|'+p.id+'|'+i]=[d.getTime(),'⏳ ¿Se ha cobrado ya '+(p.nota||catOf(p.cat).nom)+'?',`${fmt(p.imp)}${cartOf(p.cart)?' en '+cartOf(p.cart).nom:''} · toca para confirmarlo`]}}
   for(const m of S.metas){}
   if(S.cfg.recordar){const [hh,mm]=(S.cfg.hora||'21:00').split(':');for(let i=0;i<14;i++){const d=new Date();d.setDate(d.getDate()+i);d.setHours(+hh,+mm,0,0);if(d.getTime()>now)want['md|rec|'+iso(d)]=[d.getTime(),'✍️ ¿Has apuntado tus gastos de hoy?','Tarda solo unos segundos en Mi Dinero']}}
+  /* Suscripciones: aviso el día antes (y antes si se eligió en sus Ajustes) */
+  {const D=susDatos();if(D&&D.subs){const extra=+((D.cfg||{}).aviso)||0;
+    D.subs.filter(x=>x.estado==='activa'&&x.prox).forEach(x=>{const prueba=x.pruebaHasta&&x.prox<=x.pruebaHasta,cad=x.renueva===false,ca=x.cartMD&&cartOf(x.cartMD);
+      [...new Set([1,extra].filter(k=>k>=1))].forEach(k=>{const w=at(x.prox,'10:00')-k*864e5;if(w>now)want['md|s|'+x.id+'|'+x.prox+'|'+k]=[w,
+        (prueba?'⏳ ':cad?'⌛ ':'📺 ')+(k===1?'Mañana ':'En '+k+' días ')+(prueba?'acaba la prueba de ':cad?'vence ':'se cobra ')+x.nom,
+        prueba?'Si no la cancelas, se cobrarán '+fmt(x.precio):cad?'Vence el '+fF(x.prox):fmt(x.precio)+(ca?' en '+ca.nom:'')+' · '+fF(x.prox)]})})}}
+  /* Saldo insuficiente: aviso 3 días antes del cobro que deja la cartera en negativo */
+  for(const a of alertasSaldo()){const w=Math.max(at(a.f,'10:00')-3*864e5,now+60e3),id='md|sal|'+a.cart+'|'+a.f+'|'+Math.round(a.falta);
+    if(w-now<5*60e3){S.cfg.salAv=S.cfg.salAv||{};if(S.cfg.salAv[id])continue;S.cfg.salAv[id]=1;save()}
+    want[id]=[w,'⚠️ Saldo insuficiente en '+a.nomCart,'Tienes que ingresar '+fmt(a.falta)+' para poder pagar '+a.nom+' ('+fmt(a.imp)+') el '+fF(a.f)];}
   for(const p of S.pres){const i=presInfo(p);if(i.pct>=.9){}}
   let prev=[];try{prev=JSON.parse(localStorage.getItem('midinero_av')||'[]')}catch(e){}
   prev.forEach(id=>{if(!want[id])A.cancelarAviso(id)});
@@ -406,6 +416,7 @@ function vInicio(){
   h+=`<div class="card"><h3>Mis carteras<span style="display:flex;gap:4px"><button class="lnk" data-a="ajAbrir">⚖️ Ajustar saldo</button><button class="lnk" data-a="go" data-t="carteras">Gestionar</button></span></h3><ul class="list">${S.cart.filter(c=>!c.oculta).map(c=>{const s=saldo(c.id);return `<li class="it" data-a="verCart" data-id="${c.id}"><span class="ic">${icoH(c)}</span><span class="tx"><b>${esc(c.nom)}</b></span><span class="am ${s<0?'out':''}">${fmt(s)}</span></li>`}).join('')}</ul></div>`;
   {const D=susDatos(),act=D&&D.subs?D.subs.filter(x=>x.estado==='activa'):[];if(act.length){const pm=x=>{const p=+x.precio||0;return x.ciclo==='semana'?p*52/12:x.ciclo==='ano'?p/12:p/(+x.ciclo||1)},px=act.filter(x=>x.prox).sort((a,b)=>a.prox.localeCompare(b.prox))[0];
     h+=`<div class="card" data-a="abrirSus" style="cursor:pointer;display:flex;align-items:center;gap:12px;padding:12px 14px"><span class="ic">📺</span><span class="tx" style="flex:1"><b>Suscripciones · ${fmt(act.reduce((a,x)=>a+pm(x),0))}/mes</b><span class="sm mut">${act.length} activas${px?' · próxima: '+esc(px.nom)+' el '+fF(px.prox):''}</span></span><span class="mut">›</span></div>`}}
+  for(const a of alertasSaldo())h+=`<div class="card" data-a="go" data-t="proximos" style="cursor:pointer;border:2px solid var(--out);display:flex;gap:12px;align-items:center;padding:12px 14px"><span style="font-size:26px">⚠️</span><span class="tx" style="flex:1"><b>Saldo insuficiente en ${esc(a.nomCart)}</b><span class="sm">Tienes que ingresar <b class="out">${fmt(a.falta)}</b> para poder pagar ${esc(a.nom)} (${fmt(a.imp)}) el ${fF(a.f)}${dias(a.f)>0?' · en '+dias(a.f)+' días':''}.</span></span></div>`;
   const pend=(S.pend||[]).slice().sort((a,b)=>a.fecha.localeCompare(b.fecha));
   if(pend.length)h+=`<div class="card" style="border:2px solid #f59e0b"><h3>⏳ ¿Ya se ha cobrado?</h3><ul class="list">${pend.map(p=>{const c=catOf(p.cat),ca=cartOf(p.cart);return `<li class="it" style="flex-wrap:wrap"><span class="ic">${p.t==='tr'?'🔄':icoH(c)}</span><span class="tx" style="flex:1"><b>${esc(p.nota||c.nom)} · <span class="num ${p.t==='i'?'in':'out'}">${fmt(p.imp)}</span></b><span class="sm mut">${p.t==='i'?'Ingreso':'Pago'} del ${fF(p.fecha)}${ca?' · '+esc(ca.nom):''}</span></span>
     <div style="display:flex;gap:6px;width:100%;margin-top:8px"><button class="btn" style="flex:1;min-height:40px;padding:8px" data-a="pendSi" data-id="${p.id}">✔ Sí, ${p.t==='i'?'cobrado':'ya se ha cobrado'}</button><button class="btn sec" style="flex:1;min-height:40px;padding:8px" data-a="pendNo" data-id="${p.id}">Aún no</button><button class="btn sec" style="flex:0 0 auto;min-height:40px;padding:8px 12px" data-a="pendX" data-id="${p.id}" title="No se va a cobrar">✕</button></div></li>`}).join('')}</ul></div>`;
@@ -469,6 +480,7 @@ function sincronizarSus(){const D=susDatos();if(!D||!Array.isArray(D.subs))retur
   /* si se quita un cobro en Suscripciones, se quita también su gasto */
   const ids=new Set(D.pagos.map(p=>p.id)),antes=S.tx.length;S.tx=S.tx.filter(x=>!x.sus||ids.has(x.sus));
   if(n||S.tx.length!==antes){save();render()}
+  try{syncAvisos()}catch(e){}
   return n}
 let susFrame=null;
 function abrirSus(){if(susFrame)return;susFrame=document.createElement('iframe');susFrame.src='suscripciones.html';
@@ -483,6 +495,16 @@ function proximos(diasMax){const fin=iso(new Date(Date.now()+diasMax*864e5)),L=[
     if(!prueba)L.push({f,nom:x.nom,imp:+x.precio||0,t:'g',ico:x.img?`<img class="ico-i r" src="${x.img}" alt="">`:'📺',cart:x.cartMD,tipo:'📺 Suscripción',a:'abrirSus'});if(x.renueva===false)break;f=susSumar(f,x.ciclo,x.dia)}});
   S.deudas.filter(d=>d.fecha&&d.fecha<=fin&&deudaPend(d)>0).forEach(d=>L.push({f:d.fecha,nom:(d.tipo==='debo'?'Pagar a ':'Te devuelve ')+d.persona,imp:deudaPend(d),t:d.tipo==='debo'?'g':'i',ico:'🤝',tipo:'🤝 Deuda',a:''}));
   return L.sort((a,b)=>a.f.localeCompare(b.f))}
+/* Simula el saldo de cada cartera con lo previsto y avisa del primer cobro que la deja en negativo */
+function alertasSaldo(diasMax){const L=proximos(diasMax||45),out=[];
+  for(const c of S.cart){let sd=saldo(c.id),av=null;
+    for(const x of L){let d=0;
+      if(x.t==='tr'){const r=x.a==='rec'&&S.rec.find(q=>q.id===x.id);if(r){if(r.cart===c.id)d=-(+x.imp||0);else if(r.dest===c.id)d=+x.imp||0}}
+      else if(x.cart===c.id||(!x.cart&&x.tipo==='📺 Suscripción'&&c.id===((S.cfg.ultCart&&cartOf(S.cfg.ultCart))?S.cfg.ultCart:S.cart[0].id)))d=(x.t==='i'?1:-1)*(+x.imp||0);
+      if(!d)continue;sd=r2(sd+d);
+      if(sd<0&&d<0){av={cart:c.id,nomCart:c.nom,f:x.f<hoy()?hoy():x.f,nom:x.nom,imp:x.imp,falta:r2(-sd)};break}}
+    if(av)out.push(av)}
+  return out}
 function vProx(){const per=V.pDias||30,L=proximos(per),gas=L.filter(x=>x.t==='g').reduce((a,x)=>a+(+x.imp||0),0),ing=L.filter(x=>x.t==='i').reduce((a,x)=>a+(+x.imp||0),0);
   let h=`<div class="chips">${[[7,'7 días'],[30,'30 días'],[60,'2 meses'],[90,'3 meses']].map(([k,n])=>`<button class="chip${per===k?' on':''}" data-a="pDias" data-k="${k}">${n}</button>`).join('')}</div>
     <div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="stat"><small>Gastos previstos</small><strong class="out" style="font-size:18px">${fmt(gas)}</strong></div><div class="stat"><small>Ingresos previstos</small><strong class="in" style="font-size:18px">${fmt(ing)}</strong></div></div>`;

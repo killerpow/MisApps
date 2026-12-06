@@ -135,6 +135,7 @@ function procesar(){const t=hoy();let cambios=0;
 
 /* ---------- Avisos y widget ---------- */
 function programar(){const A=window.AndroidApp;if(!A||!A.programarAviso)return;
+  if(window.parent!==window){try{if(window.parent.MiDinero){(S.avIds||[]).forEach(id=>{try{A.cancelarAviso(id)}catch(e){}});S.avIds=[];return}}catch(e){}}
   const prev=S.avIds||[],want={},now=Date.now();
   S.subs.filter(s=>s.estado==='activa'&&s.prox).forEach(s=>{
     const d=pD(s.prox);d.setDate(d.getDate()-(+S.cfg.aviso||0));d.setHours(10,0,0,0);
