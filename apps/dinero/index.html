@@ -250,6 +250,18 @@ function editTx(tx,tipo,pre){
   <input class="amt" id="tImp" inputmode="decimal" placeholder="0,00" value="${tx?String(tx.imp).replace('.',','):pre&&pre.imp?(pre.ticket?(+pre.imp).toFixed(2):String(pre.imp)).replace('.',','):''}">
   <div class="mut sm" style="text-align:center;margin:-4px 0 10px">${esc(S.cfg.mon)}</div>
   <div id="tCatW"><div class="mut sm" style="font-weight:600;margin-bottom:6px">Categoría</div><div class="catgrid" id="tCats"></div></div>
+  <div id="tCta" hidden style="margin-top:12px;border:2px solid var(--line);border-radius:16px;padding:12px">
+   <div style="font-weight:800;margin-bottom:8px">🍽️ ¿Cómo has pagado la cuenta?</div>
+   <div class="seg" id="ctaModo" style="margin-bottom:10px"><button type="button" data-m="todo">Todo yo</button><button type="button" data-m="parte">Mi parte</button><button type="button" data-m="adelanto">Pago yo y me deben</button></div>
+   <div class="fg">
+    <label class="fl half">Total de la cuenta<input id="ctaTot" inputmode="decimal" placeholder="0,00"></label>
+    <label class="fl half" id="ctaPerL">Personas<span style="display:flex;align-items:center;gap:6px"><button type="button" class="btn sec" id="ctaMen" style="min-height:40px;padding:4px 14px">−</button><b id="ctaPer" style="min-width:24px;text-align:center;font-size:18px">2</b><button type="button" class="btn sec" id="ctaMas" style="min-height:40px;padding:4px 14px">+</button></span></label>
+    <label class="fl half">Propina<input id="ctaProp" inputmode="decimal" placeholder="0,00"></label>
+    <div class="fl half"><span>Rápido</span><span style="display:flex;gap:6px"><button type="button" class="btn sec" data-pp="0" style="min-height:40px;padding:4px 10px">0</button><button type="button" class="btn sec" data-pp="5" style="min-height:40px;padding:4px 10px">5%</button><button type="button" class="btn sec" data-pp="10" style="min-height:40px;padding:4px 10px">10%</button></span></div>
+   </div>
+   <label id="ctaPropYoL" style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:14px"><input type="checkbox" id="ctaPropYo"> La propina la pongo yo solo</label>
+   <div id="ctaRes" style="margin-top:10px;background:var(--bg);border-radius:12px;padding:10px 12px;font-size:15px"></div>
+  </div>
   <div class="fg" style="margin-top:12px">
    <div class="fl half" id="tCartL">Cartera<input type="hidden" id="tCart" value="${esc(defCart||'')}"><button type="button" class="pick" data-pick="tCart"></button></div>
    <div class="fl half" id="tDestL">A la cartera<input type="hidden" id="tDest" value="${esc(tx&&tx.dest||(S.cart[1]&&S.cart[1].id)||'')}"><button type="button" class="pick" data-pick="tDest"></button></div>
@@ -260,13 +272,27 @@ function editTx(tx,tipo,pre){
    <label class="fl">Foto del ticket<span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-weight:400"><input type="file" id="tFoto" accept="image/*"><span id="tFotoS" class="sm">${foto?'✓ Foto guardada':''}</span>${foto&&tx?'<button type="button" class="lnk" id="tFotoV">Ver</button><button type="button" class="lnk" id="tFotoQ" style="color:var(--out)">Quitar</button>':''}</span></label>
   </div>
   <div class="brow" style="margin-top:16px">${nuevoTx?'':'<button class="btn sec" id="tDel" style="flex:0 1 auto;color:var(--out)">Borrar</button><button class="btn sec" id="tDup" style="flex:0 1 auto">Duplicar</button>'}<button class="btn" id="tOk">Guardar</button></div>`);
+  /* Cuenta de restaurante o bar: todo, mi parte o pago yo y me deben, con propina */
+  const esComida=()=>{if(t!=='g'||!cat)return false;if(cat==='rest'||cat==='cafe')return true;const n=normC(catOf(cat).nom||'');return /restaur|bar|cafe|comida|cena|tapas|copas/.test(n)};
+  const R0=tx&&tx.reparto||null;let cta={modo:R0?R0.modo:'todo',per:R0?R0.per:2,tocado:!!R0};
+  const nume=v=>r2(parseFloat(String(v||'').replace(/\./g,'').replace(',','.'))||0);
+  const coma=n=>n?(+n).toFixed(2).replace('.',','):'';
+  if(R0){setTimeout(()=>{$('#ctaTot').value=coma(R0.tot);$('#ctaProp').value=coma(R0.prop);$('#ctaPropYo').checked=!!R0.propYo;ctaCalc()},0)}
+  function ctaCalc(){if($('#tCta').hidden)return null;const tot=nume($('#ctaTot').value),prop=nume($('#ctaProp').value),per=Math.max(1,cta.per),yo=$('#ctaPropYo').checked;
+    panel.querySelectorAll('#ctaModo button').forEach(b=>b.classList.toggle('on',b.dataset.m===cta.modo));
+    $('#ctaPerL').style.display=cta.modo==='todo'?'none':'';$('#ctaPropYoL').style.display=cta.modo==='todo'?'none':'flex';$('#ctaPer').textContent=per;
+    const todo=r2(tot+prop),parte=cta.modo==='todo'?todo:r2(tot/per+(yo?prop:prop/per)),mio=cta.modo==='parte'?parte:todo,deben=cta.modo==='adelanto'?r2(todo-parte):0;
+    if(tot>0&&cta.tocado)$('#tImp').value=coma(mio);
+    $('#ctaRes').innerHTML=tot>0?`Cuenta ${fmt(tot)}${prop?' + propina '+fmt(prop):''} = <b>${fmt(todo)}</b><br>${cta.modo==='todo'?'Pagas tú todo: <b class="out">'+fmt(todo)+'</b>':`A cada uno le toca <b>${fmt(r2(tot/per+(yo?0:prop/per)))}</b>${yo&&prop?' (y tú pones la propina)':''}<br>${cta.modo==='parte'?'Tu gasto: <b class="out">'+fmt(parte)+'</b>':'Pagas tú <b class="out">'+fmt(todo)+'</b> y te deben <b class="in">'+fmt(deben)+'</b> (se apunta en Deudas)'}`}`:'<span class="mut">Escribe el total de la cuenta y te lo calculo.</span>';
+    return {modo:cta.modo,tot,prop,per,propYo:yo,parte,deben}}
   const pint=()=>{
-    panel.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+    panel.querySelectorAll('.seg:not(#ctaModo) button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+    {const ver=esComida();if(ver&&$('#tCta').hidden){$('#tCta').hidden=false;if(!$('#ctaTot').value&&$('#tImp').value)$('#ctaTot').value=$('#tImp').value}else if(!ver)$('#tCta').hidden=true;ctaCalc()}
     $('#tCatW').hidden=t==='tr';$('#tDestL').style.display=t==='tr'?'':'none';$('#tCartL').firstChild.textContent=t==='tr'?'Desde':'Cartera';
     const cs=S.cat.filter(c=>c.t===t&&!c.oculta);if(t!=='tr'&&!cs.some(c=>c.id===cat))cat='';
     $('#tCats').innerHTML=cs.map(c=>`<button type="button" data-c="${c.id}" class="${c.id===cat?'on':''}"><span>${icoH(c)}</span>${esc(c.nom)}</button>`).join('');
   };
-  panel.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{t=b.dataset.t;pint()});
+  panel.querySelectorAll('.seg:not(#ctaModo) button').forEach(b=>b.onclick=()=>{t=b.dataset.t;pint()});
   $('#tCats').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;cat=b.dataset.c;pint()};
   $('#tFoto').onchange=e=>{const f=e.target.files[0];if(!f)return;$('#tFotoS').textContent='Preparando…';leerFoto(f).then(d=>{foto=d;$('#tFotoS').textContent='✓ '+f.name}).catch(()=>$('#tFotoS').textContent='No se pudo leer')};
   if($('#tFotoQ'))$('#tFotoQ').onclick=()=>{foto='';$('#tFotoS').textContent='Se quitará';};
@@ -287,6 +313,10 @@ function editTx(tx,tipo,pre){
     panel.addEventListener('scroll',cierraPop);
     setTimeout(()=>document.addEventListener('click',function fuera(ev){if(!ev.target.closest('#pickPop')){cierraPop();document.removeEventListener('click',fuera,true)}},true),0);
   });
+  panel.querySelectorAll('#ctaModo button').forEach(b=>b.onclick=()=>{cta.modo=b.dataset.m;cta.tocado=true;ctaCalc()});
+  $('#ctaMen').onclick=()=>{cta.per=Math.max(1,cta.per-1);cta.tocado=true;ctaCalc()};$('#ctaMas').onclick=()=>{cta.per=Math.min(50,cta.per+1);cta.tocado=true;ctaCalc()};
+  ['ctaTot','ctaProp'].forEach(i=>$('#'+i).oninput=()=>{cta.tocado=true;ctaCalc()});$('#ctaPropYo').onchange=()=>{cta.tocado=true;ctaCalc()};
+  panel.querySelectorAll('[data-pp]').forEach(b=>b.onclick=()=>{const tot=nume($('#ctaTot').value);$('#ctaProp').value=+b.dataset.pp?coma(r2(tot*b.dataset.pp/100)):'';cta.tocado=true;ctaCalc()});
   if($('#tScan'))$('#tScan').onclick=()=>{cerrar();escanearTicket()};
   if($('#tDirecto'))$('#tDirecto').onchange=e=>{S.cfg.ticketDirecto=e.target.checked;save()};
   pint();if(nuevoTx&&!(pre&&pre.ticket&&pre.imp))setTimeout(()=>$('#tImp').focus(),150);
@@ -296,6 +326,10 @@ function editTx(tx,tipo,pre){
     if(t!=='tr'&&!cat){toast('Elige una categoría');return}
     const o={t,imp,cat:t==='tr'?'':cat,cart:$('#tCart').value,dest:t==='tr'?$('#tDest').value:'',fecha:$('#tFecha').value||hoy(),nota:$('#tNota').value.trim(),con:$('#tCon').value.trim(),adj:foto};
     if(t==='tr'&&o.cart===o.dest){toast('Elige dos carteras distintas');return}
+    {const c=ctaCalc();if(c&&c.tot>0&&cta.tocado){o.reparto={modo:c.modo,tot:c.tot,prop:c.prop,per:c.per,propYo:c.propYo};
+      if(!o.nota)o.nota=c.modo==='todo'?(c.prop?'Cuenta + propina':''):'Cuenta '+fmt(c.tot)+' entre '+c.per;
+      if(c.modo==='adelanto'&&c.deben>0&&!(tx&&tx.reparto&&tx.reparto.deuda)){const dId=uid();S.deudas.push({id:dId,tipo:'medeben',persona:o.con||('Cuenta '+(o.nota||catOf(cat).nom)),imp:c.deben,fecha:'',nota:(catOf(cat).nom||'')+' del '+fF(o.fecha)+' ('+fmt(c.tot)+(c.prop?' + propina '+fmt(c.prop):'')+' entre '+c.per+')',pagos:[]});o.reparto.deuda=dId;setTimeout(()=>toast('🤝 Apuntado en Deudas: te deben '+fmt(c.deben)),400)}
+      else if(tx&&tx.reparto&&tx.reparto.deuda)o.reparto.deuda=tx.reparto.deuda}}
     if(tx&&tx.bk&&o.cat&&o.cat!==tx.cat){const k=normC(tx.nota);S.cfg.reglas=S.cfg.reglas||{};S.cfg.reglas[k]=o.cat;let n=0;S.tx.forEach(x=>{if(x!==tx&&x.bk&&x.t===o.t&&normC(x.nota)===k&&x.cat!==o.cat){x.cat=o.cat;n++}});if(n)setTimeout(()=>toast(`También cambiados ${n} movimientos iguales`),400)}
     if(tx)Object.assign(tx,o);else{const n=Object.assign({id:uid()},o);S.tx.push(n);
       const rep=$('#tRep').value;if(rep){const r={id:uid(),t,imp,cat:o.cat,cart:o.cart,dest:o.dest,nota:o.nota,freq:rep,prox:avanzar(o.fecha,rep)};S.rec.push(r);n.rec=r.id;procesarRec()}}
