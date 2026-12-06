@@ -476,9 +476,9 @@ function cerrarSus(){if(susFrame){susFrame.remove();susFrame=null;sincronizarSus
 window.MiDinero={carteras:()=>S.cart.map(c=>({id:c.id,nom:c.nom})),sincronizarSus,cerrarSus};
 function vSusc(){const D=susDatos(),act=D&&D.subs?D.subs.filter(s=>s.estado==='activa'):[];
   const pm=s=>{const p=+s.precio||0;return s.ciclo==='semana'?p*52/12:s.ciclo==='ano'?p/12:p/(+s.ciclo||1)};
-  const mes=act.reduce((a,s)=>a+pm(s),0),pro=act.filter(s=>s.prox).sort((a,b)=>a.prox.localeCompare(b.prox)).slice(0,5);
+  const mes=act.reduce((a,s)=>a+pm(s),0),pro=act.slice().sort((a,b)=>(a.prox||'9').localeCompare(b.prox||'9'));
   return `<div class="card"><h3>📺 Suscripciones</h3><div class="big" style="font-size:30px;font-weight:800">${fmt(mes)}<span class="sm mut"> /mes</span></div><p class="sm mut" style="margin:4px 0 10px">${act.length} activas · ${fmt(mes*12)} al año${D&&D.cfg&&D.cfg.md===false?'':' · los cobros se apuntan como gastos'}</p>
-    ${pro.length?`<ul class="list">${pro.map(s=>`<li class="it"><span class="ic">${s.img?`<img class="ico-i r" src="${s.img}" alt="">`:'📺'}</span><span class="tx"><b>${esc(s.nom)}</b><span class="sm mut">${s.renueva===false?'Caduca':'Cobro'} ${fF(s.prox)}</span></span><span class="num" style="font-weight:700">${fmt(s.precio)}</span></li>`).join('')}</ul>`:'<p class="mut">Aún no tienes suscripciones aquí. Añádelas o tráelas desde la app Mis Suscripciones (dentro, en Ajustes).</p>'}
+    ${pro.length?`<ul class="list">${pro.map(s=>`<li class="it"><span class="ic">${s.img?`<img class="ico-i r" src="${s.img}" alt="">`:'📺'}</span><span class="tx"><b>${esc(s.nom)}</b><span class="sm mut">${s.prox?(s.renueva===false?'Caduca ':'Cobro ')+fF(s.prox):'Sin fecha'}</span></span><span class="num" style="font-weight:700">${fmt(s.precio)}</span></li>`).join('')}</ul>`:'<p class="mut">Aún no tienes suscripciones aquí. Añádelas o tráelas desde la app Mis Suscripciones (dentro, en Ajustes).</p>'}
     <button class="btn full" style="margin-top:10px" data-a="abrirSus">Abrir Suscripciones</button></div>`}
 function vPlanes(){
   const subs=[['pres','Presupuestos'],['metas','Ahorro'],['deudas','Deudas'],['rec','Programados'],['susc','Suscripciones']];
