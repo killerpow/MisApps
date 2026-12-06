@@ -398,7 +398,7 @@ function go(o){Object.assign(V,o);render();scrollTo(0,0)}
 const txRow=t=>{const c=t.t==='tr'?{ico:'🔄',nom:'Transferencia'}:catOf(t.cat),ca=cartOf(t.cart),de=cartOf(t.dest);
   return `<li class="it" data-a="tx" data-id="${t.id}"><span class="ic">${icoH(c)}</span><span class="tx"><b>${esc(t.nota||c.nom)}</b><span class="sm mut">${t.nota?esc(c.nom)+' · ':''}${t.t==='tr'?esc((ca?ca.nom:'?')+' → '+(de?de.nom:'?')):esc(ca?ca.nom:'')}${t.con?' · con '+esc(t.con):''}${t.rec?' · 🔁':''}${t.ajuste?' · ⚖️ ajuste':''}${t.excl?' · 🚫 no cuenta en informes':''}${t.adj?' · 📎':''}</span></span><span class="am ${t.t==='i'?'in':t.t==='g'?'out':''}">${t.t==='g'?'−':t.t==='i'?'+':''}${fmt(t.imp)}</span></li>`};
 function porDias(l){const g={};l.forEach(t=>(g[t.fecha]=g[t.fecha]||[]).push(t));
-  return Object.keys(g).sort().reverse().map(f=>{const n=suma(g[f],'i')-suma(g[f],'g');return `<div class="day"><span>${fDia(f)}</span><span class="num">${fmt(n,1)}</span></div><ul class="list">${g[f].map(txRow).join('')}</ul>`}).join('')}
+  return Object.keys(g).sort().reverse().map(f=>{const n=suma(g[f],'i')-suma(g[f],'g');return `<div class="day"><span>${fDia(f)}</span><span class="num">${fmt(n,1)}</span></div><ul class="list">${g[f].slice().sort((a,b)=>String(b.id).localeCompare(String(a.id))).map(txRow).join('')}</ul>`}).join('')}
 
 function vInicio(){
   const m=mesAct(),l=delMes(m),ing=suma(l,'i'),gas=suma(l,'g');
@@ -414,7 +414,8 @@ function vInicio(){
   if(pr.length)h+=`<div class="card"><h3>Presupuestos de ${MES[+m.slice(5)-1]}<button class="lnk" data-a="tab" data-t="planes">Ver todos</button></h3>${pr.map(presHTML).join('')}</div>`;
   if(gas>0){const cats=gastoCats(l);h+=`<div class="card"><h3>En qué se va el dinero</h3>${donut(cats)}</div>`}
   const prox=S.rec.filter(r=>!r.pausa&&r.prox&&dias(r.prox)<=7).sort((a,b)=>a.prox.localeCompare(b.prox));
-  if(prox.length)h+=`<div class="card"><h3>Próximos 7 días</h3><ul class="list">${prox.map(r=>{const c=catOf(r.cat);return `<li class="it" data-a="rec" data-id="${r.id}"><span class="ic">${r.t==='tr'?'🔄':icoH(c)}</span><span class="tx"><b>${esc(r.nota||c.nom)}</b><span class="sm mut">${fDia(r.prox)}</span></span><span class="am ${r.t==='i'?'in':'out'}">${fmt(r.imp)}</span></li>`}).join('')}</ul></div>`;
+  {const L30=proximos(30).filter(x=>x.t==='g');h+=`<div class="card" data-a="go" data-t="proximos" style="cursor:pointer;display:flex;align-items:center;gap:12px;padding:12px 14px"><span class="ic">📅</span><span class="tx" style="flex:1"><b>Próximos cobros · ${fmt(L30.reduce((a,x)=>a+(+x.imp||0),0))} en 30 días</b><span class="sm mut">${L30.length?esc(L30[0].nom)+' el '+fF(L30[0].f)+(L30.length>1?' y '+(L30.length-1)+' más':''):'Nada previsto'}</span></span><span class="mut">›</span></div>`}
+  if(prox.length)h+=`<div class="card"><h3>Próximos 7 días<button class="lnk" data-a="go" data-t="proximos">Ver todos</button></h3><ul class="list">${prox.map(r=>{const c=catOf(r.cat);return `<li class="it" data-a="rec" data-id="${r.id}"><span class="ic">${r.t==='tr'?'🔄':icoH(c)}</span><span class="tx"><b>${esc(r.nota||c.nom)}</b><span class="sm mut">${fDia(r.prox)}</span></span><span class="am ${r.t==='i'?'in':'out'}">${fmt(r.imp)}</span></li>`}).join('')}</ul></div>`;
   const ult=S.tx.slice().sort((a,b)=>b.fecha.localeCompare(a.fecha)||b.id.localeCompare(a.id)).slice(0,6);
   if(ult.length)h+=`<div class="card"><h3>Últimos movimientos<button class="lnk" data-a="tab" data-t="movs">Ver todos</button></h3><ul class="list">${ult.map(txRow).join('')}</ul></div>`;
   return h;
@@ -474,6 +475,21 @@ function abrirSus(){if(susFrame)return;susFrame=document.createElement('iframe')
   susFrame.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:150;background:#f4f3f8';document.body.appendChild(susFrame)}
 function cerrarSus(){if(susFrame){susFrame.remove();susFrame=null;sincronizarSus();render()}}
 window.MiDinero={carteras:()=>S.cart.map(c=>({id:c.id,nom:c.nom})),sincronizarSus,cerrarSus};
+/* ---------- Próximos cobros: programados, pagos fijos por confirmar, suscripciones y deudas ---------- */
+function proximos(diasMax){const fin=iso(new Date(Date.now()+diasMax*864e5)),L=[];
+  (S.pend||[]).forEach(p=>L.push({f:p.fecha,nom:p.nota||catOf(p.cat).nom,imp:p.imp,t:p.t,ico:p.t==='tr'?'🔄':icoH(catOf(p.cat)),cart:p.cart,tipo:'⏳ Por confirmar',a:'',pend:1}));
+  S.rec.filter(r=>!r.pausa&&r.prox).forEach(r=>{let f=r.prox,i=0;while(f<=fin&&i++<60){L.push({f,nom:r.nota||catOf(r.cat).nom,imp:r.imp,t:r.t,ico:r.t==='tr'?'🔄':icoH(catOf(r.cat)),cart:r.cart,tipo:'🔁 Programado',a:'rec',id:r.id});f=avanzar(f,r.freq)}});
+  const D=susDatos();if(D&&D.subs)D.subs.filter(x=>x.estado==='activa'&&x.prox).forEach(x=>{let f=x.prox,i=0;while(f<=fin&&i++<60){if(x.fin&&f>x.fin)break;const prueba=x.pruebaHasta&&f<=x.pruebaHasta;
+    if(!prueba)L.push({f,nom:x.nom,imp:+x.precio||0,t:'g',ico:x.img?`<img class="ico-i r" src="${x.img}" alt="">`:'📺',cart:x.cartMD,tipo:'📺 Suscripción',a:'abrirSus'});if(x.renueva===false)break;f=susSumar(f,x.ciclo,x.dia)}});
+  S.deudas.filter(d=>d.fecha&&d.fecha<=fin&&deudaPend(d)>0).forEach(d=>L.push({f:d.fecha,nom:(d.tipo==='debo'?'Pagar a ':'Te devuelve ')+d.persona,imp:deudaPend(d),t:d.tipo==='debo'?'g':'i',ico:'🤝',tipo:'🤝 Deuda',a:''}));
+  return L.sort((a,b)=>a.f.localeCompare(b.f))}
+function vProx(){const per=V.pDias||30,L=proximos(per),gas=L.filter(x=>x.t==='g').reduce((a,x)=>a+(+x.imp||0),0),ing=L.filter(x=>x.t==='i').reduce((a,x)=>a+(+x.imp||0),0);
+  let h=`<div class="chips">${[[7,'7 días'],[30,'30 días'],[60,'2 meses'],[90,'3 meses']].map(([k,n])=>`<button class="chip${per===k?' on':''}" data-a="pDias" data-k="${k}">${n}</button>`).join('')}</div>
+    <div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="stat"><small>Gastos previstos</small><strong class="out" style="font-size:18px">${fmt(gas)}</strong></div><div class="stat"><small>Ingresos previstos</small><strong class="in" style="font-size:18px">${fmt(ing)}</strong></div></div>`;
+  if(!L.length)return h+`<div class="card"><p class="mut">No hay nada previsto. Los gastos fijos se ponen en Planes › Programados y las suscripciones en Planes › Suscripciones.</p></div>`;
+  const g={};L.forEach(x=>(g[x.f]=g[x.f]||[]).push(x));
+  return h+Object.keys(g).sort().map(f=>{const d=dias(f);return `<div class="day"><span>${fDia(f)}${d<=0?' · hoy':d===1?' · mañana':' · en '+d+' días'}</span><span class="num">${fmt(g[f].reduce((a,x)=>a+(x.t==='i'?1:-1)*(+x.imp||0),0),1)}</span></div><div class="card" style="padding:4px 12px"><ul class="list">${g[f].map(x=>{const ca=x.cart&&cartOf(x.cart);
+    return `<li class="it"${x.a?` data-a="${x.a}"${x.id?` data-id="${x.id}"`:''}`:''}><span class="ic">${x.ico}</span><span class="tx"><b>${esc(x.nom)}</b><span class="sm mut">${x.tipo}${ca?' · '+esc(ca.nom):''}</span></span><span class="num ${x.t==='i'?'in':'out'}" style="font-weight:800">${x.t==='i'?'+':'−'}${fmt(x.imp)}</span></li>`}).join('')}</ul></div>`}).join('')}
 function vSusc(){const D=susDatos(),act=D&&D.subs?D.subs.filter(s=>s.estado==='activa'):[];
   const pm=s=>{const p=+s.precio||0;return s.ciclo==='semana'?p*52/12:s.ciclo==='ano'?p/12:p/(+s.ciclo||1)};
   const mes=act.reduce((a,s)=>a+pm(s),0),pro=act.slice().sort((a,b)=>(a.prox||'9').localeCompare(b.prox||'9'));
@@ -518,6 +534,7 @@ function vAjustes(){
 }
 const PAGES={
   ajustes:['Ajustes',vAjustes],
+  proximos:['Próximos cobros',vProx],
   carteras:['Carteras',()=>`<div class="card"><ul class="list">${S.cart.map(c=>`<li class="it" data-a="cart" data-id="${c.id}"><span class="ic">${icoH(c)}</span><span class="tx"><b>${esc(c.nom)}</b><span class="sm mut">Saldo inicial ${fmt(c.ini)}${c.oculta?' · no cuenta en el total':''}</span></span><span class="am">${fmt(saldo(c.id))}</span></li>`).join('')}</ul></div><div class="brow"><button class="btn" data-a="addCart">+ Nueva cartera</button><button class="btn sec" data-a="impAbrir">🏦 Importar del banco</button></div><p class="sm mut">El saldo inicial es el dinero que tenías antes de empezar a usar la app. Para ajustar el saldo de hoy, toca una cartera y usa «Ajustar saldo».</p>`],
   categorias:['Categorías',()=>`<div class="brow" style="margin-bottom:10px"><button class="btn sec" data-a="ico3dSi">✨ Poner iconos 3D</button><button class="btn sec" data-a="ico3dNo">↩ Volver a los emojis</button></div>`+['g','i'].map(t=>`<div class="card"><h3>${t==='g'?'Gastos':'Ingresos'}</h3><ul class="list">${S.cat.filter(c=>c.t===t).map(c=>`<li class="it" data-a="cat" data-id="${c.id}"><span class="ic">${icoH(c)}</span><span class="tx"><b>${esc(c.nom)}</b>${c.oculta?'<span class="sm mut">Oculta</span>':''}</span></li>`).join('')}</ul><button class="btn sec full" data-a="addCat" data-t="${t}">+ Nueva categoría</button></div>`).join('')],
   importar:['Importar movimientos',()=>{return `<div class="card"><p style="margin-top:0">Descarga los movimientos desde tu banco y cárgalos aquí. La app los añade a la cartera, les pone categoría y no repite los que ya tenías.</p><button class="btn full" data-a="impAbrir">Elegir cartera y archivo</button>${ayudaBanco()}</div>`}],
@@ -920,6 +937,7 @@ const ACT={
   tab:d=>go({tab:d.t,page:null}),go:d=>go({page:d.t}),add:()=>editTx(null),
   tx:d=>{const t=find(S.tx,d.id);if(t)editTx(t)},
   abrirSus,
+  pDias:d=>{V.pDias=+d.k;render()},
   pendSi:d=>{const p=(S.pend||[]).find(x=>x.id===d.id);if(!p)return;
     form('¿Cuánto y cuándo se cobró?',[{k:'imp',l:'Importe',t:'number',req:1,half:1},{k:'fecha',l:'Fecha',t:'date',req:1,half:1}],{imp:p.imp,fecha:hoy()},
       o=>{S.tx.push({id:uid(),t:p.t,imp:o.imp,cat:p.cat,cart:p.cart,dest:p.dest||'',fecha:o.fecha,nota:p.nota||'',rec:p.rid});S.pend=S.pend.filter(x=>x!==p);syncAvisos();toast('✔ Apuntado: '+(p.nota||catOf(p.cat).nom)+' · '+fmt(o.imp))})},
