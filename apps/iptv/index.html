@@ -236,6 +236,19 @@ function status(nextDate, active=true){
 const provName = id => (S.items[id]&&S.items[id].name) || 'Sin proveedor';
 const r2=n=>Math.round((Number(n)||0)*100)/100;
 const debtOf=c=>Number(c.debt)||0;
+/* Cuotas cuyo día de cobro ya ha pasado: cuentan como atrasado */
+function vencidas(c,t=todayStr()){const o=[];if(c.active===false||!c.next)return o;let d=c.next,i=0;while(d<t&&i<60){o.push(d);d=addMonths(d,Number(c.freq)||1,c.day);i++}return o}
+const vencidoDe=(c,t)=>r2(vencidas(c,t).length*(Number(c.price)||0));
+const totalDebe=(c,t)=>r2(debtOf(c)+vencidoDe(c,t));
+function debeTxt(c){const v=vencidas(c),p=[];
+  if(v.length===1)p.push('Cuota del '+fmtD(v[0]));else if(v.length>1)p.push(v.length+' cuotas vencidas (desde el '+fmtD(v[0])+')');
+  if(debtOf(c)>0)p.push((v.length?'+ ':'')+fmt(debtOf(c))+' '+(c.debtNote&&!/^pendiente/i.test(c.debtNote)?'('+c.debtNote+')':'de antes'));
+  return p.join(' ')||'Pendiente de meses anteriores'}
+/* Al cobrar un atraso, las cuotas vencidas pasan a la deuda y el próximo cobro avanza */
+function pasarVencidasADeuda(c){const v=vencidas(c);if(!v.length)return c;
+  let d=c.next;v.forEach(()=>{d=addMonths(d,Number(c.freq)||1,c.day)});
+  const nota=[c.debtNote&&debtOf(c)>0?c.debtNote:'',v.map(x=>'cuota '+fmtD(x)).join(', ')].filter(Boolean).join(' + ');
+  const n={...c,debt:r2(debtOf(c)+vencidoDe(c)),debtNote:nota,next:d};save(n);return n}
 const isLate=(c,t=todayStr())=>c.active!==false&&((c.next&&c.next<t)||debtOf(c)>0);
 function monthly(c){ const f=Number(c.freq)||1; return {inc:(Number(c.price)||0)/f, cost:(Number(c.cost)||0)/f}; }
 
@@ -256,9 +269,9 @@ function bindMonth(){ document.querySelectorAll('[data-m]').forEach(b=>b.onclick
 /* ============ WhatsApp a clientes ============ */
 function waPhone(c){ let d=String(c.phone||'').replace(/\D/g,''); if(d.startsWith('00')) d=d.slice(2); if(d.length===9) d='34'+d; return d; }
 function waText(c){
-  const t=todayStr(), deb=debtOf(c), dd=c.next?daysBetween(t,c.next):null;
+  const t=todayStr(), deb=totalDebe(c,t), dd=c.next?daysBetween(t,c.next):null;
   let m=`Hola ${String(c.name).trim()}, `;
-  if(deb>0) m+=`te recuerdo que tienes pendiente ${fmt(deb)} del servicio de IPTV${c.debtNote&&!/^pendiente/i.test(c.debtNote)?' ('+c.debtNote+')':''}.`;
+  if(deb>0) m+=`te recuerdo que tienes pendiente ${fmt(deb)} del servicio de IPTV (${debeTxt(c).replace(/^Cuota/,'cuota')}).`;
   else if(dd!==null&&dd<0) m+=`tu servicio de IPTV venció el ${fmtD(c.next)} (${fmt(c.price)}). Cuando puedas me lo pagas. `;
   else if(dd===0) m+=`hoy vence tu servicio de IPTV (${fmt(c.price)}).`;
   else m+=`te recuerdo que el ${fmtD(c.next)} vence tu servicio de IPTV (${fmt(c.price)}).`;
@@ -304,7 +317,7 @@ function render(){
   document.querySelectorAll('[data-prov]').forEach(e=>e.onclick=()=>providerDetail(e.dataset.prov));
   document.querySelectorAll('[data-pay]').forEach(e=>e.onclick=ev=>{ ev.stopPropagation(); payForm(e.dataset.pay); });
   document.querySelectorAll('[data-wa]').forEach(e=>e.onclick=ev=>{ ev.stopPropagation(); sendWA(e.dataset.wa); });
-  document.querySelectorAll('[data-paydebt]').forEach(e=>e.onclick=ev=>{ ev.stopPropagation(); debtPayForm(e.dataset.paydebt); });
+  document.querySelectorAll('[data-paydebt]').forEach(e=>e.onclick=ev=>{ ev.stopPropagation(); const c=S.items[e.dataset.paydebt]; if(c) pasarVencidasADeuda(c); debtPayForm(e.dataset.paydebt); });
   document.querySelectorAll('[data-delmove]').forEach(e=>e.onclick=()=>askUndo(e.dataset.delmove));
   const sq=$('#cSearch'); if(sq){ sq.oninput=()=>{ cQuery=sq.value; const pos=sq.selectionStart; render(); const n=$('#cSearch'); n.focus(); n.setSelectionRange(pos,pos); }; }
   document.querySelectorAll('[data-cf]').forEach(e=>e.onclick=()=>{ cFilter=e.dataset.cf; render(); });
@@ -324,12 +337,12 @@ function viewResumen(){
 
   // Pendientes: vencidos + próximos 7 días
   const t=todayStr();
-  const dueC=act.filter(c=>c.next && daysBetween(t,c.next)<=7).sort((a,b)=>a.next.localeCompare(b.next));
+  const dueC=act.filter(c=>c.next && c.next>=t && daysBetween(t,c.next)<=7).sort((a,b)=>a.next.localeCompare(b.next));
   const dueP=providers().filter(p=>p.active!==false && p.next && daysBetween(t,p.next)<=7).sort((a,b)=>a.next.localeCompare(b.next));
   const overdue=act.filter(c=>c.next && c.next<t);
-  const debtors=act.filter(c=>debtOf(c)>0).sort((a,b)=>debtOf(b)-debtOf(a));
-  const debtSum=debtors.reduce((s,c)=>s+debtOf(c),0);
-  const overAmt=overdue.reduce((s,c)=>s+Number(c.price||0),0)+debtSum;
+  const debtors=act.filter(c=>totalDebe(c,t)>0).sort((a,b)=>totalDebe(b,t)-totalDebe(a,t));
+  const debtSum=r2(debtors.reduce((s,c)=>s+totalDebe(c,t),0));
+  const overAmt=debtSum;
 
   let h='';
   providers().filter(p=>p.active!==false&&p.next&&daysBetween(t,p.next)<=3).forEach(p=>{ const dd=daysBetween(t,p.next);
@@ -340,7 +353,7 @@ function viewResumen(){
     <div class="kpi"><div class="l">Cobrado</div><div class="v pos">${fmt(cob)}</div><div class="s">${mm.filter(m=>m.type==='in').length} cobros</div></div>
     <div class="kpi"><div class="l">Pagado</div><div class="v neg">${fmt(pag)}</div><div class="s">${mm.filter(m=>m.type==='out').length} pagos</div></div>
     <div class="kpi"><div class="l">Beneficio del mes</div><div class="v ${ben>=0?'pos':'neg'}">${fmt(ben)}</div><div class="s">cobrado − pagado</div></div>
-    <div class="kpi"><div class="l">Pendiente de cobro</div><div class="v ${overAmt?'neg':''}">${fmt(overAmt)}</div><div class="s">${overdue.length} vencidos · ${debtors.length} con atrasos</div></div>
+    <div class="kpi"><div class="l">Pendiente de cobro</div><div class="v ${overAmt?'neg':''}">${fmt(overAmt)}</div><div class="s">${debtors.length} cliente${debtors.length===1?'':'s'} con atrasos</div></div>
   </div>`;
   h+=`<h2>Previsión mensual</h2><div class="grid k4">
     <div class="kpi"><div class="l">Clientes activos</div><div class="v">${act.length}</div><div class="s">de ${cs.length} en total</div></div>
@@ -358,8 +371,8 @@ function viewResumen(){
 
   if(debtors.length){
     h+=`<h2>Atrasos · ${fmt(debtSum)}</h2>`;
-    debtors.forEach(c=>{ h+=`<div class="card item" data-client="${c.id}"><div class="main"><div class="t">${esc(c.name)}</div><div class="d">${c.debtNote?esc(c.debtNote):'Pendiente de meses anteriores'}</div></div>
-      <div class="amt neg">${fmt(debtOf(c))}</div>${waBtn(c)}<button class="btn sm ok" data-paydebt="${c.id}">Cobrar</button></div>`; });
+    debtors.forEach(c=>{ h+=`<div class="card item" data-client="${c.id}"><div class="main"><div class="t">${esc(c.name)}</div><div class="d">${esc(debeTxt(c))}</div></div>
+      <div class="amt neg">${fmt(totalDebe(c,t))}</div>${waBtn(c)}<button class="btn sm ok" data-paydebt="${c.id}">Cobrar</button></div>`; });
   }
   h+=`<h2>Pagos a proveedores · próximos 7 días</h2>`;
   if(!dueP.length) h+=`<div class="card empty">Sin pagos próximos.</div>`;
@@ -385,7 +398,7 @@ function viewClientes(){
   if(!cs.length) h+=`<div class="card empty">${clients().length?'Ningún cliente coincide.':'Pulsa + para añadir tu primer cliente.'}</div>`;
   cs.forEach(c=>{ const st=status(c.next,c.active!==false); const m=(Number(c.price)||0)-(Number(c.cost)||0);
     h+=`<div class="card item" data-client="${c.id}"><div class="main"><div class="t">${esc(c.name)}</div>
-      <div class="d"><span class="pill ${st.cls}">${st.txt}</span>${debtOf(c)>0?` <span class="pill p-bad">Debe ${fmt(debtOf(c))}</span>`:''} · ${c.next?fmtD(c.next):'—'} · ${esc(provName(c.provider))}</div></div>
+      <div class="d"><span class="pill ${st.cls}">${st.txt}</span>${totalDebe(c)>0?` <span class="pill p-bad">Debe ${fmt(totalDebe(c))}</span>`:''} · ${c.next?fmtD(c.next):'—'} · ${esc(provName(c.provider))}</div></div>
       <div class="amt">${fmt(c.price)}<small>${freqTxt(c.freq)} · <span class="${m>=0?'pos':'neg'}">${m>=0?'+':''}${fmt(m)}</span></small></div>${isLate(c,t)||(c.next&&daysBetween(t,c.next)<=7&&c.active!==false)?waBtn(c):''}</div>`; });
   return h;
 }
@@ -492,8 +505,8 @@ function clientDetail(id){
   const st=status(c.next,c.active!==false); const margin=(Number(c.price)||0)-(Number(c.cost)||0);
   const hist=moves().filter(m=>m.ref===id).slice(0,8);
   const phone=(c.phone||'').replace(/[^\d]/g,'');
-  const msg=encodeURIComponent(debtOf(c)>0
-    ? `Hola ${c.name}, te recuerdo que tienes pendiente ${fmt(debtOf(c))} del servicio de IPTV${c.debtNote?' ('+c.debtNote+')':''}. ¡Gracias!`
+  const msg=encodeURIComponent(totalDebe(c)>0
+    ? `Hola ${c.name}, te recuerdo que tienes pendiente ${fmt(totalDebe(c))} del servicio de IPTV (${debeTxt(c)}). ¡Gracias!`
     : `Hola ${c.name}, te recuerdo que el ${fmtD(c.next)} vence tu servicio de IPTV (${fmt(c.price)}). ¡Gracias!`);
   openModal(`<div class="row" style="margin-bottom:6px"><h3 style="flex:1;margin:0">${esc(c.name)}</h3><span class="pill ${st.cls}">${st.txt}</span></div>
   <div class="hint" style="margin-bottom:12px">${esc(provName(c.provider))}${c.phone?' · '+esc(c.phone):''}</div>
@@ -506,7 +519,7 @@ function clientDetail(id){
     <div><span>Periodicidad</span><b>${freqTxt(c.freq)}</b></div>
     <div style="grid-column:1/3"><span>Próximo cobro</span><b>${fmtD(c.next)}</b></div>
   </div>
-  ${debtOf(c)>0?`<div class="cred" style="border-color:#5a2a2a;background:rgba(239,91,91,.08)"><div class="grow"><div class="k">Debe (atrasado)</div><div style="font-weight:700;font-size:18px" class="neg">${fmt(debtOf(c))}</div>${c.debtNote?`<div class="hint" style="margin:0">${esc(c.debtNote)}</div>`:''}</div><button class="btn sm ok" id="payDebt">Cobrar atraso</button></div>`:''}
+  ${totalDebe(c)>0?`<div class="cred" style="border-color:#5a2a2a;background:rgba(239,91,91,.08)"><div class="grow"><div class="k">Debe (atrasado)</div><div style="font-weight:700;font-size:18px" class="neg">${fmt(totalDebe(c))}</div><div class="hint">${esc(debeTxt(c))}</div>${c.debtNote?`<div class="hint" style="margin:0">${esc(c.debtNote)}</div>`:''}</div><button class="btn sm ok" id="payDebt">Cobrar atraso</button></div>`:''}
   ${c.notes?`<div class="hint" style="white-space:pre-wrap;margin-bottom:10px">📝 ${esc(c.notes)}</div>`:''}
   ${waPhone(c)?`<button class="btn full" style="background:#25D366;width:100%" data-wa="${c.id}">💬 Enviar recordatorio por WhatsApp${c.avisado?' · último aviso '+fmtD(c.avisado):''}</button>`:'<div class="hint">Añade su teléfono (Editar) para poder avisarle por WhatsApp.</div>'}
   <h2 style="margin-top:16px">Últimos cobros</h2>
@@ -687,6 +700,12 @@ function settings(){
 
 window.restaurarCopiaApp=function(t){settings();var i=document.getElementById('imp');if(i){i.value=t;document.getElementById('doimp').click();}};
 /* ============ Arranque ============ */
+/* Botón atrás del móvil: cierra ventanas y vuelve al Resumen antes de salir */
+window.atrasApp=function(){
+  if($('#modalRoot')&&$('#modalRoot').innerHTML.trim()){ closeModal(); return true; }
+  if(tab!=='resumen'){ const b=document.querySelector('nav button[data-tab=resumen]'); if(b) b.click(); else { tab='resumen'; render(); } return true; }
+  return false;
+};
 initStore();
 </script>
 </body>
@@ -699,8 +718,8 @@ window.widgetDatos=function(){if(typeof S==='undefined'||S.mode==='loading')retu
  var cob=mm.filter(function(m){return m.type==='in'}).reduce(function(s,m){return s+Number(m.amount)},0),pag=mm.filter(function(m){return m.type==='out'}).reduce(function(s,m){return s+Number(m.amount)},0);
  var act=clients().filter(function(c){return c.active!==false}),l=[];
  providers().filter(function(p){return p.active!==false&&p.next&&daysBetween(t,p.next)<=7}).forEach(function(p){l.push({t:'💸 Pagar a '+p.name+': '+fmt(p.amount),d:p.next,c:'auto'})});
- act.filter(function(c){return c.next&&daysBetween(t,c.next)<=7}).sort(function(a,b){return a.next.localeCompare(b.next)}).forEach(function(c){l.push({t:'📺 '+String(c.name).trim()+': '+fmt(c.price),d:c.next,c:'auto'})});
- var deu=act.filter(function(c){return debtOf(c)>0});if(deu.length)l.push({t:'⚠️ '+deu.length+' con deuda: '+fmt(deu.reduce(function(s,c){return s+debtOf(c)},0)),c:'bad'});
+ act.filter(function(c){return c.next&&c.next>=t&&daysBetween(t,c.next)<=7}).sort(function(a,b){return a.next.localeCompare(b.next)}).forEach(function(c){l.push({t:'📺 '+String(c.name).trim()+': '+fmt(c.price),d:c.next,c:'auto'})});
+ var deu=act.filter(function(c){return totalDebe(c,t)>0});if(deu.length)l.push({t:'⚠️ '+deu.length+' con atrasos: '+fmt(deu.reduce(function(s,c){return s+totalDebe(c,t)},0)),c:'bad'});
  if(!l.length)l.push({t:'✓ Nada pendiente esta semana',c:'ok'});
  return {g:fmt(cob-pag),gs:'Beneficio de '+mesNombre(mk)+' · cobrado '+fmt(cob)+' · pagado '+fmt(pag),l:l.slice(0,4)}};
 })();</script>
