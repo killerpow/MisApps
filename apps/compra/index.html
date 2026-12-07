@@ -235,6 +235,13 @@ function escanearProducto(anadir){
     const ya=pkPorCodigo(cod);if(ya){editarProducto(ya,null,anadir,false,{actualizar:true});return}
     toast('🔍 Buscando el producto…');const d=await offBuscar(cod);editarProducto(null,'',anadir,false,{d:d||{codigo:cod}})};
   try{Escaner.escanearCodigo()}catch(e){toast('No se pudo abrir el escáner')}}
+/* Manda el gasto a Mi Dinero: en Android abre Mi Dinero con el gasto relleno; en la web, su página */
+function pasarAMiDinero(total,tiendaNom,items,dto){
+  const arts=items.map(i=>i.nom).filter(Boolean),nota='Compra en '+tiendaNom+(arts.length?': '+arts.slice(0,8).join(', ')+(arts.length>8?'…':''):'')+(dto?' (cheque −'+eur(dto)+')':'');
+  const url='midinero://gasto?imp='+total.toFixed(2)+'&fecha='+hoy()+'&cat=super&nota='+encodeURIComponent(nota.slice(0,180));
+  const A=window.AndroidApp;
+  if(A&&A.openExternal){try{A.openExternal(url)}catch(e){toast('No se pudo abrir Mi Dinero')}return}
+  location.href='../dinero/#enlace='+encodeURIComponent(url)}
 async function imgABlob(url){try{const r=await fetch(url);if(!r.ok)return null;return await r.blob()}catch(e){return null}}
 function reducir(file){return new Promise((ok,ko)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const S2=480,k=Math.min(1,S2/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):ko(),'image/jpeg',.8)};im.onerror=()=>ko();im.src=u})}
 
@@ -455,12 +462,24 @@ const ACT={
   delLista:()=>{const l=lista();pregunta('¿Borrar la lista «'+l.nom+'»?',()=>{S.listas[tienda().id]=listas().filter(x=>x!==l);save();render()},'Borrar',true)},
   item:(d,el,e)=>{if(e.target.closest('.ck'))return;editarItem(d.id)},
   ck:d=>{const it=lista().items.find(i=>i.id===d.id);if(it){it.c=!it.c;save();render()}},
-  terminar:()=>{const l=lista(),carr=l.items.filter(i=>i.c),t=totales(l);
-    pregunta(`¿Terminar la compra de ${eur(t.c)}? Se guarda en «Compras anteriores» y se quita del carrito.`,()=>{
-      S.compras.push({id:uid(),tienda:tienda().id,fecha:hoy(),total:Math.round(t.c*100)/100,items:carr.map(i=>{const p=prod(i.pk);return {nom:p?p.nom:'',q:i.q,ud:p?p.ud:'un',n:p?p.n:0,p:p?p.precio:0,real:p?p.real:false}})});
+  terminar:()=>{const l=lista(),carr=l.items.filter(i=>i.c),t=totales(l),ti=tienda();
+    if(!carr.length){toast('El carrito está vacío');return}
+    const dn=S.cfg.aDinero!==false;
+    abrir(`<h2>Terminar la compra<button class="x" data-a="cerrar">✕</button></h2>
+      <div class="hist"><span>Total del carrito · ${carr.length} producto${carr.length>1?'s':''}</span><b>${eur(t.c)}</b></div>
+      <div class="fg" style="margin-top:10px"><label class="fl">🎟️ ¿Tienes algún cheque descuento? (€)<input id="tDto" inputmode="decimal" placeholder="0,00 · déjalo vacío si no"></label></div>
+      <div class="hist" style="font-size:17px"><span><b>Total pagado</b></span><b id="tPag">${eur(t.c)}</b></div>
+      <label style="display:flex;gap:10px;align-items:center;margin:12px 0;font-weight:600"><input type="checkbox" id="tDin" style="width:22px;height:22px"${dn?' checked':''}> 💸 Pasar el gasto a Mi Dinero</label>
+      <p class="sm mut" style="margin-top:0">Se guarda en «Compras anteriores» y se quita del carrito.</p>
+      <button class="btn full" id="tOk">Terminar compra</button>`);
+    const dto=()=>Math.min(t.c,Math.max(0,pnum($('#tDto').value)||0)),pag=()=>Math.round((t.c-dto())*100)/100;
+    $('#tDto').oninput=()=>{$('#tPag').textContent=eur(pag())};
+    $('#tOk').onclick=()=>{const d=Math.round(dto()*100)/100,total=pag(),aDin=$('#tDin').checked;S.cfg.aDinero=aDin;
+      const items=carr.map(i=>{const p=prod(i.pk);return {nom:p?p.nom:'',q:i.q,ud:p?p.ud:'un',n:p?p.n:0,p:p?p.precio:0,real:p?p.real:false}});
+      S.compras.push({id:uid(),tienda:ti.id,fecha:hoy(),total,bruto:Math.round(t.c*100)/100,dto:d||undefined,items});
       if(S.compras.length>200)S.compras=S.compras.slice(-200);
-      l.items=l.items.filter(i=>!i.c);save();render();toast('Compra guardada 🧾')},'Terminar')},
-  compartir:()=>{const l=lista(),t=tienda();let txt=`🛒 ${t.nom} · ${l.nom}\n`;const pend=l.items.filter(i=>!i.c);
+      l.items=l.items.filter(i=>!i.c);save();cerrar();render();toast('Compra guardada 🧾');
+      if(aDin&&total>0)pasarAMiDinero(total,ti.nom,items,d)}},  compartir:()=>{const l=lista(),t=tienda();let txt=`🛒 ${t.nom} · ${l.nom}\n`;const pend=l.items.filter(i=>!i.c);
     for(const pa of PAS){const its=pend.filter(i=>(prod(i.pk)||{}).pas===pa);if(its.length)txt+=`\n${EMO[pa]} ${pa}\n`+its.map(i=>{const p=prod(i.pk);return `• ${p.nom} — ${num(i.q,3)} ${udTxt(p,i.q)}${p.precio?' ('+eur(i.q*p.precio)+')':''}`}).join('\n')+'\n'}
     txt+=`\nTotal: ${eur(totales(l).t)}`;cerrar();if(navigator.share)navigator.share({title:'Lista de la compra',text:txt}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>toast('Lista copiada'),()=>{})},
   orden:()=>{S.cfg.orden=S.cfg.orden==='pasillo'?'nombre':'pasillo';save();cerrar();render()},
@@ -469,7 +488,8 @@ const ACT={
   vaciarLista:()=>pregunta('¿Vaciar la lista? Tus productos y precios se conservan.',()=>{lista().items=[];save();render()},'Vaciar',true),
   prod:d=>editarProducto(d.pk),nuevoProd:()=>editarProducto(null,''),
   verCompra:d=>{const c=S.compras.find(x=>x.id===d.id);if(!c)return;const t=S.tiendas.find(x=>x.id===c.tienda);
-    abrir(`<h2>${esc(t?t.nom:'')} · ${fF(c.fecha)}<button class="x" data-a="cerrar">✕</button></h2>${c.items.map(i=>`<div class="hist"><span>${esc(i.nom)} · ${num(i.q,3)} ${esc(udTxt(i,i.q))}</span><b>${eur(i.q*i.p)}</b></div>`).join('')}<div class="hist" style="font-size:17px"><span><b>Total</b></span><b>${eur(c.total)}</b></div><div class="brow" style="margin-top:12px"><button class="btn sec2" id="cRep">🔁 Volver a añadir a la lista</button><button class="btn red" id="cDel" style="flex:0 1 auto">Borrar</button></div>`);
+    abrir(`<h2>${esc(t?t.nom:'')} · ${fF(c.fecha)}<button class="x" data-a="cerrar">✕</button></h2>${c.items.map(i=>`<div class="hist"><span>${esc(i.nom)} · ${num(i.q,3)} ${esc(udTxt(i,i.q))}</span><b>${eur(i.q*i.p)}</b></div>`).join('')}${c.dto?`<div class="hist"><span>🎟️ Cheque descuento</span><b>−${eur(c.dto)}</b></div>`:''}<div class="hist" style="font-size:17px"><span><b>Total</b></span><b>${eur(c.total)}</b></div><div class="brow" style="margin-top:12px"><button class="btn sec2" id="cDin">💸 Pasar a Mi Dinero</button><button class="btn sec2" id="cRep">🔁 Volver a añadir a la lista</button><button class="btn red" id="cDel" style="flex:0 1 auto">Borrar</button></div>`);
+    $('#cDin').onclick=()=>{cerrar();pasarAMiDinero(c.total,t?t.nom:'el súper',c.items,c.dto)};
     $('#cRep').onclick=()=>{toast('Para repetirla, busca los productos: tus precios ya están guardados');cerrar()};
     $('#cDel').onclick=()=>pregunta('¿Borrar esta compra del historial?',()=>{S.compras=S.compras.filter(x=>x!==c);save();render()},'Borrar',true)},
   aMenu:async()=>{cerrar();toast('Preparando…');const out={tipo:'mis-apps-precios',v:1,de:'compra',fecha:new Date().toISOString(),precios:{},fotos:{},emos:{}};let n=0;

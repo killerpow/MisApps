@@ -1086,7 +1086,9 @@ window.widgetAccion=a=>{if(a==='anotar'){cerrar();editTx(null)}
   else if(String(a).startsWith('enlace:')){try{const u=new URL(String(a).slice(7).replace(/^midinero:\/\//,'https://x/')),q=u.searchParams,tipo=u.pathname.includes('gasto')?'g':'i';
     const imp=parseFloat(q.get('imp'))||0,cat=q.get('cat')||'';cerrar();
     editTx(null,tipo,{imp:imp?imp.toFixed(2):'',nota:q.get('nota')||'',fecha:q.get('fecha')||'',cat:S.cat.some(c=>c.id===cat)?cat:''});
-    setTimeout(()=>{try{toast('📥 Recibido de Mis Trabajos: revisa la cuenta y pulsa Guardar')}catch(e){}},300)}catch(e){}}};
+    setTimeout(()=>{try{toast('📥 Recibido de '+(tipo==='g'?'Mi Compra':'Mis Trabajos')+': revisa la cartera y pulsa Guardar')}catch(e){}},300)}catch(e){}}};
+/* en la web, las otras apps abren Mi Dinero con #enlace=midinero://… */
+if(location.hash.startsWith('#enlace=')){const u=decodeURIComponent(location.hash.slice(8));try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}setTimeout(()=>window.widgetAccion('enlace:'+u),400)}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a=ico3dSi],[data-a=ico3dNo]');if(!b)return;e.stopPropagation();
   if(b.dataset.a==='ico3dSi'){const n=await ponerIconos3D();toast(n?'✨ '+n+' iconos 3D puestos':'Todas tienen ya imagen')}
   else{const n=quitarIconos3D();toast(n?'Vuelven los emojis en '+n:'No hay iconos 3D puestos automáticamente')}},true);
