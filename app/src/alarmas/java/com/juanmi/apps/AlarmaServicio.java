@@ -247,6 +247,19 @@ public class AlarmaServicio extends Service {
         } catch (Throwable ignored) { }
     }
 
+    /** Envía la tecla de reproducir directamente a una app concreta. */
+    private void teclaA(String pkg, int code) {
+        if (pkg == null || pkg.isEmpty()) return;
+        long t = SystemClock.uptimeMillis();
+        for (int accion : new int[]{KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP}) {
+            try {
+                Intent i = new Intent(Intent.ACTION_MEDIA_BUTTON).setPackage(pkg)
+                        .putExtra(Intent.EXTRA_KEY_EVENT, new KeyEvent(t, t, accion, code, 0));
+                sendBroadcast(i);
+            } catch (Throwable ignored) { }
+        }
+    }
+
     private void abrirExterna(String t) {
         Intent i;
         String nom;
@@ -269,8 +282,10 @@ public class AlarmaServicio extends Service {
         // Aunque Android no deje mostrar la app, la tecla «play» pone en marcha la última música
         boolean play = "spotify".equals(t) || a.optBoolean("play", false);
         if (play && !"spotify".equals(t)) {
-            // otra app: una sola pulsación, cuando ya está abierta, para no despertar a Spotify por error
-            h.postDelayed(() -> { if (!musica()) tecla(KeyEvent.KEYCODE_MEDIA_PLAY); }, 6000);
+            // otra app: el «play» se le manda SOLO a esa app (no al último reproductor, que suele ser Spotify)
+            String pk = a.optString("pkg", "");
+            h.postDelayed(() -> { if (!musica()) teclaA(pk, KeyEvent.KEYCODE_MEDIA_PLAY); }, 5000);
+            h.postDelayed(() -> { if (!musica()) teclaA(pk, KeyEvent.KEYCODE_MEDIA_PLAY); }, 10000);
         } else if (play) {
             h.postDelayed(() -> tecla(KeyEvent.KEYCODE_MEDIA_PLAY), 3500);
             h.postDelayed(() -> { if (!musica()) tecla(KeyEvent.KEYCODE_MEDIA_PLAY); }, 8000);

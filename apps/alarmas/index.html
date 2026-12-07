@@ -47,7 +47,7 @@ main{max-width:680px;margin:0 auto;padding:8px 12px 20px}
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0}
 .row+.row{border-top:1px solid var(--line)}
 input[type=range]{width:100%;accent-color:var(--amb)}
-.lst{max-height:260px;overflow:auto;margin-top:8px}
+.lst{max-height:320px;overflow:auto;margin-top:8px;overscroll-behavior:contain}
 .lst button{display:flex;width:100%;align-items:center;gap:10px;background:none;border:0;border-bottom:1px solid var(--line);padding:9px 4px;text-align:left}
 .lst button img{width:28px;height:28px;border-radius:6px;object-fit:cover;background:#fff}
 .lst button.on{color:var(--amb);font-weight:700}
@@ -173,7 +173,7 @@ let apps=null;
 function pintaApps(q){if(!D){$('#aL').innerHTML='<div class="note">Solo en la app de Android.</div>';return}
   if(!apps)try{apps=JSON.parse(D.apps())}catch(e){apps=[]}
   const n=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');q=n(q||'');
-  $('#aL').innerHTML=apps.filter(a=>!q||n(a.nom).includes(q)).slice(0,80).map(a=>`<button data-a="app" data-p="${esc(a.pkg)}" class="${a.pkg===ed.pkg?'on':''}">📱 ${esc(a.nom)}</button>`).join('')||'<div class="note">No hay apps con ese nombre.</div>'}
+  $('#aL').innerHTML=apps.filter(a=>!q||n(a.nom).includes(q)).map(a=>`<button data-a="app" data-p="${esc(a.pkg)}" class="${a.pkg===ed.pkg?'on':''}">📱 ${esc(a.nom)}</button>`).join('')||'<div class="note">No hay apps con ese nombre.</div>'}
 
 /* Buscador de emisoras (radio-browser.info, directorio abierto de radios por internet) */
 let radios=[];
