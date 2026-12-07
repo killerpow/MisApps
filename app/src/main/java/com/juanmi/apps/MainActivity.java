@@ -85,6 +85,9 @@ public class MainActivity extends Activity {
     private WebView web;
     private FrameLayout root;
     private ValueCallback<Uri[]> fileCallback;
+    private static final int REQ_FOTO = 14, REQ_FOTO_PERM = 15;
+    private Uri fotoUri;   // foto que está haciendo la cámara para un <input capture>
+    private WebChromeClient.FileChooserParams fotoParams;
     private GeolocationPermissions.Callback geoCallback;
     private String geoOrigin;
     private View customView;
@@ -568,15 +571,54 @@ public class MainActivity extends Activity {
 
     // ---------- Archivos, ubicación, pantalla completa ----------
 
-    private class Chrome extends WebChromeClient {
-        @Override
-        public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams params) {
-            if (fileCallback != null) fileCallback.onReceiveValue(null);
-            fileCallback = cb;
+    private boolean camaraDeclarada() {
+        try {
+            String[] p = getPackageManager().getPackageInfo(getPackageName(), PackageManager.GET_PERMISSIONS).requestedPermissions;
+            if (p != null) for (String x : p) if (Manifest.permission.CAMERA.equals(x)) return true;
+        } catch (Exception ignored) {}
+        return false;
+    }
+
+    /** Abre la app de cámara; la foto se guarda en Imágenes/MisApps y se pasa a la página. */
+    private boolean abrirCamara() {
+        try {
+            Intent cam = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+            if (cam.resolveActivity(getPackageManager()) == null && Build.VERSION.SDK_INT < 30) return false;
+            borrarFotoAnterior();
+            ContentValues cv = new ContentValues();
+            cv.put(MediaStore.Images.Media.DISPLAY_NAME, "foto_" + System.currentTimeMillis() + ".jpg");
+            cv.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+            if (Build.VERSION.SDK_INT >= 29) cv.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/MisApps");
+            else if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) return false;
+            fotoUri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv);
+            if (fotoUri == null) return false;
+            cam.putExtra(MediaStore.EXTRA_OUTPUT, fotoUri);
+            cam.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivityForResult(cam, REQ_FOTO);
+            getSharedPreferences("fotos", MODE_PRIVATE).edit().putString("ultima", fotoUri.toString()).apply();
+            return true;
+        } catch (Exception e) {
+            if (fotoUri != null) try { getContentResolver().delete(fotoUri, null, null); } catch (Exception ignored) {}
+            fotoUri = null;
+            return false;
+        }
+    }
+
+    /** La foto anterior ya la ha guardado la página: se borra de la galería para no llenarla. */
+    private void borrarFotoAnterior() {
+        SharedPreferences sp = getSharedPreferences("fotos", MODE_PRIVATE);
+        String u = sp.getString("ultima", null);
+        if (u == null) return;
+        try { getContentResolver().delete(Uri.parse(u), null, null); } catch (Exception ignored) {}
+        sp.edit().remove("ultima").apply();
+    }
+
+    private boolean abrirSelector(WebChromeClient.FileChooserParams params) {
+        {
             Intent i;
             try {
                 i = params.createIntent();
-                if (params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE)
+                if (params.getMode() == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE)
                     i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
             } catch (Exception e) {
                 i = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
@@ -594,6 +636,31 @@ public class MainActivity extends Activity {
             }
             return true;
         }
+    }
+
+    private class Chrome extends WebChromeClient {
+        @Override
+        public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams params) {
+            if (fileCallback != null) fileCallback.onReceiveValue(null);
+            fileCallback = cb;
+            // <input type="file" accept="image/*" capture>: abrir la cámara directamente, no los archivos
+            if (params.isCaptureEnabled() && aceptaImagen(params.getAcceptTypes())) {
+                if (Build.VERSION.SDK_INT >= 23 && camaraDeclarada() && !permiso(Manifest.permission.CAMERA)) {
+                    fotoParams = params;
+                    requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_FOTO_PERM);
+                    return true;
+                }
+                if (abrirCamara()) return true;
+            }
+            return abrirSelector(params);
+        }
+
+        private boolean aceptaImagen(String[] tipos) {
+            if (tipos == null || tipos.length == 0) return true;
+            for (String t : tipos) if (t == null || t.isEmpty() || t.startsWith("image") || t.equals("*/*")) return true;
+            return false;
+        }
+
 
         @Override
         public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback cb) {
@@ -672,6 +739,18 @@ public class MainActivity extends Activity {
             if (resultCode == RESULT_OK && data != null && data.getData() != null) restoreFrom(data.getData());
             return;
         }
+        if (requestCode == REQ_FOTO) {
+            Uri u = fotoUri;
+            fotoUri = null;
+            if (fileCallback == null) return;
+            if (resultCode == RESULT_OK && u != null) fileCallback.onReceiveValue(new Uri[]{u});
+            else {
+                if (u != null) try { getContentResolver().delete(u, null, null); } catch (Exception ignored) {}
+                fileCallback.onReceiveValue(null);
+            }
+            fileCallback = null;
+            return;
+        }
         if (requestCode != REQ_FILE || fileCallback == null) return;
         Uri[] result = null;
         if (resultCode == RESULT_OK && data != null) {
@@ -692,6 +771,14 @@ public class MainActivity extends Activity {
         super.onRequestPermissionsResult(code, perms, res);
         if (extra != null) {
             try { extra.getClass().getMethod("permisosResultado", int.class).invoke(extra, code); } catch (Throwable ignored) {}
+        }
+        if (code == REQ_FOTO_PERM && fotoParams != null) {
+            WebChromeClient.FileChooserParams fp = fotoParams;
+            fotoParams = null;
+            if (!(permiso(Manifest.permission.CAMERA) && abrirCamara()) && !abrirSelector(fp) && fileCallback != null) {
+                fileCallback.onReceiveValue(null);
+                fileCallback = null;
+            }
         }
         if (code == REQ_CAM && camRequest != null) {
             concederMedios(camRequest);
