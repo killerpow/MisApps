@@ -136,11 +136,23 @@ public class AlarmaServicio extends Service {
 
     private boolean esExterna() { String t = a.optString("tipo", "tono"); return "spotify".equals(t) || "app".equals(t); }
 
+    private int rampa = 0;
+    /** Pone el volumen del canal; con «subir poco a poco» empieza bajito y sube hasta el elegido en ~1 minuto. */
     private void volumen(int stream, int pct) {
         try {
             AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-            int max = am.getStreamMaxVolume(stream);
-            am.setStreamVolume(stream, Math.max(1, Math.round(max * pct / 100f)), 0);
+            int max = am.getStreamMaxVolume(stream), meta = Math.max(1, Math.round(max * pct / 100f));
+            if (!a.optBoolean("suave", true) || meta <= 1) { am.setStreamVolume(stream, meta, 0); return; }
+            final int mi = ++rampa;
+            am.setStreamVolume(stream, 1, 0);
+            long paso = Math.max(1500, 60000L / meta);
+            h.postDelayed(new Runnable() {
+                @Override public void run() {
+                    if (parado || mi != rampa) return;
+                    int v = am.getStreamVolume(stream);
+                    if (v < meta) { am.setStreamVolume(stream, v + 1, 0); h.postDelayed(this, paso); }
+                }
+            }, paso);
         } catch (Throwable ignored) { }
     }
 
@@ -166,7 +178,7 @@ public class AlarmaServicio extends Service {
     void tono() {
         if (tonoPuesto || parado) return;
         tonoPuesto = true;
-        volumen(AudioManager.STREAM_ALARM, a.optInt("vol", 80));
+        if (!"tono".equals(a.optString("tipo", "tono")) && !"radio".equals(a.optString("tipo"))) volumen(AudioManager.STREAM_ALARM, a.optInt("vol", 80));
         Uri u = null;
         String s = a.optString("tono", "");
         if (!s.isEmpty()) u = Uri.parse(s);
@@ -185,14 +197,12 @@ public class AlarmaServicio extends Service {
                     .setContentType(radio ? AudioAttributes.CONTENT_TYPE_MUSIC : AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
             mp.setDataSource(this, u);
             mp.setLooping(!radio);
-            boolean suave = a.optBoolean("suave", true);
-            volActual = suave ? 0.12f : 1f;
-            mp.setVolume(volActual, volActual);
+            volActual = 1f;
+            mp.setVolume(1f, 1f);
             mp.setOnPreparedListener(p -> {
                 if (parado) return;
                 p.start();
                 if (radio) ponerEstado("📻 " + a.optString("radioNom", "Radio"));
-                if (suave) subir();
             });
             mp.setOnErrorListener((p, w, e) -> {
                 if (!parado) {
@@ -249,14 +259,19 @@ public class AlarmaServicio extends Service {
             } else i = getPackageManager().getLaunchIntentForPackage("com.spotify.music");
         } else {
             nom = a.optString("appNom", "la app");
-            i = getPackageManager().getLaunchIntentForPackage(a.optString("pkg", ""));
+            String pk = a.optString("pkg", "");
+            i = pk.isEmpty() ? null : getPackageManager().getLaunchIntentForPackage(pk);
+            if (i != null) i.addFlags(Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
         }
         if (i == null) { ponerEstado("No encuentro " + nom + ": suena el tono"); tono(); return; }
         ponerEstado("▶️ Abriendo " + nom + "…");
         try { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) { }
         // Aunque Android no deje mostrar la app, la tecla «play» pone en marcha la última música
-        boolean play = "spotify".equals(t) || a.optBoolean("play", true);
-        if (play) {
+        boolean play = "spotify".equals(t) || a.optBoolean("play", false);
+        if (play && !"spotify".equals(t)) {
+            // otra app: una sola pulsación, cuando ya está abierta, para no despertar a Spotify por error
+            h.postDelayed(() -> { if (!musica()) tecla(KeyEvent.KEYCODE_MEDIA_PLAY); }, 6000);
+        } else if (play) {
             h.postDelayed(() -> tecla(KeyEvent.KEYCODE_MEDIA_PLAY), 3500);
             h.postDelayed(() -> { if (!musica()) tecla(KeyEvent.KEYCODE_MEDIA_PLAY); }, 8000);
             h.postDelayed(() -> { if (!musica()) tecla(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE); }, 13000);

@@ -52,6 +52,8 @@ input[type=range]{width:100%;accent-color:var(--amb)}
 .lst button img{width:28px;height:28px;border-radius:6px;object-fit:cover;background:#fff}
 .lst button.on{color:var(--amb);font-weight:700}
 .sel{display:flex;align-items:center;gap:8px;background:var(--amb2);color:var(--amb);border-radius:12px;padding:9px 12px;font-weight:600;font-size:14px;margin-top:8px}
+.favs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.fav{display:inline-flex;align-items:center;background:var(--card2);border-radius:99px;overflow:hidden}
+.fav button{background:none;border:0;padding:8px 4px 8px 12px;font-size:14px;font-weight:600;max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fav button.x{padding:8px 10px 8px 4px;color:var(--mut);font-size:12px}
 .note{font-size:13px;color:var(--mut);margin:6px 2px}
 .toast{position:fixed;left:50%;bottom:calc(110px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#f8fafc;color:#0b1220;padding:10px 16px;border-radius:12px;z-index:40;font-size:14px;font-weight:600;max-width:90vw;text-align:center}
 </style></head><body>
@@ -64,6 +66,10 @@ const $=s=>document.querySelector(s),main=$('#main'),K='midespertador';
 const D=window.Despertador||null,A=window.AndroidApp||null;
 let S;try{S=JSON.parse(localStorage.getItem(K))||{}}catch(e){S={}}
 S.al=S.al||[];S.radios=S.radios||[];
+/* Favoritas: lo que más usas (emisoras, apps y enlaces de Spotify), ordenado por usos */
+S.fav=S.fav||{radio:S.radios.map(r=>({nom:r.nom,url:r.url,n:1})),app:[],spotify:[]};
+function usar(tipo,obj,clave){const L=S.fav[tipo]=S.fav[tipo]||[];const x=L.find(o=>o[clave]===obj[clave]);if(x){x.n=(x.n||0)+1;Object.assign(x,obj,{n:x.n})}else L.push(Object.assign({n:1},obj));L.sort((a,b)=>(b.fijo?1:0)-(a.fijo?1:0)||b.n-a.n);S.fav[tipo]=L.slice(0,10)}
+function favHtml(tipo,ico){const L=S.fav[tipo]||[];if(!L.length)return '';return `<div class="lb" style="margin-top:2px">⭐ Las que más usas</div><div class="favs">${L.map((o,i)=>`<span class="fav"><button data-a="usarFav" data-t="${tipo}" data-i="${i}">${ico} ${esc(o.nom)}</button><button class="x" data-a="quitarFav" data-t="${tipo}" data-i="${i}" aria-label="Quitar">✕</button></span>`).join('')}</div>`}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -106,7 +112,8 @@ let hoja=null,ed=null;
 function cerrar(){if(hoja){hoja.remove();hoja=null;const au=$('#prev');if(au)au.pause()}}
 function editar(id){
   const v=id?S.al.find(x=>x.id===id):null;
-  ed=v?JSON.parse(JSON.stringify(v)):{id:uid(),h:7,m:30,dias:[1,2,3,4,5],nombre:'',activa:true,tipo:'tono',vol:80,suave:true,vibrar:true,pos:10,dura:10,play:true};
+  ed=v?JSON.parse(JSON.stringify(v)):{id:uid(),h:7,m:30,dias:[1,2,3,4,5],nombre:'',activa:true,tipo:'tono',vol:80,suave:true,vibrar:true,pos:10,dura:10,play:false};
+  if(!v&&S.ultTipo){ed.tipo=S.ultTipo;const f=(S.fav[S.ultTipo]||[])[0];if(f){if(ed.tipo==='radio'){ed.url=f.url;ed.radioNom=f.nom}if(ed.tipo==='app'){ed.pkg=f.pkg;ed.appNom=f.nom;ed.play=!!f.play}if(ed.tipo==='spotify'){ed.spotUrl=f.url;ed.spotify=spotUri(f.url);ed.spotTit=/^Spotify · /.test(f.nom)?'':f.nom}}}
   cerrar();hoja=document.createElement('div');hoja.className='ov';hoja.onclick=e=>{if(e.target===hoja)cerrar()};
   hoja.innerHTML=`<div class="sh"><h2>${v?'Editar alarma':'Nueva alarma'}</h2>
    <div class="hora"><input type="time" id="eH" value="${pad(ed.h)}:${pad(ed.m)}"></div>
@@ -142,20 +149,21 @@ function pintaTipo(){
   hoja.querySelectorAll('#eT button').forEach(b=>b.classList.toggle('on',b.dataset.t===ed.tipo));
   const t=ed.tipo,box=$('#eA');let h='';
   if(t==='tono'){h=`<div class="caja"><div class="row"><span>🔔 ${esc(ed.tonoNom||(D&&D.nombreTono(ed.tono||''))||'Tono de alarma del móvil')}</span><button class="btn sec peq" data-a="tono">Cambiar</button></div></div>`}
-  if(t==='radio'){h=`<div class="caja">${ed.url?`<div class="sel">📻 ${esc(ed.radioNom||ed.url)}</div>`:'<div class="note">Busca tu emisora y tócala para elegirla.</div>'}
+  if(t==='radio'){h=`<div class="caja">${favHtml('radio','📻')}${ed.url?`<div class="sel">📻 ${esc(ed.radioNom||ed.url)}</div>`:'<div class="note">Busca tu emisora y tócala para elegirla.</div>'}
      <div style="display:flex;gap:8px;margin-top:10px"><input id="rQ" placeholder="Cadena SER, COPE, Los 40, Kiss FM…" style="flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px"><button class="btn peq" data-a="buscarRadio">Buscar</button></div>
-     <div class="lst" id="rL">${S.radios.length?'<div class="note">Usadas antes:</div>'+S.radios.map((r,i)=>`<button data-a="radio" data-i="u${i}">📻 ${esc(r.nom)}</button>`).join(''):''}</div>
+     <div class="lst" id="rL"></div>
      ${ed.url?`<div style="display:flex;gap:8px;margin-top:8px"><button class="btn sec peq" data-a="oir">🔊 Escuchar</button><button class="btn sec peq" data-a="callar">⏹ Parar</button></div>`:''}
      <details style="margin-top:8px"><summary class="note">Poner la dirección de la emisora a mano</summary><input id="rU" placeholder="https://…" value="${esc(ed.url||'')}" style="width:100%;margin-top:6px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px"><button class="btn sec peq" data-a="radioUrl" style="margin-top:6px">Usar esta dirección</button></details>
      <audio id="prev" preload="none"></audio>
      <div class="note">Si a los 20 segundos la radio no suena (sin internet…), salta el tono de alarma.</div></div>`}
-  if(t==='spotify'){h=`<div class="caja"><div class="f"><label>Enlace de la lista, álbum o canción (opcional)</label><input id="sU" value="${esc(ed.spotUrl||'')}" placeholder="Pega aquí el enlace de Spotify"></div>
+  if(t==='spotify'){h=`<div class="caja">${favHtml('spotify','🎵')}<div class="f"><label>Enlace de la lista, álbum o canción (opcional)</label><input id="sU" value="${esc(ed.spotUrl||'')}" placeholder="Pega aquí el enlace de Spotify"></div>
+     <div class="f"><label>Nombre para recordarla</label><input id="sN" value="${esc(ed.spotTit||'')}" placeholder="Mi lista para despertar"></div>
      <div class="note">En Spotify: ⋯ › Compartir › Copiar enlace, y pégalo aquí. Si lo dejas vacío, Spotify sigue con lo último que escuchaste.</div>
      ${D&&!D.instalada('com.spotify.music')?'<div class="note" style="color:var(--bad)">No encuentro Spotify instalado en este móvil.</div>':''}
      <div class="note">Al sonar, abre Spotify y le da a reproducir. Si a los 25 segundos no suena música, salta el tono de alarma.</div></div>`}
-  if(t==='app'){h=`<div class="caja">${ed.pkg?`<div class="sel">📱 ${esc(ed.appNom)}</div>`:'<div class="note">Elige la app que se abrirá al sonar (por ejemplo, tu app de radio o de música).</div>'}
+  if(t==='app'){h=`<div class="caja">${favHtml('app','📱')}${ed.pkg?`<div class="sel">📱 ${esc(ed.appNom)}</div>`:'<div class="note">Elige la app que se abrirá al sonar (por ejemplo, tu app de radio o de música).</div>'}
      <input id="aQ" placeholder="Buscar app…" style="width:100%;margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px"><div class="lst" id="aL"></div>
-     <div class="row" style="margin-top:6px"><span>Darle a reproducir al abrirla</span><button class="tg ${ed.play?'on':''}" id="aP"></button></div>
+     <div class="row" style="margin-top:6px"><span>Darle a reproducir al abrirla<br><small style="color:var(--mut)">Solo si es una app de música o radio</small></span><button class="tg ${ed.play?'on':''}" id="aP"></button></div>
      <div class="note">Si a los 25 segundos no suena nada, salta el tono de alarma.</div></div>`}
   box.innerHTML=h;
   if(t==='app'){pintaApps('');$('#aQ').oninput=e=>pintaApps(e.target.value);$('#aP').onclick=e=>{ed.play=!ed.play;e.target.classList.toggle('on',ed.play)}}
@@ -186,20 +194,28 @@ const ACT={
   arreglar:d=>{try{D.arreglar(d.k)}catch(e){}},
   tono:()=>{if(!D){toast('Solo en la app de Android');return}window.__tono=(u,n)=>{ed.tono=u;ed.tonoNom=n;pintaTipo()};D.elegirTono(ed.tono||'')},
   buscarRadio,
-  radio:d=>{const r=d.i[0]==='u'?S.radios[+d.i.slice(1)]:radios[+d.i];if(!r)return;ed.url=r.url;ed.radioNom=r.nom;pintaTipo();oir()},
+  usarFav:d=>{const o=(S.fav[d.t]||[])[+d.i];if(!o)return;
+    if(d.t==='radio'){ed.url=o.url;ed.radioNom=o.nom;pintaTipo();oir()}
+    if(d.t==='app'){ed.pkg=o.pkg;ed.appNom=o.nom;if(o.play!==undefined)ed.play=o.play;pintaTipo()}
+    if(d.t==='spotify'){ed.spotUrl=o.url;ed.spotTit=/^Spotify · /.test(o.nom)?'':o.nom;pintaTipo()}
+    toast('⭐ '+o.nom)},
+  quitarFav:d=>{const L=S.fav[d.t]||[];const o=L[+d.i];if(!o||!confirm('¿Quitar «'+o.nom+'» de las que más usas?'))return;L.splice(+d.i,1);save();pintaTipo()},
+  radio:d=>{const r=radios[+d.i];if(!r)return;ed.url=r.url;ed.radioNom=r.nom;pintaTipo();oir()},
   radioUrl:()=>{const u=($('#rU').value||'').trim();if(!/^https?:\/\//.test(u)){toast('Pon una dirección que empiece por http');return}ed.url=u;ed.radioNom=ed.radioNom||'Mi emisora';pintaTipo()},
   oir:()=>oir(),callar:()=>{const au=$('#prev');if(au)au.pause()},
   app:d=>{const a=(apps||[]).find(x=>x.pkg===d.p);if(!a)return;ed.pkg=a.pkg;ed.appNom=a.nom;pintaTipo()},
   probar:()=>{leerEditor();if(!valida())return;if(!D){toast('Solo en la app de Android');return}const au=$('#prev');if(au)au.pause();D.probar(JSON.stringify(Object.assign({},ed,{nombre:(ed.nombre||'Prueba')})))},
   guardar:()=>{leerEditor();if(!valida())return;
-    if(ed.tipo==='radio'&&ed.url&&!S.radios.some(r=>r.url===ed.url)){S.radios.unshift({nom:ed.radioNom,url:ed.url});S.radios=S.radios.slice(0,8)}
-    ed.activa=true;ed.editada=1;delete ed.pospuesta;delete ed.sonada;const i=S.al.findIndex(x=>x.id===ed.id);if(i>=0)S.al[i]=ed;else S.al.push(ed);
+    if(ed.tipo==='radio'&&ed.url)usar('radio',{nom:ed.radioNom||'Emisora',url:ed.url},'url');
+    if(ed.tipo==='app'&&ed.pkg)usar('app',{nom:ed.appNom,pkg:ed.pkg,play:!!ed.play},'pkg');
+    if(ed.tipo==='spotify'&&ed.spotUrl)usar('spotify',{nom:ed.spotTit||('Spotify · '+(ed.spotNom||'enlace')),url:ed.spotUrl},'url');
+    S.ultTipo=ed.tipo;    ed.activa=true;ed.editada=1;delete ed.pospuesta;delete ed.sonada;const i=S.al.findIndex(x=>x.id===ed.id);if(i>=0)S.al[i]=ed;else S.al.push(ed);
     aAndroid();cerrar();render();const c=cuando(ed);toast(c?'⏰ Sonará '+falta(c):'Guardada')},
   borrar:()=>{if(!confirm('¿Borrar esta alarma?'))return;S.al=S.al.filter(x=>x.id!==ed.id);aAndroid();cerrar();render()}
 };
 function oir(){const au=$('#prev');if(!au||!ed.url)return;au.src=ed.url;au.play().then(()=>toast('🔊 Sonando: '+(ed.radioNom||''))).catch(()=>toast('Esta emisora no se puede escuchar'))}
 function leerEditor(){const [h,m]=($('#eH').value||'07:30').split(':').map(Number);ed.h=h;ed.m=m;ed.nombre=$('#eN').value.trim();
-  if(ed.tipo==='spotify'){const u=($('#sU').value||'').trim();ed.spotUrl=u;ed.spotify=spotUri(u);ed.spotNom=u?(/playlist/.test(u)?'lista':/album/.test(u)?'álbum':/track/.test(u)?'canción':/artist/.test(u)?'artista':/show|episode/.test(u)?'podcast':''):''}}
+  if(ed.tipo==='spotify'){const u=($('#sU').value||'').trim();ed.spotUrl=u;ed.spotify=spotUri(u);ed.spotTit=($('#sN').value||'').trim();ed.spotNom=u?(/playlist/.test(u)?'lista':/album/.test(u)?'álbum':/track/.test(u)?'canción':/artist/.test(u)?'artista':/show|episode/.test(u)?'podcast':''):'';if(ed.spotTit)ed.spotNom=ed.spotTit}}
 function spotUri(u){if(!u)return '';if(/^spotify:/.test(u))return u;const m=u.match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?(playlist|album|track|artist|show|episode)\/([A-Za-z0-9]+)/);return m?'spotify:'+m[1]+':'+m[2]:u}
 function valida(){if(ed.tipo==='radio'&&!ed.url){toast('Elige una emisora');return false}if(ed.tipo==='app'&&!ed.pkg){toast('Elige una app');return false}return true}
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const f=ACT[el.dataset.a];if(f){e.preventDefault();f(el.dataset,el,e)}});
