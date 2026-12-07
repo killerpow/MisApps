@@ -29,34 +29,20 @@ public class AlarmaReceptor extends BroadcastReceiver {
         sonar(c, a.toString());
     }
 
-    /** Muestra la pantalla de alarma: a pantalla completa si está bloqueado, o como aviso fijo si se está usando el móvil. */
+    /** Pone en marcha la alarma: el sonido lo lleva un servicio en primer plano (funciona aunque Android no deje abrir la pantalla). */
     static void sonar(Context c, String json) {
-        Intent ver = new Intent(c, AlarmaActividad.class).putExtra("alarma", json)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_USER_ACTION | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        int f = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
-        PendingIntent pi = PendingIntent.getActivity(c, 4243, ver, f);
-        NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-        String nombre = "Alarma";
-        try { JSONObject a = new JSONObject(json); nombre = a.optString("nombre", "").isEmpty() ? "Alarma" : a.optString("nombre"); } catch (Exception ignored) { }
-        if (Build.VERSION.SDK_INT >= 26) {
-            NotificationChannel ch = new NotificationChannel(CANAL, "Alarmas sonando", NotificationManager.IMPORTANCE_HIGH);
-            ch.setSound(null, new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build());
-            ch.setBypassDnd(true);
-            ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
-            nm.createNotificationChannel(ch);
+        try { AlarmaServicio.enviar(c, AlarmaServicio.ACC_SONAR, json); }
+        catch (Throwable t) {
+            // último recurso: aviso con pantalla completa
+            Intent ver = new Intent(c, AlarmaActividad.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            int f = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
+            PendingIntent pi = PendingIntent.getActivity(c, 4243, ver, f);
+            NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(new NotificationChannel(CANAL, "Alarmas sonando", NotificationManager.IMPORTANCE_HIGH));
+            Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CANAL) : new Notification.Builder(c);
+            b.setSmallIcon(android.R.drawable.ic_lock_idle_alarm).setContentTitle("⏰ Alarma").setContentText("Toca para abrir")
+                    .setCategory(Notification.CATEGORY_ALARM).setPriority(Notification.PRIORITY_MAX).setContentIntent(pi).setFullScreenIntent(pi, true);
+            try { nm.notify(NOTIF, b.build()); } catch (Throwable ignored) { }
         }
-        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CANAL) : new Notification.Builder(c);
-        b.setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-                .setContentTitle("⏰ " + nombre)
-                .setContentText("Toca para apagar o posponer")
-                .setCategory(Notification.CATEGORY_ALARM)
-                .setPriority(Notification.PRIORITY_MAX)
-                .setVisibility(Notification.VISIBILITY_PUBLIC)
-                .setOngoing(true)
-                .setContentIntent(pi)
-                .setFullScreenIntent(pi, true);
-        try { nm.notify(NOTIF, b.build()); } catch (SecurityException ignored) { }
-        // Si se puede, se abre directamente (pantalla apagada o la propia app delante)
-        try { c.startActivity(ver); } catch (Throwable ignored) { }
     }
 }

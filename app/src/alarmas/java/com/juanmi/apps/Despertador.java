@@ -111,6 +111,7 @@ public class Despertador {
             o.put("avisos", Build.VERSION.SDK_INT < 33 || act.checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED);
             PowerManager pw = (PowerManager) act.getSystemService(Context.POWER_SERVICE);
             o.put("bateria", Build.VERSION.SDK_INT < 23 || pw.isIgnoringBatteryOptimizations(act.getPackageName()));
+            o.put("encima", Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(act));
             o.put("spotify", instalada("com.spotify.music"));
         } catch (Exception ignored) { }
         return o.toString();
@@ -125,6 +126,7 @@ public class Despertador {
                 if ("avisos".equals(cual) && Build.VERSION.SDK_INT >= 33) { act.requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 92); return; }
                 else if ("exactas".equals(cual) && Build.VERSION.SDK_INT >= 31) i = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, pkg);
                 else if ("pantalla".equals(cual) && Build.VERSION.SDK_INT >= 34) i = new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, pkg);
+                else if ("encima".equals(cual) && Build.VERSION.SDK_INT >= 23) i = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pkg);
                 else if ("bateria".equals(cual) && Build.VERSION.SDK_INT >= 23) i = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, pkg);
                 else i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg);
                 act.startActivity(i);
