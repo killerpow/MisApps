@@ -112,6 +112,7 @@ DESC = {
     'dinero': 'Gastos, presupuestos y ahorro',
     'menu': 'Menú semanal y lista de la compra',
     'compra': 'Lista de la compra por supermercado',
+    'altavoces': 'Rutinas y avisos en tus altavoces Alexa (con Voice Monkey)',
     'alarmas': 'Despertador con radio, Spotify o tus apps (solo Android)',
     'suscripciones': 'Tus suscripciones, cuándo se cobran y cuánto gastas',
     'futbol': 'Resultados, clasificación y alineaciones de Primera y Segunda',

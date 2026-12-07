@@ -158,5 +158,13 @@
     "letra": "A",
     "emoji": "⏰",
     "color2": "#fbbf24"
+  },
+  {
+    "id": "altavoces",
+    "name": "Mis Altavoces",
+    "color": "#0a0f14",
+    "letra": "A",
+    "emoji": "🔊",
+    "color2": "#22d3ee"
   }
 ]
