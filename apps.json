@@ -150,5 +150,13 @@
     "letra": "S",
     "emoji": "💳",
     "color2": "#a78bfa"
+  },
+  {
+    "id": "alarmas",
+    "name": "Mi Despertador",
+    "color": "#0b1220",
+    "letra": "A",
+    "emoji": "⏰",
+    "color2": "#fbbf24"
   }
 ]
