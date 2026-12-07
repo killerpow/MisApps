@@ -1,7 +1,11 @@
-# Botón manual (Actions → Limpiar versiones antiguas → Run workflow).
+# Se ejecuta solo después de cada compilación (y también se puede lanzar a mano en Actions).
 # Deja las 2 últimas versiones de cada app y los 3 últimos paquetes, para que Obtainium las encuentre.
 name: Limpiar versiones antiguas
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["Compilar apps"]
+    types: [completed]
 permissions:
   contents: write
 jobs:
