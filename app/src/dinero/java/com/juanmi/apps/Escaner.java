@@ -27,7 +27,7 @@ import java.io.InputStream;
 
 /** Mi Dinero: escanea un ticket con el escáner de Google y lee su texto en el móvil (sin internet). */
 public class Escaner {
-    static final int REQ = 89;
+    static final int REQ = 89, REQ_PDF = 90;
     private final Activity act;
     private final WebView web;
 
@@ -57,8 +57,66 @@ public class Escaner {
         });
     }
 
+    /** Elegir un ticket descargado en PDF. */
+    @JavascriptInterface
+    public void leerPdf() {
+        act.runOnUiThread(() -> {
+            try {
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/pdf");
+                act.startActivityForResult(i, REQ_PDF);
+            } catch (Throwable t) {
+                try {
+                    Intent i = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/pdf");
+                    act.startActivityForResult(Intent.createChooser(i, "Elegir ticket en PDF"), REQ_PDF);
+                } catch (Throwable t2) { error("no hay explorador de archivos"); }
+            }
+        });
+    }
+
+    /** Dibuja las páginas del PDF (hasta 3, una debajo de otra) en una imagen blanca para leerla. */
+    private Bitmap pdfAImagen(Uri u) throws Exception {
+        try (android.os.ParcelFileDescriptor fd = act.getContentResolver().openFileDescriptor(u, "r");
+             android.graphics.pdf.PdfRenderer r = new android.graphics.pdf.PdfRenderer(fd)) {
+            int n = Math.min(3, r.getPageCount()), ancho = 1240;
+            if (n == 0) throw new Exception("el PDF está vacío");
+            Bitmap[] ps = new Bitmap[n];
+            int alto = 0;
+            for (int i = 0; i < n; i++) {
+                android.graphics.pdf.PdfRenderer.Page pg = r.openPage(i);
+                float k = (float) ancho / pg.getWidth();
+                int h = Math.min(Math.round(pg.getHeight() * k), 7000);
+                Bitmap b = Bitmap.createBitmap(ancho, h, Bitmap.Config.ARGB_8888);
+                b.eraseColor(android.graphics.Color.WHITE);
+                android.graphics.Matrix m = new android.graphics.Matrix();
+                m.setScale(k, k);
+                pg.render(b, null, m, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
+                pg.close();
+                ps[i] = b;
+                alto += h;
+                if (alto > 9000) { n = i + 1; break; }
+            }
+            Bitmap todo = Bitmap.createBitmap(ancho, alto, Bitmap.Config.ARGB_8888);
+            android.graphics.Canvas c = new android.graphics.Canvas(todo);
+            c.drawColor(android.graphics.Color.WHITE);
+            int y = 0;
+            for (int i = 0; i < n; i++) { c.drawBitmap(ps[i], 0, y, null); y += ps[i].getHeight(); ps[i].recycle(); }
+            return todo;
+        }
+    }
+
     /** Lo llama MainActivity desde onActivityResult; devuelve true si era nuestro. */
     public boolean resultado(int req, int code, Intent data) {
+        if (req == REQ_PDF) {
+            if (code != Activity.RESULT_OK || data == null || data.getData() == null) { js("window.__ticket&&window.__ticket(null)"); return true; }
+            js("window.__ticketLeyendo&&window.__ticketLeyendo()");
+            Uri u = data.getData();
+            new Thread(() -> {
+                try { leer(pdfAImagen(u)); }
+                catch (SecurityException e) { error("ese PDF está protegido"); }
+                catch (Throwable t) { error("no se pudo abrir el PDF (" + t.getMessage() + ")"); }
+            }).start();
+            return true;
+        }
         if (req != REQ) return false;
         if (code != Activity.RESULT_OK || data == null) { js("window.__ticket&&window.__ticket(null)"); return true; }
         js("window.__ticketLeyendo&&window.__ticketLeyendo()");
@@ -66,14 +124,13 @@ public class Escaner {
             try {
                 GmsDocumentScanningResult r = GmsDocumentScanningResult.fromActivityResultIntent(data);
                 if (r == null || r.getPages() == null || r.getPages().isEmpty()) { js("window.__ticket&&window.__ticket(null)"); return; }
-                leer(r.getPages().get(0).getImageUri());
+                leer(cargar(r.getPages().get(0).getImageUri(), 2000));
             } catch (Throwable t) { error(t.toString()); }
         }).start();
         return true;
     }
 
-    private void leer(Uri u) throws Exception {
-        Bitmap bm = cargar(u, 2000);
+    private void leer(Bitmap bm) throws Exception {
         InputImage img = InputImage.fromBitmap(bm, 0);
         TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS).process(img)
                 .addOnSuccessListener(t -> new Thread(() -> {
@@ -86,7 +143,9 @@ public class Escaner {
                                 if (bx != null) o.put("x0", bx.left).put("y0", bx.top).put("x1", bx.right).put("y1", bx.bottom);
                                 lineas.put(o);
                             }
-                        Bitmap peq = escalar(bm, 1100);
+                        Bitmap peq = bm.getHeight() > bm.getWidth() * 2
+                                ? escalar(bm, Math.max(1100, Math.round(1100f * bm.getHeight() / bm.getWidth() / 2)))
+                                : escalar(bm, 1100);
                         ByteArrayOutputStream out = new ByteArrayOutputStream();
                         peq.compress(Bitmap.CompressFormat.JPEG, 62, out);
                         JSONObject res = new JSONObject()

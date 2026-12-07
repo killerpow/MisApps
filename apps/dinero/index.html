@@ -245,7 +245,7 @@ function editTx(tx,tipo,pre){
   const cartOpts=sel=>S.cart.map(c=>`<option value="${c.id}"${c.id===sel?' selected':''}>${icoT(c)} ${esc(c.nom)}</option>`).join('');
   const defCart=tx?tx.cart:pre&&pre.cart&&cartOf(pre.cart)?pre.cart:(S.cfg.ultCart&&cartOf(S.cfg.ultCart)?S.cfg.ultCart:S.cart[0]&&S.cart[0].id);
   abrir(`<h2>${nuevoTx?'Nuevo movimiento':'Editar movimiento'}<button class="x" data-a="cerrar">✕</button></h2>
-  ${pre&&pre.ticket?`<div style="background:var(--acc2,#fef3c7);color:#78350f;border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:14px"><b>🧾 Leído del ticket.</b> Revisa y pulsa Guardar.${pre.ticket.pago?' Pagado con '+pre.ticket.pago+'.':''}<label style="display:flex;gap:8px;align-items:center;margin-top:6px;font-weight:600"><input type="checkbox" id="tDirecto"${S.cfg.ticketDirecto?' checked':''}> Las próximas veces, guardar directamente</label></div>`:nuevoTx?`<button type="button" class="btn sec full" id="tScan" style="margin-bottom:10px">🧾 Escanear ticket</button>`:''}
+  ${pre&&pre.ticket?`<div style="background:var(--acc2,#fef3c7);color:#78350f;border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:14px"><b>🧾 Leído del ticket.</b> Revisa y pulsa Guardar.${pre.ticket.pago?' Pagado con '+pre.ticket.pago+'.':''}<label style="display:flex;gap:8px;align-items:center;margin-top:6px;font-weight:600"><input type="checkbox" id="tDirecto"${S.cfg.ticketDirecto?' checked':''}> Las próximas veces, guardar directamente</label></div>`:nuevoTx?`<div style="display:flex;gap:8px;margin-bottom:10px"><button type="button" class="btn sec" id="tScan" style="flex:1">🧾 Escanear ticket</button><button type="button" class="btn sec" id="tPdf" style="flex:1">📄 Ticket en PDF</button></div>`:''}
   <div class="seg"><button data-t="g" class="g">Gasto</button><button data-t="i" class="i">Ingreso</button><button data-t="tr" class="tr">Transferencia</button></div>
   <input class="amt" id="tImp" inputmode="decimal" placeholder="0,00" value="${tx?String(tx.imp).replace('.',','):pre&&pre.imp?(pre.ticket?(+pre.imp).toFixed(2):String(pre.imp)).replace('.',','):''}">
   <div class="mut sm" style="text-align:center;margin:-4px 0 10px">${esc(S.cfg.mon)}</div>
@@ -318,6 +318,7 @@ function editTx(tx,tipo,pre){
   ['ctaTot','ctaProp'].forEach(i=>$('#'+i).oninput=()=>{cta.tocado=true;ctaCalc()});$('#ctaPropYo').onchange=()=>{cta.tocado=true;ctaCalc()};
   panel.querySelectorAll('[data-pp]').forEach(b=>b.onclick=()=>{const tot=nume($('#ctaTot').value);$('#ctaProp').value=+b.dataset.pp?coma(r2(tot*b.dataset.pp/100)):'';cta.tocado=true;ctaCalc()});
   if($('#tScan'))$('#tScan').onclick=()=>{cerrar();escanearTicket()};
+  if($('#tPdf'))$('#tPdf').onclick=()=>{cerrar();ticketPdf()};
   if($('#tDirecto'))$('#tDirecto').onchange=e=>{S.cfg.ticketDirecto=e.target.checked;save()};
   pint();if(nuevoTx&&!(pre&&pre.ticket&&pre.imp))setTimeout(()=>$('#tImp').focus(),150);
   $('#tOk').onclick=()=>{
@@ -445,6 +446,41 @@ function escanearTicket(){
       const lineas=(data.lines||[]).map(l=>({t:l.text.trim(),x0:l.bbox.x0,y0:l.bbox.y0,x1:l.bbox.x1,y1:l.bbox.y1}));
       tkResultado({img,lineas});
     }catch(e){tkEspera(false);tkTess=null;toast('No se pudo leer el ticket ('+(e&&e.message||'error')+')')}};
+  inp.click();
+}
+/* ---------- Ticket descargado en PDF ----------
+   Android: el móvil dibuja el PDF y lee su texto sin internet (Escaner.leerPdf).
+   Web/iPhone: pdf.js saca el texto del PDF; si es un PDF escaneado (sin texto), se lee la imagen con Tesseract. */
+const PDFJS='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/';
+function ticketPdf(){
+  if(window.Escaner&&window.Escaner.leerPdf){tkLeyendo=false;tkEspera(true,'Abriendo el PDF…');
+    try{window.Escaner.leerPdf()}catch(e){tkEspera(false);toast('No se pudo abrir el selector')}
+    const fin=()=>{if(!document.hidden){document.removeEventListener('visibilitychange',fin);setTimeout(()=>{if(tkCarga&&!tkLeyendo)tkEspera(false)},2500)}};
+    document.addEventListener('visibilitychange',fin);return}
+  const inp=document.createElement('input');inp.type='file';inp.accept='application/pdf,.pdf';
+  inp.onchange=async()=>{const f=inp.files[0];if(!f)return;tkEspera(true,'Leyendo el PDF…');
+    try{
+      if(!window.pdfjsLib)await new Promise((ok,ko)=>{const s=document.createElement('script');s.src=PDFJS+'pdf.min.js';s.onload=ok;s.onerror=()=>ko(new Error('sin conexión'));document.head.appendChild(s)});
+      pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';
+      const doc=await pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;
+      const n=Math.min(3,doc.numPages),lineas=[],cvs=[];let dy=0,ancho=0;
+      for(let i=1;i<=n;i++){const pg=await doc.getPage(i),vp=pg.getViewport({scale:2});
+        const tc=await pg.getTextContent();
+        for(const it of tc.items){const t=(it.str||'').trim();if(!t)continue;
+          const [x,y]=vp.convertToViewportPoint(it.transform[4],it.transform[5]),h=Math.abs(it.transform[3]||it.height||8)*2,w=(it.width||t.length*5)*2;
+          lineas.push({t,x0:x,y0:dy+y-h,x1:x+w,y1:dy+y})}
+        const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+        await pg.render({canvasContext:x,viewport:vp}).promise;cvs.push(c);dy+=vp.height;ancho=Math.max(ancho,vp.width)}
+      /* una sola imagen con las páginas, para guardarla con el gasto */
+      const k=Math.min(1,1100/ancho),todo=document.createElement('canvas');todo.width=Math.round(ancho*k);todo.height=Math.round(dy*k);
+      const tx=todo.getContext('2d');tx.fillStyle='#fff';tx.fillRect(0,0,todo.width,todo.height);let y=0;for(const c of cvs){tx.drawImage(c,0,y*k,c.width*k,c.height*k);y+=c.height}
+      const img=todo.toDataURL('image/jpeg',.62);
+      if(lineas.length>3){tkResultado({img,lineas});return}
+      /* PDF escaneado: sin texto dentro → leer la imagen */
+      await tkScript(TESS);if(!tkTess)tkTess=Tesseract.createWorker('spa');const w=await tkTess;
+      const {data}=await w.recognize(cvs[0]);
+      tkResultado({img,lineas:(data.lines||[]).map(l=>({t:l.text.trim(),x0:l.bbox.x0,y0:l.bbox.y0,x1:l.bbox.x1,y1:l.bbox.y1}))});
+    }catch(e){tkEspera(false);toast('No se pudo leer el PDF ('+(e&&e.message||'error')+')')}};
   inp.click();
 }
 /* ---------- Vistas ---------- */
