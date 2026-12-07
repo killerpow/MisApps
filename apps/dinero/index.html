@@ -1046,7 +1046,11 @@ window.widgetDatos=()=>{
   if(wc){const lc=delMes(m,wc.id);return {t:'Mi Dinero · '+wc.nom,g:fmt(saldo(wc.id)),gs:MES[+m.slice(5)-1][0].toUpperCase()+MES[+m.slice(5)-1].slice(1)+': +'+fmt(suma(lc.filter(t=>t.cart===wc.id),'i'))+' · −'+fmt(suma(lc.filter(t=>t.cart===wc.id),'g')),b:'+ Anotar',ba:'anotar',l:L.slice(0,4)}}
   return {g:fmt(total()),gs:MES[+m.slice(5)-1][0].toUpperCase()+MES[+m.slice(5)-1].slice(1)+': +'+fmt(ing)+' · −'+fmt(gas),b:'+ Anotar',ba:'anotar',l:L.slice(0,4)};
 };
-window.widgetAccion=a=>{if(a==='anotar'){cerrar();editTx(null)}};
+window.widgetAccion=a=>{if(a==='anotar'){cerrar();editTx(null)}
+  else if(String(a).startsWith('enlace:')){try{const u=new URL(String(a).slice(7).replace(/^midinero:\/\//,'https://x/')),q=u.searchParams,tipo=u.pathname.includes('gasto')?'g':'i';
+    const imp=parseFloat(q.get('imp'))||0,cat=q.get('cat')||'';cerrar();
+    editTx(null,tipo,{imp:imp?imp.toFixed(2):'',nota:q.get('nota')||'',fecha:q.get('fecha')||'',cat:S.cat.some(c=>c.id===cat)?cat:''});
+    setTimeout(()=>{try{toast('📥 Recibido de Mis Trabajos: revisa la cuenta y pulsa Guardar')}catch(e){}},300)}catch(e){}}};
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a=ico3dSi],[data-a=ico3dNo]');if(!b)return;e.stopPropagation();
   if(b.dataset.a==='ico3dSi'){const n=await ponerIconos3D();toast(n?'✨ '+n+' iconos 3D puestos':'Todas tienen ya imagen')}
   else{const n=quitarIconos3D();toast(n?'Vuelven los emojis en '+n:'No hay iconos 3D puestos automáticamente')}},true);

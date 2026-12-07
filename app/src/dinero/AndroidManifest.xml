@@ -1,6 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
+        <!-- Recibe ingresos que mandan otras apps (Mis Trabajos): midinero://ingreso?imp=…&nota=…&fecha=… -->
+        <activity android:name=".MainActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="midinero" />
+            </intent-filter>
+        </activity>
         <!-- Descarga al instalar el lector de texto de Google, para leer los tickets sin esperar -->
         <meta-data
             android:name="com.google.mlkit.vision.DEPENDENCIES"

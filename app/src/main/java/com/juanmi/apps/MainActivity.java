@@ -207,6 +207,11 @@ public class MainActivity extends Activity {
             if (a != null && !a.isEmpty()) { accionWidget = a; lanzarAccionWidget(); }
             return true;
         }
+        // Enlaces midinero://… que manda otra app (p. ej. Mis Trabajos → ingreso en Mi Dinero)
+        if (Intent.ACTION_VIEW.equals(i.getAction()) && i.getData() != null && "midinero".equals(i.getData().getScheme())) {
+            accionWidget = "enlace:" + i.getData().toString(); lanzarAccionWidget();
+            return true;
+        }
         if (ACT_RESTORE.equals(i.getAction())) { web.postDelayed(this::pickBackup, 600); return true; }
         if (ACT_BACKUP.equals(i.getAction())) { web.postDelayed(() -> doBackup(true), 1200); return true; }
         return false;

@@ -124,6 +124,7 @@
     <div><b id="rCobrar">0 €</b><span>Por cobrar</span></div>
   </div>
 
+  <button class="btn btn-cuentas" id="btnMaterial" hidden style="border-color:var(--rojo);color:var(--rojo)"></button>
   <button class="btn btn-cuentas" id="btnCuentas">💰 Total trabajo cobrado</button>
 
   <div class="acciones">
@@ -182,6 +183,8 @@
 
     <label for="fPagar">A pagar (material, ayudante, gastos…) (€)</label>
     <input id="fPagar" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0,00">
+    <label style="display:flex;gap:10px;align-items:center;margin-top:10px;font-weight:600;font-size:15px"><input type="checkbox" id="fMatPag" style="width:22px;height:22px"> 🧾 Material ya pagado en la tienda</label>
+    <label style="display:flex;gap:10px;align-items:center;margin-top:10px;font-weight:600;font-size:15px"><input type="checkbox" id="fSolo" style="width:22px;height:22px"> 👤 Trabajo solo mío (no se reparte)</label>
 
     <label>Cobro</label>
     <div class="opciones">
@@ -215,6 +218,14 @@
   </div>
 </div>
 
+<div class="capa" id="capaMaterial">
+  <div class="hoja">
+    <h2>🧾 Material sin pagar</h2>
+    <div id="maLista"></div>
+    <div style="display:flex;gap:8px;margin-top:14px"><button class="btn btn-sec" style="flex:1" id="maCerrar">Cerrar</button><button class="btn btn-prim" style="flex:1;background:var(--verde)" id="maTodo">✔ Todo pagado</button></div>
+  </div>
+</div>
+
 <div class="capa" id="capaCuentas">
   <div class="hoja">
     <h2>💰 Total trabajo cobrado</h2>
@@ -238,6 +249,8 @@
     <input id="coExtra" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0,00">
     <label for="coPagar">A pagar (material, ayudante…) (€)</label>
     <input id="coPagar" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0,00">
+    <label style="display:flex;gap:10px;align-items:center;margin-top:10px;font-weight:600;font-size:15px"><input type="checkbox" id="coMatPag" style="width:22px;height:22px"> 🧾 Material ya pagado</label>
+    <label style="display:flex;gap:10px;align-items:center;margin-top:10px;font-weight:600;font-size:15px"><input type="checkbox" id="coSolo" style="width:22px;height:22px"> 👤 Lo he cobrado yo solo (no se reparte)</label>
     <div id="coTot" style="margin-top:10px;font-weight:700;text-align:center"></div>
     <div class="pie" style="margin-top:12px">
       <button type="button" class="btn btn-sec" id="coNo">Cancelar</button>
@@ -415,7 +428,22 @@
 
   const getOrden = t => (typeof t.orden==='number') ? t.orden : -(t.fecha||0);
   const porPrioridad = (a,b) => ((b.urgente?1:0)-(a.urgente?1:0)) || (getOrden(a)-getOrden(b));
+  /* Material pendiente de pagar en la tienda */
+  const matPend=()=>trabajos.filter(t=>Number(t.pagar)>0&&!t.materialPagado);
+  function pintarMaterial(){const L=matPend(),b=$('#btnMaterial');b.hidden=!L.length;
+    if(L.length)b.textContent='🧾 Material sin pagar: '+euros(L.reduce((s,t)=>s+(Number(t.pagar)||0),0))+' · '+L.length+' trabajo'+(L.length>1?'s':'');
+    const A=window.AndroidApp;if(A&&A.programarAviso){try{if(L.length){const d=new Date();d.setDate(d.getDate()+(d.getHours()>=19?1:0));d.setHours(19,0,0,0);
+      A.programarAviso('material',d.getTime(),'🧾 Tienes material sin pagar',euros(L.reduce((s,t)=>s+(Number(t.pagar)||0),0))+' en '+L.length+' trabajo'+(L.length>1?'s':'')+'. Cuando lo pagues, márcalo en Mis Trabajos.')}else A.cancelarAviso('material')}catch(e){}}}
+  function abrirMaterial(){const L=matPend();
+    $('#maLista').innerHTML=L.length?L.map(t=>`<div class="cu-tr" style="align-items:center"><span>${esc(t.cliente||'Sin nombre')}${t.motivo?' – '+esc(String(t.motivo).slice(0,40)):''}</span><span style="white-space:nowrap"><b style="color:var(--rojo)">${euros(t.pagar)}</b> <button class="btn btn-sec btn-peq" data-mp="${t.id}">✔ Pagado</button></span></div>`).join(''):'<div class="vacio">Todo el material está pagado. 👍</div>';
+    $('#capaMaterial').classList.add('ver')}
+  $('#btnMaterial').onclick=abrirMaterial;
+  $('#maCerrar').onclick=()=>$('#capaMaterial').classList.remove('ver');
+  $('#maLista').onclick=async e=>{const b=e.target.closest('[data-mp]');if(!b)return;const t=trabajos.find(x=>x.id===b.dataset.mp);if(!t)return;await guardar({...t,materialPagado:true,materialPagadoEl:Date.now()});toast('🧾 Material pagado');setTimeout(abrirMaterial,250)};
+  $('#maTodo').onclick=async()=>{const L=matPend();if(!L.length||!confirm('¿Marcar como pagado el material de '+L.length+' trabajo(s)?'))return;for(const t of L)await guardar({...t,materialPagado:true,materialPagadoEl:Date.now()});toast('🧾 Todo el material pagado');setTimeout(abrirMaterial,250)};
+
   function pintar(){
+    pintarMaterial();
     const todo = [...trabajos].sort(porPrioridad);
     const orden = todo.filter(t=>!t.archivado);
     const pend = orden.filter(t=>!t.completado);
@@ -452,7 +480,7 @@
             ${t.dir?`<div class="tel">📍 ${esc(t.dir)}</div>`:''}
           </div>
           <div class="derecha">
-            <div class="precio">${euros(t.precio)}</div>${Number(t.extra)>0?`<div style="font-size:12px;color:var(--verde);font-weight:600;text-align:right">+ ${euros(t.extra)} propina</div>`:''}${Number(t.pagar)>0?`<div style="font-size:12px;color:var(--rojo);font-weight:600;text-align:right">− ${euros(t.pagar)} a pagar</div>`:''}
+            <div class="precio">${euros(t.precio)}</div>${Number(t.extra)>0?`<div style="font-size:12px;color:var(--verde);font-weight:600;text-align:right">+ ${euros(t.extra)} propina</div>`:''}${Number(t.pagar)>0?`<div style="font-size:12px;color:var(--rojo);font-weight:600;text-align:right">− ${euros(t.pagar)} a pagar${t.materialPagado?' ✔':' ⏳'}</div>`:''}${t.solo?`<div style="font-size:12px;color:var(--gris);text-align:right">👤 solo mío</div>`:''}
             <div class="mover" ${enHist?'style="display:none"':''}>
               <button data-a="subir" data-id="${t.id}" aria-label="Subir" ${puedeSubir?'':'disabled'}>▲</button>
               <button data-a="bajar" data-id="${t.id}" aria-label="Bajar" ${puedeBajar?'':'disabled'}>▼</button>
@@ -631,7 +659,7 @@
     const d=new Date(t?.fecha||Date.now());
     $('#formFecha').textContent = (t?'Apuntado el ':'Fecha: ') + cap(fechaLarga(d)) + ' · ' + hora(d);
     $('#fCliente').value=t?.cliente||''; $('#fTel').value=t?.tel||''; $('#fDir').value=t?.dir||'';
-    $('#fMotivo').value=t?.motivo||''; $('#fPrecio').value=t?.precio??''; $('#fPagar').value=t?.pagar||''; $('#fExtra').value=t?.extra||'';
+    $('#fMotivo').value=t?.motivo||''; $('#fPrecio').value=t?.precio??''; $('#fPagar').value=t?.pagar||''; $('#fExtra').value=t?.extra||''; $('#fMatPag').checked=!!t?.materialPagado; $('#fSolo').checked=!!t?.solo;
     document.querySelector(`input[name=cobro][value=${t?.cobro==='cobrado'?'cobrado':'pendiente'}]`).checked=true;
     $('#mats').innerHTML='';
     (t?.materiales?.length?t.materiales:[{}]).forEach(filaMat);
@@ -646,7 +674,7 @@
   function abrirCobro(t,terminar){
     cobrando={t,terminar};
     $('#coCli').textContent=(t.cliente||'Sin nombre')+(t.motivo?' – '+String(t.motivo).slice(0,50):'');
-    $('#coImp').value=t.precio||''; $('#coExtra').value=t.extra||''; $('#coPagar').value=t.pagar||'';
+    $('#coImp').value=t.precio||''; $('#coExtra').value=t.extra||''; $('#coPagar').value=t.pagar||''; $('#coMatPag').checked=!!t.materialPagado; $('#coSolo').checked=!!t.solo;
     $('#coSi').textContent=terminar?'✅ Hecho y cobrado':'Confirmar cobro';
     coTotal(); $('#capaCobrar').classList.add('ver');
   }
@@ -660,7 +688,7 @@
   $('#coNo').onclick=()=>{ $('#capaCobrar').classList.remove('ver'); cobrando=null; };
   $('#coSi').onclick=()=>{
     if(!cobrando) return; const {t,terminar}=cobrando;
-    let n={...t, precio:numV('#coImp'), extra:numV('#coExtra'), pagar:numV('#coPagar'), cobro:'cobrado'};
+    let n={...t, precio:numV('#coImp'), extra:numV('#coExtra'), pagar:numV('#coPagar'), materialPagado:$('#coMatPag').checked, solo:$('#coSolo').checked, cobro:'cobrado'};
     if(terminar) n={...n, completado:true, completadoEl:t.completadoEl||Date.now(), archivado:true, archivadoEl:Date.now()};
     guardar(n); $('#capaCobrar').classList.remove('ver'); cobrando=null;
     toast(terminar?'✅ Hecho y cobrado: pasado al historial':'💶 Cobrado: '+euros(n.precio+n.extra));
@@ -707,6 +735,7 @@
       precio: parseFloat(String($('#fPrecio').value).replace(',','.'))||0,
       pagar: parseFloat(String($('#fPagar').value).replace(',','.'))||0,
       extra: parseFloat(String($('#fExtra').value).replace(',','.'))||0,
+      materialPagado: $('#fMatPag').checked, solo: $('#fSolo').checked,
       cobro: document.querySelector('input[name=cobro]:checked').value,
       completado: editando?.completado||false,
       completadoEl: editando?.completadoEl||null,
@@ -949,47 +978,76 @@
     return [0,Infinity];}
   function cuNombre(p){const n=new Date(),m=d=>cap(d.toLocaleDateString('es-ES',{month:'long',year:'numeric'}));
     return p==='sin'?'Pendiente de repartir':p==='mes'?m(n):p==='ant'?m(new Date(n.getFullYear(),n.getMonth()-1,1)):p==='ano'?'Año '+n.getFullYear():'Desde el principio'}
+  /* Lo repartido de cada trabajo: [{ts, c (cobrado), p (a pagar)}]. Si después se añade una propina
+     o se cambia el importe, la diferencia vuelve a salir en «Sin repartir». */
+  const cobT=t=>(Number(t.precio)||0)+(Number(t.extra)||0), pagT=t=>Number(t.pagar)||0;
+  function repartosDe(t){if(Array.isArray(t.repartos))return t.repartos;
+    if(t.repartidoEl)return [{ts:t.repartidoEl,c:Number(t.precio)||0,p:pagT(t)}];  /* repartos antiguos: sin la propina */
+    return []}
+  const r2=n=>Math.round(n*100)/100;
+  function pendienteDe(t){const R=repartosDe(t);return {c:r2(cobT(t)-R.reduce((s,x)=>s+x.c,0)),p:r2(pagT(t)-R.reduce((s,x)=>s+x.p,0)),ya:R.length>0}}
   function cuPintar(){
     $('#cuPer').innerHTML=[['sin','Sin repartir'],['rep','Repartos hechos'],['mes','Este mes'],['ant','Mes pasado'],['ano','Este año'],['todo','Todo']].map(([k,n])=>`<button data-p="${k}" class="${k===cuPer?'on':''}">${n}</button>`).join('');
     if(cuPer==='rep')return cuRepartos();
     const [a,b]=cuRango(cuPer);
-    const cob=trabajos.filter(t=>t.cobro==='cobrado'&&(cuPer==='sin'?!t.repartidoEl:cuandoCobrado(t)>=a&&cuandoCobrado(t)<b)).sort((x,y)=>cuandoCobrado(y)-cuandoCobrado(x));
-    const propinas=cob.reduce((s,t)=>s+(Number(t.extra)||0),0);
-    const total=cob.reduce((s,t)=>s+(Number(t.precio)||0)+(Number(t.extra)||0),0),pagar=cob.reduce((s,t)=>s+(Number(t.pagar)||0),0),neto=total-pagar,cada=neto/2;
+    let filas;
+    if(cuPer==='sin') filas=trabajos.filter(t=>t.cobro==='cobrado').map(t=>{const d=pendienteDe(t);return {t,c:d.c,p:d.p,ya:d.ya}}).filter(x=>x.c!==0||x.p!==0);
+    else filas=trabajos.filter(t=>t.cobro==='cobrado'&&cuandoCobrado(t)>=a&&cuandoCobrado(t)<b).map(t=>({t,c:cobT(t),p:pagT(t),ya:repartosDe(t).length>0}));
+    filas.sort((x,y)=>cuandoCobrado(y.t)-cuandoCobrado(x.t));
+    const total=r2(filas.reduce((s,x)=>s+x.c,0)),pagar=r2(filas.reduce((s,x)=>s+x.p,0)),neto=r2(total-pagar);
+    const netoSolo=r2(filas.filter(x=>x.t.solo).reduce((s,x)=>s+x.c-x.p,0)),netoComp=r2(neto-netoSolo),cada=r2(netoComp/2),mio=r2(cada+netoSolo);
+    const propinas=cuPer==='sin'?0:filas.reduce((s,x)=>s+(Number(x.t.extra)||0),0);
+    const sinPagar=filas.filter(x=>pagT(x.t)>0&&!x.t.materialPagado).reduce((s,x)=>s+pagT(x.t),0);
     const pendCobrar=trabajos.filter(t=>t.cobro!=='cobrado').reduce((s,t)=>s+(Number(t.precio)||0),0);
-    $('#cuDatos').innerHTML=`<div style="font-size:13px;color:var(--gris);margin-bottom:4px">${esc(cuNombre(cuPer))} · ${cob.length} trabajo${cob.length===1?'':'s'} cobrado${cob.length===1?'':'s'}</div>
+    const linea=x=>{const t=x.t,parcial=cuPer==='sin'&&x.ya;return `<div class="cu-tr"><span>${new Date(cuandoCobrado(t)).toLocaleDateString('es-ES',{day:'numeric',month:'numeric'})} · ${esc(t.cliente||'Sin nombre')}${t.motivo?' – '+esc(String(t.motivo).slice(0,40)):''}${parcial?' <small style="color:var(--naranja)">(lo nuevo)</small>':''}</span><span style="white-space:nowrap">${x.ya&&cuPer!=='sin'?'<span title="Ya repartido">🤝</span> ':''}${parcial?`<b>${euros(x.c)}</b>${x.p?` <span style="color:var(--rojo)">−${euros(x.p)}</span>`:''}`:`<b>${euros(t.precio)}</b>${Number(t.extra)>0?` <span style="color:var(--verde)">+${euros(t.extra)}</span>`:''}${pagT(t)>0?` <span style="color:var(--rojo)">−${euros(t.pagar)}</span>${t.materialPagado?'':' <span title="Material sin pagar">⏳</span>'}`:''}`}</span></div>`};
+    const lineaTxt=x=>{const t=x.t;return `• ${t.cliente||'Sin nombre'}${t.motivo?' – '+String(t.motivo).replace(/\s+/g,' ').slice(0,40):''}: ${cuPer==='sin'&&x.ya?euros(x.c)+' (añadido después)':euros(t.precio)+(Number(t.extra)>0?' + propina '+euros(t.extra):'')}${x.p?' (a pagar '+euros(x.p)+')':''}`};
+    $('#cuDatos').innerHTML=`<div style="font-size:13px;color:var(--gris);margin-bottom:4px">${esc(cuNombre(cuPer))} · ${filas.length} trabajo${filas.length===1?'':'s'}</div>
       <div class="cu-fila"><span>💶 Total cobrado${propinas>0?`<br><small style="color:var(--gris)">incluye ${euros(propinas)} de propinas</small>`:''}</span><b>${euros(total)}</b></div>
-      <div class="cu-fila"><span>🧾 Total a pagar</span><b style="color:var(--rojo)">− ${euros(pagar)}</b></div>
+      <div class="cu-fila"><span>🧾 Total a pagar${sinPagar>0?`<br><small style="color:var(--rojo)">⏳ ${euros(sinPagar)} de material aún sin pagar</small>`:''}</span><b style="color:var(--rojo)">− ${euros(pagar)}</b></div>
       <div class="cu-fila"><span>Queda (cobrado − a pagar)</span><b>${euros(neto)}</b></div>
-      <div class="cu-total"><span><b style="font-size:15px;color:var(--tinta)">🤝 A repartir</b><br><span style="font-size:13px;color:var(--gris)">${euros(neto)} ÷ 2</span></span><b>${euros(cada)} cada uno</b></div>
-      ${cuPer==='sin'&&cob.length?`<button class="btn btn-prim" id="cuRepartir" style="width:100%;margin-top:10px;background:var(--verde)">🤝 Repartir ${euros(cada)} cada uno</button>`:''}
+      <div class="cu-total"><span><b style="font-size:15px;color:var(--tinta)">🤝 A repartir</b><br><span style="font-size:13px;color:var(--gris)">${euros(netoComp)} ÷ 2</span></span><b>${euros(cada)} cada uno</b></div>
+      ${netoSolo?`<div class="cu-fila"><span>👤 Solo tuyo (no se reparte)</span><b>${euros(netoSolo)}</b></div><div class="cu-fila"><span><b>Total para ti</b></span><b style="color:var(--verde)">${euros(mio)}</b></div>`:''}
+      ${cuPer==='sin'&&filas.length?`<button class="btn btn-prim" id="cuRepartir" style="width:100%;margin-top:10px;background:var(--verde)">🤝 Repartir${netoSolo?' · para ti '+euros(mio):' '+euros(cada)+' cada uno'}</button>`:''}
       ${pendCobrar>0?`<div style="font-size:13px;color:var(--gris);margin-top:8px">Aún queda por cobrar: ${euros(pendCobrar)} (no entra en estas cuentas)</div>`:''}
-      ${cob.length?`<div class="etiqueta" style="margin-top:14px">Trabajos cobrados</div>${cob.map(t=>`<div class="cu-tr"><span>${new Date(cuandoCobrado(t)).toLocaleDateString('es-ES',{day:'numeric',month:'numeric'})} · ${esc(t.cliente||'Sin nombre')}${t.motivo?' – '+esc(String(t.motivo).slice(0,40)):''}</span><span style="white-space:nowrap">${t.repartidoEl&&cuPer!=='sin'?'<span title="Ya repartido">🤝</span> ':''}<b>${euros(t.precio)}</b>${Number(t.extra)>0?` <span style="color:var(--verde)">+${euros(t.extra)}</span>`:''}${Number(t.pagar)>0?` <span style="color:var(--rojo)">−${euros(t.pagar)}</span>`:''}</span></div>`).join('')}`:'<div class="vacio" style="padding:14px 0">'+(cuPer==='sin'?'Todo lo cobrado ya está repartido. 👍':'No hay trabajos cobrados en este periodo.')+'</div>'}`;
-    const br=$('#cuRepartir');if(br)br.onclick=()=>cuRepartir(cob,total,pagar,neto,cada);
-    const txt=`💰 *Cuentas · ${cuNombre(cuPer)}*\n\n💶 Total cobrado: ${euros(total)}${propinas>0?' (con '+euros(propinas)+' de propinas)':''}\n🧾 Total a pagar: ${euros(pagar)}\n➖ Queda: ${euros(neto)}\n🤝 *A repartir: ${euros(cada)} cada uno*\n\n`+cob.map(t=>`• ${t.cliente||'Sin nombre'}${t.motivo?' – '+String(t.motivo).replace(/\s+/g,' ').slice(0,40):''}: ${euros(t.precio)}${Number(t.extra)>0?' + propina '+euros(t.extra):''}${Number(t.pagar)>0?' (a pagar '+euros(t.pagar)+')':''}`).join('\n');
-    cuTxt=txt; $('#cuWa').href=waLink(txt);
+      ${filas.length?`<div class="etiqueta" style="margin-top:14px">Trabajos cobrados</div>${filas.map(linea).join('')}`:'<div class="vacio" style="padding:14px 0">'+(cuPer==='sin'?'Todo lo cobrado ya está repartido. 👍':'No hay trabajos cobrados en este periodo.')+'</div>'}`;
+    const br=$('#cuRepartir');if(br)br.onclick=()=>cuRepartir(filas,total,pagar,neto,cada,lineaTxt,netoSolo,mio);
+    cuTxt=`💰 *Cuentas · ${cuNombre(cuPer)}*\n\n💶 Total cobrado: ${euros(total)}${propinas>0?' (con '+euros(propinas)+' de propinas)':''}\n🧾 Total a pagar: ${euros(pagar)}\n➖ Queda: ${euros(neto)}\n🤝 *A repartir: ${euros(cada)} cada uno*${netoSolo?'\n👤 Solo mío: '+euros(netoSolo):''}\n\n`+filas.map(lineaTxt).join('\n');
+    $('#cuWa').href=waLink(cuTxt);
   }
-  async function cuRepartir(cob,total,pagar,neto,cada){
-    if(!confirm(`¿Confirmas el reparto?\n\nTotal cobrado: ${euros(total)}\nA pagar: ${euros(pagar)}\nA repartir: ${euros(neto)}\n\n${euros(cada)} para cada uno (${cob.length} trabajo${cob.length===1?'':'s'}).`))return;
+  /* Envía tu parte del reparto a la app Mi Dinero como ingreso (abre Mi Dinero para confirmarlo) */
+  let S_md={};try{S_md=JSON.parse(localStorage.getItem('misTrabajos_md'))||{}}catch(e){}
+  function pasarAMiDinero(ts,imp){
+    if(S_md[ts]&&!confirm('Este reparto ya lo pasaste a Mi Dinero. ¿Pasarlo otra vez?'))return;
+    const d=new Date(ts),f=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    const url='midinero://ingreso?imp='+imp.toFixed(2)+'&fecha='+f+'&nota='+encodeURIComponent('Reparto trabajos '+d.toLocaleDateString('es-ES'))+'&ref='+encodeURIComponent('trab-'+ts)+'&cat=nomina';
+    S_md[ts]=1;try{localStorage.setItem('misTrabajos_md',JSON.stringify(S_md))}catch(e){}
+    const A=window.AndroidApp;if(A&&A.openExternal)A.openExternal(url);else location.href=url;
+  }
+  async function cuRepartir(filas,total,pagar,neto,cada,lineaTxt,netoSolo,mio){
+    if(!confirm(`¿Confirmas el reparto?\n\nTotal cobrado: ${euros(total)}\nA pagar: ${euros(pagar)}\nA repartir: ${euros(neto-netoSolo)}\n\n${euros(cada)} para cada uno${netoSolo?'\nSolo tuyo: '+euros(netoSolo)+'\nTotal para ti: '+euros(mio):''} (${filas.length} trabajo${filas.length===1?'':'s'}).`))return;
     const ts=Date.now();
-    for(const t of cob) await guardar({...t,repartidoEl:ts});
+    for(const x of filas) await guardar({...x.t,repartos:[...repartosDe(x.t),{ts,c:x.c,p:x.p,solo:!!x.t.solo}],repartidoEl:ts});
     toast('🤝 Reparto hecho: '+euros(cada)+' cada uno');
-    cuTxt=`🤝 *Reparto hecho el ${new Date(ts).toLocaleDateString('es-ES')}*\n\n💶 Total cobrado: ${euros(total)}\n🧾 Total a pagar: ${euros(pagar)}\n➖ Queda: ${euros(neto)}\n🤝 *${euros(cada)} para cada uno*\n\n`+cob.map(t=>`• ${t.cliente||'Sin nombre'}${t.motivo?' – '+String(t.motivo).replace(/\s+/g,' ').slice(0,40):''}: ${euros(t.precio)}${Number(t.extra)>0?' + propina '+euros(t.extra):''}${Number(t.pagar)>0?' (a pagar '+euros(t.pagar)+')':''}`).join('\n');
-    cuPer='rep';setTimeout(()=>{cuPintar();},300);
+    cuTxt=`🤝 *Reparto hecho el ${new Date(ts).toLocaleDateString('es-ES')}*\n\n💶 Total cobrado: ${euros(total)}\n🧾 Total a pagar: ${euros(pagar)}\n➖ Queda: ${euros(neto)}\n🤝 *${euros(cada)} para cada uno*\n\n`+filas.map(lineaTxt).join('\n');
+    cuPer='rep';setTimeout(()=>{cuPintar();if(confirm('¿Pasar tu parte ('+euros(mio)+') a Mi Dinero como ingreso?'))pasarAMiDinero(ts,mio);},400);
   }
   function cuRepartos(){
-    const g={};trabajos.filter(t=>t.repartidoEl).forEach(t=>(g[t.repartidoEl]=g[t.repartidoEl]||[]).push(t));
+    const g={};trabajos.forEach(t=>repartosDe(t).forEach(x=>(g[x.ts]=g[x.ts]||[]).push({t,c:x.c,p:x.p,solo:!!x.solo})));
     const ks=Object.keys(g).map(Number).sort((a,b)=>b-a);
-    const tot=L=>{const c=L.reduce((s,t)=>s+(Number(t.precio)||0)+(Number(t.extra)||0),0),p=L.reduce((s,t)=>s+(Number(t.pagar)||0),0);return {c,p,n:c-p,e:(c-p)/2}};
+    const tot=L=>{const c=r2(L.reduce((s,x)=>s+x.c,0)),p=r2(L.reduce((s,x)=>s+x.p,0)),so=r2(L.filter(x=>x.solo).reduce((s,x)=>s+x.c-x.p,0)),e=r2((c-p-so)/2);return {c,p,n:c-p,e,so,mio:r2(e+so)}};
     $('#cuDatos').innerHTML=ks.length?ks.map((k,i)=>{const L=g[k],x=tot(L);return `<div style="border:1px solid var(--linea);border-radius:12px;padding:10px 12px;margin-bottom:8px">
       <div style="display:flex;justify-content:space-between;align-items:baseline"><b>🤝 ${new Date(k).toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'})}</b><b style="color:var(--verde)">${euros(x.e)} c/u</b></div>
-      <div style="font-size:13px;color:var(--gris);margin-top:2px">${L.length} trabajo${L.length===1?'':'s'} · cobrado ${euros(x.c)} · a pagar ${euros(x.p)}</div>
-      ${i===0?`<button class="btn btn-sec btn-peq" data-deshacer="${k}" style="margin-top:8px">Deshacer este reparto</button>`:''}</div>`}).join(''):'<div class="vacio" style="padding:14px 0">Todavía no has hecho ningún reparto.</div>';
+      <div style="font-size:13px;color:var(--gris);margin-top:2px">${L.length} trabajo${L.length===1?'':'s'} · cobrado ${euros(x.c)} · a pagar ${euros(x.p)}${x.so?' · solo tuyo '+euros(x.so):''}</div>
+      <div style="font-size:14px;margin-top:4px">Para ti: <b>${euros(x.mio)}</b></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button class="btn btn-prim btn-peq" data-md="${k}" data-imp="${x.mio}" style="background:var(--verde)">💸 Pasar a Mi Dinero${S_md[k]?' ✔':''}</button>${i===0?`<button class="btn btn-sec btn-peq" data-deshacer="${k}">Deshacer este reparto</button>`:''}</div></div>`}).join(''):'<div class="vacio" style="padding:14px 0">Todavía no has hecho ningún reparto.</div>';
     if(ks.length){const k=ks[0],x=tot(g[k]);if(!cuTxt||!/Reparto hecho/.test(cuTxt))cuTxt=`🤝 *Reparto del ${new Date(k).toLocaleDateString('es-ES')}*\n\n💶 Total cobrado: ${euros(x.c)}\n🧾 Total a pagar: ${euros(x.p)}\n🤝 *${euros(x.e)} para cada uno*`;}
     $('#cuWa').href=waLink(cuTxt||'');
+    document.querySelectorAll('[data-md]').forEach(b=>b.onclick=()=>pasarAMiDinero(+b.dataset.md,+b.dataset.imp));
     const bd=document.querySelector('[data-deshacer]');
-    if(bd)bd.onclick=async()=>{if(!confirm('¿Deshacer este reparto? Sus trabajos volverán a «Sin repartir».'))return;const k=+bd.dataset.deshacer;
-      for(const t of trabajos.filter(t=>t.repartidoEl===k)){const n={...t};delete n.repartidoEl;await guardar(n);}toast('Reparto deshecho');cuTxt='';cuPer='sin';setTimeout(cuPintar,300)};
+    if(bd)bd.onclick=async()=>{if(!confirm('¿Deshacer este reparto? Lo repartido volverá a «Sin repartir».'))return;const k=+bd.dataset.deshacer;
+      for(const t of trabajos.filter(t=>repartosDe(t).some(x=>x.ts===k))){const n={...t};n.repartos=repartosDe(t).filter(x=>x.ts!==k);
+        if(n.repartos.length)n.repartidoEl=Math.max(...n.repartos.map(x=>x.ts));else{delete n.repartidoEl;delete n.repartos}await guardar(n);}
+      toast('Reparto deshecho');cuTxt='';cuPer='sin';setTimeout(cuPintar,300)};
   }
   $('#btnCuentas').onclick=()=>{cuTxt='';cuPer='sin';cuPintar();waRefrescar();$('#capaCuentas').classList.add('ver')};
   $('#cuPer').onclick=e=>{const b=e.target.closest('button');if(!b)return;cuPer=b.dataset.p;cuPintar()};
