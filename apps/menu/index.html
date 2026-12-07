@@ -437,7 +437,7 @@ function vCompra(){
   sem.compra=sem.compra||{hechos:{},tengo:{},extra:[]};const c=compraDe(sem,sem.platos),hechos=sem.compra.hechos||{};
   const pend=c.items.filter(i=>!i.tengo&&!hechos[i.id]).reduce((s,i)=>s+i.coste,0);
   let h=`<div class="hero"><div class="mut sm">${rangoSem(k)} · ${(SUPER[S.cfg.super]||SUPER.otro)[0]}</div><div class="big">${eur(c.total)}</div><div class="sm mut">Total estimado · quedan ${eur(pend)} por comprar · ${c.items.filter(i=>!i.tengo).length} productos</div></div>
-   <div class="brow" style="margin-bottom:10px"><button class="btn sec" data-a="compartirLista">📤 Compartir lista</button><button class="btn sec" data-a="addExtra">＋ Añadir algo</button></div>`;
+   <div class="brow" style="margin-bottom:10px"><button class="btn" data-a="aMiCompra" style="flex-basis:100%">🛒 Pasar a Mi Compra</button><button class="btn sec" data-a="compartirLista">📤 Compartir lista</button><button class="btn sec" data-a="addExtra">＋ Añadir algo</button></div>`;
   for(const pas of PASILLOS){const its=c.items.filter(i=>i.pas===pas&&!i.tengo).sort((a,b)=>a.nom.localeCompare(b.nom,'es'));if(!its.length)continue;
     h+=`<div class="aisle">${esc(pas)}</div><div class="card" style="padding:4px 12px">${its.map(i=>`<div class="it${hechos[i.id]?' done':''}"><button class="ck${hechos[i.id]?' on':''}" data-a="ck" data-id="${i.id}" aria-label="Marcar">${hechos[i.id]?'✓':''}</button><span class="tx" data-a="prodEd" data-id="${i.id}" style="cursor:pointer;display:flex;gap:10px;align-items:center">${fotoIng(i.id)}<span style="flex:1;min-width:0"><b>${esc(i.nom)}</b><span class="sm mut">${cant(i.q,i.u)} → ${i.paq} × ${cant(i.tam,i.u)} <span class="tag${realDe(i.id)?' ok':''}" style="margin:0">${realDe(i.id)?'real':'aprox.'}</span></span></span></span><span class="am" data-a="prodEd" data-id="${i.id}" style="cursor:pointer">${eur(i.coste)}</span><button class="ib" data-a="tengo" data-id="${i.id}" aria-label="Ya lo tengo" title="Ya lo tengo">🏠</button></div>`).join('')}</div>`}
   const ex=sem.compra.extra||[];
@@ -622,6 +622,17 @@ const ACT={
   addExtra:()=>{abrir(`<h2>Añadir a la lista<button class="x" data-a="cerrar">✕</button></h2><input class="search" id="exT" placeholder="Ej.: Papel de cocina, fruta…"><button class="btn full" style="margin-top:10px" id="exOk">Añadir</button>`);setTimeout(()=>$('#exT').focus(),100);
     const ok=()=>{const v=$('#exT').value.trim();if(!v)return;const s=semAct();s.compra.extra=s.compra.extra||[];s.compra.extra.push({t:v,ok:false});save();cerrar();render()};$('#exOk').onclick=ok;$('#exT').onkeydown=e=>{if(e.key==='Enter')ok()}},
   ckExtra:d=>{const x=semAct().compra.extra[+d.i];x.ok=!x.ok;save();render()},delExtra:d=>{semAct().compra.extra.splice(+d.i,1);save();render()},
+  /* manda a Mi Compra lo que falta por comprar; allí eliges el supermercado y la lista */
+  aMiCompra:()=>{const s=semAct(),c=compraDe(s,s.platos),h=s.compra.hechos||{},PM={'Carne y pescado':'Carne','Huevos y lácteos':'Lácteos y huevos','Conservas':'Despensa'};
+    const its=c.items.filter(i=>!i.tengo&&!h[i.id]).map(i=>{const m=PUENTE.find(x=>x[0]===i.id);
+      if(m){const q=Math.max(.25,Math.round(i.paq/m[2]*4)/4);return {n:m[1],q,p:PM[i.pas]||i.pas}}
+      return {n:i.nom,q:i.paq,p:PM[i.pas]||i.pas,x:cant(i.q,i.u)}});
+    for(const x of (s.compra.extra||[]))if(!x.ok)its.push({n:x.t,q:1,p:'Otros'});
+    if(!its.length){toast('No queda nada por comprar');return}
+    const d={de:'menu',sup:(SUPERS_N[S.cfg.super]||''),sem:rangoSem(V.sem),items:its};
+    const b64=btoa(unescape(encodeURIComponent(JSON.stringify(d)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+    const url='micompra://lista?d='+b64,A=window.AndroidApp;
+    if(A&&A.openExternal){try{A.openExternal(url)}catch(e){toast('No se pudo abrir Mi Compra')}}else location.href='../compra/#enlace='+encodeURIComponent(url)},
   compartirLista:()=>{const s=semAct(),c=compraDe(s,s.platos),h=s.compra.hechos||{};let t=`🛒 Lista de la compra (${rangoSem(V.sem)})\n`;
     for(const p of PASILLOS){const its=c.items.filter(i=>i.pas===p&&!i.tengo&&!h[i.id]);if(its.length)t+=`\n${p}:\n`+its.map(i=>`• ${i.nom} — ${cant(i.q,i.u)}`).join('\n')+'\n'}
     const ex=(s.compra.extra||[]).filter(x=>!x.ok);if(ex.length)t+='\nOtros:\n'+ex.map(x=>'• '+x.t).join('\n')+'\n';t+=`\nTotal estimado: ${eur(c.total)}`;

@@ -526,7 +526,32 @@ try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',aplicar
 window.widgetDatos=()=>{const t=tienda(),l=lista(),tt=totales(l),pend=l.items.filter(i=>!i.c);
   return {t:'Mi Compra · '+t.nom,g:pend.length?pend.length+(pend.length===1?' producto pendiente':' productos pendientes'):'Lista al día',gs:'Total '+eur(tt.t)+(tt.nc?' · en el carrito '+eur(tt.c):''),b:'+ Añadir',ba:'anadir',
     l:pend.slice(0,4).map(i=>{const p=prod(i.pk);return {t:'• '+(p?p.nom:'')+(i.q!==1?' × '+num(i.q,3):'')}})}};
-window.widgetAccion=a=>{if(a==='anadir'){cerrar();V.page=null;render();buscador()}};
+window.widgetAccion=a=>{if(a==='anadir'){cerrar();V.page=null;render();buscador()}
+  else if(String(a).startsWith('enlace:')){try{const u=new URL(String(a).slice(7).replace(/^micompra:\/\//,'https://x/'));let b=(u.searchParams.get('d')||'').replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';
+    recibirDeMenu(JSON.parse(decodeURIComponent(escape(atob(b)))))}catch(e){toast('No se pudo leer la lista recibida')}}};
+/* en la web, Mi Menú abre Mi Compra con #enlace=micompra://… */
+if(location.hash.startsWith('#enlace=')){const u=decodeURIComponent(location.hash.slice(8));try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}setTimeout(()=>window.widgetAccion('enlace:'+u),400)}
+/* Lista que llega de Mi Menú: eliges supermercado y lista, y se añaden los productos (sumando si ya estaban) */
+function recibirDeMenu(d){
+  const its=(d&&d.items||[]).filter(x=>x&&x.n);if(!its.length){toast('La lista llegó vacía');return}
+  const t0=S.tiendas.find(t=>d.sup&&nrm(t.nom)===nrm(d.sup))||tienda();
+  V.page=null;render();
+  abrir(`<h2>🍳 Lista de Mi Menú<button class="x" data-a="cerrar">✕</button></h2>
+    <p class="sm mut" style="margin-top:0">${its.length} producto${its.length>1?'s':''}${d.sem?' · '+esc(d.sem):''}</p>
+    <div class="fg"><label class="fl half">Supermercado<select id="rmT">${S.tiendas.map(t=>`<option value="${t.id}"${t===t0?' selected':''}>${esc(t.nom)}</option>`).join('')}</select></label>
+    <label class="fl half">Lista<select id="rmL"></select></label></div>
+    <div class="card" style="background:var(--bg);max-height:38vh;overflow:auto;margin-top:8px">${its.map(x=>`<div class="hist"><span>${esc(x.n)}</span><b>${num(x.q,2)}${x.x?' <span class="sm mut">('+esc(x.x)+')</span>':''}</b></div>`).join('')}</div>
+    <button class="btn full" style="margin-top:12px" id="rmOk">Añadir a la lista</button>`);
+  const pintaL=()=>{const tid=$('#rmT').value,ls=listas(tid),act=S.listaAct[tid];$('#rmL').innerHTML=ls.map(l=>`<option value="${l.id}"${l.id===act?' selected':''}>${esc(l.nom)}</option>`).join('')};
+  $('#rmT').onchange=pintaL;pintaL();
+  $('#rmOk').onclick=()=>{const tid=$('#rmT').value,l=listas(tid).find(x=>x.id===$('#rmL').value)||listas(tid)[0],c=catT(tid);let nuevos=0;
+    for(const x of its){const nn=nrm(x.n);
+      let pk=Object.keys(c).find(k=>{const q=prod(k,tid);return q&&nrm(q.nom)===nn})||Object.keys(BASE).find(k=>nrm(BASE[k].nom)===nn);
+      if(!pk){pk='c:'+uid();c[pk]={nom:x.n,pas:PAS.includes(x.p)?x.p:'Otros',ud:'un'};nuevos++}
+      (c[pk]=c[pk]||{}).usado=Date.now();
+      const pu=prod(pk,tid),q=pu&&['kg','g','l'].includes(pu.ud)?(+x.q||1):Math.max(1,Math.ceil((+x.q||1)-1e-9));
+      const ex=l.items.find(i=>i.pk===pk&&!i.c);if(ex)ex.q=(+ex.q||0)+q;else l.items.push({id:uid(),pk,q,c:false,nota:x.x?'Mi Menú: '+x.x:undefined})}
+    S.tienda=tid;S.listaAct[tid]=l.id;save();cerrar();render();toast(`🛒 ${its.length} productos añadidos a ${tienda().nom}${nuevos?' ('+nuevos+' nuevos)':''}`)}}
 
 aplicarTema();render();
 }
