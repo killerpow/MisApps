@@ -1,0 +1,21 @@
+# Botón manual (Actions → Limpiar versiones antiguas → Run workflow).
+# Deja las 2 últimas versiones de cada app y los 3 últimos paquetes, para que Obtainium las encuentre.
+name: Limpiar versiones antiguas
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  limpiar:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          R: ${{ github.repository }}
+        run: |
+          gh api "repos/$R/releases?per_page=100" --paginate --jq '.[].tag_name' > t.txt
+          for id in $(grep -oE '^[a-z0-9]+-v[0-9]+$' t.txt | sed -E 's/-v[0-9]+$//' | sort -u); do
+            grep -E "^$id-v[0-9]+$" t.txt | sort -t v -k2 -nr | tail -n +3
+          done > b.txt
+          grep -E '^v[0-9]+$' t.txt | sort -t v -k2 -nr | tail -n +4 >> b.txt
+          echo "Borrando $(wc -l < b.txt)"
+          xargs -r -P 6 -I{} gh release delete {} -R "$R" --yes --cleanup-tag < b.txt
