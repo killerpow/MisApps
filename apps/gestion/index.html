@@ -688,7 +688,7 @@
         ${t.motivo?`<div class="etiqueta">Motivo</div><div class="motivo">${esc(t.motivo)}</div>`:''}
         ${mats.length?`<div class="etiqueta">Materiales</div><ul class="mats">${mats.map(m=>`<li>${m.cant?esc(m.cant)+' × ':''}${esc(m.nombre)}${t.completado?'':gHayTxt(m)}</li>`).join('')}</ul>`:''}
         ${(t.fotos||[]).length?`<div class="etiqueta">Fotos</div><div class="fotos">${t.fotos.map(f=>`<button type="button" class="ft" data-foto="${esc(f)}" data-tid="${t.id}"><img data-fid="${esc(f)}" alt="Foto"></button>`).join('')}</div>`:''}
-        ${t.volver&&t.volver.nota&&!t.completado?`<div class="etiqueta">Queda pendiente</div><div class="volver">${esc(t.volver.nota)}</div>`:''}
+        ${t.volver&&t.volver.nota&&!t.completado?`<div class="etiqueta">Queda pendiente</div><div class="volver">${esc(t.volver.nota)}${(()=>{const v=gMatsDe(t).filter(m=>m.volver&&gInvDe(m.nombre));return v.length?'<div style="margin-top:6px;white-space:normal">'+v.map(m=>esc(m.nombre)+gHayTxt(m)).join('<br>')+'</div>':''})()}</div>`:''}
         <div class="badges">
           ${t.volver&&!t.completado?`<span class="badge b-volver">🔁 Hay que volver${t.volver.fecha?' · '+cap(diaVolver(t.volver.fecha)):''}</span>`:''}
           ${t.cita&&t.cita.dia&&!t.completado?`<span class="badge b-cita">📅 Cita ${esc(cap(diaVolver(t.cita.dia)))}${t.cita.hora?' · '+esc(t.cita.hora):''}</span>`:''}${gDocsDe(t.id).map(d=>`<span class="badge b-doc">${d.tipo==='F'?'🧾':'📝'} ${esc(d.num)}${d.tipo==='F'&&d.est==='cobrada'?' ✔':''}</span>`).join('')}
@@ -1609,15 +1609,20 @@
   /* --- Los materiales apuntados en los trabajos pasan solos al almacén (con 0 si aún no los tienes) --- */
   const G_IGN='gestion_inv_ignorar';
   const gIgn=()=>{try{return JSON.parse(localStorage.getItem(G_IGN))||[]}catch(e){return []}};
+  /* materiales de un trabajo: los apuntados y, si hay que volver, cada línea de «lo que queda pendiente» (ej. «2 x Kit 005») */
+  function gMatsDe(t){const L=(t.materiales||[]).filter(m=>m&&m.nombre).map(m=>({cant:m.cant,nombre:String(m.nombre).trim()}));
+    if(t.volver&&t.volver.nota&&!t.completado)String(t.volver.nota).split(/\n+/).map(x=>x.replace(/^[\s•\-*·]+/,'').trim()).filter(x=>x.length>1).forEach(x=>{
+      const m=x.match(/^(\d+(?:[.,]\d+)?)\s*(?:x|×|uds?\.?|unidades?)?\s+(.+)$/i);L.push(m?{cant:m[1].replace(',','.'),nombre:m[2].trim(),volver:1}:{cant:'',nombre:x,volver:1})});
+    return L}
   const gInvDe=nombre=>{try{const n=normN(nombre);return n?G.inv.find(x=>normN(x.nom)===n):null}catch(e){return null}};
   function gMatDeTrabajos(){try{G.inv}catch(e){return 0}const ign=gIgn();let n=0;
-    for(const t of trabajos)for(const m of (t.materiales||[])){const nom=String(m&&m.nombre||'').trim();if(!nom||gInvDe(nom)||ign.includes(normN(nom)))continue;
+    for(const t of trabajos)for(const m of gMatsDe(t)){const nom=String(m&&m.nombre||'').trim();if(!nom||gInvDe(nom)||ign.includes(normN(nom)))continue;
       G.inv.push({id:gid(),nom,ref:'',prov:'',stock:0,min:'',coste:'',pvp:'',deTrab:1});n++}
     if(n){try{localStorage.setItem(G_LS.inv,JSON.stringify(G.inv))}catch(e){}}return n}
   /* lo que piden los trabajos pendientes, sumado por material */
   function gNecesidades(){const M={};
     for(const t of trabajos){if(t.completado||t.archivado)continue;
-      for(const m of (t.materiales||[])){const i=gInvDe(m&&m.nombre);if(!i)continue;const q=num(m.cant)||1;(M[i.id]=M[i.id]||{i,q:0,tr:[]}).q+=q;M[i.id].tr.push(t.cliente||'Sin nombre')}}
+      for(const m of gMatsDe(t)){const i=gInvDe(m&&m.nombre);if(!i)continue;const q=num(m.cant)||1;(M[i.id]=M[i.id]||{i,q:0,tr:[]}).q+=q;M[i.id].tr.push(t.cliente||'Sin nombre')}}
     return Object.values(M)}
   function gHayTxt(m){const i=gInvDe(m.nombre);if(!i)return '';const st=num(i.stock),q=num(m.cant)||1;
     return st>=q?` <span style="color:var(--verde);font-size:13px;font-weight:700">✅ hay ${esc(String(st).replace('.',','))}</span>`:` <span style="color:var(--rojo);font-size:13px;font-weight:700">${st>0?'⚠️ solo '+esc(String(st).replace('.',',')):'❌ no hay'}</span>`}
@@ -1648,7 +1653,7 @@
     const pend=trabajos.filter(t=>!t.completado&&!t.archivado).sort((a,b)=>(a.fecha||0)-(b.fecha||0));
     const grupos=[],usados=new Set();
     for(const t of pend){const L=[];
-      for(const m of (t.materiales||[])){const i=gInvDe(m&&m.nombre);if(!i)continue;const q=num(m.cant)||1,usa=Math.min(queda[i.id],q);queda[i.id]-=usa;
+      for(const m of gMatsDe(t)){const i=gInvDe(m&&m.nombre);if(!i)continue;const q=num(m.cant)||1,usa=Math.min(queda[i.id],q);queda[i.id]-=usa;
         const f=Math.round((q-usa)*1000)/1000;if(f>0){L.push('• '+String(f).replace('.',',')+' × '+i.nom+(i.ref?' ('+i.ref+')':''));usados.add(i.id)}}
       if(L.length)grupos.push('*'+(t.cliente||'Sin nombre')+'*'+(t.motivo?' — '+String(t.motivo).split('\n')[0].slice(0,40):'')+'\n'+L.join('\n'))}
     const rep=G.inv.filter(i=>gBajo(i)&&!usados.has(i.id)).map(i=>'• '+i.nom+(i.ref?' ('+i.ref+')':'')+' · quedan '+String(i.stock).replace('.',','));
@@ -1722,7 +1727,7 @@
     prevZoom:(id,b)=>{b.classList.toggle('zoom');gAjustarPrev()},
     pdfWa:id=>gEnviar(id,'wa'),pdfGuardar:id=>gEnviar(id,'guardar'),pdfCompartir:id=>gEnviar(id,'compartir'),
     pedCopiar:()=>navigator.clipboard.writeText($('#pedTxt').value).then(()=>toast('Copiado'),()=>toast('No se pudo copiar')),
-    pedWa:()=>abrirFuera(waLink($('#pedTxt').value))
+    pedWa:()=>{const t=$('#pedTxt').value;if(window.AndroidApp&&AndroidApp.shareTextWhatsApp){try{AndroidApp.shareTextWhatsApp(t,waNum()||'');return}catch(e){}}abrirFuera(waLink(t))}
   };
   document.addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;const f=GA[b.dataset.g];if(f){e.preventDefault();f(b.dataset.id||'',b)}});
   [...document.querySelectorAll('.capa')].filter(c=>/^capa(Cli|Elegir|VerDoc|Pedido|Prev|Pick|Res)$/.test(c.id)).forEach(c=>c.addEventListener('click',e=>{if(e.target===c)c.classList.remove('ver')}));

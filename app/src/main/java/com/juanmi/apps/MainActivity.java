@@ -1008,6 +1008,23 @@ public class MainActivity extends Activity {
 
         /** Envía un archivo directamente a WhatsApp (normal o Business): el usuario elige el chat. */
         @JavascriptInterface
+        public void shareTextWhatsApp(String text, String phone) {
+            // texto largo por WhatsApp sin el límite de los enlaces (no se corta)
+            String tel = phone == null ? "" : phone.replaceAll("[^0-9]", "");
+            for (String pkg : new String[]{"com.whatsapp", "com.whatsapp.w4b"}) {
+                try {
+                    Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text);
+                    if (!tel.isEmpty()) i.putExtra("jid", tel + "@s.whatsapp.net");
+                    i.setPackage(pkg);
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(i);
+                    return;
+                } catch (android.content.ActivityNotFoundException ignored) { }
+            }
+            share("Enviar", text);
+        }
+
+        @JavascriptInterface
         public void shareWhatsApp(String name, String dataUrl, String text) {
             shareWhatsAppTo(name, dataUrl, text, "");
         }
