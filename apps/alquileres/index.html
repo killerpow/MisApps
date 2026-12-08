@@ -98,7 +98,6 @@
     <button data-t="cobros">💶 Cobros</button>
     <button data-t="gastos">🧾 Gastos</button>
     <button data-t="renta">📊 Renta</button>
-    <button data-t="mio">🔑 Mi alquiler</button>
   </nav>
 </header>
 <main id="vista"></main>
@@ -170,7 +169,7 @@ $('#hoyCab').textContent='Hoy: '+new Date().toLocaleDateString('es-ES',{weekday:
 $('#tabs').onclick=e=>{const b=e.target.closest('button[data-t]');if(b)irA(b.dataset.t)};
 function irA(t){tab=t;pintar();scrollTo(0,0)}
 function pintar(){document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
-  ({pisos:vPisos,cobros:vCobros,gastos:vGastos,renta:vRenta,mio:vMio})[tab]();try{window.actualizarWidget&&actualizarWidget()}catch(e){}}
+  (({pisos:vPisos,cobros:vCobros,gastos:vGastos,renta:vRenta})[tab]||vPisos)();try{window.actualizarWidget&&actualizarWidget()}catch(e){}}
 
 /* ================= PISOS ================= */
 function vPisos(){const m=mesAct(),act=S.pisos.filter(p=>activoEn(p,m));
