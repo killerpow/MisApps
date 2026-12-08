@@ -170,10 +170,10 @@
   {
     "id": "gestion",
     "name": "Gestión Fontanería",
-    "color": "#0c4a6e",
+    "color": "#c2410c",
     "letra": "G",
     "emoji": "🧰",
-    "color2": "#0ea5e9"
+    "color2": "#fbbf24"
   },
   {
     "id": "musica",
