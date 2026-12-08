@@ -155,6 +155,10 @@
   .colores{display:flex;gap:10px;flex-wrap:wrap;padding:6px 0}
   .colores button{width:40px;height:40px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px var(--linea);cursor:pointer;padding:0}
   .colores button.on{box-shadow:0 0 0 3px var(--tinta)}
+  .sug{display:none;border:1px solid var(--linea);border-radius:10px;background:#fff;margin-top:4px;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.08)}
+  .sug.ver{display:block}
+  .sug button{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;border:0;border-bottom:1px solid var(--linea);background:#fff;padding:11px 12px;font:inherit;font-size:15px;color:var(--tinta);text-align:left;cursor:pointer}
+  .sug button:last-child{border-bottom:0}.sug small{display:block;color:var(--gris);font-size:12px}.sug .t{color:var(--gris);font-size:13px;white-space:nowrap}
   #imp{display:none}
   @page{size:A4;margin:0}
   @media print{body>*:not(#imp){display:none!important}#imp{display:block}#imp .a4{width:210mm;min-height:auto;padding:14mm}}
@@ -212,7 +216,8 @@
     <div class="hoy" id="formFecha"></div>
 
     <label for="fCliente">Cliente</label>
-    <input id="fCliente" list="dlCli" placeholder="Nombre del cliente" autocomplete="off">
+    <input id="fCliente" autocomplete="off" autocorrect="off" placeholder="Nombre del cliente" autocomplete="off">
+    <div id="fCliSug" class="sug"></div>
     <div id="fCliEstado" style="font-size:13px;font-weight:600;margin-top:5px"></div>
     <div class="botones" style="margin-top:8px"><button type="button" class="btn btn-sec btn-peq" data-g="elegirCli" style="flex:1">👥 Elegir de mis clientes</button><button type="button" class="btn btn-sec btn-peq" data-g="cliNuevoForm" style="flex:1">＋ Cliente nuevo</button></div>
     <div id="fCliExtra" style="display:none"><div style="display:flex;gap:12px"><div style="flex:1"><label for="fCliNif">NIF / DNI (opcional)</label><input id="fCliNif" autocomplete="off" placeholder="Para las facturas"></div><div style="flex:1"><label for="fCliEmail">Email (opcional)</label><input id="fCliEmail" type="email" autocomplete="off"></div></div></div>
@@ -800,7 +805,7 @@
   let editando=null;
   function filaMat(m={}){
     const f=document.createElement('div'); f.className='fila-mat';
-    f.innerHTML=`<input class="c" placeholder="Cant." value="${esc(m.cant||'')}"><input class="n" list="dlMat" placeholder="Material (ej.: tubo PVC 40mm)" value="${esc(m.nombre||'')}"><button type="button" aria-label="Quitar">×</button>`;
+    f.innerHTML=`<input class="c" placeholder="Cant." value="${esc(m.cant||'')}"><input class="n" placeholder="Material (ej.: tubo PVC 40mm)" value="${esc(m.nombre||'')}"><button type="button" aria-label="Quitar">×</button>`;
     f.querySelector('button').onclick=()=>f.remove();
     $('#mats').appendChild(f);
   }
@@ -1289,7 +1294,7 @@
   const gCli=id=>G.cli.find(c=>c.id===id);
   const gCliNom=id=>{const c=gCli(id);return c?c.nom:'Sin cliente'};
   const gTrabDe=c=>trabajos.filter(t=>{const x=gCliDe(t);return x&&x.id===c.id});
-  function gDatalist(){$('#dlCli').innerHTML=G.cli.slice().sort((a,b)=>a.nom.localeCompare(b.nom)).map(c=>`<option value="${esc(c.nom)}">`).join('');
+  function gDatalist(){gSincronizar();$('#dlCli').innerHTML=G.cli.slice().sort((a,b)=>a.nom.localeCompare(b.nom)).map(c=>`<option value="${esc(c.nom)}">`).join('');
     $('#dlMat').innerHTML=G.inv.map(i=>`<option value="${esc(i.nom)}">`).join('')}
   $('#fCliente').addEventListener('input',()=>{const n=normN($('#fCliente').value);if(!n)return;const c=G.cli.find(x=>normN(x.nom)===n);if(!c)return;
     if(!$('#fTel').value&&c.tel)$('#fTel').value=c.tel;if(!$('#fDir').value&&c.dir)$('#fDir').value=c.dir;avisarDuplicado()});
@@ -1299,7 +1304,17 @@
     const c=gBuscarCli(v,$('#fTel').value);
     if(c){box.textContent='✔ Cliente de tu lista';box.style.color='var(--verde)';ex.style.display='none'}
     else{box.innerHTML='＋ Cliente nuevo: se guardará en <b>Clientes</b> al guardar el trabajo';box.style.color='var(--naranja)';ex.style.display=''}}
-  function gCliFormReset(){$('#fCliEstado').textContent='';$('#fCliNif').value='';$('#fCliEmail').value='';$('#fCliExtra').style.display='none';setTimeout(gCliEstado,0)}
+  /* Sugerencias de clientes debajo del campo (sin tapar el teclado ni el cuadro) */
+  function gSug(inSel,boxSel,elegir){const inp=$(inSel),box=$(boxSel);if(!inp||!box)return;
+    const ocultar=()=>{box.classList.remove('ver');box.innerHTML=''};
+    const pintarS=()=>{const v=inp.value.trim(),q=normN(v),dig=v.replace(/\D/g,'');if(q.length<2&&dig.length<3){ocultar();return}
+      const L=G.cli.filter(c=>normN(c.nom)!==q&&(normN(c.nom).includes(q)&&q.length>=2||dig.length>=3&&String(c.tel||'').replace(/\D/g,'').includes(dig))).slice(0,5);
+      if(!L.length){ocultar();return}
+      box.innerHTML=L.map(c=>`<button type="button" data-sug="${c.id}"><span><b>${esc(c.nom)}</b>${c.dir?`<small>${esc(c.dir)}</small>`:''}</span><span class="t">${esc(c.tel||'')}</span></button>`).join('');box.classList.add('ver')};
+    inp.addEventListener('input',pintarS);inp.addEventListener('blur',()=>setTimeout(ocultar,250));
+    box.onmousedown=e=>e.preventDefault();
+    box.onclick=e=>{const b=e.target.closest('[data-sug]');if(!b)return;const c=gCli(b.dataset.sug);ocultar();if(c)elegir(c)}}
+  function gCliFormReset(){$('#fCliEstado').textContent='';$('#fCliSug').classList.remove('ver');$('#fCliNif').value='';$('#fCliEmail').value='';$('#fCliExtra').style.display='none';setTimeout(gCliEstado,0)}
   function gCliExtraGuardar(c){if(!c)return;const nif=$('#fCliNif').value.trim(),em=$('#fCliEmail').value.trim();let cambia=false;
     if(nif&&!c.nif){c.nif=nif;cambia=true}if(em&&!c.email){c.email=em;cambia=true}if(cambia)gGuardar('cli')}
   /* Teléfono de un cliente que ya tienes: se rellenan solos el nombre y la dirección */
@@ -1307,6 +1322,7 @@
     const n=$('#fCliente').value.trim();if(n&&normN(n)!==normN(c.nom))return;
     if(!n)$('#fCliente').value=c.nom;if(!$('#fDir').value&&c.dir)$('#fDir').value=c.dir;avisarDuplicado();toast('👤 '+c.nom)});
   ['#fCliente','#fTel'].forEach(s=>$(s).addEventListener('input',gCliEstado));
+  gSug('#fCliente','#fCliSug',c=>{$('#fCliente').value=c.nom;$('#fTel').value=c.tel||'';$('#fDir').value=c.dir||'';gCliEstado();avisarDuplicado();toast('👤 '+c.nom)});
   function gElegirCli(){gSincronizar();let q='';
     const pin=()=>{const L=G.cli.filter(c=>!q||normN(c.nom+' '+c.tel+' '+c.dir).includes(normN(q))).sort((a,b)=>a.nom.localeCompare(b.nom));
       $('#pickLista').innerHTML=L.length?L.map(c=>`<button type="button" class="cu-tr g-fila" data-g="pickCli" data-id="${c.id}" style="padding:10px 2px"><span><b style="font-size:15px">${esc(c.nom)}</b>${c.dir?`<br><small style="color:var(--gris)">📍 ${esc(c.dir)}</small>`:''}</span><span style="white-space:nowrap;color:var(--gris)">${c.tel?'📞 '+esc(c.tel):''}</span></button>`).join('')
@@ -1400,7 +1416,7 @@
   let ED=null;
   function gEditarDoc(d){ED=JSON.parse(JSON.stringify(d));if(ED.pago===undefined)ED.pago=ED.tipo==='F'&&G.emp.iban?'Transferencia bancaria':'';gDatalist();
     $('#docHoja').innerHTML=`<h2>${d.tipo==='F'?'Factura':'Presupuesto'}</h2><div class="hoy">${ED.num?'Nº '+esc(ED.num):'El número se pone solo al guardar'}</div>
-      <label for="dCli">Cliente</label><input id="dCli" list="dlCli" autocomplete="off" placeholder="Nombre del cliente" value="${esc(ED.cli?gCliNom(ED.cli):'')}">
+      <label for="dCli">Cliente</label><input id="dCli" autocomplete="off" placeholder="Nombre del cliente" value="${esc(ED.cli?gCliNom(ED.cli):'')}"><div id="dCliSug" class="sug"></div>
       <div style="display:flex;gap:14px"><div style="flex:1"><label for="dFecha">Fecha</label><input id="dFecha" type="date" value="${esc(ED.fecha)}"></div>
       <div style="flex:1"><label for="dIva">IVA</label><select id="dIva">${[[21,'21 %'],[10,'10 % (reforma vivienda)'],[0,'Sin IVA']].map(([a,b])=>`<option value="${a}"${num(ED.iva)===a?' selected':''}>${b}</option>`).join('')}</select></div></div>
       <label>Estado</label><div class="opciones w">${ESTD[d.tipo].map(([k,n])=>`<label><input type="radio" name="dEst" value="${k}"${ED.est===k?' checked':''}><span>${n}</span></label>`).join('')}</div>
@@ -1414,6 +1430,7 @@
       <label for="dNotas">Notas (salen en el documento)</label><textarea id="dNotas" placeholder="${d.tipo==='P'?'Ej.: Presupuesto válido 30 días.':'Ej.: Forma de pago'}">${esc(ED.notas||'')}</textarea>
       ${d.tipo==='F'?'<div class="tel" style="margin-top:8px">📦 El material del almacén que pongas aquí se descuenta solo al guardar la factura.</div>':''}
       <div class="pie"><button type="button" class="btn btn-sec" data-g="cerrar" data-id="#capaDoc">Cancelar</button><button type="button" class="btn btn-sec" data-g="prevEditor">👁️ Vista previa</button><button type="button" class="btn btn-prim" data-g="docGuardar">Guardar</button></div>`;
+    gSug('#dCli','#dCliSug',c=>{$('#dCli').value=c.nom});
     $('#dIva').onchange=e=>{ED.iva=num(e.target.value);gRecalc();gPinLin()};
     $('#dIrpf').oninput=e=>{ED.irpf=e.target.value;gPinTot()};
     $('#dVence').onchange=e=>{ED.vence=e.target.value};
