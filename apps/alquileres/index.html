@@ -389,10 +389,24 @@ function vCopias(){abrir(`<h2>🛡️ Copia de seguridad</h2><div class="hoy">Tu
   <div class="botones"><button class="btn sec" style="flex:1" data-a="copiaGuardar">💾 Guardar copia</button><button class="btn sec" style="flex:1" data-a="copiaRecuperar">📂 Recuperar copia</button></div>
   <label>O pega aquí el texto de una copia</label><textarea id="txtCopia" rows="4"></textarea><button class="btn prim ancho" style="margin-top:8px" data-a="copiaPegar">Recuperar desde el texto</button>
   <div class="pie"><button class="btn sec" data-a="cerrar" data-id="1">Cerrar</button></div>`)}
-function restaurar(t){let o;try{o=JSON.parse(t)}catch(e){return toast('Ese texto no es una copia válida')}const d=o&&o.datos?o.datos:o;
-  if(!d||!Array.isArray(d.pisos)||!Array.isArray(d.per))return toast('Esa copia no es de Mis Alquileres');
-  if(!confirm('¿Cambiar los datos actuales por los de la copia ('+d.pisos.length+' pisos, '+(d.cobros||[]).length+' cobros)?'))return;
-  S=Object.assign(VACIO(),d);cerrar(1);guardar();toast('Copia recuperada')}
+/* Lee copias manuales y las automáticas de Android (Descargas/MisApps), de esta app o de la otra de alquileres */
+function extraer(o){if(!o||typeof o!=='object')return null;const d=o.datos&&typeof o.datos==='object'?o.datos:o;
+  if(Array.isArray(d.pisos)&&Array.isArray(d.per))return d;
+  for(const k of [LS,'misAlquileres_v1','alquilerPersonal_v1']){if(d[k]==null)continue;try{const x=typeof d[k]==='string'?JSON.parse(d[k]):d[k];if(x&&Array.isArray(x.pisos)&&Array.isArray(x.per))return x}catch(e){}}
+  return null}
+function mezclar(d){['per','pisos','cobros','gastos','pagos'].forEach(k=>(d[k]||[]).forEach(x=>{if(!x||!x.id)return;const i=S[k].findIndex(y=>y.id===x.id);if(i<0)S[k].push(x);else S[k][i]=Object.assign({},S[k][i],x)}));
+  Object.entries(d.seq||{}).forEach(([k,n])=>{S.seq[k]=Math.max(S.seq[k]||0,+n||0)});
+  if(d.mi&&!S.mi.renta&&!S.mi.casero&&!S.mi.dir)S.mi=d.mi;if(d.firma&&!(S.firma&&S.firma.img))S.firma=d.firma;if(d.ajR&&!(S.ajR&&S.ajR.otros))S.ajR=d.ajR}
+let copiaPend=null;
+function restaurar(t){let o;try{o=JSON.parse(t)}catch(e){return toast('Ese texto no es una copia válida')}const d=extraer(o);
+  if(!d)return toast('Esa copia no es de Mis Alquileres ni de Alquiler Personal');
+  copiaPend=d;const n=d.pisos.length,c=(d.cobros||[]).length;
+  abrir(`<h2>📂 Recuperar copia</h2><div class="hoy">La copia trae ${n} piso${n===1?'':'s'} y ${c} cobro${c===1?'':'s'}</div>
+    <button class="btn prim ancho" data-a="copiaAnadir" style="margin-top:6px">➕ Añadir a lo que ya tengo</button>
+    <div class="nota">Lo recomendado: no se borra nada. Lo que ya estaba en las dos se actualiza.</div>
+    <button class="btn sec ancho" data-a="copiaSustituir" style="margin-top:10px;color:var(--rojo)">♻️ Sustituir todo por la copia</button>
+    <div class="nota">Borra lo que tienes ahora en esta app y deja solo lo de la copia.</div>
+    <div class="pie"><button class="btn sec" data-a="cerrar" data-id="2">Cancelar</button></div>`,2)}
 window.restaurarCopiaApp=restaurar;
 $('#fCopia').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const r=new FileReader();r.onload=()=>restaurar(String(r.result));r.readAsText(f)};
 
@@ -429,7 +443,9 @@ const A={
     else if(S.firma&&S.firma.img)S.firma.soloEfectivo=solo;else return toast('Firma dentro del recuadro');
     cerrar(2);guardar();toast('✍️ Firma guardada');if($('#capa').classList.contains('ver')&&$('#hoja h2')&&/Recibo/.test($('#hoja h2').textContent)){const id=($('#hoja [data-a=reciboWa]')||{}).dataset;if(id&&id.id)verRecibo(id.id)}},
   firmaQuitar:()=>{S.firma=null;cerrar(2);guardar();toast('Firma quitada');const b=$('#hoja [data-a=reciboWa]');if($('#capa').classList.contains('ver')&&b)verRecibo(b.dataset.id)},
-  copiaRecuperar:()=>$('#fCopia').click(),copiaPegar:()=>restaurar($('#txtCopia').value)
+  copiaRecuperar:()=>$('#fCopia').click(),
+  copiaAnadir:()=>{if(!copiaPend)return;mezclar(copiaPend);copiaPend=null;cerrar(2);cerrar(1);guardar();toast('Copia añadida: no se ha borrado nada')},
+  copiaSustituir:()=>{if(!copiaPend)return;if(!confirm('¿Seguro? Se borra lo que tienes ahora en esta app.'))return;S=Object.assign(VACIO(),copiaPend);copiaPend=null;cerrar(2);cerrar(1);guardar();toast('Copia recuperada')},copiaPegar:()=>restaurar($('#txtCopia').value)
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const f=A[b.dataset.a];if(f){e.preventDefault();f(b.dataset.id||'',b)}});
 

@@ -98,6 +98,7 @@
     <button data-t="cobros">💶 Cobros</button>
     <button data-t="gastos">🧾 Gastos</button>
     <button data-t="renta">📊 Renta</button>
+    <button data-t="yo">👤 Lo mío</button>
     <button data-t="mio">🔑 Lo que pago</button>
   </nav>
 </header>
@@ -171,7 +172,7 @@ $('#hoyCab').textContent='Hoy: '+new Date().toLocaleDateString('es-ES',{weekday:
 $('#tabs').onclick=e=>{const b=e.target.closest('button[data-t]');if(b)irA(b.dataset.t)};
 function irA(t){tab=t;pintar();scrollTo(0,0)}
 function pintar(){document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
-  (({pisos:vPisos,cobros:vCobros,gastos:vGastos,renta:vRenta,mio:vMio})[tab]||vPisos)();try{window.actualizarWidget&&actualizarWidget()}catch(e){}}
+  (({pisos:vPisos,cobros:vCobros,gastos:vGastos,renta:vRenta,yo:vYo,mio:vMio})[tab]||vPisos)();try{window.actualizarWidget&&actualizarWidget()}catch(e){}}
 
 /* ================= PISOS ================= */
 function vPisos(){const m=mesAct(),act=S.pisos.filter(p=>activoEn(p,m));
@@ -386,15 +387,49 @@ function firmaPNG(){const {c,x}=pad,d=x.getImageData(0,0,c.width,c.height).data;
   if(e<=a||f<=b)return null;const m=8;a=Math.max(0,a-m);b=Math.max(0,b-m);e=Math.min(c.width,e+m);f=Math.min(c.height,f+m);
   const k=Math.min(1,600/(e-a),200/(f-b)),o=document.createElement('canvas');o.width=Math.round((e-a)*k);o.height=Math.round((f-b)*k);o.getContext('2d').drawImage(c,a,b,e-a,f-b,0,0,o.width,o.height);return o.toDataURL('image/png')}
 
+/* ================= LO MÍO: solo lo que es 100 % tuyo ================= */
+let anoY=new Date().getFullYear();
+function vYo(){const y=String(anoY),yo=S.per.find(p=>p.yo),mios=S.pisos.filter(p=>pctDe(p,yo.id)>=99.99);
+  const cob=c=>c.mes.slice(0,4)===y&&mios.some(p=>p.id===c.piso),C=S.cobros.filter(cob),Gs=S.gastos.filter(g=>String(g.fecha).slice(0,4)===y&&mios.some(p=>p.id===g.piso)),Pg=S.pagos.filter(x=>x.mes.slice(0,4)===y);
+  const ing=C.reduce((a,c)=>a+num(c.imp),0),gas=Gs.reduce((a,g)=>a+num(g.imp),0),pag=Pg.reduce((a,x)=>a+num(x.imp),0),neto=ing-gas,dif=neto-pag;
+  let h=`<div class="nav"><button data-a="anoY" data-id="-1">‹</button><b>Lo mío ${y}</b><button data-a="anoY" data-id="1">›</button></div>
+  <div class="nota" style="margin-top:-4px">Solo lo que es 100 % tuyo, sin lo compartido con tus hermanos y tu tío.</div>
+  <div class="resumen"><div><b style="color:var(--verde)">${eu(ing)}</b><span>Cobrado</span></div><div><b style="color:var(--rojo)">${eu(gas)}</b><span>Gastos</span></div><div><b>${eu(neto)}</b><span>Te queda</span></div></div>`;
+  h+=mios.length?mios.map(p=>{const ci=C.filter(c=>c.piso===p.id),i=ci.reduce((a,c)=>a+num(c.imp),0),g=Gs.filter(x=>x.piso===p.id).reduce((a,x)=>a+num(x.imp),0);
+    return `<div class="ficha${p.fueraRenta?' gris':''}"><div class="top"><div><div class="tit">${esLocal(p)?'🏪 ':''}${esc(p.nom)}</div><div class="det">${ci.length} mes${ci.length===1?'':'es'} cobrado${ci.length===1?'':'s'}${p.fueraRenta?' · 🔒 solo control':''}</div></div><div class="precio">${eu(i-g)}<div class="det">te queda</div></div></div>
+      <div class="fila"><span>Cobrado</span><b style="color:var(--verde)">${eu(i)}</b></div><div class="fila"><span>Gastos</span><b style="color:var(--rojo)">− ${eu(g)}</b></div></div>`}).join('')
+    :'<div class="vacio">No tienes ningún piso que sea 100 % tuyo.<br>Añádelo en 🏠 Pisos con «Yo» al 100 %.</div>';
+  h+=`<div class="ficha"><div class="tit">⚖️ Cuenta del año</div>
+    <div class="fila"><span>Te queda de lo tuyo</span><b>${eu(neto)}</b></div>
+    <div class="fila"><span>Lo que pagas de alquiler</span><b style="color:var(--rojo)">− ${eu(pag)}</b></div>
+    <div class="fila tt"><span>${dif>=0?'Te sobra':'Te falta'}</span><b style="color:${dif>=0?'var(--verde)':'var(--rojo)'};font-size:19px">${eu(Math.abs(dif))}</b></div></div>`;
+  const filas=Array.from({length:12},(_,i)=>y+'-'+p2(i+1)).map(m=>{const a=C.filter(c=>c.mes===m).reduce((s,c)=>s+num(c.imp),0),b=Pg.filter(x=>x.mes===m).reduce((s,x)=>s+num(x.imp),0);return {m,a,b}}).filter(r=>r.a||r.b);
+  if(filas.length)h+=`<div class="ficha"><div class="tit">Mes a mes</div><div class="fila det"><span>Mes</span><span>Cobras · Pagas</span></div>${filas.map(r=>`<div class="fila"><span style="text-transform:capitalize">${esc(MESES[+r.m.slice(5)-1])}</span><span><b style="color:var(--verde)">${eu(r.a)}</b> · <b style="color:var(--rojo)">${eu(r.b)}</b></span></div>`).join('')}</div>`;
+  $('#vista').innerHTML=h}
+
 /* ================= COPIAS ================= */
 function vCopias(){abrir(`<h2>🛡️ Copia de seguridad</h2><div class="hoy">Tus datos están solo en este móvil</div>
   <div class="botones"><button class="btn sec" style="flex:1" data-a="copiaGuardar">💾 Guardar copia</button><button class="btn sec" style="flex:1" data-a="copiaRecuperar">📂 Recuperar copia</button></div>
   <label>O pega aquí el texto de una copia</label><textarea id="txtCopia" rows="4"></textarea><button class="btn prim ancho" style="margin-top:8px" data-a="copiaPegar">Recuperar desde el texto</button>
   <div class="pie"><button class="btn sec" data-a="cerrar" data-id="1">Cerrar</button></div>`)}
-function restaurar(t){let o;try{o=JSON.parse(t)}catch(e){return toast('Ese texto no es una copia válida')}const d=o&&o.datos?o.datos:o;
-  if(!d||!Array.isArray(d.pisos)||!Array.isArray(d.per))return toast('Esa copia no es de Mis Alquileres ni de Alquiler Personal');
-  if(!confirm('¿Cambiar los datos actuales por los de la copia ('+d.pisos.length+' pisos, '+(d.cobros||[]).length+' cobros)?'))return;
-  S=Object.assign(VACIO(),d);cerrar(1);guardar();toast('Copia recuperada')}
+/* Lee copias manuales y las automáticas de Android (Descargas/MisApps), de esta app o de la otra de alquileres */
+function extraer(o){if(!o||typeof o!=='object')return null;const d=o.datos&&typeof o.datos==='object'?o.datos:o;
+  if(Array.isArray(d.pisos)&&Array.isArray(d.per))return d;
+  for(const k of [LS,'misAlquileres_v1','alquilerPersonal_v1']){if(d[k]==null)continue;try{const x=typeof d[k]==='string'?JSON.parse(d[k]):d[k];if(x&&Array.isArray(x.pisos)&&Array.isArray(x.per))return x}catch(e){}}
+  return null}
+function mezclar(d){['per','pisos','cobros','gastos','pagos'].forEach(k=>(d[k]||[]).forEach(x=>{if(!x||!x.id)return;const i=S[k].findIndex(y=>y.id===x.id);if(i<0)S[k].push(x);else S[k][i]=Object.assign({},S[k][i],x)}));
+  Object.entries(d.seq||{}).forEach(([k,n])=>{S.seq[k]=Math.max(S.seq[k]||0,+n||0)});
+  if(d.mi&&!S.mi.renta&&!S.mi.casero&&!S.mi.dir)S.mi=d.mi;if(d.firma&&!(S.firma&&S.firma.img))S.firma=d.firma;if(d.ajR&&!(S.ajR&&S.ajR.otros))S.ajR=d.ajR}
+let copiaPend=null;
+function restaurar(t){let o;try{o=JSON.parse(t)}catch(e){return toast('Ese texto no es una copia válida')}const d=extraer(o);
+  if(!d)return toast('Esa copia no es de Mis Alquileres ni de Alquiler Personal');
+  copiaPend=d;const n=d.pisos.length,c=(d.cobros||[]).length;
+  abrir(`<h2>📂 Recuperar copia</h2><div class="hoy">La copia trae ${n} piso${n===1?'':'s'} y ${c} cobro${c===1?'':'s'}</div>
+    <button class="btn prim ancho" data-a="copiaAnadir" style="margin-top:6px">➕ Añadir a lo que ya tengo</button>
+    <div class="nota">Lo recomendado: no se borra nada. Lo que ya estaba en las dos se actualiza.</div>
+    <button class="btn sec ancho" data-a="copiaSustituir" style="margin-top:10px;color:var(--rojo)">♻️ Sustituir todo por la copia</button>
+    <div class="nota">Borra lo que tienes ahora en esta app y deja solo lo de la copia.</div>
+    <div class="pie"><button class="btn sec" data-a="cerrar" data-id="2">Cancelar</button></div>`,2)}
 window.restaurarCopiaApp=restaurar;
 $('#fCopia').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const r=new FileReader();r.onload=()=>restaurar(String(r.result));r.readAsText(f)};
 
@@ -422,7 +457,7 @@ const A={
   rentaWa:id=>fuera(waLink(rentaTxt[id]||'',(per(id)||{}).tel)),
   rentaCopiar:id=>navigator.clipboard.writeText(rentaTxt[id]||'').then(()=>toast('Copiado'),()=>toast('No se pudo copiar')),
   editMio:()=>formulario('Mi alquiler',MF,S.mi,v=>{Object.assign(S.mi,v);cerrar(1);guardar()}),
-  anoM:n=>{anoM+= +n;pintar()},pagar:m=>formPago(m),editPago:id=>formPago(null,S.pagos.find(x=>x.id===id)),
+  anoM:n=>{anoM+= +n;pintar()},anoY:n=>{anoY+= +n;pintar()},pagar:m=>formPago(m),editPago:id=>formPago(null,S.pagos.find(x=>x.id===id)),
   borrarPago:id=>{S.pagos=S.pagos.filter(x=>x.id!==id);cerrar(1);guardar()},
   copiaGuardar:()=>{const t=JSON.stringify({app:'alquiler-personal',fecha:new Date().toISOString(),datos:S},null,1),n='Copia_Alquiler_Personal_'+hoy()+'.json';
     if(window.AndroidApp&&AndroidApp.saveText){AndroidApp.saveText(n,t,'application/json');return}bajar(new File([t],n,{type:'application/json'}))},
@@ -431,7 +466,9 @@ const A={
     else if(S.firma&&S.firma.img)S.firma.soloEfectivo=solo;else return toast('Firma dentro del recuadro');
     cerrar(2);guardar();toast('✍️ Firma guardada');if($('#capa').classList.contains('ver')&&$('#hoja h2')&&/Recibo/.test($('#hoja h2').textContent)){const id=($('#hoja [data-a=reciboWa]')||{}).dataset;if(id&&id.id)verRecibo(id.id)}},
   firmaQuitar:()=>{S.firma=null;cerrar(2);guardar();toast('Firma quitada');const b=$('#hoja [data-a=reciboWa]');if($('#capa').classList.contains('ver')&&b)verRecibo(b.dataset.id)},
-  copiaRecuperar:()=>$('#fCopia').click(),copiaPegar:()=>restaurar($('#txtCopia').value)
+  copiaRecuperar:()=>$('#fCopia').click(),
+  copiaAnadir:()=>{if(!copiaPend)return;mezclar(copiaPend);copiaPend=null;cerrar(2);cerrar(1);guardar();toast('Copia añadida: no se ha borrado nada')},
+  copiaSustituir:()=>{if(!copiaPend)return;if(!confirm('¿Seguro? Se borra lo que tienes ahora en esta app.'))return;S=Object.assign(VACIO(),copiaPend);copiaPend=null;cerrar(2);cerrar(1);guardar();toast('Copia recuperada')},copiaPegar:()=>restaurar($('#txtCopia').value)
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const f=A[b.dataset.a];if(f){e.preventDefault();f(b.dataset.id||'',b)}});
 
