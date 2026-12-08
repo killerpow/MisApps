@@ -205,6 +205,9 @@
 
     <label for="fCliente">Cliente</label>
     <input id="fCliente" list="dlCli" placeholder="Nombre del cliente" autocomplete="off">
+    <div id="fCliEstado" style="font-size:13px;font-weight:600;margin-top:5px"></div>
+    <div class="botones" style="margin-top:8px"><button type="button" class="btn btn-sec btn-peq" data-g="elegirCli" style="flex:1">👥 Elegir de mis clientes</button><button type="button" class="btn btn-sec btn-peq" data-g="cliNuevoForm" style="flex:1">＋ Cliente nuevo</button></div>
+    <div id="fCliExtra" style="display:none"><div style="display:flex;gap:12px"><div style="flex:1"><label for="fCliNif">NIF / DNI (opcional)</label><input id="fCliNif" autocomplete="off" placeholder="Para las facturas"></div><div style="flex:1"><label for="fCliEmail">Email (opcional)</label><input id="fCliEmail" type="email" autocomplete="off"></div></div></div>
     <div id="fDupe" style="display:none;background:#fff7ed;border:1px solid #fdba74;color:#9a3412;border-radius:10px;padding:8px 10px;margin-top:6px;font-size:14px"></div>
 
     <label for="fTel">Nº de teléfono</label>
@@ -456,6 +459,7 @@
 <div class="capa" id="capaVerDoc"><div class="hoja" id="verDocHoja"></div></div>
 <div class="capa" id="capaDoc"><div class="hoja" id="docHoja"></div></div>
 <div class="capa" id="capaPrev"><div class="hoja" id="prevHoja" style="max-width:880px"></div></div>
+<div class="capa" id="capaPick"><div class="hoja" id="pickHoja"></div></div>
 <div class="capa" id="capaPedido"><div class="hoja" id="pedidoHoja"></div></div>
 <div class="capa" id="capaGForm"><form class="hoja" id="gFormHoja"></form></div>
 <datalist id="dlCli"></datalist><datalist id="dlMat"></datalist>
@@ -799,7 +803,7 @@
     $('#fCliente').value=t?.cliente||''; $('#fTel').value=t?.tel||''; $('#fDir').value=t?.dir||'';
     $('#fMotivo').value=t?.motivo||''; $('#fPrecio').value=t?.precio??''; $('#fPagar').value=t?.pagar||''; $('#fExtra').value=t?.extra||''; $('#fMatPag').checked=!!t?.materialPagado; $('#fSolo').checked=!!t?.solo;
     document.querySelector(`input[name=cobro][value=${t?.cobro==='cobrado'?'cobrado':'pendiente'}]`).checked=true;
-    gFormCita(t);gDatalist();$('#mats').innerHTML='';
+    gFormCita(t);gDatalist();gCliFormReset();$('#mats').innerHTML='';
     (t?.materiales?.length?t.materiales:[{}]).forEach(filaMat);
     fotosForm=[...(t?.fotos||[])]; fotosNuevas=[]; pintarFotosForm();
     avisarDuplicado();
@@ -883,7 +887,7 @@
     (editando?.fotos||[]).filter(f=>!fotosForm.includes(f)).forEach(fotoDel);
     fotosNuevas=[];
     const eraEdicion=!!editando;
-    guardar(t); gCliDeTrabajo(t); cerrarForm(); toast(eraEdicion?'Cambios guardados':'Trabajo apuntado');
+    guardar(t); gCliExtraGuardar(gCliDeTrabajo(t)); cerrarForm(); toast(eraEdicion?'Cambios guardados':'Trabajo apuntado');
   });
 
   // ---------- Borrar ----------
@@ -1279,6 +1283,27 @@
     $('#dlMat').innerHTML=G.inv.map(i=>`<option value="${esc(i.nom)}">`).join('')}
   $('#fCliente').addEventListener('input',()=>{const n=normN($('#fCliente').value);if(!n)return;const c=G.cli.find(x=>normN(x.nom)===n);if(!c)return;
     if(!$('#fTel').value&&c.tel)$('#fTel').value=c.tel;if(!$('#fDir').value&&c.dir)$('#fDir').value=c.dir;avisarDuplicado()});
+  /* --- Cliente en el parte de trabajo: elegir de la lista o apuntar uno nuevo --- */
+  function gCliEstado(){const v=$('#fCliente').value.trim(),box=$('#fCliEstado'),ex=$('#fCliExtra');
+    if(!v){box.textContent='';if(!$('#fCliNif').value&&!$('#fCliEmail').value)ex.style.display='none';return}
+    const c=gBuscarCli(v,$('#fTel').value);
+    if(c){box.textContent='✔ Cliente de tu lista';box.style.color='var(--verde)';ex.style.display='none'}
+    else{box.innerHTML='＋ Cliente nuevo: se guardará en <b>Clientes</b> al guardar el trabajo';box.style.color='var(--naranja)';ex.style.display=''}}
+  function gCliFormReset(){$('#fCliEstado').textContent='';$('#fCliNif').value='';$('#fCliEmail').value='';$('#fCliExtra').style.display='none';setTimeout(gCliEstado,0)}
+  function gCliExtraGuardar(c){if(!c)return;const nif=$('#fCliNif').value.trim(),em=$('#fCliEmail').value.trim();let cambia=false;
+    if(nif&&!c.nif){c.nif=nif;cambia=true}if(em&&!c.email){c.email=em;cambia=true}if(cambia)gGuardar('cli')}
+  /* Teléfono de un cliente que ya tienes: se rellenan solos el nombre y la dirección */
+  $('#fTel').addEventListener('input',()=>{const tl=normT($('#fTel').value);if(tl.length!==9)return;const c=G.cli.find(x=>normT(x.tel)===tl);if(!c)return;
+    const n=$('#fCliente').value.trim();if(n&&normN(n)!==normN(c.nom))return;
+    if(!n)$('#fCliente').value=c.nom;if(!$('#fDir').value&&c.dir)$('#fDir').value=c.dir;avisarDuplicado();toast('👤 '+c.nom)});
+  ['#fCliente','#fTel'].forEach(s=>$(s).addEventListener('input',gCliEstado));
+  function gElegirCli(){gSincronizar();let q='';
+    const pin=()=>{const L=G.cli.filter(c=>!q||normN(c.nom+' '+c.tel+' '+c.dir).includes(normN(q))).sort((a,b)=>a.nom.localeCompare(b.nom));
+      $('#pickLista').innerHTML=L.length?L.map(c=>`<button type="button" class="cu-tr g-fila" data-g="pickCli" data-id="${c.id}" style="padding:10px 2px"><span><b style="font-size:15px">${esc(c.nom)}</b>${c.dir?`<br><small style="color:var(--gris)">📍 ${esc(c.dir)}</small>`:''}</span><span style="white-space:nowrap;color:var(--gris)">${c.tel?'📞 '+esc(c.tel):''}</span></button>`).join('')
+        :`<div class="vacio" style="padding:20px 6px">${G.cli.length?'Ningún cliente coincide.':'Todavía no tienes clientes guardados.'}</div>`};
+    $('#pickHoja').innerHTML=`<h2>👥 Elegir cliente</h2><div class="hoy">Toca uno para ponerlo en el trabajo</div><input type="search" class="buscar" id="pickBus" placeholder="🔍 Buscar por nombre, teléfono o calle" autocomplete="off"><div id="pickLista"></div>
+      <div class="pie"><button type="button" class="btn btn-sec" data-g="cerrar" data-id="#capaPick">Cerrar</button><button type="button" class="btn btn-prim" data-g="cliNuevoForm">＋ Cliente nuevo</button></div>`;
+    $('#pickBus').oninput=e=>{q=e.target.value;pin()};pin();abrirCapa('#capaPick')}
   let gBusCli='';
   $('#busCli').oninput=e=>{gBusCli=e.target.value;pintarClientes()};
   function pintarClientes(){gSincronizar();const q=normN(gBusCli);
@@ -1509,6 +1534,9 @@
     stock:v=>{const[id,n]=v.split('|'),i=G.inv.find(x=>x.id===id);i.stock=Math.max(0,Math.round((num(i.stock)+ +n)*1000)/1000);gGuardar('inv')},
     borrarInv:id=>{if(!confirm('¿Eliminar este material del almacén?'))return;G.inv=G.inv.filter(x=>x.id!==id);gGuardar('inv')},
     pedido:()=>gPedido(),
+    elegirCli:()=>gElegirCli(),
+    pickCli:id=>{const c=gCli(id);if(!c)return;$('#fCliente').value=c.nom;$('#fTel').value=c.tel||'';$('#fDir').value=c.dir||'';cerrarCapa('#capaPick');gCliEstado();avisarDuplicado();toast('👤 '+c.nom)},
+    cliNuevoForm:()=>{cerrarCapa('#capaPick');['#fCliente','#fTel','#fDir','#fCliNif','#fCliEmail'].forEach(s=>$(s).value='');$('#fCliExtra').style.display='';$('#fCliEstado').textContent='Escribe los datos del cliente nuevo';$('#fCliEstado').style.color='var(--naranja)';avisarDuplicado();$('#fCliente').focus()},
     logoElegir:()=>$('#logoIn').click(),logoQuitar:()=>{gLogoTmp='';gPinLogo()},
     verPrev:id=>gVistaPrevia(G.doc.find(x=>x.id===id),true),
     prevEditor:()=>{const d=gLeerEditor();if(!d.lin.length){toast('Añade al menos un concepto');return}gVistaPrevia(d,false)},
@@ -1519,7 +1547,7 @@
     pedWa:()=>abrirFuera(waLink($('#pedTxt').value))
   };
   document.addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;const f=GA[b.dataset.g];if(f){e.preventDefault();f(b.dataset.id||'',b)}});
-  [...document.querySelectorAll('.capa')].filter(c=>/^capa(Cli|Elegir|VerDoc|Pedido|Prev)$/.test(c.id)).forEach(c=>c.addEventListener('click',e=>{if(e.target===c)c.classList.remove('ver')}));
+  [...document.querySelectorAll('.capa')].filter(c=>/^capa(Cli|Elegir|VerDoc|Pedido|Prev|Pick)$/.test(c.id)).forEach(c=>c.addEventListener('click',e=>{if(e.target===c)c.classList.remove('ver')}));
 
   iniciar();
 })();
