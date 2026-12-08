@@ -131,22 +131,30 @@
   .stock button{width:40px;height:40px;border:1px solid var(--linea);background:#fff;border-radius:10px;font-size:20px;color:var(--tinta);padding:0;cursor:pointer}
   .stock b{min-width:32px;text-align:center;font-size:18px}
   .a4{width:794px;min-height:1123px;background:#fff;color:#1a1a1a;padding:54px 56px;font:13px/1.45 Helvetica,Arial,sans-serif;box-sizing:border-box;text-align:left}
-  .a4 h4{margin:0 0 4px;font-size:28px;letter-spacing:1px;color:#c2410c}
-  .a4 .cab{display:flex;justify-content:space-between;gap:20px;border-bottom:3px solid #E8731A;padding-bottom:14px;margin-bottom:18px}
-  .a4 .cli{background:#fdf0e5;border-radius:6px;padding:10px 12px}
-  .a4 .lb{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#c2410c}
+  .a4 h4{margin:0 0 4px;font-size:28px;letter-spacing:1px;color:var(--ac,#E8731A)}
+  .a4 .cab{display:flex;justify-content:space-between;gap:20px;border-bottom:3px solid var(--ac,#E8731A);padding-bottom:14px;margin-bottom:18px}
+  .a4 .cli{background:var(--acl,#fdf0e5);border-radius:6px;padding:10px 12px}
+  .a4 .lb{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--ac,#E8731A)}
   .a4 table{width:100%;border-collapse:collapse;margin:18px 0 12px}
-  .a4 th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:#fff;background:#E8731A;padding:7px 8px}
+  .a4 th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:#fff;background:var(--ac,#E8731A);padding:7px 8px}
   .a4 td{padding:8px;border-bottom:1px solid #eee;vertical-align:top}
   .a4 .n{text-align:right;white-space:nowrap}
   .a4 .tot{margin-left:auto;width:300px}
   .a4 .tot div{display:flex;justify-content:space-between;padding:4px 2px}
-  .a4 .tot .tt{font-weight:800;font-size:18px;background:#E8731A;color:#fff;padding:9px 10px;border-radius:4px;margin-top:6px}
+  .a4 .tot .tt{font-weight:800;font-size:18px;background:var(--ac,#E8731A);color:#fff;padding:9px 10px;border-radius:4px;margin-top:6px}
   .a4 .pie-doc{margin-top:26px;font-size:12px;color:#444;white-space:pre-wrap;border-top:1px solid #eee;padding-top:10px}
   .prev{position:relative;overflow:hidden;border:1px solid var(--linea);border-radius:6px;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.1);cursor:zoom-in}
   .prev .a4{transform-origin:0 0}
   .prev.zoom{overflow:auto;max-height:72vh;cursor:zoom-out}
   #pdfwrap{position:fixed;left:0;top:0;opacity:0;z-index:-1;pointer-events:none}
+  .mas{margin-top:14px;border:1px solid var(--linea);border-radius:10px;padding:2px 12px 12px;background:#fff}
+  .mas summary{cursor:pointer;font-weight:700;padding:10px 0 4px;color:var(--tinta)}
+  .mas summary small{font-weight:400;color:var(--gris)}
+  .g-ext{grid-column:1/-1;display:flex;gap:8px;align-items:center;font-size:13px;color:var(--gris);flex-wrap:wrap}
+  .g-ext input{width:64px;padding:4px 2px}.g-ext select{width:auto;padding:4px 2px}
+  .colores{display:flex;gap:10px;flex-wrap:wrap;padding:6px 0}
+  .colores button{width:40px;height:40px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px var(--linea);cursor:pointer;padding:0}
+  .colores button.on{box-shadow:0 0 0 3px var(--tinta)}
   #imp{display:none}
   @page{size:A4;margin:0}
   @media print{body>*:not(#imp){display:none!important}#imp{display:block}#imp .a4{width:210mm;min-height:auto;padding:14mm}}
@@ -429,6 +437,7 @@
     <button class="btn btn-prim" data-g="nuevoDoc" data-id="P">＋ Presupuesto</button>
     <button class="btn btn-prim" data-g="nuevoDoc" data-id="F" style="background:var(--verde)">＋ Factura</button>
   </div>
+  <button class="btn btn-cuentas" data-g="resumen">📊 Resumen del año y por trimestres</button>
   <div class="filtros" id="filtrosDocs">
     <button data-fd="todos" class="on">Todos</button>
     <button data-fd="P">Presupuestos</button>
@@ -460,6 +469,7 @@
 <div class="capa" id="capaDoc"><div class="hoja" id="docHoja"></div></div>
 <div class="capa" id="capaPrev"><div class="hoja" id="prevHoja" style="max-width:880px"></div></div>
 <div class="capa" id="capaPick"><div class="hoja" id="pickHoja"></div></div>
+<div class="capa" id="capaRes"><div class="hoja" id="resHoja"></div></div>
 <div class="capa" id="capaPedido"><div class="hoja" id="pedidoHoja"></div></div>
 <div class="capa" id="capaGForm"><form class="hoja" id="gFormHoja"></form></div>
 <datalist id="dlCli"></datalist><datalist id="dlMat"></datalist>
@@ -1218,7 +1228,7 @@
   /* ================= GESTIÓN: clientes, presupuestos/facturas, material y citas ================= */
   let seccion='trabajos';
   const G_LS={cli:'gestion_clientes_v1',doc:'gestion_docs_v1',inv:'gestion_material_v1',emp:'gestion_empresa_v1',seq:'gestion_numeros_v1'};
-  const EMP0={nom:'',nif:'',dir:'',tel:'',email:'',iban:'',iva:21,hora:'',despl:'',pie:'',modoIva:'incluido',pago:'Transferencia bancaria'};
+  const EMP0={nom:'',nif:'',dir:'',tel:'',email:'',iban:'',iva:21,hora:'',despl:'',pie:'',modoIva:'incluido',pago:'Transferencia bancaria',color:'#E8731A',prefP:'',prefF:'',irpf:''};
   const PAGOS=['Transferencia bancaria','Efectivo','Bizum','Tarjeta','Domiciliación bancaria','Cheque / pagaré'];
   /* Texto de pago del documento (los antiguos sin forma de pago siguen como antes: transferencia + IBAN) */
   function gPagoTxt(d){const e=G.emp;if(d.pago===undefined)return d.tipo==='F'&&e.iban?'Pago por transferencia: '+e.iban:'';if(!d.pago)return '';
@@ -1350,8 +1360,18 @@
   const estNom=(t,e)=>((ESTD[t]||[]).find(x=>x[0]===e)||[0,e])[1];
   const ESTC={borrador:'b-gris',enviado:'b-cita',aceptado:'b-hecho',rechazado:'b-cobrar',pendiente:'b-cobrar',cobrada:'b-cobrado'};
   const gEstBadge=d=>`<span class="badge ${ESTC[d.est]||'b-gris'}">${esc(estNom(d.tipo,d.est))}</span>`;
-  function gTot(d){const base=(d.lin||[]).reduce((s,l)=>s+num(l.q)*num(l.p),0),iva=base*num(d.iva)/100;return{base,iva,total:base+iva}}
-  function gNum(tipo,fecha){const y=String(fecha||isoD(new Date())).slice(0,4),k=tipo+y;G.seq[k]=(G.seq[k]||0)+1;return tipo+y+'-'+String(G.seq[k]).padStart(3,'0')}
+  const gLinIva=(d,l)=>d.ivaLinea&&l.iva!==undefined&&l.iva!==''?num(l.iva):num(d.iva);
+  const gLinBase=(d,l)=>num(l.q)*num(l.p)*(1-(d.conDto?num(l.dto):0)/100);
+  function gTot(d){const g={};let base=0;(d.lin||[]).forEach(l=>{const b=gLinBase(d,l),r=gLinIva(d,l);base+=b;g[r]=(g[r]||0)+b});
+    const desg=Object.keys(g).map(Number).sort((a,b)=>b-a).map(r=>({r,base:g[r],cuota:g[r]*r/100}));
+    const iva=desg.reduce((s,x)=>s+x.cuota,0),irpf=base*num(d.irpf)/100;return{base,iva,irpf,total:base+iva-irpf,desg}}
+  /* Líneas de totales: solo lo que se usa (IVA si lo hay, IRPF si lo hay) */
+  function gTotLineas(d,t){const L=[['Base imponible',euros(t.base)]],varios=t.desg.filter(x=>x.r).length>1;
+    t.desg.forEach(x=>{if(x.r)L.push(['IVA '+String(x.r).replace('.',',')+' %'+(varios?' (s/ '+euros(x.base)+')':''),euros(x.cuota)])});
+    if(num(d.irpf))L.push(['Retención IRPF '+String(d.irpf).replace('.',',')+' %','− '+euros(t.irpf)]);return L}
+  function gNum(tipo,fecha){const pre=String((tipo==='F'?G.emp.prefF:G.emp.prefP)||'').trim();
+    if(pre){const k='pre:'+pre;G.seq[k]=(G.seq[k]||0)+1;return pre+String(G.seq[k]).padStart(3,'0')}
+    const y=String(fecha||isoD(new Date())).slice(0,4),k=tipo+y;G.seq[k]=(G.seq[k]||0)+1;return tipo+y+'-'+String(G.seq[k]).padStart(3,'0')}
   const gDocsDe=tid=>G.doc.filter(d=>d.trab===tid);
   const gFilaDoc=d=>`<button type="button" class="cu-tr g-fila" data-g="verDoc" data-id="${d.id}"><span>${d.tipo==='F'?'🧾 Factura':'📝 Presupuesto'} ${esc(d.num)} · ${esc(fCorta(d.fecha))}</span><span style="white-space:nowrap"><b>${euros(gTot(d).total)}</b> ${gEstBadge(d)}</span></button>`;
   let gFiltroD='todos',gBusDoc='';
@@ -1384,6 +1404,7 @@
       <div style="display:flex;gap:14px"><div style="flex:1"><label for="dFecha">Fecha</label><input id="dFecha" type="date" value="${esc(ED.fecha)}"></div>
       <div style="flex:1"><label for="dIva">IVA</label><select id="dIva">${[[21,'21 %'],[10,'10 % (reforma vivienda)'],[0,'Sin IVA']].map(([a,b])=>`<option value="${a}"${num(ED.iva)===a?' selected':''}>${b}</option>`).join('')}</select></div></div>
       <label>Estado</label><div class="opciones w">${ESTD[d.tipo].map(([k,n])=>`<label><input type="radio" name="dEst" value="${k}"${ED.est===k?' checked':''}><span>${n}</span></label>`).join('')}</div>
+      ${gMasHtml()}
       ${gModoHtml()}
       <label>Conceptos <span style="font-weight:400;color:var(--gris)">· cant. · concepto · precio sin IVA</span></label><div id="dLins"></div>
       <div class="botones" style="margin-top:10px"><button type="button" class="btn btn-sec btn-peq" data-g="linAdd" data-id="libre">＋ Concepto</button>${G.emp.hora!==''?`<button type="button" class="btn btn-sec btn-peq" data-g="linAdd" data-id="hora">＋ Mano de obra</button>`:''}${G.emp.despl!==''?`<button type="button" class="btn btn-sec btn-peq" data-g="linAdd" data-id="despl">＋ Desplazamiento</button>`:''}</div>
@@ -1394,20 +1415,27 @@
       ${d.tipo==='F'?'<div class="tel" style="margin-top:8px">📦 El material del almacén que pongas aquí se descuenta solo al guardar la factura.</div>':''}
       <div class="pie"><button type="button" class="btn btn-sec" data-g="cerrar" data-id="#capaDoc">Cancelar</button><button type="button" class="btn btn-sec" data-g="prevEditor">👁️ Vista previa</button><button type="button" class="btn btn-prim" data-g="docGuardar">Guardar</button></div>`;
     $('#dIva').onchange=e=>{ED.iva=num(e.target.value);gRecalc();gPinLin()};
+    $('#dIrpf').oninput=e=>{ED.irpf=e.target.value;gPinTot()};
+    $('#dVence').onchange=e=>{ED.vence=e.target.value};
+    $('#dConDto').onchange=e=>{ED.conDto=e.target.checked;gPinLin()};
+    $('#dIvaLin').onchange=e=>{ED.ivaLinea=e.target.checked;if(ED.ivaLinea)ED.lin.forEach(l=>{if(l.iva===undefined||l.iva==='')l.iva=num(ED.iva)});gRecalc();gPinLin()};
     $('#dPagoSel').onchange=e=>{const i=$('#dPago');if(e.target.value==='__otra'){i.style.display='';i.value='';i.focus()}else{i.style.display='none';i.value=e.target.value}ED.pago=i.value};$('#dPago').oninput=e=>{ED.pago=e.target.value};
     document.querySelectorAll('input[name=dModo]').forEach(r=>r.onchange=()=>{ED.ivaModo=r.value;G.emp.modoIva=r.value;try{localStorage.setItem(G_LS.emp,JSON.stringify(G.emp))}catch(e){}gRecalc();gPinLin()});
     if($('#dMat'))$('#dMat').onchange=e=>{const i=G.inv.find(x=>x.id===e.target.value);if(i){ED.lin.push({c:i.nom,q:1,p:i.pvp===''?'':num(i.pvp),inv:i.id});gPinLin()}e.target.value=''};
     gPinLin();abrirCapa('#capaDoc')}
-  const gImpTxt=l=>(l.bruto!==''&&l.bruto!=null?'🔧 precio del trabajo '+euros(l.bruto)+' · base ':'')+(l.inv?'📦 del almacén · ':'')+(num(l.p)===0?'incluido':euros(num(l.q)*num(l.p)));
-  function gPinLin(){$('#dLins').innerHTML=ED.lin.length?ED.lin.map((l,i)=>`<div class="g-lin"><input data-i="${i}" data-k="q" inputmode="decimal" value="${esc(String(l.q).replace('.',','))}" placeholder="Cant." aria-label="Cantidad"><input data-i="${i}" data-k="c" value="${esc(l.c)}" placeholder="${l.inv?'Material':'Concepto'}" aria-label="Concepto"><input data-i="${i}" data-k="p" inputmode="decimal" value="${esc(l.p===''||l.p==null?'':String(l.bruto!==''&&l.bruto!=null?Math.round(num(l.p)*100)/100:l.p).replace('.',','))}" placeholder="0,00 €" aria-label="Precio"><button type="button" class="g-x" data-g="linDel" data-id="${i}" aria-label="Quitar">×</button><div class="imp" id="dImp${i}">${gImpTxt(l)}</div></div>`).join('')
+  const gImpTxt=l=>(l.bruto!==''&&l.bruto!=null?'🔧 precio del trabajo '+euros(l.bruto)+' · base ':'')+(l.inv?'📦 del almacén · ':'')+(num(l.p)===0?'incluido':euros(gLinBase(ED,l)));
+  function gPinLin(){$('#dLins').innerHTML=ED.lin.length?ED.lin.map((l,i)=>`<div class="g-lin"><input data-i="${i}" data-k="q" inputmode="decimal" value="${esc(String(l.q).replace('.',','))}" placeholder="Cant." aria-label="Cantidad"><input data-i="${i}" data-k="c" value="${esc(l.c)}" placeholder="${l.inv?'Material':'Concepto'}" aria-label="Concepto"><input data-i="${i}" data-k="p" inputmode="decimal" value="${esc(l.p===''||l.p==null?'':String(l.bruto!==''&&l.bruto!=null?Math.round(num(l.p)*100)/100:l.p).replace('.',','))}" placeholder="0,00 €" aria-label="Precio"><button type="button" class="g-x" data-g="linDel" data-id="${i}" aria-label="Quitar">×</button>${ED.conDto||ED.ivaLinea?`<div class="g-ext">${ED.conDto?`<span>Dto.</span><input data-i="${i}" data-k="dto" inputmode="decimal" value="${esc(l.dto==null?'':String(l.dto).replace('.',','))}" placeholder="0" aria-label="Descuento %"><span>%</span>`:''}${ED.ivaLinea?`<span>IVA</span><select data-i="${i}" data-k="iva" aria-label="IVA de la línea">${[21,10,4,0].map(r=>`<option value="${r}"${gLinIva(ED,l)===r?' selected':''}>${r?r+' %':'Sin IVA'}</option>`).join('')}</select>`:''}</div>`:''}<div class="imp" id="dImp${i}">${gImpTxt(l)}</div></div>`).join('')
       :'<div class="tel" style="padding:8px 0">Añade lo que vas a cobrar: mano de obra, material, desplazamiento…</div>';
-    $('#dLins').querySelectorAll('input').forEach(inp=>inp.oninput=()=>{const l=ED.lin[+inp.dataset.i];l[inp.dataset.k]=inp.value;if(inp.dataset.k==='p')delete l.bruto;$('#dImp'+inp.dataset.i).textContent=gImpTxt(l);gPinTot()});gPinTot()}
-  function gPinTot(){const t=gTot(ED);$('#dTot').innerHTML=`<div><span>Base</span><b>${euros(t.base)}</b></div>${num(ED.iva)?`<div><span>IVA ${esc(ED.iva)} %</span><b>${euros(t.iva)}</b></div>`:''}<div class="tt"><span>Total</span><span>${euros(t.total)}</span></div>`}
+    $('#dLins').querySelectorAll('input').forEach(inp=>inp.oninput=()=>{const l=ED.lin[+inp.dataset.i];l[inp.dataset.k]=inp.value;if(inp.dataset.k==='p')delete l.bruto;$('#dImp'+inp.dataset.i).textContent=gImpTxt(l);gPinTot()});
+    $('#dLins').querySelectorAll('select[data-k=iva]').forEach(sel=>sel.onchange=()=>{ED.lin[+sel.dataset.i].iva=num(sel.value);gRecalc();gPinLin()});gPinTot()}
+  function gPinTot(){const t=gTot(ED);$('#dTot').innerHTML=gTotLineas(ED,t).map(([a,b])=>`<div><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('')+`<div class="tt"><span>Total</span><span>${euros(t.total)}</span></div>`}
   function gAplicarStock(d,s){Object.entries(d.desc||{}).forEach(([id,q])=>{const i=G.inv.find(x=>x.id===id);if(i)i.stock=Math.round((num(i.stock)+s*q)*1000)/1000})}
   /* Lo que hay ahora mismo en el editor (sin guardar) */
   function gLeerEditor(){const d=JSON.parse(JSON.stringify(ED)),nom=$('#dCli').value.trim(),c=G.cli.find(x=>normN(x.nom)===normN(nom));d.cli=c?c.id:'';d.cliNom=nom;
     d.fecha=$('#dFecha').value||isoD(new Date());d.iva=num($('#dIva').value);const r=document.querySelector('input[name=dEst]:checked');if(r)d.est=r.value;d.notas=$('#dNotas').value.trim();d.pago=$('#dPago').value.trim();
-    d.lin=d.lin.map(l=>Object.assign({c:String(l.c||'').trim(),q:String(l.q).trim()===''?1:num(l.q),p:num(l.p),inv:l.inv||''},l.bruto!==''&&l.bruto!=null?{bruto:num(l.bruto)}:{})).filter(l=>l.c||l.p);return d}
+    d.irpf=num($('#dIrpf').value);d.vence=$('#dVence').value;d.conDto=$('#dConDto').checked;d.ivaLinea=$('#dIvaLin').checked;
+    d.lin=d.lin.map(l=>{const o={c:String(l.c||'').trim(),q:String(l.q).trim()===''?1:num(l.q),p:num(l.p),inv:l.inv||''};if(l.bruto!==''&&l.bruto!=null)o.bruto=num(l.bruto);
+      if(d.conDto&&num(l.dto))o.dto=num(l.dto);if(d.ivaLinea)o.iva=gLinIva(ED,l);return o}).filter(l=>l.c||l.p);return d}
   function gDocGuardar(){const d=gLeerEditor(),nom=d.cliNom;delete d.cliNom;if(!nom){toast('Escribe el cliente');return}
     let c=G.cli.find(x=>normN(x.nom)===normN(nom));if(!c){c={id:gid(),nom,tel:'',dir:'',email:'',nif:'',notas:''};G.cli.push(c)}d.cli=c.id;
     if(!d.lin.length){toast('Añade al menos un concepto');return}
@@ -1416,7 +1444,7 @@
     d.desc={};if(d.tipo==='F')d.lin.forEach(l=>{if(l.inv)d.desc[l.inv]=(d.desc[l.inv]||0)+l.q});gAplicarStock(d,-1);
     if(viejo)Object.assign(viejo,d);else G.doc.push(d);
     gGuardar();pintar();cerrarCapa('#capaDoc');gVerDoc(d.id);toast(d.tipo==='F'?'🧾 Factura guardada':'📝 Presupuesto guardado')}
-  function gNuevoDoc(tipo,cliId,lin,trab){gEditarDoc({id:gid(),tipo,num:'',cli:cliId||'',fecha:isoD(new Date()),iva:num(G.emp.iva===''?21:G.emp.iva),est:tipo==='F'?'pendiente':'borrador',lin:lin||[],notas:'',desc:{},trab:trab||'',ivaModo:G.emp.modoIva||'incluido',pago:G.emp.pago==null?'Transferencia bancaria':G.emp.pago})}
+  function gNuevoDoc(tipo,cliId,lin,trab){gEditarDoc({id:gid(),tipo,num:'',cli:cliId||'',fecha:isoD(new Date()),iva:num(G.emp.iva===''?21:G.emp.iva),est:tipo==='F'?'pendiente':'borrador',lin:lin||[],notas:'',desc:{},trab:trab||'',ivaModo:G.emp.modoIva||'incluido',pago:G.emp.pago==null?'Transferencia bancaria':G.emp.pago,irpf:num(G.emp.irpf),vence:'',conDto:false,ivaLinea:false})}
   /* Desde un trabajo: el precio del trabajo se toma con IVA incluido y los materiales salen como «incluido» */
   function gLineasDe(t){const iva=num(G.emp.iva===''?21:G.emp.iva),precio=Number(t.precio)||0;
     const sumar=(G.emp.modoIva||'incluido')==='sumar';
@@ -1430,12 +1458,14 @@
       <div class="tel" style="margin-top:10px">Se rellena solo con el motivo, el precio y los materiales del trabajo. Al hacerla eliges si el precio del trabajo ya lleva el IVA o si se lo sumas aparte.</div>
       <div class="pie"><button type="button" class="btn btn-sec" data-g="cerrar" data-id="#capaElegir">Cerrar</button></div>`;
     abrirCapa('#capaElegir')}
-  function gPapel(d){const t=gTot(d),c=gCli(d.cli)||{nom:d.cliNom||''},e=G.emp;
-    return `<div class="a4"><div class="cab"><div><h4>${d.tipo==='F'?'FACTURA':'PRESUPUESTO'}</h4><div>Nº <b>${esc(d.num||'(se pone al guardar)')}</b></div><div>Fecha: ${esc(fCorta(d.fecha))}</div>${d.origen?`<div>Presupuesto: ${esc(d.origen)}</div>`:''}</div>
+  const gClaro=(h,k)=>{const m=/^#([0-9a-f]{6})$/i.exec(h||'');if(!m)return '#fdf0e5';const n=parseInt(m[1],16);return '#'+[n>>16,(n>>8)&255,n&255].map(v=>Math.round(v+(255-v)*k).toString(16).padStart(2,'0')).join('')};
+  function gPapel(d){const t=gTot(d),c=gCli(d.cli)||{nom:d.cliNom||''},e=G.emp,col=/^#[0-9a-f]{6}$/i.test(e.color||'')?e.color:'#E8731A';
+    const conDto=d.conDto&&d.lin.some(l=>num(l.dto)),conIva=d.ivaLinea&&t.desg.length>1;
+    return `<div class="a4" style="--ac:${col};--acl:${gClaro(col,.9)}"><div class="cab"><div><h4>${d.tipo==='F'?'FACTURA':'PRESUPUESTO'}</h4><div>Nº <b>${esc(d.num||'(se pone al guardar)')}</b></div><div>Fecha: ${esc(fCorta(d.fecha))}</div>${d.vence?`<div>${d.tipo==='F'?'Vencimiento':'Válido hasta'}: ${esc(fCorta(d.vence))}</div>`:''}${d.origen?`<div>Presupuesto: ${esc(d.origen)}</div>`:''}</div>
       <div style="text-align:right">${e.logo&&/^data:image\//.test(e.logo)?`<img src="${e.logo}" alt="" style="display:block;margin:0 0 8px auto;max-width:230px;max-height:90px;object-fit:contain">`:''}${e.nom?`<b style="font-size:15px">${esc(e.nom)}</b><br>`:''}${e.nif?'NIF: '+esc(e.nif)+'<br>':''}${e.dir?esc(e.dir)+'<br>':''}${[e.tel,e.email].filter(Boolean).map(esc).join(' · ')}</div></div>
       <div class="cli"><div class="lb">Cliente</div><b style="font-size:14px">${esc(c.nom||'')}</b>${c.nif?'<br>NIF: '+esc(c.nif):''}${c.dir?'<br>'+esc(c.dir):''}${c.tel?'<br>Tel.: '+esc(c.tel):''}</div>
-      <table><thead><tr><th>Concepto</th><th class="n">Cant.</th><th class="n">Precio</th><th class="n">Importe</th></tr></thead><tbody>${d.lin.map(l=>`<tr><td>${esc(l.c)}</td><td class="n">${esc(String(l.q).replace('.',','))}</td><td class="n">${eu0(l.p)}</td><td class="n">${num(l.p)===0?'incluido':euros(num(l.q)*num(l.p))}</td></tr>`).join('')}</tbody></table>
-      <div class="tot"><div><span>Base imponible</span><span>${euros(t.base)}</span></div>${num(d.iva)?`<div><span>IVA ${esc(d.iva)} %</span><span>${euros(t.iva)}</span></div>`:''}<div class="tt"><span>TOTAL</span><span>${euros(t.total)}</span></div></div>
+      <table><thead><tr><th>Concepto</th><th class="n">Cant.</th><th class="n">Precio</th>${conDto?'<th class="n">Dto.</th>':''}${conIva?'<th class="n">IVA</th>':''}<th class="n">Importe</th></tr></thead><tbody>${d.lin.map(l=>`<tr><td>${esc(l.c)}</td><td class="n">${esc(String(l.q).replace('.',','))}</td><td class="n">${eu0(l.p)}</td>${conDto?`<td class="n">${num(l.dto)?esc(String(l.dto).replace('.',','))+' %':''}</td>`:''}${conIva?`<td class="n">${gLinIva(d,l)?gLinIva(d,l)+' %':'—'}</td>`:''}<td class="n">${num(l.p)===0?'incluido':euros(gLinBase(d,l))}</td></tr>`).join('')}</tbody></table>
+      <div class="tot">${gTotLineas(d,t).map(([a,b])=>`<div><span>${esc(a)}</span><span>${esc(b)}</span></div>`).join('')}<div class="tt"><span>TOTAL</span><span>${euros(t.total)}</span></div></div>
       ${d.notas||e.pie||gPagoTxt(d)?`<div class="pie-doc">${esc([gPagoTxt(d),d.notas,e.pie].filter(Boolean).join('\n'))}</div>`:''}</div>`}
   /* --- PDF: vista previa, WhatsApp, guardar y compartir (igual que Mis Facturas) --- */
   const gNombrePdf=d=>`${d.tipo==='F'?'Factura':'Presupuesto'}_${d.num}_${gCliNom(d.cli).replace(/[^\wáéíóúñü ]+/gi,'').trim().replace(/\s+/g,'_')}.pdf`;
@@ -1464,17 +1494,46 @@
     abrirCapa('#capaPrev');gAjustarPrev();setTimeout(gAjustarPrev,60)}
   /* Precio que viene del trabajo: ¿ya lleva el IVA o se le suma? */
   const gTieneBruto=()=>ED&&ED.lin.some(l=>l.bruto!==''&&l.bruto!=null);
-  function gRecalc(){const sumar=(ED.ivaModo||'incluido')==='sumar';ED.lin.forEach(l=>{if(l.bruto!==''&&l.bruto!=null)l.p=sumar?num(l.bruto):gBase(l.bruto,ED.iva)})}
+  function gRecalc(){const sumar=(ED.ivaModo||'incluido')==='sumar';ED.lin.forEach(l=>{if(l.bruto!==''&&l.bruto!=null)l.p=sumar?num(l.bruto):gBase(l.bruto,gLinIva(ED,l))})}
+  function gMasHtml(){const F=ED.tipo==='F',abierto=num(ED.irpf)||ED.vence||ED.conDto||ED.ivaLinea,chk='style="display:flex;gap:10px;align-items:center;margin-top:12px;font-weight:600;font-size:15px"',cb='style="width:22px;height:22px"';
+    return `<details class="mas"${abierto?' open':''}><summary>⚙️ Más opciones <small>IRPF, ${F?'vencimiento':'validez'}, descuentos…</small></summary>
+      <div style="display:flex;gap:14px"><div style="flex:1"><label for="dIrpf">Retención IRPF %</label><input id="dIrpf" inputmode="decimal" value="${num(ED.irpf)?esc(String(ED.irpf).replace('.',',')):''}" placeholder="0 (ej.: 15)"></div>
+      <div style="flex:1"><label for="dVence">${F?'Vencimiento':'Válido hasta'}</label><input id="dVence" type="date" value="${esc(ED.vence||'')}"></div></div>
+      <label ${chk}><input type="checkbox" id="dConDto" ${cb}${ED.conDto?' checked':''}> Descuento en cada línea</label>
+      <label ${chk}><input type="checkbox" id="dIvaLin" ${cb}${ED.ivaLinea?' checked':''}> IVA distinto en cada línea</label>
+      <div class="tel" style="margin-top:8px">Solo sale en el PDF lo que uses.</div></details>`}
   function gModoHtml(){if(!gTieneBruto())return '';const b=ED.lin.filter(l=>l.bruto!==''&&l.bruto!=null).reduce((s,l)=>s+num(l.bruto)*(num(l.q)||1),0),m=ED.ivaModo||'incluido';
     return `<label>Precio del trabajo: ${euros(b)}</label><div class="opciones"><label><input type="radio" name="dModo" value="incluido"${m==='incluido'?' checked':''}><span>Ya lleva el IVA<br><small style="font-weight:400;color:var(--gris)">el cliente paga ${euros(b)}</small></span></label><label><input type="radio" name="dModo" value="sumar"${m==='sumar'?' checked':''}><span>＋ Sumar el IVA<br><small style="font-weight:400;color:var(--gris)">el IVA va aparte</small></span></label></div>`}
-  function gTextoDoc(d){const t=gTot(d),e=G.emp;return [(d.tipo==='F'?'🧾 *FACTURA ':'📝 *PRESUPUESTO ')+d.num+'*',e.nom,'Fecha: '+fCorta(d.fecha),'Cliente: '+gCliNom(d.cli),'',...d.lin.map(l=>'• '+l.c+(num(l.q)!==1?' ×'+String(l.q).replace('.',','):'')+': '+(num(l.p)===0?'incluido':euros(num(l.q)*num(l.p)))),'',
-      'Base: '+euros(t.base),num(d.iva)?'IVA '+d.iva+' %: '+euros(t.iva):'','*TOTAL: '+euros(t.total)+'*',gPagoTxt(d),d.notas||''].filter((x,i,a)=>x!==''||(i>0&&a[i-1]!=='')).join('\n').trim()}
+  function gTextoDoc(d){const t=gTot(d),e=G.emp;return [(d.tipo==='F'?'🧾 *FACTURA ':'📝 *PRESUPUESTO ')+d.num+'*',e.nom,'Fecha: '+fCorta(d.fecha),'Cliente: '+gCliNom(d.cli),'',...d.lin.map(l=>'• '+l.c+(num(l.q)!==1?' ×'+String(l.q).replace('.',','):'')+(d.conDto&&num(l.dto)?' (−'+String(l.dto).replace('.',',')+' %)':'')+': '+(num(l.p)===0?'incluido':euros(gLinBase(d,l)))),'',
+      ...gTotLineas(d,t).map(([a,b])=>a+': '+b),'*TOTAL: '+euros(t.total)+'*',d.vence?(d.tipo==='F'?'Vencimiento: ':'Válido hasta: ')+fCorta(d.vence):'',gPagoTxt(d),d.notas||''].filter((x,i,a)=>x!==''||(i>0&&a[i-1]!=='')).join('\n').trim()}
   function gVerDoc(id){const d=G.doc.find(x=>x.id===id);if(!d)return;
     $('#verDocHoja').innerHTML=`<h2>${d.tipo==='F'?'🧾 Factura':'📝 Presupuesto'}</h2><div class="hoy">${esc(d.num)} · ${gEstBadge(d)}</div><div class="prev" data-g="verPrev" data-id="${d.id}">${gPapel(d)}</div>
       <div class="botones" style="margin-top:12px"><button type="button" class="btn btn-sec" data-g="verPrev" data-id="${d.id}" style="flex:1 1 100%">👁️ Vista previa del PDF</button><button type="button" class="btn btn-wa" data-g="pdfWa" data-id="${d.id}" style="flex:1 1 100%">💬 Enviar PDF por WhatsApp</button><button type="button" class="btn btn-prim btn-peq" data-g="pdfGuardar" data-id="${d.id}" style="flex:1">💾 Guardar PDF</button><button type="button" class="btn btn-sec btn-peq" data-g="pdfCompartir" data-id="${d.id}" style="flex:1">📤 Compartir</button><button type="button" class="btn btn-sec btn-peq" data-g="imprimir" data-id="${d.id}" style="flex:1">🖨️ Imprimir</button></div>
       <div class="botones" style="margin-top:8px">${d.tipo==='P'?`<button type="button" class="btn btn-sec btn-peq" data-g="aFactura" data-id="${d.id}">🧾 Pasar a factura</button>`:d.est==='pendiente'?`<button type="button" class="btn btn-sec btn-peq" data-g="docEst" data-id="${d.id}|cobrada" style="color:var(--verde)">💶 Marcar cobrada</button>`:`<button type="button" class="btn btn-sec btn-peq" data-g="docEst" data-id="${d.id}|pendiente">Marcar sin cobrar</button>`}<button type="button" class="btn btn-sec btn-peq" data-g="editDoc" data-id="${d.id}">✏️ Editar</button><button type="button" class="btn btn-sec btn-peq" data-g="duplicar" data-id="${d.id}">⧉ Duplicar</button></div>
       <div class="pie"><button type="button" class="btn btn-sec" data-g="cerrar" data-id="#capaVerDoc">Cerrar</button></div>`;
     abrirCapa('#capaVerDoc');gAjustarPrev();setTimeout(gAjustarPrev,60)}
+
+  /* --- Resumen del año y por trimestres (para el gestor / modelo 303) --- */
+  let gResY=new Date().getFullYear(),gResTxt='';
+  function gAgr(L){const r={n:L.length,base:0,iva:0,irpf:0,total:0,cob:0,pend:0,desg:{}};
+    L.forEach(d=>{const t=gTot(d);r.base+=t.base;r.iva+=t.iva;r.irpf+=t.irpf;r.total+=t.total;if(d.est==='cobrada')r.cob+=t.total;else r.pend+=t.total;
+      t.desg.forEach(x=>{const k=x.r;r.desg[k]=r.desg[k]||{base:0,cuota:0};r.desg[k].base+=x.base;r.desg[k].cuota+=x.cuota})});return r}
+  function gResumen(){const y=String(gResY),F=G.doc.filter(d=>d.tipo==='F'&&String(d.fecha).slice(0,4)===y),P=G.doc.filter(d=>d.tipo==='P'&&String(d.fecha).slice(0,4)===y);
+    const NQ=['1er trimestre · ene–mar','2º trimestre · abr–jun','3er trimestre · jul–sep','4º trimestre · oct–dic'];
+    const Q=[1,2,3,4].map(q=>gAgr(F.filter(d=>Math.ceil(+String(d.fecha).slice(5,7)/3)===q))),A=gAgr(F);
+    const ivas=r=>Object.keys(r.desg).map(Number).sort((a,b)=>b-a).filter(k=>k>0).map(k=>[`IVA ${k} % (base ${euros(r.desg[k].base)})`,euros(r.desg[k].cuota)]);
+    const sinIva=r=>r.desg[0]&&r.desg[0].base?[['Base sin IVA',euros(r.desg[0].base)]]:[];
+    const filas=r=>[['Base imponible',euros(r.base)],...ivas(r),...sinIva(r),...(r.irpf?[['IRPF retenido','− '+euros(r.irpf)]]:[])].map(([a,b])=>`<div class="cu-fila" style="font-size:15px;padding:6px 2px"><span>${esc(a)}</span><b style="font-size:16px">${esc(b)}</b></div>`).join('');
+    const tarjeta=(tit,r,fuerte)=>`<div class="ficha${fuerte?' hecho':''}"><div class="ficha-top"><div><div class="cliente">${esc(tit)}</div><div class="tel">${r.n} factura${r.n===1?'':'s'}</div></div><div class="derecha"><div class="precio">${euros(r.total)}</div><div style="font-size:12px;color:var(--gris)">facturado</div></div></div>
+      ${r.n?filas(r)+`<div class="badges">${r.cob?`<span class="badge b-cobrado">💶 Cobrado ${euros(r.cob)}</span>`:''}${r.pend?`<span class="badge b-cobrar">⏳ Por cobrar ${euros(r.pend)}</span>`:''}</div>`:''}</div>`;
+    const lin=(n,r)=>`*${n}*: ${r.n} factura${r.n===1?'':'s'} · base ${euros(r.base)}`+Object.keys(r.desg).map(Number).filter(k=>k>0).sort((a,b)=>b-a).map(k=>` · IVA ${k} %: ${euros(r.desg[k].cuota)}`).join('')+(r.irpf?` · IRPF: ${euros(r.irpf)}`:'')+` · total ${euros(r.total)}`;
+    gResTxt=`📊 *Resumen de facturas ${y}*${G.emp.nom?' — '+G.emp.nom:''}\n\n`+Q.map((r,i)=>lin(['1T','2T','3T','4T'][i],r)).join('\n')+`\n\n`+lin('Año '+y,A);
+    $('#resHoja').innerHTML=`<h2>📊 Resumen ${y}</h2><div class="hoy">Facturas por trimestre: lo que necesita tu gestor</div>
+      <div class="botones" style="justify-content:center;margin-bottom:10px"><button type="button" class="btn btn-sec btn-peq" data-g="resAnt">‹ ${gResY-1}</button><button type="button" class="btn btn-sec btn-peq" data-g="resSig">${gResY+1} ›</button></div>
+      ${tarjeta('Año '+y,A,true)}${Q.map((r,i)=>tarjeta(NQ[i],r)).join('')}
+      <div class="tel" style="margin:4px 2px 0">Presupuestos del año: ${P.length} · aceptados ${P.filter(d=>d.est==='aceptado').length}</div>
+      <div class="pie"><button type="button" class="btn btn-sec" data-g="cerrar" data-id="#capaRes">Cerrar</button><button type="button" class="btn btn-sec" data-g="resCopiar">Copiar</button><button type="button" class="btn btn-wa" data-g="resWa">WhatsApp</button></div>`;
+    abrirCapa('#capaRes')}
 
   /* --- Material del almacén / furgoneta --- */
   let gBusInv='';
@@ -1497,15 +1556,18 @@
     abrirCapa('#capaPedido')}
 
   /* --- Datos de la empresa --- */
-  const EF=[{k:'nom',l:'Nombre de la empresa o autónomo'},{k:'nif',l:'NIF'},{k:'dir',l:'Dirección fiscal'},{k:'tel',l:'Teléfono',t:'tel'},{k:'email',l:'Email',t:'email'},{k:'iban',l:'IBAN (para que te paguen)'},{k:'hora',l:'Precio de la hora de trabajo sin IVA (€)',t:'num',ph:'Ej.: 35'},{k:'despl',l:'Precio del desplazamiento sin IVA (€)',t:'num',ph:'Ej.: 15'},{k:'iva',l:'IVA normal',t:'sel',o:[[21,'21 %'],[10,'10 %'],[0,'Sin IVA']]},{k:'pago',l:'Forma de pago normal',t:'sel',o:[['','— Sin indicar —'],...PAGOS.map(p=>[p,p])]},{k:'pie',l:'Texto al pie de presupuestos y facturas',t:'area',ph:'Ej.: Garantía de 6 meses en mano de obra.'}];
-  let gLogoTmp='';
+  const EF=[{k:'nom',l:'Nombre de la empresa o autónomo'},{k:'nif',l:'NIF'},{k:'dir',l:'Dirección fiscal'},{k:'tel',l:'Teléfono',t:'tel'},{k:'email',l:'Email',t:'email'},{k:'iban',l:'IBAN (para que te paguen)'},{k:'hora',l:'Precio de la hora de trabajo sin IVA (€)',t:'num',ph:'Ej.: 35'},{k:'despl',l:'Precio del desplazamiento sin IVA (€)',t:'num',ph:'Ej.: 15'},{k:'iva',l:'IVA normal',t:'sel',o:[[21,'21 %'],[10,'10 %'],[0,'Sin IVA']]},{k:'pago',l:'Forma de pago normal',t:'sel',o:[['','— Sin indicar —'],...PAGOS.map(p=>[p,p])]},{k:'irpf',l:'Retención IRPF normal % (si no retienes, déjalo vacío)',t:'num',ph:'Ej.: 15'},{k:'prefP',l:'Prefijo de presupuestos (vacío = P2026-001…)',ph:'Ej.: PRE-'},{k:'prefF',l:'Prefijo de facturas (vacío = F2026-001…)',ph:'Ej.: 2026/'},{k:'pie',l:'Texto al pie de presupuestos y facturas',t:'area',ph:'Ej.: Garantía de 6 meses en mano de obra.'}];
+  let gLogoTmp='',gColorTmp='';
+  const COLORES=[['#E8731A','Naranja'],['#c2410c','Teja'],['#be123c','Granate'],['#0e7490','Azul petróleo'],['#1d4ed8','Azul'],['#15803d','Verde'],['#7c3aed','Morado'],['#1f2937','Negro']];
+  function gPinColor(){document.querySelectorAll('#colBox button').forEach(b=>b.classList.toggle('on',b.dataset.id===gColorTmp))}
   function gPinLogo(){$('#logoBox').innerHTML=gLogoTmp?`<img src="${gLogoTmp}" alt="Logo" style="max-width:220px;max-height:90px;object-fit:contain;display:block">`:'<div class="tel">Sin logo. Saldrá arriba a la derecha en presupuestos, facturas y PDF.</div>';$('#logoQuitar').style.display=gLogoTmp?'':'none'}
   function gLogoDe(file){return new Promise((ok,ko)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,600/im.naturalWidth,300/im.naturalHeight),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));
     const x=c.getContext('2d'),png=/png|gif|webp|svg/i.test(file.type);if(!png){x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height)}x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(png?c.toDataURL('image/png'):c.toDataURL('image/jpeg',0.9))};im.onerror=()=>{URL.revokeObjectURL(u);ko()};im.src=u})}
-  function gAjustes(){gLogoTmp=G.emp.logo||'';gForm('⚙️ Datos de tu empresa',EF,G.emp,v=>{v.iva=num(v.iva);v.logo=gLogoTmp;Object.assign(G.emp,v);cerrarCapa('#capaGForm');gGuardar('emp');toast('Datos guardados')},
+  function gAjustes(){gLogoTmp=G.emp.logo||'';gColorTmp=G.emp.color||'#E8731A';gForm('⚙️ Datos de tu empresa',EF,G.emp,v=>{v.iva=num(v.iva);v.logo=gLogoTmp;v.color=gColorTmp;Object.assign(G.emp,v);cerrarCapa('#capaGForm');gGuardar('emp');toast('Datos guardados')},
     '<label>Logo de la empresa</label><div id="logoBox" style="padding:6px 0"></div><div class="botones"><button type="button" class="btn btn-sec btn-peq" data-g="logoElegir">🖼 Elegir logo de la galería</button><button type="button" class="btn btn-sec btn-peq" id="logoQuitar" data-g="logoQuitar" style="color:var(--rojo)">Quitar</button></div><input type="file" id="logoIn" accept="image/*" style="display:none">'+
+    '<label>Color de presupuestos y facturas</label><div id="colBox" class="colores">'+COLORES.map(([c,n])=>`<button type="button" data-g="color" data-id="${c}" style="background:${c}" aria-label="${n}" title="${n}"></button>`).join('')+'</div>'+
     '<div class="tel" style="margin-top:12px">Salen en los presupuestos y facturas. Las facturas de esta app sirven para tu control y para mandárselas al cliente, pero no es un programa homologado para Verifactu: para Hacienda, consúltalo con tu gestor.</div>');
-    gPinLogo();$('#logoIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{gLogoTmp=await gLogoDe(f);gPinLogo();toast('Logo listo: pulsa Guardar')}catch(er){toast('No se pudo leer esa imagen')}}}
+    gPinLogo();gPinColor();$('#logoIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{gLogoTmp=await gLogoDe(f);gPinLogo();toast('Logo listo: pulsa Guardar')}catch(er){toast('No se pudo leer esa imagen')}}}
 
   /* --- Botones de todas estas pantallas --- */
   const GA={
@@ -1524,8 +1586,8 @@
     linAdd:k=>{ED.lin.push(k==='hora'?{c:'Mano de obra (horas)',q:1,p:num(G.emp.hora)}:k==='despl'?{c:'Desplazamiento',q:1,p:num(G.emp.despl)}:{c:'',q:1,p:''});gPinLin();if(k==='libre'){const ins=$('#dLins').querySelectorAll('input[data-k=c]');if(ins.length)ins[ins.length-1].focus()}},
     linDel:i=>{ED.lin.splice(+i,1);gPinLin()},
     docEst:v=>{const[id,e]=v.split('|'),d=G.doc.find(x=>x.id===id);d.est=e;gGuardar('doc');pintar();if($('#capaVerDoc').classList.contains('ver'))gVerDoc(id);toast(estNom(d.tipo,e))},
-    aFactura:id=>{const p=G.doc.find(x=>x.id===id);p.est='aceptado';gGuardar('doc');cerrarCapa('#capaVerDoc');gEditarDoc({id:gid(),tipo:'F',num:'',cli:p.cli,fecha:isoD(new Date()),iva:p.iva,est:'pendiente',lin:JSON.parse(JSON.stringify(p.lin)),notas:'',desc:{},origen:p.num,trab:p.trab||'',pago:p.pago===undefined?(G.emp.pago||''):p.pago})},
-    duplicar:id=>{const d=G.doc.find(x=>x.id===id);cerrarCapa('#capaVerDoc');gEditarDoc(Object.assign(JSON.parse(JSON.stringify(d)),{id:gid(),num:'',fecha:isoD(new Date()),est:d.tipo==='F'?'pendiente':'borrador',desc:{},origen:''}))},
+    aFactura:id=>{const p=G.doc.find(x=>x.id===id);p.est='aceptado';gGuardar('doc');cerrarCapa('#capaVerDoc');gEditarDoc({id:gid(),tipo:'F',num:'',cli:p.cli,fecha:isoD(new Date()),iva:p.iva,est:'pendiente',lin:JSON.parse(JSON.stringify(p.lin)),notas:'',desc:{},origen:p.num,trab:p.trab||'',pago:p.pago===undefined?(G.emp.pago||''):p.pago,irpf:p.irpf||0,conDto:!!p.conDto,ivaLinea:!!p.ivaLinea,vence:''})},
+    duplicar:id=>{const d=G.doc.find(x=>x.id===id);cerrarCapa('#capaVerDoc');gEditarDoc(Object.assign(JSON.parse(JSON.stringify(d)),{id:gid(),num:'',fecha:isoD(new Date()),est:d.tipo==='F'?'pendiente':'borrador',desc:{},origen:'',vence:''}))},
     borrarDoc:id=>{const d=G.doc.find(x=>x.id===id);if(!confirm('¿Eliminar '+(d.tipo==='F'?'la factura ':'el presupuesto ')+d.num+'?'+(Object.keys(d.desc||{}).length?' El material vuelve al almacén.':'')))return;gAplicarStock(d,+1);G.doc=G.doc.filter(x=>x.id!==id);gGuardar();pintar();toast('Eliminado')},
     imprimir:id=>{const d=G.doc.find(x=>x.id===id);$('#imp').innerHTML=gPapel(d);const tt=document.title;document.title=(d.tipo==='F'?'Factura ':'Presupuesto ')+d.num+' '+gCliNom(d.cli);try{window.print()}catch(e){toast('No se puede imprimir aquí')}setTimeout(()=>{document.title=tt},2000)},
     docWa:id=>{const d=G.doc.find(x=>x.id===id),c=gCli(d.cli)||{},n=telWa(c.tel);abrirFuera('https://api.whatsapp.com/send?'+(n?'phone='+n+'&':'')+'text='+encodeURIComponent(gTextoDoc(d)))},
@@ -1534,6 +1596,9 @@
     stock:v=>{const[id,n]=v.split('|'),i=G.inv.find(x=>x.id===id);i.stock=Math.max(0,Math.round((num(i.stock)+ +n)*1000)/1000);gGuardar('inv')},
     borrarInv:id=>{if(!confirm('¿Eliminar este material del almacén?'))return;G.inv=G.inv.filter(x=>x.id!==id);gGuardar('inv')},
     pedido:()=>gPedido(),
+    resumen:()=>{gResY=new Date().getFullYear();gResumen()},resAnt:()=>{gResY--;gResumen()},resSig:()=>{gResY++;gResumen()},
+    resCopiar:()=>navigator.clipboard.writeText(gResTxt).then(()=>toast('Copiado: pégalo donde quieras'),()=>toast('No se pudo copiar')),resWa:()=>abrirFuera(waLink(gResTxt)),
+    color:c=>{gColorTmp=c;gPinColor()},
     elegirCli:()=>gElegirCli(),
     pickCli:id=>{const c=gCli(id);if(!c)return;$('#fCliente').value=c.nom;$('#fTel').value=c.tel||'';$('#fDir').value=c.dir||'';cerrarCapa('#capaPick');gCliEstado();avisarDuplicado();toast('👤 '+c.nom)},
     cliNuevoForm:()=>{cerrarCapa('#capaPick');['#fCliente','#fTel','#fDir','#fCliNif','#fCliEmail'].forEach(s=>$(s).value='');$('#fCliExtra').style.display='';$('#fCliEstado').textContent='Escribe los datos del cliente nuevo';$('#fCliEstado').style.color='var(--naranja)';avisarDuplicado();$('#fCliente').focus()},
@@ -1547,7 +1612,7 @@
     pedWa:()=>abrirFuera(waLink($('#pedTxt').value))
   };
   document.addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;const f=GA[b.dataset.g];if(f){e.preventDefault();f(b.dataset.id||'',b)}});
-  [...document.querySelectorAll('.capa')].filter(c=>/^capa(Cli|Elegir|VerDoc|Pedido|Prev|Pick)$/.test(c.id)).forEach(c=>c.addEventListener('click',e=>{if(e.target===c)c.classList.remove('ver')}));
+  [...document.querySelectorAll('.capa')].filter(c=>/^capa(Cli|Elegir|VerDoc|Pedido|Prev|Pick|Res)$/.test(c.id)).forEach(c=>c.addEventListener('click',e=>{if(e.target===c)c.classList.remove('ver')}));
 
   iniciar();
 })();
