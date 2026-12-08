@@ -1001,6 +1001,12 @@ public class MainActivity extends Activity {
         /** Envía un archivo directamente a WhatsApp (normal o Business): el usuario elige el chat. */
         @JavascriptInterface
         public void shareWhatsApp(String name, String dataUrl, String text) {
+            shareWhatsAppTo(name, dataUrl, text, "");
+        }
+
+        /** Igual que shareWhatsApp, pero abre directamente el chat de ese número (ej. 34600111222). */
+        @JavascriptInterface
+        public void shareWhatsAppTo(String name, String dataUrl, String text, String phone) {
             try {
                 int comma = dataUrl.indexOf(',');
                 String mime = dataUrl.substring(5, comma).split(";")[0];
@@ -1015,6 +1021,8 @@ public class MainActivity extends Activity {
                         Intent i = new Intent(Intent.ACTION_SEND).setType(mime.isEmpty() ? "*/*" : mime);
                         i.putExtra(Intent.EXTRA_STREAM, uri);
                         if (text != null && !text.isEmpty()) i.putExtra(Intent.EXTRA_TEXT, text);
+                        String tel = phone == null ? "" : phone.replaceAll("[^0-9]", "");
+                        if (!tel.isEmpty()) i.putExtra("jid", tel + "@s.whatsapp.net");
                         i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
                         i.setPackage(pkg);
                         startActivity(i);

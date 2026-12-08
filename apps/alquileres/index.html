@@ -267,7 +267,7 @@ async function mandarRecibo(id,modo){const c=S.cobros.find(x=>x.id===id);if(!c||
   const txt=`Hola${p.inq?' '+String(p.inq).trim().split(/\s+/)[0]:''}. Le envío el recibo del alquiler de ${mesNom(c.mes)}: ${eu(c.imp)}. Gracias.`;
   try{const f=await hacerPDF(reciboHTML(c),nombrePdf(c));
     if(modo==='guardar')bajar(f);
-    else if(modo==='wa'&&window.AndroidApp&&AndroidApp.shareWhatsApp){const u=await new Promise(r=>{const x=new FileReader();x.onload=()=>r(x.result);x.readAsDataURL(f)});AndroidApp.shareWhatsApp(f.name,u,txt)}
+    else if(modo==='wa'&&window.AndroidApp&&AndroidApp.shareWhatsApp){const u=await new Promise(r=>{const x=new FileReader();x.onload=()=>r(x.result);x.readAsDataURL(f)});const tel=telWa(p.inqTel);if(tel&&typeof AndroidApp.shareWhatsAppTo==='function')AndroidApp.shareWhatsAppTo(f.name,u,txt,tel);else AndroidApp.shareWhatsApp(f.name,u,txt)}
     else if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[f]}))){try{await navigator.share({files:[f],title:f.name,text:modo==='wa'?txt:''})}catch(e){if(e.name!=='AbortError')bajar(f)}}
     else bajar(f);
   }catch(e){if(e&&e.message==='nolib'){toast('No se pudo crear el PDF: se abre la impresión');imprimir(id)}else toast('No se pudo crear el PDF')}finally{ocupado=false}}
