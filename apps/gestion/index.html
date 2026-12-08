@@ -1620,13 +1620,15 @@
       G.inv.push({id:gid(),nom,ref:'',prov:'',stock:0,min:'',coste:'',pvp:'',deTrab:1});n++}
     if(n){try{localStorage.setItem(G_LS.inv,JSON.stringify(G.inv))}catch(e){}}return n}
   /* lo que piden los trabajos pendientes, sumado por material */
+  /* en el mismo orden que la lista de trabajos */
+  const gPendOrden=()=>{let L=trabajos.filter(t=>!t.completado&&!t.archivado);try{L=L.sort(porPrioridad)}catch(e){}return L};
   function gNecesidades(){const M={};
-    for(const t of trabajos){if(t.completado||t.archivado)continue;
+    for(const t of gPendOrden()){
       for(const m of gMatsDe(t)){const i=gInvDe(m&&m.nombre);if(!i)continue;const q=num(m.cant)||1;(M[i.id]=M[i.id]||{i,q:0,tr:[]}).q+=q;M[i.id].tr.push(t.cliente||'Sin nombre')}}
     return Object.values(M)}
   function gHayTxt(m){const i=gInvDe(m.nombre);if(!i)return '';const st=num(i.stock),q=num(m.cant)||1;
     return st>=q?` <span style="color:var(--verde);font-size:13px;font-weight:700">✅ hay ${esc(String(st).replace('.',','))}</span>`:` <span style="color:var(--rojo);font-size:13px;font-weight:700">${st>0?'⚠️ solo '+esc(String(st).replace('.',',')):'❌ no hay'}</span>`}
-  function pintarFaltan(){const c=$('#invFaltan');if(!c)return;const N=gNecesidades().sort((a,b)=>(num(a.i.stock)-a.q)-(num(b.i.stock)-b.q));
+  function pintarFaltan(){const c=$('#invFaltan');if(!c)return;const N=gNecesidades();
     if(!N.length){c.innerHTML='';return}
     const falta=N.filter(x=>num(x.i.stock)<x.q);
     c.innerHTML=`<div class="ficha" style="border-left-color:${falta.length?'var(--rojo)':'var(--verde)'}"><div class="cliente" style="font-size:17px">🧰 Para los trabajos pendientes</div>
@@ -1648,9 +1650,9 @@
     if(nuevo)G.inv.push(Object.assign({id:gid()},v));else Object.assign(i,v);cerrarCapa('#capaGForm');gGuardar('inv');toast('Material guardado')})}
   /* lista de la compra: lo que falta para los trabajos pendientes + lo que está por debajo del aviso */
   function gComprar(){
-    /* agrupado por trabajo: el material que hay se reparte primero entre los trabajos más antiguos */
+    /* agrupado por trabajo y en el orden de la lista: el material que hay se reserva primero para los de arriba */
     const queda={};G.inv.forEach(i=>queda[i.id]=Math.max(0,num(i.stock)));
-    const pend=trabajos.filter(t=>!t.completado&&!t.archivado).sort((a,b)=>(a.fecha||0)-(b.fecha||0));
+    const pend=gPendOrden();
     const grupos=[],usados=new Set();
     for(const t of pend){const L=[];
       for(const m of gMatsDe(t)){const i=gInvDe(m&&m.nombre);if(!i)continue;const q=num(m.cant)||1,usa=Math.min(queda[i.id],q);queda[i.id]-=usa;
