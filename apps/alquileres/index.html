@@ -79,6 +79,8 @@
   .a4 .firma{display:flex;gap:30px;margin-top:60px}.a4 .firma div{flex:1;border-top:1px solid #999;padding-top:6px;font-size:12px;color:#555}
   .prev{position:relative;overflow:hidden;border:1px solid var(--linea);border-radius:6px;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.1)}
   .prev .a4{transform-origin:0 0}
+  .firmapad{width:100%;height:200px;border:1.5px dashed #bbb;border-radius:10px;background:#fff;touch-action:none;display:block}
+  .a4 .firma img{display:block;max-height:70px;max-width:260px;margin:0 0 4px}
   #pdfwrap{position:fixed;left:0;top:0;opacity:0;z-index:-1;pointer-events:none}
   #imp{display:none}
   @page{size:A4;margin:0}
@@ -216,6 +218,7 @@ function vPersonas(){abrir(`<h2>👥 Propietarios</h2><div class="hoy">Tú y con
   ${S.per.map(p=>{const n=S.pisos.filter(x=>pctDe(x,p.id)>0).length;return `<div class="ficha${p.yo?'':' gris'}" style="margin-bottom:8px"><div class="top"><div><div class="tit">${esc(p.nom||(p.yo?'Yo (pon tu nombre)':'Sin nombre'))}${p.yo?' <span class="badge b-ac">Tú</span>':''}</div><div class="det">${[p.nif,p.tel].filter(Boolean).map(esc).join(' · ')||'Sin NIF'} · ${n} piso${n===1?'':'s'}</div></div>
     <button class="btn sec peq" data-a="editPer" data-id="${p.id}">✏️</button></div></div>`}).join('')}
   <div class="pie"><button class="btn sec" data-a="cerrar" data-id="1">Cerrar</button><button class="btn prim" data-a="nuevaPer">＋ Añadir</button></div>
+  <button class="btn sec ancho" data-a="firma" style="margin-top:10px">✍️ ${S.firma&&S.firma.img?'Cambiar mi firma':'Poner mi firma en los recibos'}</button>
   <div class="nota">El NIF de cada uno sale en los recibos. Cada propietario declara en su Renta su parte de cada piso.</div>`)}
 const PF=[{k:'nom',l:'Nombre y apellidos'},{k:'nif',l:'NIF / DNI',par:1},{k:'tel',l:'Teléfono',t:'tel',fin:1},{k:'dir',l:'Dirección'}];
 function formPer(p){const nuevo=!p;formulario(nuevo?'Nuevo propietario':'Editar propietario',PF,p||{},v=>{if(!v.nom)return toast('Pon el nombre');
@@ -251,7 +254,9 @@ function reciboHTML(c){const p=piso(c.piso)||{},props=(p.prop||[]).map(o=>({p:pe
     <div class="caja">${props.length>1?'Recibimos':'Recibí'} de <b>${esc(p.inq||'')}</b>${p.inqNif?`, con NIF <b>${esc(p.inqNif)}</b>,`:''} la cantidad de <b>${eu(c.imp)}</b> (${esc(enLetras(num(c.imp)))}), en concepto de renta del mes de <b>${esc(mesNom(c.mes))}</b> de la vivienda situada en <b>${esc(p.dir||p.nom||'')}</b>.</div>
     <div class="imp">${eu(c.imp)}</div><div style="text-align:right;color:#555">Forma de pago: ${esc(c.forma||'')}</div>
     ${c.nota?`<div style="margin-top:14px"><span class="lb">Nota</span><br>${esc(c.nota)}</div>`:''}
-    <div class="firma"><div>Firma ${props.length>1?'de los arrendadores (o en su nombre)':'del arrendador'}</div><div>Recibí el inquilino</div></div></div>`}
+    <div class="firma" style="${conFirma(c)?'margin-top:30px':''}"><div style="${conFirma(c)?'border-top:0;padding-top:0':''}">${conFirma(c)?`<img src="${S.firma.img}" alt="Firma"><div style="border-top:1px solid #999;padding-top:6px">${esc(firmante())}${props.length>1?', en nombre de los arrendadores':''}</div>`:`Firma ${props.length>1?'de los arrendadores (o en su nombre)':'del arrendador'}`}</div><div style="${conFirma(c)?'align-self:flex-end':''}">Recibí el inquilino</div></div></div>`}
+const conFirma=c=>!!(S.firma&&S.firma.img&&/^data:image\/png/.test(S.firma.img)&&(!S.firma.soloEfectivo||c.forma==='Efectivo'));
+const firmante=()=>{const y=S.per.find(p=>p.yo)||{};return y.nom||'El arrendador'};
 const nombrePdf=c=>`Recibo_${c.num}_${String((piso(c.piso)||{}).nom||'piso').replace(/[^\wáéíóúñü ]+/gi,'').trim().replace(/\s+/g,'_')}.pdf`;
 async function hacerPDF(html,nombre){if(!window.html2pdf)throw new Error('nolib');const w=$('#pdfwrap');w.innerHTML=html;const el=w.firstChild;el.style.minHeight='0';
   try{w.style.opacity='1';const b=await html2pdf().set({margin:0,filename:nombre,image:{type:'jpeg',quality:.96},html2canvas:{scale:2,backgroundColor:'#ffffff',scrollX:0,scrollY:0,windowWidth:794},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}}).from(el).output('blob');
@@ -272,6 +277,7 @@ addEventListener('resize',ajustarPrev);
 function verRecibo(id){const c=S.cobros.find(x=>x.id===id);if(!c)return;const p=piso(c.piso)||{};
   abrir(`<h2>🧾 Recibo ${esc(c.num)}</h2><div class="hoy">${esc(p.nom||'')} · ${esc(mesNom(c.mes))}</div><div class="prev">${reciboHTML(c)}</div>
     <div class="botones" style="margin-top:12px"><button class="btn wa" data-a="reciboWa" data-id="${c.id}" style="flex:1 1 100%">💬 Enviar PDF por WhatsApp</button><button class="btn prim peq" data-a="reciboPdf" data-id="${c.id}">💾 Guardar PDF</button><button class="btn sec peq" data-a="reciboShare" data-id="${c.id}" style="flex:1">📤 Compartir</button><button class="btn sec peq" data-a="reciboPrint" data-id="${c.id}" style="flex:1">🖨️ Imprimir</button></div>
+    ${!conFirma(c)?`<button class="btn sec ancho peq" data-a="firma" style="margin-top:8px">✍️ ${S.firma&&S.firma.img?'Este recibo va sin firma (solo efectivo) · cambiar':'Firmar los recibos con el dedo'}</button>`:''}
     ${!p.inqNif||(p.prop||[]).some(o=>!(per(o.per)||{}).nif)?'<div class="aviso">Faltan NIF en el recibo. Ponlos en el piso (inquilino) y en 👥 Propietarios.</div>':''}
     <div class="pie"><button class="btn sec" data-a="cerrar" data-id="1">Cerrar</button><button class="btn sec" data-a="editCobro" data-id="${c.id}">✏️ Editar</button></div>`);
   ajustarPrev();setTimeout(ajustarPrev,60)}
@@ -334,6 +340,28 @@ function formPago(m,x){const nuevo=!x;x=x||{mes:m,imp:num(S.mi.renta),fecha:hoy(
     if(nuevo)S.pagos.push(Object.assign({id:uid(),mes:x.mes},v));else Object.assign(x,v);cerrar(1);guardar()},
     !nuevo?`<button type="button" class="btn sec ancho" data-a="borrarPago" data-id="${x.id}" style="margin-top:12px;color:var(--rojo)">🗑 Quitar pago</button>`:'')}
 
+/* ================= FIRMA ================= */
+function vFirma(){const f=S.firma||{};
+  abrir(`<h2>✍️ Mi firma</h2><div class="hoy">Firma con el dedo dentro del recuadro</div>
+    ${f.img?`<div class="nota" style="text-align:center">Firma guardada:</div><img src="${f.img}" alt="Firma guardada" style="display:block;max-width:240px;max-height:80px;margin:0 auto 10px">`:''}
+    <canvas id="pad" class="firmapad"></canvas>
+    <div class="botones" style="margin-top:8px"><button class="btn sec peq" data-a="firmaBorrar" style="flex:1">🧽 Borrar y repetir</button></div>
+    <label style="display:flex;gap:10px;align-items:center;font-size:15px;margin-top:14px"><input type="checkbox" id="fSoloEf" style="width:22px;height:22px"${f.soloEfectivo?' checked':''}> Ponerla solo en los recibos cobrados en efectivo</label>
+    <div class="nota">Saldrá en los recibos en PDF encima de tu nombre. En los pisos compartidos pone «en nombre de los arrendadores».</div>
+    <div class="pie"><button class="btn sec" data-a="cerrar" data-id="2">Cancelar</button><button class="btn prim" data-a="firmaGuardar">Guardar firma</button></div>
+    ${f.img?'<button class="btn sec ancho" data-a="firmaQuitar" style="margin-top:10px;color:var(--rojo)">🗑 Quitar mi firma de los recibos</button>':''}`,2);
+  iniciarPad()}
+let pad=null;
+function iniciarPad(){const c=$('#pad'),r=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;c.width=w*r;c.height=h*r;const x=c.getContext('2d');x.scale(r,r);x.lineWidth=2.6;x.lineCap='round';x.lineJoin='round';x.strokeStyle='#14213d';
+  pad={c,x,r,hay:false};let dib=false,ult=null;const pos=e=>{const b=c.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]};
+  c.onpointerdown=e=>{dib=true;ult=pos(e);c.setPointerCapture(e.pointerId);x.beginPath();x.arc(ult[0],ult[1],1.2,0,7);x.fillStyle='#14213d';x.fill();pad.hay=true};
+  c.onpointermove=e=>{if(!dib)return;const p=pos(e);x.beginPath();x.moveTo(ult[0],ult[1]);x.lineTo(p[0],p[1]);x.stroke();ult=p;pad.hay=true};
+  c.onpointerup=c.onpointercancel=()=>{dib=false}}
+function firmaPNG(){const {c,x}=pad,d=x.getImageData(0,0,c.width,c.height).data;let a=c.width,b=c.height,e=0,f=0;
+  for(let yy=0;yy<c.height;yy++)for(let xx=0;xx<c.width;xx++)if(d[(yy*c.width+xx)*4+3]>10){if(xx<a)a=xx;if(yy<b)b=yy;if(xx>e)e=xx;if(yy>f)f=yy}
+  if(e<=a||f<=b)return null;const m=8;a=Math.max(0,a-m);b=Math.max(0,b-m);e=Math.min(c.width,e+m);f=Math.min(c.height,f+m);
+  const k=Math.min(1,600/(e-a),200/(f-b)),o=document.createElement('canvas');o.width=Math.round((e-a)*k);o.height=Math.round((f-b)*k);o.getContext('2d').drawImage(c,a,b,e-a,f-b,0,0,o.width,o.height);return o.toDataURL('image/png')}
+
 /* ================= COPIAS ================= */
 function vCopias(){abrir(`<h2>🛡️ Copia de seguridad</h2><div class="hoy">Tus datos están solo en este móvil</div>
   <div class="botones"><button class="btn sec" style="flex:1" data-a="copiaGuardar">💾 Guardar copia</button><button class="btn sec" style="flex:1" data-a="copiaRecuperar">📂 Recuperar copia</button></div>
@@ -374,6 +402,11 @@ const A={
   borrarPago:id=>{S.pagos=S.pagos.filter(x=>x.id!==id);cerrar(1);guardar()},
   copiaGuardar:()=>{const t=JSON.stringify({app:'mis-alquileres',fecha:new Date().toISOString(),datos:S},null,1),n='Copia_Mis_Alquileres_'+hoy()+'.json';
     if(window.AndroidApp&&AndroidApp.saveText){AndroidApp.saveText(n,t,'application/json');return}bajar(new File([t],n,{type:'application/json'}))},
+  firma:()=>vFirma(),firmaBorrar:()=>{const {c,x,r}=pad;x.clearRect(0,0,c.width/r,c.height/r);pad.hay=false},
+  firmaGuardar:()=>{const solo=$('#fSoloEf').checked;if(pad&&pad.hay){const img=firmaPNG();if(!img)return toast('Firma dentro del recuadro');S.firma={img,soloEfectivo:solo}}
+    else if(S.firma&&S.firma.img)S.firma.soloEfectivo=solo;else return toast('Firma dentro del recuadro');
+    cerrar(2);guardar();toast('✍️ Firma guardada');if($('#capa').classList.contains('ver')&&$('#hoja h2')&&/Recibo/.test($('#hoja h2').textContent)){const id=($('#hoja [data-a=reciboWa]')||{}).dataset;if(id&&id.id)verRecibo(id.id)}},
+  firmaQuitar:()=>{S.firma=null;cerrar(2);guardar();toast('Firma quitada');const b=$('#hoja [data-a=reciboWa]');if($('#capa').classList.contains('ver')&&b)verRecibo(b.dataset.id)},
   copiaRecuperar:()=>$('#fCopia').click(),copiaPegar:()=>restaurar($('#txtCopia').value)
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const f=A[b.dataset.a];if(f){e.preventDefault();f(b.dataset.id||'',b)}});
