@@ -166,5 +166,13 @@
     "letra": "A",
     "emoji": "🔊",
     "color2": "#22d3ee"
+  },
+  {
+    "id": "gestion",
+    "name": "Gestión Fontanería",
+    "color": "#0c4a6e",
+    "letra": "G",
+    "emoji": "🧰",
+    "color2": "#0ea5e9"
   }
 ]
