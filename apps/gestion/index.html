@@ -565,7 +565,9 @@
   const syMarcar=()=>{try{localStorage.setItem(SY_PEND,'1')}catch(e){}syPintar()};
   function syPintar(){const b=$('#btnSync');if(!b)return;const p=localStorage.getItem(SY_PEND)==='1';b.innerHTML='🔄 Sincronizar con '+SY_NOM+(p?' <span style="color:var(--rojo)">●</span>':'')}
   function syEnviar(vuelta){
-    const d={de:SY_YO,vuelta:!!vuelta,trabajos,borrados:syBorrados()};
+    /* sin fotos incrustadas ni textos enormes, para que quepa en el enlace */
+    const lim=t=>{const o={};for(const k in t){const v=t[k];if(typeof v==='string'&&v.length>4000&&/^data:/.test(v))continue;o[k]=v}return o};
+    const d={de:SY_YO,vuelta:!!vuelta,trabajos:trabajos.map(lim),borrados:syBorrados()};
     const b64=btoa(unescape(encodeURIComponent(JSON.stringify(d)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
     const url=SY_OTRA+'://sinc?d='+b64,A=window.AndroidApp;
     if(A&&A.openExternal){try{A.openExternal(url)}catch(e){toast('No se pudo abrir '+SY_NOM)}}else location.href=SY_URL+'#enlace='+encodeURIComponent(url)}

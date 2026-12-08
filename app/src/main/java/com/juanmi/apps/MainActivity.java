@@ -569,8 +569,16 @@ public class MainActivity extends Activity {
             }
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(i);
+        } catch (android.content.ActivityNotFoundException e) {
+            // enlaces entre mis apps: decir cuál falta
+            String sc = url.contains("://") ? url.substring(0, url.indexOf("://")) : "";
+            java.util.Map<String, String> n = new java.util.HashMap<>();
+            n.put("midinero", "Mi Dinero"); n.put("micompra", "Mi Compra"); n.put("mimusica", "Mi Música");
+            n.put("mistrabajos", "Mis Trabajos"); n.put("migestion", "Gestión Fontanería");
+            if (n.containsKey(sc)) toast("Instala o actualiza " + n.get(sc) + " (versión nueva) para poder pasarle los datos");
+            else toast("No hay ninguna app para abrir esto");
         } catch (Exception e) {
-            toast("No hay ninguna app para abrir esto");
+            toast("No se pudo abrir (" + e.getClass().getSimpleName() + ")");
         }
     }
 
