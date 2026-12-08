@@ -67,7 +67,7 @@ main{max-width:720px;margin:0 auto;padding:6px 12px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom));background:#2d2d3b;color:#fff;padding:11px 16px;border-radius:12px;z-index:40;font-size:14.5px;max-width:90vw;box-shadow:0 8px 24px rgba(0,0,0,.4)}
 .spin{display:inline-block;width:22px;height:22px;border:3px solid var(--line);border-top-color:var(--pri);border-radius:50%;animation:g 0.8s linear infinite}@keyframes g{to{transform:rotate(360deg)}}
 </style></head><body>
-<div class="top"><h1 id="tit">Mi Música</h1><button class="hb" id="bAtras" hidden aria-label="Atrás">←</button><button class="hb" id="bDev" aria-label="Dónde suena">🔈</button><button class="hb" id="bAj" aria-label="Ajustes">⚙️</button></div>
+<div class="top"><h1 id="tit">Mi Música</h1><button class="hb" id="bAtras" hidden aria-label="Atrás">←</button><button class="hb" id="bTim" aria-label="Temporizador para apagar">⏲️</button><button class="hb" id="bDev" aria-label="Dónde suena">🔈</button><button class="hb" id="bAj" aria-label="Ajustes">⚙️</button></div>
 <main id="main"></main>
 <div class="mini" id="mini" hidden><span class="im" id="mIm"></span><span class="tx" id="mTx"><b></b><span></span></span><button id="mPP" aria-label="Reproducir o pausar">▶</button><button id="mSig" aria-label="Siguiente">⏭</button><span class="bar"><i id="mBar"></i></span></div>
 <nav class="nav" id="nav"><button data-tab="listas" class="on"><b>📚</b>Mis listas</button><button data-tab="buscar"><b>🔍</b>Buscar</button><button data-tab="ahora"><b>🎧</b>Ahora suena</button></nav>
@@ -78,7 +78,13 @@ main{max-width:720px;margin:0 auto;padding:6px 12px}
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='mimusica';
 let S={cid:'',tok:null,yo:null,cfg:{}};try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const NAT=window.Musica||null;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  /* la sesión también queda en Android, para que el temporizador pueda pausar con la app cerrada */
+  try{if(NAT&&S.tok)NAT.guardarSesion(S.cid,S.tok.a,S.tok.r,S.tok.exp);else if(NAT)NAT.guardarSesion('','','',0)}catch(e){}};
+/* si el temporizador renovó la sesión con la app cerrada, se usa la nueva */
+function sincSesion(){try{if(!NAT||!S.tok)return;const n=JSON.parse(NAT.sesion()||'{}');if(n.r&&n.exp>S.tok.exp){S.tok={a:n.a,r:n.r,exp:n.exp};localStorage.setItem(KEY,JSON.stringify(S))}}catch(e){}}
+sincSesion();
 const ANDROID=!!(window.AndroidApp&&AndroidApp.http);
 const REDIR=ANDROID?'mimusica://callback':'https://killerpow.github.io/MisApps/musica/';
 const SCOPES='playlist-read-private playlist-read-collaborative user-library-read user-read-playback-state user-modify-playback-state user-read-currently-playing';
@@ -169,7 +175,7 @@ async function reproducir(body,opc){
 async function elegirDisp(soloSiNoHay){const ds=await dispositivos();if(!ds.length)return null;
   const act=ds.find(d=>d.is_active);if(act)return soloSiNoHay?act.id:act.id;
   const pref=ds.find(d=>d.id===S.cfg.disp)||ds.find(d=>d.type==='Smartphone')||ds[0];return pref.id}
-document.addEventListener('visibilitychange',async()=>{if(document.hidden)return;
+document.addEventListener('visibilitychange',async()=>{if(document.hidden)return;sincSesion();pintaTim();
   if(esperandoSpotify&&Date.now()-esperandoSpotify.t<180000){const b=esperandoSpotify.body;esperandoSpotify=null;
     for(let i=0;i<5;i++){const id=await elegirDisp(true);if(id){if(await api('PUT','/me/player/play?device_id='+id,b)){setTimeout(refrescarAhora,900);return}}await new Promise(o=>setTimeout(o,1200))}
     toast('Spotify no aparece todavía: dale al ▶ otra vez')}
@@ -202,14 +208,14 @@ function pintaBig(){const b=$('#big');if(!A){b.innerHTML=`<div class="cab"><butt
    <div class="prog"><input type="range" id="bgR" min="0" max="${it.duration_ms}" value="${progreso()}"><div class="tiempos"><span id="bgT1">${mmss(progreso())}</span><span>${mmss(it.duration_ms)}</span></div></div>
    <div class="ctl"><button id="bgSh" class="${A.shuffle_state?'on':''}" aria-label="Aleatorio">🔀</button><button id="bgAnt" aria-label="Anterior">⏮</button><button class="pp" id="bgPP" aria-label="Reproducir o pausar">${A.is_playing?'⏸':'▶'}</button><button id="bgSig" aria-label="Siguiente">⏭</button><button id="bgRep" class="${A.repeat_state!=='off'?'on':''}" aria-label="Repetir">${A.repeat_state==='track'?'🔂':'🔁'}</button></div>
    ${A.device&&A.device.supports_volume!==false?`<div class="vol">🔈<input type="range" id="bgV" min="0" max="100" value="${A.device.volume_percent??50}">🔊</div>`:''}
-   <button class="dev" id="bgDev">${icoDisp(A.device&&A.device.type)} ${esc(A.device?A.device.name:'Elegir dónde suena')}</button>`;
+   <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="dev" id="bgDev">${icoDisp(A.device&&A.device.type)} ${esc(A.device?A.device.name:'Elegir dónde suena')}</button><button class="dev" id="bgTim" style="color:${apagarA()?'var(--pri)':'var(--ink)'}">🌙 ${apagarA()?'Se apaga a las '+hhmm(apagarA()):'Temporizador'}</button></div>`;
   b.style.setProperty('--tono',tonoDe(it.name));
   $('#bgX').onclick=()=>b.hidden=true;$('#bgPP').onclick=pp;$('#bgSig').onclick=()=>salto(1);$('#bgAnt').onclick=()=>salto(-1);
   $('#bgSh').onclick=async()=>{if(await api('PUT','/me/player/shuffle?state='+(!A.shuffle_state))){A.shuffle_state=!A.shuffle_state;pintaBig()}};
   $('#bgRep').onclick=async()=>{const n={off:'context',context:'track',track:'off'}[A.repeat_state]||'off';if(await api('PUT','/me/player/repeat?state='+n)){A.repeat_state=n;pintaBig();toast({off:'Sin repetir',context:'Repetir la lista',track:'Repetir esta canción'}[n])}};
   const R=$('#bgR');R.oninput=()=>{arrastrando=true;$('#bgT1').textContent=mmss(+R.value)};R.onchange=async()=>{arrastrando=false;if(await api('PUT','/me/player/seek?position_ms='+Math.round(+R.value))){A.progress_ms=+R.value;Atiempo=Date.now()}};
   if($('#bgV')){let tv;$('#bgV').oninput=e=>{clearTimeout(tv);tv=setTimeout(()=>api('PUT','/me/player/volume?volume_percent='+e.target.value),250)}}
-  $('#bgDev').onclick=hojaDisp;$('#bgCola').onclick=hojaCola}
+  $('#bgDev').onclick=hojaDisp;$('#bgTim').onclick=hojaTim;$('#bgCola').onclick=hojaCola}
 const tonoDe=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;return `hsl(${h} 35% 22%)`};
 const icoDisp=t=>({Smartphone:'📱',Computer:'💻',Speaker:'🔊',TV:'📺',CastVideo:'📺',CastAudio:'🔊',Automobile:'🚗',Tablet:'📱',AVR:'🔊',STB:'📺',GameConsole:'🎮'}[t]||'🔈');
 
@@ -225,6 +231,33 @@ $('#bDev').onclick=hojaDisp;
 async function hojaCola(){abrir(`<h2>A continuación<button class="x" data-cerrar>✕</button></h2><div id="coL"><div class="vacio"><span class="spin"></span></div></div>`);
   const q=await api('GET','/me/player/queue');const L=(q&&q.queue||[]).slice(0,30);
   $('#coL').innerHTML=L.length?L.map(t=>filaPista(t,{sinMas:true})).join(''):'<div class="vacio" style="padding:20px">La cola está vacía.</div>'}
+
+/* ---------- Temporizador: apaga la música a una hora o dentro de un rato ----------
+   En Android lo hace el propio móvil aunque la pantalla esté apagada (baja el volumen poco a poco y pausa).
+   En la web solo funciona con la página abierta. */
+const apagarA=()=>{let t=0;try{t=NAT?+NAT.apagadoA():0}catch(e){}if(!NAT)t=S.cfg.apagar||0;return t>Date.now()?t:0};
+const hhmm=t=>new Date(t).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+function pintaTim(){const t=apagarA(),b=$('#bTim');if(!b)return;b.hidden=!S.tok;b.textContent=t?'🌙':'⏲️';b.style.color=t?'var(--pri)':'';b.title=t?'Se apaga a las '+hhmm(t):'Temporizador'}
+function programarApagado(t){
+  if(NAT){try{NAT.programarApagado(t)}catch(e){toast('No se pudo programar');return}}else{S.cfg.apagar=t;save()}
+  pintaTim();if(!$('#big').hidden)pintaBig();toast('🌙 La música se apagará a las '+hhmm(t),3200)}
+function cancelarApagado(){if(NAT){try{NAT.cancelarApagado()}catch(e){}}S.cfg.apagar=0;save();pintaTim();if(!$('#big').hidden)pintaBig();toast('Temporizador quitado')}
+if(!NAT)setInterval(()=>{if(S.cfg.apagar&&Date.now()>=S.cfg.apagar){S.cfg.apagar=0;save();pintaTim();api('PUT','/me/player/pause').then(()=>{refrescarAhora();toast('🌙 Música apagada')})}},5000);
+function hojaTim(){const t=apagarA(),d=new Date(Date.now()+30*60000);
+  abrir(`<h2>🌙 Apagar la música<button class="x" data-cerrar>✕</button></h2>
+   ${t?`<div class="card" style="border-color:var(--pri)"><p style="margin:0;color:var(--ink)">Se apagará a las <b>${hhmm(t)}</b> (dentro de ${Math.max(1,Math.round((t-Date.now())/60000))} min).</p><button class="btn sec full" id="tiNo" style="margin-top:12px">Quitar el temporizador</button></div>`:''}
+   <div class="lab" style="margin-top:6px">Dentro de</div>
+   <div class="chips" style="flex-wrap:wrap">${[[5,'5 min'],[10,'10 min'],[15,'15 min'],[20,'20 min'],[30,'30 min'],[45,'45 min'],[60,'1 h'],[90,'1 h 30'],[120,'2 h']].map(([m,t])=>`<button class="chip" data-min="${m}">${t}</button>`).join('')}</div>
+   <div class="lab">A una hora</div>
+   <div style="display:flex;gap:10px"><input class="in" type="time" id="tiH" value="${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}" style="flex:1"><button class="btn" id="tiOk">Poner</button></div>
+   ${A&&A.item&&A.is_playing?`<button class="btn sec full" id="tiFin" style="margin-top:12px">Al terminar esta canción (${mmss(A.item.duration_ms-progreso())})</button>`:''}
+   <p style="color:var(--mut);font-size:13px;margin-top:14px">${NAT?'Funciona aunque apagues la pantalla o cierres la app: el volumen baja poco a poco y se pausa, suene en el móvil, en Alexa o en la tele.':'En el iPhone tiene que quedarse esta página abierta para que funcione.'}</p>`);
+  if($('#tiNo'))$('#tiNo').onclick=()=>{cancelarApagado();cerrar()};
+  $('#panel').querySelectorAll('[data-min]').forEach(b=>b.onclick=()=>{programarApagado(Date.now()+b.dataset.min*60000);cerrar()});
+  $('#tiOk').onclick=()=>{const [h,m]=($('#tiH').value||'').split(':').map(Number);if(isNaN(h)){toast('Elige una hora');return}
+    const x=new Date();x.setHours(h,m||0,0,0);if(x.getTime()<=Date.now()+30000)x.setDate(x.getDate()+1);programarApagado(x.getTime());cerrar()};
+  if($('#tiFin'))$('#tiFin').onclick=()=>{programarApagado(Date.now()+Math.max(5000,A.item.duration_ms-progreso()-1500));cerrar()}}
+$('#bTim').onclick=hojaTim;
 
 /* ---------- Vistas ---------- */
 let V={tab:'listas',pila:[],filtro:'todas',q:'',tipoQ:'track'};let cache={};const nombresCtx={};
@@ -344,7 +377,7 @@ function ajustes(){abrir(`<h2>Ajustes<button class="x" data-cerrar>✕</button><
 $('#bAj').onclick=ajustes;
 
 function render(){
-  const con=!!S.tok;$('#nav').hidden=!con;$('#bDev').hidden=!con;
+  const con=!!S.tok;$('#nav').hidden=!con;$('#bDev').hidden=!con;pintaTim();
   const top=V.pila[V.pila.length-1];$('#bAtras').hidden=!top;
   $('#tit').textContent=top?'':(V.tab==='buscar'?'Buscar':'Mi Música');
   document.querySelectorAll('#nav [data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===V.tab));
