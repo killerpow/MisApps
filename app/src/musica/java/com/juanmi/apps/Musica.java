@@ -66,5 +66,28 @@ public class Musica {
         return t > System.currentTimeMillis() ? t : 0;
     }
 
+    /** ¿Puede funcionar sin restricciones de batería? (lo que Samsung llama «Sin restricciones») */
+    @JavascriptInterface
+    public boolean bateriaLibre() {
+        if (Build.VERSION.SDK_INT < 23) return true;
+        android.os.PowerManager pm = (android.os.PowerManager) act.getSystemService(Context.POWER_SERVICE);
+        return pm != null && pm.isIgnoringBatteryOptimizations(act.getPackageName());
+    }
+
+    /** Muestra la ventana del sistema para quitar las restricciones con un solo «Permitir»; si no se puede, abre el ajuste. */
+    @JavascriptInterface
+    public void pedirBateria() {
+        act.runOnUiThread(() -> {
+            if (Build.VERSION.SDK_INT < 23) return;
+            try {
+                act.startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, android.net.Uri.parse("package:" + act.getPackageName())));
+                return;
+            } catch (Throwable ignored) {}
+            try {
+                act.startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + act.getPackageName())));
+            } catch (Throwable ignored) {}
+        });
+    }
+
     public boolean resultado(int req, int code, Intent data) { return false; }
 }

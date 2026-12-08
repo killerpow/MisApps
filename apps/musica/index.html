@@ -175,7 +175,9 @@ async function reproducir(body,opc){
 async function elegirDisp(soloSiNoHay){const ds=await dispositivos();if(!ds.length)return null;
   const act=ds.find(d=>d.is_active);if(act)return soloSiNoHay?act.id:act.id;
   const pref=ds.find(d=>d.id===S.cfg.disp)||ds.find(d=>d.type==='Smartphone')||ds[0];return pref.id}
+let volverTim=false;
 document.addEventListener('visibilitychange',async()=>{if(document.hidden)return;sincSesion();pintaTim();
+  if(volverTim){volverTim=false;let ok=true;try{ok=NAT.bateriaLibre()}catch(e){}if(ok&&$('#tiBat')){toast('✅ Listo: el temporizador funcionará con la pantalla apagada');hojaTim()}}
   if(esperandoSpotify&&Date.now()-esperandoSpotify.t<180000){const b=esperandoSpotify.body;esperandoSpotify=null;
     for(let i=0;i<5;i++){const id=await elegirDisp(true);if(id){if(await api('PUT','/me/player/play?device_id='+id,b)){setTimeout(refrescarAhora,900);return}}await new Promise(o=>setTimeout(o,1200))}
     toast('Spotify no aparece todavía: dale al ▶ otra vez')}
@@ -244,7 +246,9 @@ function programarApagado(t){
 function cancelarApagado(){if(NAT){try{NAT.cancelarApagado()}catch(e){}}S.cfg.apagar=0;save();pintaTim();if(!$('#big').hidden)pintaBig();toast('Temporizador quitado')}
 if(!NAT)setInterval(()=>{if(S.cfg.apagar&&Date.now()>=S.cfg.apagar){S.cfg.apagar=0;save();pintaTim();api('PUT','/me/player/pause').then(()=>{refrescarAhora();toast('🌙 Música apagada')})}},5000);
 function hojaTim(){const t=apagarA(),d=new Date(Date.now()+30*60000);
+  const libre=(()=>{try{return !NAT||NAT.bateriaLibre()}catch(e){return true}})();
   abrir(`<h2>🌙 Apagar la música<button class="x" data-cerrar>✕</button></h2>
+   ${libre?'':`<div class="card" style="border-color:#f59e0b"><p style="margin:0 0 10px;color:var(--ink)">⚠️ Para que el temporizador funcione con la pantalla apagada, deja que Mi Música funcione <b>sin restricciones de batería</b>.</p><button class="btn full" id="tiBat">Permitir</button></div>`}
    ${t?`<div class="card" style="border-color:var(--pri)"><p style="margin:0;color:var(--ink)">Se apagará a las <b>${hhmm(t)}</b> (dentro de ${Math.max(1,Math.round((t-Date.now())/60000))} min).</p><button class="btn sec full" id="tiNo" style="margin-top:12px">Quitar el temporizador</button></div>`:''}
    <div class="lab" style="margin-top:6px">Dentro de</div>
    <div class="chips" style="flex-wrap:wrap">${[[5,'5 min'],[10,'10 min'],[15,'15 min'],[20,'20 min'],[30,'30 min'],[45,'45 min'],[60,'1 h'],[90,'1 h 30'],[120,'2 h']].map(([m,t])=>`<button class="chip" data-min="${m}">${t}</button>`).join('')}</div>
@@ -253,6 +257,7 @@ function hojaTim(){const t=apagarA(),d=new Date(Date.now()+30*60000);
    ${A&&A.item&&A.is_playing?`<button class="btn sec full" id="tiFin" style="margin-top:12px">Al terminar esta canción (${mmss(A.item.duration_ms-progreso())})</button>`:''}
    <p style="color:var(--mut);font-size:13px;margin-top:14px">${NAT?'Funciona aunque apagues la pantalla o cierres la app: el volumen baja poco a poco y se pausa, suene en el móvil, en Alexa o en la tele.':'En el iPhone tiene que quedarse esta página abierta para que funcione.'}</p>`);
   if($('#tiNo'))$('#tiNo').onclick=()=>{cancelarApagado();cerrar()};
+  if($('#tiBat'))$('#tiBat').onclick=()=>{try{NAT.pedirBateria()}catch(e){}volverTim=true};
   $('#panel').querySelectorAll('[data-min]').forEach(b=>b.onclick=()=>{programarApagado(Date.now()+b.dataset.min*60000);cerrar()});
   $('#tiOk').onclick=()=>{const [h,m]=($('#tiH').value||'').split(':').map(Number);if(isNaN(h)){toast('Elige una hora');return}
     const x=new Date();x.setHours(h,m||0,0,0);if(x.getTime()<=Date.now()+30000)x.setDate(x.getDate()+1);programarApagado(x.getTime());cerrar()};
