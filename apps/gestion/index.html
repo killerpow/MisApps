@@ -1626,6 +1626,7 @@
     const falta=N.filter(x=>num(x.i.stock)<x.q);
     c.innerHTML=`<div class="ficha" style="border-left-color:${falta.length?'var(--rojo)':'var(--verde)'}"><div class="cliente" style="font-size:17px">🧰 Para los trabajos pendientes</div>
       <div class="tel" style="margin-bottom:8px">${falta.length?falta.length+' material'+(falta.length===1?'':'es')+' sin suficiente':'Tienes todo lo que necesitas 👍'}</div>
+      ${falta.length?'<button type="button" class="btn btn-wa" data-g="comprarWa" style="width:100%;margin-bottom:8px">📲 Enviar por WhatsApp lo que hay que comprar</button>':''}
       ${N.map(x=>{const st=num(x.i.stock),ok=st>=x.q;return `<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--linea)"><div style="flex:1"><b>${esc(x.i.nom)}</b><div class="tel">Necesitas ${esc(String(x.q).replace('.',','))} · tienes ${esc(String(st).replace('.',','))} · ${esc([...new Set(x.tr)].slice(0,3).join(', '))}</div></div>
         <span style="font-weight:800;color:${ok?'var(--verde)':'var(--rojo)'}">${ok?'✅':'❌ faltan '+esc(String(Math.round((x.q-st)*1000)/1000).replace('.',','))}</span>${ok?'':`<button type="button" class="btn btn-sec btn-peq" data-g="comprado" data-id="${x.i.id}|${Math.round((x.q-st)*1000)/1000}">🛒 Comprado</button>`}</div>`}).join('')}</div>`}
   function pintarInv(){
@@ -1640,6 +1641,15 @@
   const IF=[{k:'nom',l:'Material'},{k:'ref',l:'Referencia / medida',ph:'Ej.: 1/2" 30 cm'},{k:'prov',l:'Tienda / proveedor'},{k:'stock',l:'Cantidad que tienes',t:'num'},{k:'min',l:'Avisarme cuando queden',t:'num',ph:'Ej.: 2'},{k:'coste',l:'Precio de compra (€)',t:'num',ph:'0,00'},{k:'pvp',l:'Precio al cliente sin IVA (€)',t:'num',ph:'0,00'}];
   function gFormInv(i){const nuevo=!i;i=i||{stock:0,min:'',coste:'',pvp:''};gForm(nuevo?'Apuntar material':'Editar material',IF,i,v=>{if(!v.nom){toast('Pon el nombre del material');return}if(v.stock==='')v.stock=0;
     if(nuevo)G.inv.push(Object.assign({id:gid()},v));else Object.assign(i,v);cerrarCapa('#capaGForm');gGuardar('inv');toast('Material guardado')})}
+  /* lista de la compra: lo que falta para los trabajos pendientes + lo que está por debajo del aviso */
+  function gComprar(){const M={};
+    for(const x of gNecesidades()){const f=Math.round((x.q-num(x.i.stock))*1000)/1000;if(f>0)M[x.i.id]={i:x.i,f,para:[...new Set(x.tr)]}}
+    for(const i of G.inv.filter(gBajo))if(!M[i.id])M[i.id]={i,f:0,para:[]};
+    const L=Object.values(M);if(!L.length){toast('No hace falta comprar nada');return}
+    const t='🛒 *MATERIAL PARA COMPRAR* ('+fechaCorta(new Date())+')\n\n'+L.map(x=>'• '+(x.f?String(x.f).replace('.',',')+' × ':'')+x.i.nom+(x.i.ref?' ('+x.i.ref+')':'')+(x.i.prov?' — '+x.i.prov:'')+(x.para.length?'\n   _para '+x.para.slice(0,3).join(', ')+'_':' · quedan '+String(x.i.stock).replace('.',','))).join('\n');
+    $('#pedidoHoja').innerHTML=`<h2>🛒 Material para comprar</h2><div class="hoy">Lo que falta para los trabajos pendientes y lo que se está acabando. Puedes cambiar el texto antes de enviarlo.</div><textarea class="wa-texto" id="pedTxt">${esc(t)}</textarea>
+      <div class="pie"><button type="button" class="btn btn-sec" data-g="cerrar" data-id="#capaPedido">Cerrar</button><button type="button" class="btn btn-sec" data-g="pedCopiar">Copiar</button><button type="button" class="btn btn-wa" data-g="pedWa">WhatsApp</button></div>`;
+    abrirCapa('#capaPedido')}
   function gPedido(){const L=G.inv.filter(gBajo);const t='🧰 *MATERIAL PARA PEDIR* ('+fechaCorta(new Date())+')\n\n'+L.map(i=>'• '+i.nom+(i.ref?' ('+i.ref+')':'')+(i.prov?' — '+i.prov:'')+' · quedan '+String(i.stock).replace('.',',')).join('\n');
     $('#pedidoHoja').innerHTML=`<h2>📝 Lista para pedir</h2><div class="hoy">Lo que está por debajo del aviso</div><textarea class="wa-texto" id="pedTxt">${esc(t)}</textarea>
       <div class="pie"><button type="button" class="btn btn-sec" data-g="cerrar" data-id="#capaPedido">Cerrar</button><button type="button" class="btn btn-sec" data-g="pedCopiar">Copiar</button><button type="button" class="btn btn-wa" data-g="pedWa">WhatsApp</button></div>`;
@@ -1683,6 +1693,7 @@
     docWa:id=>{const d=G.doc.find(x=>x.id===id),c=gCli(d.cli)||{},n=telWa(c.tel);abrirFuera('https://api.whatsapp.com/send?'+(n?'phone='+n+'&':'')+'text='+encodeURIComponent(gTextoDoc(d)))},
     docCompartir:id=>{const d=G.doc.find(x=>x.id===id),t=gTextoDoc(d);if(navigator.share)navigator.share({title:d.num,text:t}).catch(()=>{});else navigator.clipboard.writeText(t).then(()=>toast('Texto copiado'),()=>toast('No se pudo copiar'))},
     nuevoInv:()=>gFormInv(),editInv:id=>gFormInv(G.inv.find(x=>x.id===id)),
+    comprarWa:()=>gComprar(),
     comprado:v=>{const[id,f]=v.split('|'),i=G.inv.find(x=>x.id===id);if(!i)return;const r=prompt('¿Cuántos «'+i.nom+'» has comprado?',String(f).replace('.',','));if(r==null)return;const n=num(String(r).replace(',','.'));if(!(n>0))return;
       i.stock=Math.round((num(i.stock)+n)*1000)/1000;gGuardar('inv');toast('🛒 Añadidos '+String(n).replace('.',',')+' · ahora tienes '+String(i.stock).replace('.',','))},
     stock:v=>{const[id,n]=v.split('|'),i=G.inv.find(x=>x.id===id);i.stock=Math.max(0,Math.round((num(i.stock)+ +n)*1000)/1000);gGuardar('inv')},
