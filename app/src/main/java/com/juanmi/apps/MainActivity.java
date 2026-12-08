@@ -216,7 +216,7 @@ public class MainActivity extends Activity {
             return true;
         }
         // Enlaces midinero://… que manda otra app (p. ej. Mis Trabajos → ingreso en Mi Dinero)
-        if (Intent.ACTION_VIEW.equals(i.getAction()) && i.getData() != null && java.util.Arrays.asList("midinero", "micompra", "mimusica").contains(i.getData().getScheme())) {
+        if (Intent.ACTION_VIEW.equals(i.getAction()) && i.getData() != null && java.util.Arrays.asList("midinero", "micompra", "mimusica", "mistrabajos", "migestion").contains(i.getData().getScheme())) {
             accionWidget = "enlace:" + i.getData().toString(); lanzarAccionWidget();
             return true;
         }

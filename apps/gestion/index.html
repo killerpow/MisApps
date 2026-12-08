@@ -189,6 +189,7 @@
 
   <button class="btn btn-cuentas" id="btnMaterial" hidden style="border-color:var(--rojo);color:var(--rojo)"></button>
   <button class="btn btn-cuentas" id="btnCuentas">💰 Total trabajo cobrado</button>
+  <button class="btn btn-cuentas" id="btnSync" style="font-size:14px;padding:10px"></button>
 
   <div class="acciones">
     <button class="btn btn-prim" id="btnNuevo">＋ Apuntar trabajo</button>
@@ -537,6 +538,7 @@
   }
 
   async function guardar(t){
+    t={...t,mod:Date.now()};try{localStorage.setItem('gestion_sinc_pend','1')}catch(e){}
     try{ programarCita(t); }catch(e){}
     if(t.cobro==='cobrado'){ if(!t.cobradoEl) t={...t,cobradoEl:Date.now()}; } else if(t.cobradoEl){ t={...t}; delete t.cobradoEl; }
     if(coleccion){
@@ -549,11 +551,49 @@
     }
   }
   async function borrar(id){
+    try{const b=JSON.parse(localStorage.getItem('gestion_borrados')||'{}');b[id]=Date.now();localStorage.setItem('gestion_borrados',JSON.stringify(b));localStorage.setItem('gestion_sinc_pend','1')}catch(e){}
     try{ window.AndroidApp&&AndroidApp.cancelarAviso&&AndroidApp.cancelarAviso('cita_'+id); }catch(e){}
     const tb=trabajos.find(x=>x.id===id); if(tb) (tb.fotos||[]).forEach(fotoDel);
     if(coleccion){ try{ await coleccion.doc(id).delete(); }catch(e){ toast('No se pudo eliminar'); } }
     else { trabajos = trabajos.filter(x=>x.id!==id); guardarLocal(); pintar(); }
   }
+  /* ---------- Conexión con Mis Trabajos: se pasan los trabajos, cobros y repartos en los dos sentidos ----------
+     Se abre la otra app, mezcla, y devuelve lo suyo: al volver, las dos tienen lo mismo.
+     Gana siempre el cambio más reciente de cada trabajo; lo borrado en una se borra en la otra. */
+  const SY_YO='gestion', SY_OTRA='mistrabajos', SY_NOM='Mis Trabajos', SY_URL='../fontaneria/index.html', SY_BOR='gestion_borrados', SY_PEND='gestion_sinc_pend';
+  const syBorrados=()=>{try{return JSON.parse(localStorage.getItem(SY_BOR))||{}}catch(e){return {}}};
+  const syMarcar=()=>{try{localStorage.setItem(SY_PEND,'1')}catch(e){}syPintar()};
+  function syPintar(){const b=$('#btnSync');if(!b)return;const p=localStorage.getItem(SY_PEND)==='1';b.innerHTML='🔄 Sincronizar con '+SY_NOM+(p?' <span style="color:var(--rojo)">●</span>':'')}
+  function syEnviar(vuelta){
+    const d={de:SY_YO,vuelta:!!vuelta,trabajos,borrados:syBorrados()};
+    const b64=btoa(unescape(encodeURIComponent(JSON.stringify(d)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+    const url=SY_OTRA+'://sinc?d='+b64,A=window.AndroidApp;
+    if(A&&A.openExternal){try{A.openExternal(url)}catch(e){toast('No se pudo abrir '+SY_NOM)}}else location.href=SY_URL+'#enlace='+encodeURIComponent(url)}
+  async function syRecibir(d){
+    if(!d||!Array.isArray(d.trabajos))return;
+    const bor=syBorrados();let nuevos=0,cambiados=0,quitados=0;const cambiar=[];
+    for(const t of d.trabajos){if(!t||!t.id)continue;const loc=trabajos.find(x=>x.id===t.id);
+      if(!loc){if((bor[t.id]||0)>=(t.mod||0))continue;cambiar.push(t);nuevos++;continue}
+      if((t.mod||0)>(loc.mod||0)){cambiar.push({...loc,...t});cambiados++}}
+    for(const id in (d.borrados||{})){const ts=d.borrados[id],loc=trabajos.find(x=>x.id===id);
+      if(!bor[id]||bor[id]<ts)bor[id]=ts;
+      if(loc&&(loc.mod||0)<=ts){quitados++;
+        if(coleccion){try{await coleccion.doc(id).delete()}catch(e){}}else trabajos=trabajos.filter(x=>x.id!==id)}}
+    try{localStorage.setItem(SY_BOR,JSON.stringify(bor))}catch(e){}
+    for(const t of cambiar){
+      if(coleccion){try{const {id,...datos}=t;await coleccion.doc(id).set(datos)}catch(e){}}
+      else{const i=trabajos.findIndex(x=>x.id===t.id);if(i>=0)trabajos[i]=t;else trabajos.push(t)}}
+    if(!coleccion){guardarLocal();pintar()}
+    try{trabajos.forEach(t=>{try{programarCita(t)}catch(e){}})}catch(e){}
+    try{localStorage.removeItem(SY_PEND)}catch(e){}syPintar();
+    if(d.vuelta){toast('🔄 Sincronizando con '+SY_NOM+'…');setTimeout(()=>syEnviar(false),700)}
+    else toast(nuevos||cambiados||quitados?`🔄 Sincronizado con ${SY_NOM}: ${nuevos} nuevo${nuevos===1?'':'s'}, ${cambiados} actualizado${cambiados===1?'':'s'}${quitados?', '+quitados+' borrado'+(quitados===1?'':'s'):''}`:'🔄 Todo al día con '+SY_NOM,4000)}
+  $('#btnSync').onclick=()=>{toast('Abriendo '+SY_NOM+'…');syEnviar(true)};
+  window.widgetAccion=a=>{a=String(a||'');if(!a.startsWith('enlace:'))return;
+    try{const u=a.slice(7),i=u.indexOf('?');let b=new URLSearchParams(u.slice(i+1)).get('d')||'';b=b.replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';
+      syRecibir(JSON.parse(decodeURIComponent(escape(atob(b)))))}catch(e){toast('No se pudo leer lo recibido de '+SY_NOM)}};
+  if(location.hash.startsWith('#enlace=')){const u=decodeURIComponent(location.hash.slice(8));try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}setTimeout(()=>window.widgetAccion('enlace:'+u),600)}
+
 
   // ---------- Pintar lista ----------
   let filtro='todos';
@@ -594,6 +634,7 @@
   $('#maTodo').onclick=async()=>{const L=matPend();if(!L.length||!confirm('¿Marcar como pagado el material de '+L.length+' trabajo(s)?'))return;for(const t of L)await guardar({...t,materialPagado:true,matPagado:Number(t.pagar)||0,materialPagadoEl:Date.now()});toast('🧾 Todo el material pagado');setTimeout(abrirMaterial,250)};
 
   function pintar(){
+    syPintar();
     pintarMaterial(); try{ pintarSeccion(); }catch(e){}
     const todo = [...trabajos].sort(porPrioridad);
     const orden = todo.filter(t=>!t.archivado);
@@ -1177,12 +1218,14 @@
   }
   /* Envía tu parte del reparto a la app Mi Dinero como ingreso (abre Mi Dinero para confirmarlo) */
   let S_md={};try{S_md=JSON.parse(localStorage.getItem('gestion_md'))||{}}catch(e){}
+  /* cartera de Mi Dinero donde se apunta tu parte (se puede cambiar en «Repartos hechos») */
+  const mdCartera=()=>localStorage.getItem('gestion_mdCart')||'Juanmi efectivo';
   function pasarAMiDinero(ts,imp){
     if(S_md[ts]&&!confirm('Este reparto ya lo pasaste a Mi Dinero. ¿Pasarlo otra vez?'))return;
     const d=new Date(ts),f=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-    const url='midinero://ingreso?imp='+imp.toFixed(2)+'&fecha='+f+'&nota='+encodeURIComponent('Reparto trabajos '+d.toLocaleDateString('es-ES'))+'&ref='+encodeURIComponent('trab-'+ts)+'&cat=nomina';
+    const url='midinero://ingreso?imp='+imp.toFixed(2)+'&fecha='+f+'&nota='+encodeURIComponent('Reparto trabajos '+d.toLocaleDateString('es-ES'))+'&ref='+encodeURIComponent('trab-'+ts)+'&cat=nomina&directo=1&cart='+encodeURIComponent(mdCartera());
     S_md[ts]=1;try{localStorage.setItem('gestion_md',JSON.stringify(S_md))}catch(e){}
-    const A=window.AndroidApp;if(A&&A.openExternal)A.openExternal(url);else location.href=url;
+    const A=window.AndroidApp;if(A&&A.openExternal)A.openExternal(url);else location.href='../dinero/index.html#enlace='+encodeURIComponent(url);
   }
   async function cuRepartir(filas,total,pagar,neto,cada,lineaTxt,netoSolo,mio){
     if(!confirm(`¿Confirmas el reparto?\n\nTotal cobrado: ${euros(total)}\nA pagar: ${euros(pagar)}\nA repartir: ${euros(neto-netoSolo)}\n\n${euros(cada)} para cada uno${netoSolo?'\nSolo tuyo: '+euros(netoSolo)+'\nTotal para ti: '+euros(mio):''} (${filas.length} trabajo${filas.length===1?'':'s'}).`))return;
@@ -1190,7 +1233,7 @@
     for(const x of filas) await guardar({...x.t,repartos:[...repartosDe(x.t),{ts,c:x.c,p:x.p,solo:!!x.t.solo}],repartidoEl:ts});
     toast('🤝 Reparto hecho: '+euros(cada)+' cada uno');
     cuTxt=`🤝 *Reparto hecho el ${new Date(ts).toLocaleDateString('es-ES')}*\n\n💶 Total cobrado: ${euros(total)}\n🧾 Total a pagar: ${euros(pagar)}\n➖ Queda: ${euros(neto)}\n🤝 *${euros(cada)} para cada uno*\n\n`+filas.map(lineaTxt).join('\n');
-    cuPer='rep';setTimeout(()=>{cuPintar();if(confirm('¿Pasar tu parte ('+euros(mio)+') a Mi Dinero como ingreso?'))pasarAMiDinero(ts,mio);},400);
+    cuPer='rep';setTimeout(()=>{cuPintar();if(mio>0){toast('💸 Pasando '+euros(mio)+' a Mi Dinero ('+mdCartera()+')…');setTimeout(()=>pasarAMiDinero(ts,mio),600)}},400);
   }
   function cuRepartos(){
     const g={};trabajos.forEach(t=>repartosDe(t).forEach(x=>(g[x.ts]=g[x.ts]||[]).push({t,c:x.c,p:x.p,solo:!!x.solo})));
@@ -1204,6 +1247,9 @@
     if(ks.length){const k=ks[0],x=tot(g[k]);if(!cuTxt||!/Reparto hecho/.test(cuTxt))cuTxt=`🤝 *Reparto del ${new Date(k).toLocaleDateString('es-ES')}*\n\n💶 Total cobrado: ${euros(x.c)}\n🧾 Total a pagar: ${euros(x.p)}\n🤝 *${euros(x.e)} para cada uno*`;}
     $('#cuWa').href=waLink(cuTxt||'');
     document.querySelectorAll('[data-md]').forEach(b=>b.onclick=()=>pasarAMiDinero(+b.dataset.md,+b.dataset.imp));
+    {const L=$('#cuDatos');if(L&&L.querySelector('[data-md]')&&!$('#mdCartCambiar')){const d=document.createElement('div');d.style.cssText='font-size:13px;color:var(--gris);margin:6px 0 10px';
+      d.innerHTML='Tu parte va a Mi Dinero, a la cartera <b>'+esc(mdCartera())+'</b> · <a href="#" id="mdCartCambiar">cambiar</a>';L.prepend(d);
+      $('#mdCartCambiar').onclick=e=>{e.preventDefault();const n=prompt('Nombre de la cartera de Mi Dinero:',mdCartera());if(n&&n.trim()){localStorage.setItem('gestion_mdCart',n.trim());cuPintar()}}}}
     const bd=document.querySelector('[data-deshacer]');
     if(bd)bd.onclick=async()=>{if(!confirm('¿Deshacer este reparto? Lo repartido volverá a «Sin repartir».'))return;const k=+bd.dataset.deshacer;
       for(const t of trabajos.filter(t=>repartosDe(t).some(x=>x.ts===k))){const n={...t};n.repartos=repartosDe(t).filter(x=>x.ts!==k);
