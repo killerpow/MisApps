@@ -307,11 +307,12 @@ function scrEditor(orig){
    <div class="sec">Conceptos</div><div id="lns" class="${d.sinIva?'noiva':''}">${d.lineas.map(lin).join('')}</div>
    <div class="row"><button class="btn" id="addart">${ic('art')} Del catálogo</button><button class="btn" id="addl">${ic('plus')} Línea nueva</button></div>
    <div class="sec">Totales</div><div class="tot" id="tot">${tot()}</div>
-   <div class="sec">Otros</div><div class="box"><label class="f"><span>Forma de pago</span><input id="pago" value="${esc(d.pago||'')}"></label><label class="f" style="margin:0"><span>Notas / condiciones</span><textarea id="notas">${esc(d.notas||'')}</textarea></label></div>
+   <div class="sec">Otros</div><div class="box"><label class="f"><span>Forma de pago</span>${pagoSel('pago',d.pago)}</label><label class="f" style="margin:0"><span>Notas / condiciones</span><textarea id="notas">${esc(d.notas||'')}</textarea></label></div>
   </div></div>`,
   after(){
    const g=id=>document.getElementById(id);
    g('bk').onclick=()=>{if(s.onBack())pop()};
+   pagoBind('pago',v=>{d.pago=v;dirty=true});
    ['num','fecha','vence','irpf','pago','notas'].forEach(k=>g(k).oninput=()=>{d[k]=g(k).value;dirty=true;if(k==='irpf')g('tot').innerHTML=tot();if(k==='fecha'&&orig.nuevo&&d.fecha){d.vence=addDays(d.fecha,num(P?S.ajustes.validez:S.ajustes.vence)||30);g('vence').value=d.vence}});
    g('lns').oninput=e=>{const box=e.target.closest('[data-l]');if(!box)return;const i=+box.dataset.l,k=e.target.dataset.k;d.lineas[i][k]=e.target.value;dirty=true;const l=d.lineas[i];box.querySelector('[data-imp]').textContent=eur(num(l.cant)*num(l.precio)*(1-num(l.dto)/100));g('tot').innerHTML=tot()};
    g('lns').onclick=e=>{const x=e.target.closest('[data-del]');if(x){d.lineas.splice(+x.dataset.del,1);dirty=true;rer();return}const t=e.target.closest('[data-det]');if(t){d.lineas[+t.dataset.det].det='';rer()}};
@@ -353,6 +354,12 @@ function docHTML(d){
   ${d.notas?`<div class="nt"><div class="lb">Notas</div>${esc(d.notas)}</div>`:''}
   ${a.pie?`<div class="pie">${esc(a.pie)}</div>`:''}</div>`;
 }
+/* Forma de pago: desplegable con las habituales y «Otra…» para escribirla */
+const PAGOS=['Transferencia bancaria','Efectivo','Bizum','Tarjeta','Domiciliación bancaria','Cheque / pagaré'];
+function pagoSel(id,v){v=v||'';const otra=!!v&&!PAGOS.includes(v);
+ return `<select id="${id}-sel" aria-label="Forma de pago"><option value=""${!v?' selected':''}>— Sin indicar —</option>${PAGOS.map(p=>`<option value="${esc(p)}"${p===v?' selected':''}>${esc(p)}</option>`).join('')}<option value="__otra"${otra?' selected':''}>Otra… (escribirla)</option></select><input id="${id}" value="${esc(v)}" placeholder="Escribe la forma de pago" style="margin-top:8px;${otra?'':'display:none'}">`}
+function pagoBind(id,cb){const s=document.getElementById(id+'-sel'),i=document.getElementById(id);if(!s||!i)return;
+ s.onchange=()=>{if(s.value==='__otra'){i.style.display='';i.value='';i.focus()}else{i.style.display='none';i.value=s.value}if(cb)cb(i.value)}}
 function fileName(d){return `${d.tipo==='P'?'Presupuesto':'Factura'}_${d.num}_${(cliName(d)).replace(/[^\wáéíóúñü ]+/gi,'').trim().replace(/\s+/g,'_')}.pdf`}
 async function makePDF(d){
  if(!window.html2pdf)throw new Error('nolib');
@@ -472,9 +479,10 @@ function scrAjustes(){
   <div class="sec">Plazos (días)</div><div class="box"><div class="row">${fld('validez','Validez del presupuesto','inputmode="numeric"')}${fld('vence','Vencimiento de la factura','inputmode="numeric"')}</div></div>
   <div class="sec">Numeración</div><div class="box"><div class="row">${fld('prefP','Prefijo presupuestos')}${fld('sigP','Siguiente nº','inputmode="numeric"')}</div><div class="row">${fld('prefF','Prefijo facturas')}${fld('sigF','Siguiente nº','inputmode="numeric"')}</div>${fld('digitos','Cifras del número (3 → 001)','inputmode="numeric"')}<p style="margin:-4px 3px 0;color:var(--sub);font-size:13px">Ejemplo: prefijo «2026-» → ${esc(a.prefF||'')}${'0'.repeat(Math.max(0,(num(a.digitos)||3)-1))}1</p></div>
   <div class="sec">Color del documento</div><div class="box colors">${COLS.map(c=>`<button data-c="${c}" style="background:${c}" class="${a.color===c?'on':''}" aria-label="${c}"></button>`).join('')}</div>
-  <div class="sec">Textos por defecto</div><div class="box">${fld('pago','Forma de pago')}<label class="f"><span>Notas de presupuestos</span><textarea id="j-notasP">${esc(a.notasP)}</textarea></label><label class="f"><span>Notas de facturas</span><textarea id="j-notasF">${esc(a.notasF)}</textarea></label><label class="f" style="margin:0"><span>Pie de página (registro mercantil, protección de datos…)</span><textarea id="j-pie">${esc(a.pie)}</textarea></label></div>
+  <div class="sec">Textos por defecto</div><div class="box"><label class="f"><span>Forma de pago por defecto</span>${pagoSel('j-pago',a.pago)}</label><label class="f"><span>Notas de presupuestos</span><textarea id="j-notasP">${esc(a.notasP)}</textarea></label><label class="f"><span>Notas de facturas</span><textarea id="j-notasF">${esc(a.notasF)}</textarea></label><label class="f" style="margin:0"><span>Pie de página (registro mercantil, protección de datos…)</span><textarea id="j-pie">${esc(a.pie)}</textarea></label></div>
   <button class="btn" id="emp">${ic('build')} Datos de la empresa</button></div></div>`,
  after(){const g=x=>document.getElementById(x);const read=()=>{for(const k in a)if(g('j-'+k))a[k]=g('j-'+k).value};
+  pagoBind('j-pago');
   g('bk').onclick=pop;g('j-siva').onclick=()=>{read();a.sinIva=!a.sinIva;render()};app.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{read();a.color=b.dataset.c;render()});
   g('emp').onclick=()=>{read();push(scrEmpresa())};
   g('ok').onclick=()=>{read();['iva','irpf','validez','vence','sigP','sigF','digitos'].forEach(k=>a[k]=num(a[k]));if(!a.digitos)a.digitos=3;if(!a.sigP)a.sigP=1;if(!a.sigF)a.sigF=1;S.ajustes=a;save();pop();toast('Ajustes guardados')};
