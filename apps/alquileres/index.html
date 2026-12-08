@@ -139,6 +139,7 @@ const waLink=(t,tel)=>'https://api.whatsapp.com/send?'+(telWa(tel)?'phone='+telW
 const per=id=>S.per.find(p=>p.id===id);
 const perNom=id=>{const p=per(id);return p?(p.nom||(p.yo?'Yo':'Sin nombre')):'¿?'};
 const piso=id=>S.pisos.find(p=>p.id===id);
+const esLocal=p=>!!p&&p.tipo==='local';
 const cobroDe=(pid,m)=>S.cobros.find(c=>c.piso===pid&&c.mes===m);
 /* ¿El piso está alquilado ese mes? (según fechas del contrato) */
 const activoEn=(p,m)=>!p.baja&&(!p.inicio||p.inicio.slice(0,7)<=m)&&(!p.fin||p.fin.slice(0,7)>=m);
@@ -180,17 +181,17 @@ function vPisos(){const m=mesAct(),act=S.pisos.filter(p=>activoEn(p,m));
   <div class="acciones"><button class="btn prim" data-a="nuevoPiso">＋ Añadir piso</button></div>`;
   const L=S.pisos.slice().sort((a,b)=>(!!a.baja-!!b.baja)||String(a.nom).localeCompare(b.nom));
   h+=L.length?L.map(p=>{const c=cobroDe(p.id,m),act=activoEn(p,m);return `<div class="ficha ${!act?'gris':c?'ok':'mal'}">
-    <div class="top"><div><div class="tit">${esc(p.nom||'Piso')}</div>${p.dir?`<div class="det">📍 ${esc(p.dir)}</div>`:''}${p.inq?`<div class="det">👤 ${esc(p.inq)}${p.inqTel?' · 📞 '+esc(p.inqTel):''}</div>`:'<div class="det">Sin inquilino</div>'}</div>
+    <div class="top"><div><div class="tit">${esLocal(p)?'🏪 ':''}${esc(p.nom||'Piso')}</div>${p.dir?`<div class="det">📍 ${esc(p.dir)}</div>`:''}${p.inq?`<div class="det">👤 ${esc(p.inq)}${p.inqTel?' · 📞 '+esc(p.inqTel):''}</div>`:'<div class="det">Sin inquilino</div>'}</div>
     <div><div class="precio">${eu(p.renta)}</div><div class="det" style="text-align:right">al mes${p.dia?' · día '+esc(p.dia):''}</div></div></div>
     <div class="badges">${(p.prop||[]).map(o=>`<span class="badge ${per(o.per)&&per(o.per).yo?'b-ac':''}">${esc(perNom(o.per))} ${pc(o.pct)}</span>`).join('')}</div>
     <div class="badges">${!act?'<span class="badge">Sin alquilar este mes</span>':c?`<span class="badge b-ok">✔ ${esc(MESES[+m.slice(5)-1])} cobrado</span>`:`<span class="badge b-mal">⏳ ${esc(MESES[+m.slice(5)-1])} sin cobrar</span>`}</div>
-    <div class="botones">${act?(c?`<button class="btn sec peq" data-a="verRecibo" data-id="${c.id}">🧾 Recibo de ${esc(MESES[+m.slice(5)-1])}</button>`:`<button class="btn verde peq" data-a="cobrar" data-id="${p.id}|${m}">💶 Cobrar ${esc(MESES[+m.slice(5)-1])}</button>`):''}
+    <div class="botones">${act?(c?(esLocal(p)?`<button class="btn sec peq" data-a="editCobro" data-id="${c.id}">✏️ Cobro de ${esc(MESES[+m.slice(5)-1])}</button>`:`<button class="btn sec peq" data-a="verRecibo" data-id="${c.id}">🧾 Recibo de ${esc(MESES[+m.slice(5)-1])}</button>`):`<button class="btn verde peq" data-a="cobrar" data-id="${p.id}|${m}">💶 Cobrar ${esc(MESES[+m.slice(5)-1])}</button>`):''}
       <button class="btn sec peq" data-a="nuevoGasto" data-id="${p.id}">🧾 Apuntar gasto</button>${p.inqTel?`<button class="btn wa peq" data-a="waInq" data-id="${p.id}">💬</button>`:''}<button class="btn sec peq" data-a="editPiso" data-id="${p.id}">✏️ Editar</button></div></div>`}).join('')
     :'<div class="vacio">Aún no hay pisos.<br>Pulsa <b>＋ Añadir piso</b>.</div>';
   $('#vista').innerHTML=h}
 let ED=null;
-function formPiso(p){const nuevo=!p;ED=JSON.parse(JSON.stringify(p||{nom:'',dir:'',refCat:'',renta:'',dia:'1',inicio:'',fin:'',fianza:'',inq:'',inqNif:'',inqTel:'',inqEmail:'',prop:[{per:'yo',pct:100}],notas:''}));
-  const F=[{k:'nom',l:'Nombre para reconocerlo',ph:'Ej.: Piso calle Mayor'},{k:'dir',l:'Dirección completa (sale en los recibos)'},{k:'refCat',l:'Referencia catastral (está en el recibo del IBI)'},
+function formPiso(p){const nuevo=!p;ED=JSON.parse(JSON.stringify(p||{tipo:'vivienda',nom:'',dir:'',refCat:'',renta:'',dia:'1',inicio:'',fin:'',fianza:'',inq:'',inqNif:'',inqTel:'',inqEmail:'',prop:[{per:'yo',pct:100}],notas:''}));
+  const F=[{k:'tipo',l:'¿Qué es?',t:'sel',o:[['vivienda','🏠 Vivienda'],['local','🏪 Local (negocio, almacén…)']]},{k:'nom',l:'Nombre para reconocerlo',ph:'Ej.: Piso calle Mayor'},{k:'dir',l:'Dirección completa (sale en los recibos)'},{k:'refCat',l:'Referencia catastral (está en el recibo del IBI)'},
     {k:'renta',l:'Alquiler al mes (€)',t:'num',par:1},{k:'dia',l:'Día de cobro',t:'num',fin:1},{k:'inicio',l:'Inicio del contrato',t:'date',par:1},{k:'fin',l:'Fin (si ya se fue)',t:'date',fin:1},{k:'fianza',l:'Fianza (€)',t:'num'},
     {k:'inq',l:'Inquilino: nombre'},{k:'inqNif',l:'NIF del inquilino',par:1},{k:'inqTel',l:'Teléfono',t:'tel',fin:1},{k:'inqEmail',l:'Email del inquilino',t:'email'},{k:'notas',l:'Notas',t:'area'}];
   abrir(`<form id="frmP"><h2>${nuevo?'Nuevo piso':'Editar piso'}</h2>${campos(F,ED)}
@@ -231,8 +232,8 @@ function vCobros(){const m=mesV,act=S.pisos.filter(p=>activoEn(p,m));
   const yo=S.per.find(p=>p.yo);
   let h=`<div class="nav"><button data-a="mes" data-id="-1" aria-label="Mes anterior">‹</button><b>${esc(mesNom(m))}</b><button data-a="mes" data-id="1" aria-label="Mes siguiente">›</button></div>
   <div class="resumen"><div><b style="color:var(--verde)">${eu(cobT)}</b><span>Cobrado</span></div><div><b style="color:var(--rojo)">${eu(pend)}</b><span>Falta cobrar</span></div><div><b style="color:var(--ac)">${eu(rep[yo.id]||0)}</b><span>Lo tuyo</span></div></div>`;
-  h+=act.length?act.map(p=>{const c=cobroDe(p.id,m);return `<div class="ficha ${c?'ok':'mal'}"><div class="top"><div><div class="tit">${esc(p.nom)}</div><div class="det">👤 ${esc(p.inq||'Sin inquilino')}</div>${c?`<div class="det">✔ Cobrado el ${esc(fC(c.fecha))}${c.forma?' · '+esc(c.forma):''} · Recibo ${esc(c.num)}</div>`:''}</div><div class="precio">${eu(c?c.imp:p.renta)}</div></div>
-    <div class="botones" style="margin-top:10px">${c?`<button class="btn wa peq" data-a="reciboWa" data-id="${c.id}">💬 Mandar recibo</button><button class="btn sec peq" data-a="verRecibo" data-id="${c.id}">🧾 Ver recibo</button><button class="btn sec peq" data-a="editCobro" data-id="${c.id}">✏️</button>`:`<button class="btn verde peq" data-a="cobrar" data-id="${p.id}|${m}" style="flex:1">💶 Marcar cobrado</button>`}</div></div>`}).join('')
+  h+=act.length?act.map(p=>{const c=cobroDe(p.id,m);return `<div class="ficha ${c?'ok':'mal'}"><div class="top"><div><div class="tit">${esc(p.nom)}</div><div class="det">👤 ${esc(p.inq||'Sin inquilino')}</div>${c?`<div class="det">✔ Cobrado el ${esc(fC(c.fecha))}${c.forma?' · '+esc(c.forma):''}${esLocal(p)?'':' · Recibo '+esc(c.num)}</div>`:''}</div><div class="precio">${eu(c?c.imp:p.renta)}</div></div>
+    <div class="botones" style="margin-top:10px">${c?(esLocal(p)?`<span class="det" style="flex:1">🏪 Local: la factura con IVA la hace tu gestor</span><button class="btn sec peq" data-a="editCobro" data-id="${c.id}">✏️</button>`:`<button class="btn wa peq" data-a="reciboWa" data-id="${c.id}">💬 Mandar recibo</button><button class="btn sec peq" data-a="verRecibo" data-id="${c.id}">🧾 Ver recibo</button><button class="btn sec peq" data-a="editCobro" data-id="${c.id}">✏️</button>`):`<button class="btn verde peq" data-a="cobrar" data-id="${p.id}|${m}" style="flex:1">💶 Marcar cobrado</button>`}</div></div>`}).join('')
     :`<div class="vacio">No hay pisos alquilados en ${esc(mesNom(m))}.</div>`;
   if(cobrados.length&&S.per.length>1){h+=`<div class="ficha"><div class="tit">🤝 Reparto de ${esc(mesNom(m))}</div><div class="det" style="margin-bottom:6px">Lo cobrado según el % de cada uno</div>
     ${Object.entries(rep).map(([id,v])=>`<div class="fila"><span>${esc(perNom(id))}</span><b>${eu(v)}</b></div>`).join('')}
@@ -240,10 +241,10 @@ function vCobros(){const m=mesV,act=S.pisos.filter(p=>activoEn(p,m));
   $('#vista').innerHTML=h}
 const FORMAS=['Transferencia','Bizum','Efectivo','Domiciliación','Ingreso en cuenta'];
 function formCobro(pid,m,c){const p=piso(pid),nuevo=!c;c=c||{piso:pid,mes:m,imp:num(p.renta),fecha:hoy(),forma:p.ultForma||'Transferencia'};
-  const F=[{k:'imp',l:'Importe cobrado (€)',t:'num',par:1},{k:'fecha',l:'Fecha de cobro',t:'date',fin:1},{k:'forma',l:'Forma de pago',t:'sel',o:FORMAS.map(f=>[f,f])},{k:'nota',l:'Nota (opcional, sale en el recibo)',ph:'Ej.: incluye 30 € de agua'}];
+  const F=[{k:'imp',l:'Importe cobrado (€)',t:'num',par:1},{k:'fecha',l:'Fecha de cobro',t:'date',fin:1},{k:'forma',l:'Forma de pago',t:'sel',o:FORMAS.map(f=>[f,f])},{k:'nota',l:esLocal(p)?'Nota (opcional)':'Nota (opcional, sale en el recibo)',ph:'Ej.: incluye 30 € de agua'}];
   formulario(`💶 ${p.nom} · ${mesNom(m)}`,F,c,v=>{if(!v.imp)return toast('Pon el importe');
     if(nuevo){const y=m.slice(0,4),k='R'+y;S.seq[k]=(S.seq[k]||0)+1;c=Object.assign({id:uid(),piso:pid,mes:m,num:'R'+y+'-'+p2(S.seq[k]).padStart(3,'0')},v);S.cobros.push(c)}else Object.assign(c,v);
-    p.ultForma=v.forma;cerrar(1);guardar();verRecibo(c.id);toast('💶 Cobrado · recibo '+c.num)},
+    p.ultForma=v.forma;cerrar(1);guardar();if(esLocal(p))toast('💶 Cobro apuntado');else{verRecibo(c.id);toast('💶 Cobrado · recibo '+c.num)}},
     !nuevo?`<button type="button" class="btn sec ancho" data-a="borrarCobro" data-id="${c.id}" style="margin-top:14px;color:var(--rojo)">↩ No está cobrado (borrar cobro y recibo)</button>`:'')}
 
 /* ================= RECIBOS (PDF) ================= */
@@ -301,7 +302,7 @@ function formGasto(pid,g){const nuevo=!g;if(!S.pisos.length)return toast('Primer
 
 /* ================= RENTA (resumen anual) ================= */
 const diasEn=(p,y)=>{const a=new Date(y,0,1),b=new Date(y,11,31),i=p.inicio?new Date(p.inicio+'T12:00'):a,f=p.fin?new Date(p.fin+'T12:00'):b;const d1=i>a?i:a,d2=f<b?f:b;return d2<d1?0:Math.round((d2-d1)/864e5)+1};
-const reduccion=p=>!p.inicio?'Pon la fecha del contrato':p.inicio<'2023-05-26'?'60 % (contrato anterior al 26/05/2023)':p.inicio<'2026-12-01'?'50 % general (puede ser más en casos especiales)':'Según la tabla nueva de 2026: pregunta a tu gestor';
+const reduccion=p=>esLocal(p)?'Ninguna (es un local)':!p.inicio?'Pon la fecha del contrato':p.inicio<'2023-05-26'?'60 % (contrato anterior al 26/05/2023)':p.inicio<'2026-12-01'?'50 % general (puede ser más en casos especiales)':'Según la tabla nueva de 2026: pregunta a tu gestor';
 function datosPiso(p,y){const ing=S.cobros.filter(c=>c.piso===p.id&&c.mes.slice(0,4)===String(y)).reduce((s,c)=>s+num(c.imp),0);const gs={};S.gastos.filter(g=>g.piso===p.id&&String(g.fecha).slice(0,4)===String(y)).forEach(g=>{gs[g.tipo]=(gs[g.tipo]||0)+num(g.imp)});
   const mejoras=gs[TIPOS[7]]||0,gas=Object.values(gs).reduce((s,v)=>s+v,0)-mejoras;return{ing,gs,gas,mejoras,neto:ing-gas,dias:diasEn(p,y),meses:S.cobros.filter(c=>c.piso===p.id&&c.mes.slice(0,4)===String(y)).length}}
 let rentaTxt={};
@@ -309,7 +310,7 @@ let rentaTxt={};
 const TRAMOS=[[12450,.19],[20200,.24],[35200,.30],[60000,.37],[300000,.45],[Infinity,.47]];
 function cuotaEsc(b){let r=0,ant=0;for(const [t,k] of TRAMOS){if(b<=ant)break;r+=(Math.min(b,t)-ant)*k;ant=t}return r}
 const cuotaNeta=b=>Math.max(0,cuotaEsc(Math.max(0,b))-cuotaEsc(Math.min(Math.max(0,b),5550)));
-const redNum=p=>p.inicio&&p.inicio<'2023-05-26'?.6:.5;
+const redNum=p=>esLocal(p)?0:p.inicio&&p.inicio<'2023-05-26'?.6:.5;
 function estimacion(y,P){const yo=S.per.find(p=>p.yo);let R=0;const filas=[];
   P.filter(p=>pctDe(p,yo.id)>0).forEach(p=>{const d=datosPiso(p,y),k=pctDe(p,yo.id)/100,n=d.neto*k,r=n>0?n*(1-redNum(p)):n;R+=r;filas.push([p.nom,n,r,redNum(p)])});
   const otros=num((S.ajR||{}).otros),extra=cuotaNeta(otros+R)-cuotaNeta(otros),marg=R>0&&extra>0?extra/R:0;
@@ -335,7 +336,7 @@ function vRenta(){const y=anoR,P=S.pisos.filter(p=>diasEn(p,y)>0||S.cobros.some(
   if(E.hay){h+=`<div class="etq" style="margin:14px 2px 8px">💸 Lo que te pueden costar en la Renta</div><div class="ficha">
     <label for="fOtros" style="margin-top:0">Lo que ganas aparte al año (sueldo o lo que te queda de tu trabajo, aprox.)</label>
     <input id="fOtros" inputmode="decimal" placeholder="Ej.: 22.000" value="${(S.ajR||{}).otros?esc(String(S.ajR.otros).replace('.',',')):''}">
-    ${E.filas.map(([n,a,r,red])=>`<div class="fila"><span>${esc(n)}: ${eu(a)}${a>0?` − reducción ${Math.round(red*100)} %`:''}</span><b>${eu(r)}</b></div>`).join('')}
+    ${E.filas.map(([n,a,r,red])=>`<div class="fila"><span>${esc(n)}: ${eu(a)}${a>0?(red?` − reducción ${Math.round(red*100)} %`:' · local, sin reducción'):''}</span><b>${eu(r)}</b></div>`).join('')}
     <div class="fila"><span>Lo que suman los alquileres a tu Renta</span><b>${eu(E.R)}</b></div>
     <div class="fila tt"><span>Te pueden costar unos</span><b style="color:var(--rojo);font-size:20px">${eu(Math.round(E.extra))}</b></div>
     ${(S.ajR||{}).otros?`<div class="det" style="margin-top:6px">Unos ${Math.round(E.marg*100)} € de cada 100 € que suman los alquileres.</div>`:'<div class="det" style="margin-top:6px;color:var(--rojo)">Pon lo que ganas aparte para que el cálculo sea más real.</div>'}
