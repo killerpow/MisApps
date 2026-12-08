@@ -66,6 +66,9 @@ public class Musica {
         return t > System.currentTimeMillis() ? t : 0;
     }
 
+    @JavascriptInterface
+    public void fundido(boolean si) { prefs(act).edit().putBoolean("fundido", si).apply(); }
+
     /** Resultado del último apagado: «hora|texto». */
     @JavascriptInterface
     public String ultimo() { return prefs(act).getString("ult", ""); }

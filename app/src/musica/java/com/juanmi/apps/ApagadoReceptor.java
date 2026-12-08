@@ -69,6 +69,7 @@ public class ApagadoReceptor extends BroadcastReceiver {
             } else if ("204".equals(st[0])) return "ok: no sonaba nada";
             else if ("401".equals(st[0])) { a = renovar(p); if (a == null) return "sesión caducada"; }
         } catch (Throwable ignored) {}
+        if (!p.getBoolean("fundido", false)) vol = -1;   // por defecto: se para de golpe, como pulsar Stop
         if (vol > 0) {
             for (int k = 1; k <= 6; k++) {
                 pedir("PUT", "https://api.spotify.com/v1/me/player/volume?volume_percent=" + Math.max(0, vol - vol * k / 6), a, null, null);

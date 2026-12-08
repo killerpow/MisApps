@@ -81,7 +81,7 @@ let S={cid:'',tok:null,yo:null,cfg:{}};try{Object.assign(S,JSON.parse(localStora
 const NAT=window.Musica||null;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
   /* la sesión también queda en Android, para que el temporizador pueda pausar con la app cerrada */
-  try{if(NAT&&S.tok)NAT.guardarSesion(S.cid,S.tok.a,S.tok.r,S.tok.exp);else if(NAT)NAT.guardarSesion('','','',0)}catch(e){}};
+  try{if(NAT&&S.tok)NAT.guardarSesion(S.cid,S.tok.a,S.tok.r,S.tok.exp);else if(NAT)NAT.guardarSesion('','','',0);if(NAT&&NAT.fundido)NAT.fundido(!!S.cfg.fundido)}catch(e){}};
 /* si el temporizador renovó la sesión con la app cerrada, se usa la nueva */
 function sincSesion(){try{if(!NAT||!S.tok)return;const n=JSON.parse(NAT.sesion()||'{}');if(n.r&&n.exp>S.tok.exp){S.tok={a:n.a,r:n.r,exp:n.exp};localStorage.setItem(KEY,JSON.stringify(S))}}catch(e){}}
 sincSesion();
@@ -253,6 +253,7 @@ function hojaTim(){const t=apagarA(),d=new Date(Date.now()+30*60000);
   abrir(`<h2>🌙 Apagar la música<button class="x" data-cerrar>✕</button></h2>
    ${libre?'':`<div class="card" style="border-color:#f59e0b"><p style="margin:0 0 10px;color:var(--ink)">⚠️ Para que el temporizador funcione con la pantalla apagada, deja que Mi Música funcione <b>sin restricciones de batería</b>.</p><button class="btn full" id="tiBat">Permitir</button></div>`}
    ${t?`<div class="card" style="border-color:var(--pri)"><p style="margin:0;color:var(--ink)">Se apagará a las <b>${hhmm(t)}</b> (dentro de ${Math.max(1,Math.round((t-Date.now())/60000))} min).</p><button class="btn sec full" id="tiNo" style="margin-top:12px">Quitar el temporizador</button></div>`:''}
+   ${A&&A.is_playing?'<button class="btn sec full" id="tiYa" style="margin-bottom:6px">⏹ Parar ahora</button>':''}
    <div class="lab" style="margin-top:6px">Dentro de</div>
    <div class="chips" style="flex-wrap:wrap">${[[5,'5 min'],[10,'10 min'],[15,'15 min'],[20,'20 min'],[30,'30 min'],[45,'45 min'],[60,'1 h'],[90,'1 h 30'],[120,'2 h']].map(([m,t])=>`<button class="chip" data-min="${m}">${t}</button>`).join('')}</div>
    <div class="lab">A una hora</div>
@@ -260,10 +261,11 @@ function hojaTim(){const t=apagarA(),d=new Date(Date.now()+30*60000);
    ${A&&A.item&&A.is_playing?`<button class="btn sec full" id="tiFin" style="margin-top:12px">Al terminar esta canción (${mmss(A.item.duration_ms-progreso())})</button>`:''}
    ${(()=>{let u='';try{u=NAT?NAT.ultimo():''}catch(e){}if(!u)return '';const [t,...m]=u.split('|'),txt=m.join('|');const ok=txt.startsWith('ok');
      return `<p style="font-size:13px;margin:12px 0 0;color:${ok?'var(--pri)':'#f59e0b'}">Último apagado (${new Date(+t).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}): ${ok?'✔ la música se paró':'⚠️ '+esc(txt)}</p>`})()}
-   ${NAT?'<button class="btn sec full" id="tiPrueba" style="margin-top:12px">🧪 Probar: parar dentro de 15 segundos</button>':''}
-   <p style="color:var(--mut);font-size:13px;margin-top:14px">${NAT?'Funciona aunque apagues la pantalla o cierres la app: el volumen baja poco a poco y se pausa, suene en el móvil, en Alexa o en la tele.':'En el iPhone tiene que quedarse esta página abierta para que funcione.'}</p>`);
+   ${NAT?`<label style="display:flex;gap:10px;align-items:center;margin-top:14px;font-weight:600"><input type="checkbox" id="tiFun" style="width:22px;height:22px"${S.cfg.fundido?' checked':''}> Bajar el volumen poco a poco antes de parar</label>`:''}
+   <p style="color:var(--mut);font-size:13px;margin-top:14px">${NAT?'Funciona aunque apagues la pantalla o cierres la app: a la hora se para la música, suene en el móvil, en Alexa o en la tele.':'En el iPhone tiene que quedarse esta página abierta para que funcione.'}</p>`);
   if($('#tiNo'))$('#tiNo').onclick=()=>{cancelarApagado();cerrar()};
-  if($('#tiPrueba'))$('#tiPrueba').onclick=()=>{save();programarApagado(Date.now()+15000);cerrar();toast('🧪 En 15 segundos baja el volumen y se para. Puedes apagar la pantalla.',4500)};
+  if($('#tiYa'))$('#tiYa').onclick=async()=>{cerrar();if(await api('PUT','/me/player/pause')){toast('⏹ Parado');refrescarAhora()}else toast('No se pudo parar ('+(ultErr&&(ultErr.msg||ultErr.code)||'sin respuesta')+')',4000)};
+  if($('#tiFun'))$('#tiFun').onchange=e=>{S.cfg.fundido=e.target.checked;save();try{NAT.fundido(e.target.checked)}catch(x){}};
   if($('#tiBat'))$('#tiBat').onclick=()=>{try{NAT.pedirBateria()}catch(e){}volverTim=true};
   $('#panel').querySelectorAll('[data-min]').forEach(b=>b.onclick=()=>{programarApagado(Date.now()+b.dataset.min*60000);cerrar()});
   $('#tiOk').onclick=()=>{const [h,m]=($('#tiH').value||'').split(':').map(Number);if(isNaN(h)){toast('Elige una hora');return}
