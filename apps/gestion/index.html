@@ -1336,7 +1336,7 @@
       &&(!q||normN(gCliNom(d.cli)+' '+d.num).includes(q))).sort((a,b)=>(b.fecha+b.num).localeCompare(a.fecha+a.num));
     $('#listaDocs').innerHTML=L.length?L.map(d=>{const t=gTot(d),hecho=d.est==='cobrada'||d.est==='aceptado';return `<div class="ficha${hecho?' hecho':''}${d.est==='rechazado'?' urg':''}">
       <div class="ficha-top"><div><div class="fecha">📅 ${esc(cap(fechaLarga(new Date(d.fecha+'T12:00'))))}</div><div class="cliente">${d.tipo==='F'?'🧾 Factura':'📝 Presupuesto'} ${esc(d.num)}</div><div class="tel">👤 ${esc(gCliNom(d.cli))}</div>${d.origen?`<div class="tel">Viene del presupuesto ${esc(d.origen)}</div>`:''}</div>
-      <div class="derecha"><div class="precio">${euros(t.total)}</div><div style="font-size:12px;color:var(--gris);text-align:right">${num(d.iva)?'IVA '+esc(d.iva)+' % incluido':'sin IVA'}</div></div></div>
+      <div class="derecha"><div class="precio">${euros(t.total)}</div><div style="font-size:12px;color:var(--gris);text-align:right">${num(d.iva)?'IVA '+esc(d.iva)+' % incluido':''}</div></div></div>
       ${d.lin.length?`<div class="etiqueta">Conceptos</div><ul class="mats">${d.lin.slice(0,4).map(l=>`<li>${num(l.q)!==1?esc(String(l.q).replace('.',','))+' × ':''}${esc(l.c)}</li>`).join('')}${d.lin.length>4?`<li>y ${d.lin.length-4} más…</li>`:''}</ul>`:''}
       <div class="badges">${gEstBadge(d)}</div>
       <div class="botones">
@@ -1370,7 +1370,7 @@
   function gPinLin(){$('#dLins').innerHTML=ED.lin.length?ED.lin.map((l,i)=>`<div class="g-lin"><input data-i="${i}" data-k="q" inputmode="decimal" value="${esc(String(l.q).replace('.',','))}" placeholder="Cant." aria-label="Cantidad"><input data-i="${i}" data-k="c" value="${esc(l.c)}" placeholder="${l.inv?'Material':'Concepto'}" aria-label="Concepto"><input data-i="${i}" data-k="p" inputmode="decimal" value="${esc(l.p===''||l.p==null?'':String(l.bruto!==''&&l.bruto!=null?Math.round(num(l.p)*100)/100:l.p).replace('.',','))}" placeholder="0,00 €" aria-label="Precio"><button type="button" class="g-x" data-g="linDel" data-id="${i}" aria-label="Quitar">×</button><div class="imp" id="dImp${i}">${gImpTxt(l)}</div></div>`).join('')
       :'<div class="tel" style="padding:8px 0">Añade lo que vas a cobrar: mano de obra, material, desplazamiento…</div>';
     $('#dLins').querySelectorAll('input').forEach(inp=>inp.oninput=()=>{const l=ED.lin[+inp.dataset.i];l[inp.dataset.k]=inp.value;if(inp.dataset.k==='p')delete l.bruto;$('#dImp'+inp.dataset.i).textContent=gImpTxt(l);gPinTot()});gPinTot()}
-  function gPinTot(){const t=gTot(ED);$('#dTot').innerHTML=`<div><span>Base</span><b>${euros(t.base)}</b></div><div><span>IVA ${esc(ED.iva)} %</span><b>${euros(t.iva)}</b></div><div class="tt"><span>Total</span><span>${euros(t.total)}</span></div>`}
+  function gPinTot(){const t=gTot(ED);$('#dTot').innerHTML=`<div><span>Base</span><b>${euros(t.base)}</b></div>${num(ED.iva)?`<div><span>IVA ${esc(ED.iva)} %</span><b>${euros(t.iva)}</b></div>`:''}<div class="tt"><span>Total</span><span>${euros(t.total)}</span></div>`}
   function gAplicarStock(d,s){Object.entries(d.desc||{}).forEach(([id,q])=>{const i=G.inv.find(x=>x.id===id);if(i)i.stock=Math.round((num(i.stock)+s*q)*1000)/1000})}
   /* Lo que hay ahora mismo en el editor (sin guardar) */
   function gLeerEditor(){const d=JSON.parse(JSON.stringify(ED)),nom=$('#dCli').value.trim(),c=G.cli.find(x=>normN(x.nom)===normN(nom));d.cli=c?c.id:'';d.cliNom=nom;
@@ -1400,10 +1400,10 @@
     abrirCapa('#capaElegir')}
   function gPapel(d){const t=gTot(d),c=gCli(d.cli)||{nom:d.cliNom||''},e=G.emp;
     return `<div class="a4"><div class="cab"><div><h4>${d.tipo==='F'?'FACTURA':'PRESUPUESTO'}</h4><div>Nº <b>${esc(d.num||'(se pone al guardar)')}</b></div><div>Fecha: ${esc(fCorta(d.fecha))}</div>${d.origen?`<div>Presupuesto: ${esc(d.origen)}</div>`:''}</div>
-      <div style="text-align:right">${e.nom?`<b style="font-size:15px">${esc(e.nom)}</b><br>`:''}${e.nif?'NIF: '+esc(e.nif)+'<br>':''}${e.dir?esc(e.dir)+'<br>':''}${[e.tel,e.email].filter(Boolean).map(esc).join(' · ')}</div></div>
+      <div style="text-align:right">${e.logo&&/^data:image\//.test(e.logo)?`<img src="${e.logo}" alt="" style="display:block;margin:0 0 8px auto;max-width:230px;max-height:90px;object-fit:contain">`:''}${e.nom?`<b style="font-size:15px">${esc(e.nom)}</b><br>`:''}${e.nif?'NIF: '+esc(e.nif)+'<br>':''}${e.dir?esc(e.dir)+'<br>':''}${[e.tel,e.email].filter(Boolean).map(esc).join(' · ')}</div></div>
       <div class="cli"><div class="lb">Cliente</div><b style="font-size:14px">${esc(c.nom||'')}</b>${c.nif?'<br>NIF: '+esc(c.nif):''}${c.dir?'<br>'+esc(c.dir):''}${c.tel?'<br>Tel.: '+esc(c.tel):''}</div>
       <table><thead><tr><th>Concepto</th><th class="n">Cant.</th><th class="n">Precio</th><th class="n">Importe</th></tr></thead><tbody>${d.lin.map(l=>`<tr><td>${esc(l.c)}</td><td class="n">${esc(String(l.q).replace('.',','))}</td><td class="n">${eu0(l.p)}</td><td class="n">${num(l.p)===0?'incluido':euros(num(l.q)*num(l.p))}</td></tr>`).join('')}</tbody></table>
-      <div class="tot"><div><span>Base imponible</span><span>${euros(t.base)}</span></div><div><span>${num(d.iva)?'IVA '+esc(d.iva)+' %':'IVA'}</span><span>${num(d.iva)?euros(t.iva):'No incluido'}</span></div><div class="tt"><span>TOTAL</span><span>${euros(t.total)}</span></div></div>
+      <div class="tot"><div><span>Base imponible</span><span>${euros(t.base)}</span></div>${num(d.iva)?`<div><span>IVA ${esc(d.iva)} %</span><span>${euros(t.iva)}</span></div>`:''}<div class="tt"><span>TOTAL</span><span>${euros(t.total)}</span></div></div>
       ${d.notas||e.pie||(d.tipo==='F'&&e.iban)?`<div class="pie-doc">${esc([d.notas,d.tipo==='F'&&e.iban?'Pago por transferencia: '+e.iban:'',e.pie].filter(Boolean).join('\n'))}</div>`:''}</div>`}
   /* --- PDF: vista previa, WhatsApp, guardar y compartir (igual que Mis Facturas) --- */
   const gNombrePdf=d=>`${d.tipo==='F'?'Factura':'Presupuesto'}_${d.num}_${gCliNom(d.cli).replace(/[^\wáéíóúñü ]+/gi,'').trim().replace(/\s+/g,'_')}.pdf`;
@@ -1436,7 +1436,7 @@
   function gModoHtml(){if(!gTieneBruto())return '';const b=ED.lin.filter(l=>l.bruto!==''&&l.bruto!=null).reduce((s,l)=>s+num(l.bruto)*(num(l.q)||1),0),m=ED.ivaModo||'incluido';
     return `<label>Precio del trabajo: ${euros(b)}</label><div class="opciones"><label><input type="radio" name="dModo" value="incluido"${m==='incluido'?' checked':''}><span>Ya lleva el IVA<br><small style="font-weight:400;color:var(--gris)">el cliente paga ${euros(b)}</small></span></label><label><input type="radio" name="dModo" value="sumar"${m==='sumar'?' checked':''}><span>＋ Sumar el IVA<br><small style="font-weight:400;color:var(--gris)">el IVA va aparte</small></span></label></div>`}
   function gTextoDoc(d){const t=gTot(d),e=G.emp;return [(d.tipo==='F'?'🧾 *FACTURA ':'📝 *PRESUPUESTO ')+d.num+'*',e.nom,'Fecha: '+fCorta(d.fecha),'Cliente: '+gCliNom(d.cli),'',...d.lin.map(l=>'• '+l.c+(num(l.q)!==1?' ×'+String(l.q).replace('.',','):'')+': '+(num(l.p)===0?'incluido':euros(num(l.q)*num(l.p)))),'',
-      'Base: '+euros(t.base),'IVA '+d.iva+' %: '+euros(t.iva),'*TOTAL: '+euros(t.total)+'*',d.notas||'',d.tipo==='F'&&e.iban?'Transferencia: '+e.iban:''].filter((x,i,a)=>x!==''||a[i-1]!=='').join('\n').trim()}
+      'Base: '+euros(t.base),num(d.iva)?'IVA '+d.iva+' %: '+euros(t.iva):'','*TOTAL: '+euros(t.total)+'*',d.notas||'',d.tipo==='F'&&e.iban?'Transferencia: '+e.iban:''].filter((x,i,a)=>x!==''||(i>0&&a[i-1]!=='')).join('\n').trim()}
   function gVerDoc(id){const d=G.doc.find(x=>x.id===id);if(!d)return;
     $('#verDocHoja').innerHTML=`<h2>${d.tipo==='F'?'🧾 Factura':'📝 Presupuesto'}</h2><div class="hoy">${esc(d.num)} · ${gEstBadge(d)}</div><div class="prev" data-g="verPrev" data-id="${d.id}">${gPapel(d)}</div>
       <div class="botones" style="margin-top:12px"><button type="button" class="btn btn-sec" data-g="verPrev" data-id="${d.id}" style="flex:1 1 100%">👁️ Vista previa del PDF</button><button type="button" class="btn btn-wa" data-g="pdfWa" data-id="${d.id}" style="flex:1 1 100%">💬 Enviar PDF por WhatsApp</button><button type="button" class="btn btn-prim btn-peq" data-g="pdfGuardar" data-id="${d.id}" style="flex:1">💾 Guardar PDF</button><button type="button" class="btn btn-sec btn-peq" data-g="pdfCompartir" data-id="${d.id}" style="flex:1">📤 Compartir</button><button type="button" class="btn btn-sec btn-peq" data-g="imprimir" data-id="${d.id}" style="flex:1">🖨️ Imprimir</button></div>
@@ -1466,8 +1466,14 @@
 
   /* --- Datos de la empresa --- */
   const EF=[{k:'nom',l:'Nombre de la empresa o autónomo'},{k:'nif',l:'NIF'},{k:'dir',l:'Dirección fiscal'},{k:'tel',l:'Teléfono',t:'tel'},{k:'email',l:'Email',t:'email'},{k:'iban',l:'IBAN (para que te paguen)'},{k:'hora',l:'Precio de la hora de trabajo sin IVA (€)',t:'num',ph:'Ej.: 35'},{k:'despl',l:'Precio del desplazamiento sin IVA (€)',t:'num',ph:'Ej.: 15'},{k:'iva',l:'IVA normal',t:'sel',o:[[21,'21 %'],[10,'10 %'],[0,'Sin IVA']]},{k:'pie',l:'Texto al pie de presupuestos y facturas',t:'area',ph:'Ej.: Garantía de 6 meses en mano de obra.'}];
-  function gAjustes(){gForm('⚙️ Datos de tu empresa',EF,G.emp,v=>{v.iva=num(v.iva);Object.assign(G.emp,v);cerrarCapa('#capaGForm');gGuardar('emp');toast('Datos guardados')},
-    '<div class="tel" style="margin-top:12px">Salen en los presupuestos y facturas. Las facturas de esta app sirven para tu control y para mandárselas al cliente, pero no es un programa homologado para Verifactu: para Hacienda, consúltalo con tu gestor.</div>')}
+  let gLogoTmp='';
+  function gPinLogo(){$('#logoBox').innerHTML=gLogoTmp?`<img src="${gLogoTmp}" alt="Logo" style="max-width:220px;max-height:90px;object-fit:contain;display:block">`:'<div class="tel">Sin logo. Saldrá arriba a la derecha en presupuestos, facturas y PDF.</div>';$('#logoQuitar').style.display=gLogoTmp?'':'none'}
+  function gLogoDe(file){return new Promise((ok,ko)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,600/im.naturalWidth,300/im.naturalHeight),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));
+    const x=c.getContext('2d'),png=/png|gif|webp|svg/i.test(file.type);if(!png){x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height)}x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(png?c.toDataURL('image/png'):c.toDataURL('image/jpeg',0.9))};im.onerror=()=>{URL.revokeObjectURL(u);ko()};im.src=u})}
+  function gAjustes(){gLogoTmp=G.emp.logo||'';gForm('⚙️ Datos de tu empresa',EF,G.emp,v=>{v.iva=num(v.iva);v.logo=gLogoTmp;Object.assign(G.emp,v);cerrarCapa('#capaGForm');gGuardar('emp');toast('Datos guardados')},
+    '<label>Logo de la empresa</label><div id="logoBox" style="padding:6px 0"></div><div class="botones"><button type="button" class="btn btn-sec btn-peq" data-g="logoElegir">🖼 Elegir logo de la galería</button><button type="button" class="btn btn-sec btn-peq" id="logoQuitar" data-g="logoQuitar" style="color:var(--rojo)">Quitar</button></div><input type="file" id="logoIn" accept="image/*" style="display:none">'+
+    '<div class="tel" style="margin-top:12px">Salen en los presupuestos y facturas. Las facturas de esta app sirven para tu control y para mandárselas al cliente, pero no es un programa homologado para Verifactu: para Hacienda, consúltalo con tu gestor.</div>');
+    gPinLogo();$('#logoIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{gLogoTmp=await gLogoDe(f);gPinLogo();toast('Logo listo: pulsa Guardar')}catch(er){toast('No se pudo leer esa imagen')}}}
 
   /* --- Botones de todas estas pantallas --- */
   const GA={
@@ -1496,6 +1502,7 @@
     stock:v=>{const[id,n]=v.split('|'),i=G.inv.find(x=>x.id===id);i.stock=Math.max(0,Math.round((num(i.stock)+ +n)*1000)/1000);gGuardar('inv')},
     borrarInv:id=>{if(!confirm('¿Eliminar este material del almacén?'))return;G.inv=G.inv.filter(x=>x.id!==id);gGuardar('inv')},
     pedido:()=>gPedido(),
+    logoElegir:()=>$('#logoIn').click(),logoQuitar:()=>{gLogoTmp='';gPinLogo()},
     verPrev:id=>gVistaPrevia(G.doc.find(x=>x.id===id),true),
     prevEditor:()=>{const d=gLeerEditor();if(!d.lin.length){toast('Añade al menos un concepto');return}gVistaPrevia(d,false)},
     prevGuardar:()=>{cerrarCapa('#capaPrev');gDocGuardar()},
