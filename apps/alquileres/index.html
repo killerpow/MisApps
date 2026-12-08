@@ -178,10 +178,12 @@ function vPisos(){const m=mesAct(),act=S.pisos.filter(p=>activoEn(p,m));
   const yo=S.per.find(p=>p.yo);
   let h=`${!yo.nom?`<div class="aviso">👋 Empieza poniendo tu nombre y el de tus hermanos o tu tío en <b>👥 Propietarios</b> (arriba). Luego añade tus pisos con el porcentaje de cada uno.</div>`:''}
   <div class="resumen"><div><b>${act.length}</b><span>Pisos alquilados</span></div><div><b style="color:var(--verde)">${eu(cobT)}</b><span>Cobrado ${MESES[+m.slice(5)-1]}</span></div><div><b style="color:var(--rojo)">${eu(pend)}</b><span>Falta cobrar</span></div></div>
+  ${(()=>{const F=S.pisos.filter(p=>num(p.fianza)&&!p.baja&&activoEn(p,m));if(!F.length)return '';const yo=S.per.find(x=>x.yo);const t=F.reduce((a,p)=>a+num(p.fianza),0),mia=F.reduce((a,p)=>a+num(p.fianza)*pctDe(p,yo.id)/100,0);
+    return `<div class="nota" style="margin:-4px 2px 12px">🔐 Fianzas guardadas: <b>${eu(t)}</b>${Math.abs(t-mia)>0.01?` · tu parte ${eu(mia)}`:''}. No son tuyas: se devuelven al acabar el alquiler y no cuentan en la Renta.</div>`})()}
   <div class="acciones"><button class="btn prim" data-a="nuevoPiso">＋ Añadir piso</button></div>`;
   const L=S.pisos.slice().sort((a,b)=>(!!a.baja-!!b.baja)||String(a.nom).localeCompare(b.nom));
   h+=L.length?L.map(p=>{const c=cobroDe(p.id,m),act=activoEn(p,m);return `<div class="ficha ${!act?'gris':c?'ok':'mal'}">
-    <div class="top"><div><div class="tit">${esLocal(p)?'🏪 ':''}${esc(p.nom||'Piso')}</div>${p.dir?`<div class="det">📍 ${esc(p.dir)}</div>`:''}${p.inq?`<div class="det">👤 ${esc(p.inq)}${p.inqTel?' · 📞 '+esc(p.inqTel):''}</div>`:'<div class="det">Sin inquilino</div>'}</div>
+    <div class="top"><div><div class="tit">${esLocal(p)?'🏪 ':''}${esc(p.nom||'Piso')}</div>${p.dir?`<div class="det">📍 ${esc(p.dir)}</div>`:''}${p.inq?`<div class="det">👤 ${esc(p.inq)}${p.inqTel?' · 📞 '+esc(p.inqTel):''}</div>`:'<div class="det">Sin inquilino</div>'}${num(p.fianza)&&!p.baja?`<div class="det">🔐 Fianza: ${eu(p.fianza)}${(p.prop||[]).length>1?' (entre todos)':''}</div>`:''}</div>
     <div><div class="precio">${eu(p.renta)}</div><div class="det" style="text-align:right">al mes${p.dia?' · día '+esc(p.dia):''}</div></div></div>
     <div class="badges">${(p.prop||[]).map(o=>`<span class="badge ${per(o.per)&&per(o.per).yo?'b-ac':''}">${esc(perNom(o.per))} ${pc(o.pct)}</span>`).join('')}</div>
     <div class="badges">${!act?'<span class="badge">Sin alquilar este mes</span>':c?`<span class="badge b-ok">✔ ${esc(MESES[+m.slice(5)-1])} cobrado</span>`:`<span class="badge b-mal">⏳ ${esc(MESES[+m.slice(5)-1])} sin cobrar</span>`}</div>
@@ -192,7 +194,7 @@ function vPisos(){const m=mesAct(),act=S.pisos.filter(p=>activoEn(p,m));
 let ED=null;
 function formPiso(p){const nuevo=!p;ED=JSON.parse(JSON.stringify(p||{tipo:'vivienda',nom:'',dir:'',refCat:'',renta:'',dia:'1',inicio:'',fin:'',fianza:'',inq:'',inqNif:'',inqTel:'',inqEmail:'',prop:[{per:'yo',pct:100}],notas:''}));
   const F=[{k:'tipo',l:'¿Qué es?',t:'sel',o:[['vivienda','🏠 Vivienda'],['local','🏪 Local (negocio, almacén…)']]},{k:'nom',l:'Nombre para reconocerlo',ph:'Ej.: Piso calle Mayor'},{k:'dir',l:'Dirección completa (sale en los recibos)'},{k:'refCat',l:'Referencia catastral (está en el recibo del IBI)'},
-    {k:'renta',l:'Alquiler al mes (€)',t:'num',par:1},{k:'dia',l:'Día de cobro',t:'num',fin:1},{k:'inicio',l:'Inicio del contrato',t:'date',par:1},{k:'fin',l:'Fin (si ya se fue)',t:'date',fin:1},{k:'fianza',l:'Fianza (€)',t:'num'},
+    {k:'renta',l:'Alquiler al mes (€)',t:'num',par:1},{k:'dia',l:'Día de cobro',t:'num',fin:1},{k:'inicio',l:'Inicio del contrato',t:'date',par:1},{k:'fin',l:'Fin (si ya se fue)',t:'date',fin:1},{k:'fianza',l:'Fianza que te dio el inquilino (€) — no se apunta como cobro',t:'num'},
     {k:'inq',l:'Inquilino: nombre'},{k:'inqNif',l:'NIF del inquilino',par:1},{k:'inqTel',l:'Teléfono',t:'tel',fin:1},{k:'inqEmail',l:'Email del inquilino',t:'email'},{k:'notas',l:'Notas',t:'area'}];
   abrir(`<form id="frmP"><h2>${nuevo?'Nuevo piso':'Editar piso'}</h2>${campos(F,ED)}
     <label>Propietarios y porcentaje</label><div id="props"></div>
