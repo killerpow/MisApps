@@ -182,5 +182,13 @@
     "letra": "M",
     "emoji": "🎧",
     "color2": "#3ddc84"
+  },
+  {
+    "id": "alquileres",
+    "name": "Mis Alquileres",
+    "color": "#0e7490",
+    "letra": "A",
+    "emoji": "🏠",
+    "color2": "#5eead4"
   }
 ]
