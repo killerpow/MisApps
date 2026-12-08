@@ -1642,11 +1642,19 @@
   function gFormInv(i){const nuevo=!i;i=i||{stock:0,min:'',coste:'',pvp:''};gForm(nuevo?'Apuntar material':'Editar material',IF,i,v=>{if(!v.nom){toast('Pon el nombre del material');return}if(v.stock==='')v.stock=0;
     if(nuevo)G.inv.push(Object.assign({id:gid()},v));else Object.assign(i,v);cerrarCapa('#capaGForm');gGuardar('inv');toast('Material guardado')})}
   /* lista de la compra: lo que falta para los trabajos pendientes + lo que está por debajo del aviso */
-  function gComprar(){const M={};
-    for(const x of gNecesidades()){const f=Math.round((x.q-num(x.i.stock))*1000)/1000;if(f>0)M[x.i.id]={i:x.i,f,para:[...new Set(x.tr)]}}
-    for(const i of G.inv.filter(gBajo))if(!M[i.id])M[i.id]={i,f:0,para:[]};
-    const L=Object.values(M);if(!L.length){toast('No hace falta comprar nada');return}
-    const t='🛒 *MATERIAL PARA COMPRAR* ('+fechaCorta(new Date())+')\n\n'+L.map(x=>'• '+(x.f?String(x.f).replace('.',',')+' × ':'')+x.i.nom+(x.i.ref?' ('+x.i.ref+')':'')+(x.i.prov?' — '+x.i.prov:'')+(x.para.length?'\n   _para '+x.para.slice(0,3).join(', ')+'_':' · quedan '+String(x.i.stock).replace('.',','))).join('\n');
+  function gComprar(){
+    /* agrupado por trabajo: el material que hay se reparte primero entre los trabajos más antiguos */
+    const queda={};G.inv.forEach(i=>queda[i.id]=Math.max(0,num(i.stock)));
+    const pend=trabajos.filter(t=>!t.completado&&!t.archivado).sort((a,b)=>(a.fecha||0)-(b.fecha||0));
+    const grupos=[],usados=new Set();
+    for(const t of pend){const L=[];
+      for(const m of (t.materiales||[])){const i=gInvDe(m&&m.nombre);if(!i)continue;const q=num(m.cant)||1,usa=Math.min(queda[i.id],q);queda[i.id]-=usa;
+        const f=Math.round((q-usa)*1000)/1000;if(f>0){L.push('• '+String(f).replace('.',',')+' × '+i.nom+(i.ref?' ('+i.ref+')':''));usados.add(i.id)}}
+      if(L.length)grupos.push('*'+(t.cliente||'Sin nombre')+'*'+(t.motivo?' — '+String(t.motivo).split('\n')[0].slice(0,40):'')+'\n'+L.join('\n'))}
+    const rep=G.inv.filter(i=>gBajo(i)&&!usados.has(i.id)).map(i=>'• '+i.nom+(i.ref?' ('+i.ref+')':'')+' · quedan '+String(i.stock).replace('.',','));
+    if(rep.length)grupos.push('*Para reponer*\n'+rep.join('\n'));
+    if(!grupos.length){toast('No hace falta comprar nada');return}
+    const t='🛒 *MATERIAL PARA COMPRAR* ('+fechaCorta(new Date())+')\n\n'+grupos.join('\n\n');
     $('#pedidoHoja').innerHTML=`<h2>🛒 Material para comprar</h2><div class="hoy">Lo que falta para los trabajos pendientes y lo que se está acabando. Puedes cambiar el texto antes de enviarlo.</div><textarea class="wa-texto" id="pedTxt">${esc(t)}</textarea>
       <div class="pie"><button type="button" class="btn btn-sec" data-g="cerrar" data-id="#capaPedido">Cerrar</button><button type="button" class="btn btn-sec" data-g="pedCopiar">Copiar</button><button type="button" class="btn btn-wa" data-g="pedWa">WhatsApp</button></div>`;
     abrirCapa('#capaPedido')}
