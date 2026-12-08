@@ -29,26 +29,35 @@ public class ApagadoReceptor extends BroadcastReceiver {
         final PendingResult pr = goAsync();
         Musica.prefs(c).edit().remove("apagar").apply();
         new Thread(() -> {
-            boolean ok = false;
-            try { ok = pausarSpotify(c); } catch (Throwable ignored) {}
-            if (!ok) teclaPausa(c);          // sin internet: pausa lo que suene en el móvil
+            String res;
+            try { res = pausarSpotify(c); } catch (Throwable t) { res = "error: " + t.getMessage(); }
+            if (!res.startsWith("ok")) teclaPausa(c);          // sin internet: al menos pausa lo que suene en el móvil
+            Musica.prefs(c).edit().putString("ult", System.currentTimeMillis() + "|" + res).apply();
             avisar(c);
             pr.finish();
         }).start();
     }
 
-    private static boolean pausarSpotify(Context c) throws Exception {
+    private static String renovar(SharedPreferences p) throws Exception {
+        String r = p.getString("r", ""), cid = p.getString("cid", "");
+        if (r.isEmpty() || cid.isEmpty()) return null;
+        String body = "grant_type=refresh_token&refresh_token=" + URLEncoder.encode(r, "UTF-8") + "&client_id=" + URLEncoder.encode(cid, "UTF-8");
+        String[] res = pedir("POST", "https://accounts.spotify.com/api/token", null, "application/x-www-form-urlencoded", body);
+        if (!"200".equals(res[0])) return null;
+        JSONObject j = new JSONObject(res[1]);
+        String a = j.getString("access_token");
+        p.edit().putString("a", a).putString("r", j.optString("refresh_token", r)).putLong("exp", System.currentTimeMillis() + (j.optLong("expires_in", 3600) - 60) * 1000).apply();
+        return a;
+    }
+
+    /** Devuelve «ok …» si la música quedó parada; si no, el motivo (se enseña en la app). */
+    private static String pausarSpotify(Context c) throws Exception {
         SharedPreferences p = Musica.prefs(c);
         String a = p.getString("a", ""), r = p.getString("r", ""), cid = p.getString("cid", "");
-        if (System.currentTimeMillis() > p.getLong("exp", 0) - 60000) {
-            if (r.isEmpty() || cid.isEmpty()) return false;
-            String body = "grant_type=refresh_token&refresh_token=" + URLEncoder.encode(r, "UTF-8") + "&client_id=" + URLEncoder.encode(cid, "UTF-8");
-            String[] res = pedir("POST", "https://accounts.spotify.com/api/token", null, "application/x-www-form-urlencoded", body);
-            if (!"200".equals(res[0])) return false;
-            JSONObject j = new JSONObject(res[1]);
-            a = j.getString("access_token");
-            String nr = j.optString("refresh_token", r);
-            p.edit().putString("a", a).putString("r", nr).putLong("exp", System.currentTimeMillis() + (j.optLong("expires_in", 3600) - 60) * 1000).apply();
+        if (r.isEmpty() || cid.isEmpty()) return "sin sesión guardada (abre Mi Música una vez)";
+        if (a.isEmpty() || System.currentTimeMillis() > p.getLong("exp", 0) - 60000) {
+            a = renovar(p);
+            if (a == null) return "no se pudo renovar la sesión de Spotify";
         }
         // bajar el volumen poco a poco (si el aparato lo permite) y pausar
         int vol = -1;
@@ -57,7 +66,8 @@ public class ApagadoReceptor extends BroadcastReceiver {
             if ("200".equals(st[0])) {
                 JSONObject d = new JSONObject(st[1]).optJSONObject("device");
                 if (d != null && d.optBoolean("supports_volume", true) && d.has("volume_percent") && !d.isNull("volume_percent")) vol = d.getInt("volume_percent");
-            } else if ("204".equals(st[0])) return true;   // no suena nada
+            } else if ("204".equals(st[0])) return "ok: no sonaba nada";
+            else if ("401".equals(st[0])) { a = renovar(p); if (a == null) return "sesión caducada"; }
         } catch (Throwable ignored) {}
         if (vol > 0) {
             for (int k = 1; k <= 6; k++) {
@@ -65,10 +75,25 @@ public class ApagadoReceptor extends BroadcastReceiver {
                 SystemClock.sleep(1500);
             }
         }
-        String[] res = pedir("PUT", "https://api.spotify.com/v1/me/player/pause", a, null, null);
-        boolean ok = res[0].startsWith("2") || "403".equals(res[0]);   // 403 = ya estaba en pausa
-        if (vol > 0) { SystemClock.sleep(800); pedir("PUT", "https://api.spotify.com/v1/me/player/volume?volume_percent=" + vol, a, null, null); }
-        return ok;
+        String[] res = null;
+        for (int k = 0; k < 3; k++) {
+            res = pedir("PUT", "https://api.spotify.com/v1/me/player/pause", a, null, null);
+            if (res[0].startsWith("2")) break;
+            SystemClock.sleep(1500);
+        }
+        // ¿se ha parado de verdad?
+        boolean parado = res[0].startsWith("2");
+        try {
+            String[] st = pedir("GET", "https://api.spotify.com/v1/me/player", a, null, null);
+            if ("204".equals(st[0])) parado = true;
+            else if ("200".equals(st[0])) parado = !new JSONObject(st[1]).optBoolean("is_playing", true);
+        } catch (Throwable ignored) {}
+        if (vol > 0) {
+            SystemClock.sleep(800);
+            if (parado) pedir("PUT", "https://api.spotify.com/v1/me/player/volume?volume_percent=" + vol, a, null, null);
+            // si no se pudo pausar, el volumen se queda a 0: al menos no suena
+        }
+        return parado ? "ok" : "Spotify no dejó pausar (" + res[0] + " " + res[1].replaceAll("\\s+", " ").trim() + ")" + (vol > 0 ? ": volumen bajado a 0" : "");
     }
 
     private static String[] pedir(String met, String url, String token, String tipo, String body) {

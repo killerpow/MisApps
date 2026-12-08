@@ -66,6 +66,10 @@ public class Musica {
         return t > System.currentTimeMillis() ? t : 0;
     }
 
+    /** Resultado del último apagado: «hora|texto». */
+    @JavascriptInterface
+    public String ultimo() { return prefs(act).getString("ult", ""); }
+
     /** ¿Puede funcionar sin restricciones de batería? (lo que Samsung llama «Sin restricciones») */
     @JavascriptInterface
     public boolean bateriaLibre() {

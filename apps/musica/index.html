@@ -85,6 +85,8 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
 /* si el temporizador renovó la sesión con la app cerrada, se usa la nueva */
 function sincSesion(){try{if(!NAT||!S.tok)return;const n=JSON.parse(NAT.sesion()||'{}');if(n.r&&n.exp>S.tok.exp){S.tok={a:n.a,r:n.r,exp:n.exp};localStorage.setItem(KEY,JSON.stringify(S))}}catch(e){}}
 sincSesion();
+/* deja guardada la sesión también en Android desde el primer momento (antes solo se guardaba al renovarla) */
+if(S.tok)save();
 const ANDROID=!!(window.AndroidApp&&AndroidApp.http);
 const REDIR=ANDROID?'mimusica://callback':'https://killerpow.github.io/MisApps/musica/';
 const SCOPES='playlist-read-private playlist-read-collaborative user-library-read user-read-playback-state user-modify-playback-state user-read-currently-playing';
@@ -241,6 +243,7 @@ const apagarA=()=>{let t=0;try{t=NAT?+NAT.apagadoA():0}catch(e){}if(!NAT)t=S.cfg
 const hhmm=t=>new Date(t).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
 function pintaTim(){const t=apagarA(),b=$('#bTim');if(!b)return;b.hidden=!S.tok;b.textContent=t?'🌙':'⏲️';b.style.color=t?'var(--pri)':'';b.title=t?'Se apaga a las '+hhmm(t):'Temporizador'}
 function programarApagado(t){
+  if(S.tok)save();
   if(NAT){try{NAT.programarApagado(t)}catch(e){toast('No se pudo programar');return}}else{S.cfg.apagar=t;save()}
   pintaTim();if(!$('#big').hidden)pintaBig();toast('🌙 La música se apagará a las '+hhmm(t),3200)}
 function cancelarApagado(){if(NAT){try{NAT.cancelarApagado()}catch(e){}}S.cfg.apagar=0;save();pintaTim();if(!$('#big').hidden)pintaBig();toast('Temporizador quitado')}
@@ -255,8 +258,12 @@ function hojaTim(){const t=apagarA(),d=new Date(Date.now()+30*60000);
    <div class="lab">A una hora</div>
    <div style="display:flex;gap:10px"><input class="in" type="time" id="tiH" value="${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}" style="flex:1"><button class="btn" id="tiOk">Poner</button></div>
    ${A&&A.item&&A.is_playing?`<button class="btn sec full" id="tiFin" style="margin-top:12px">Al terminar esta canción (${mmss(A.item.duration_ms-progreso())})</button>`:''}
+   ${(()=>{let u='';try{u=NAT?NAT.ultimo():''}catch(e){}if(!u)return '';const [t,...m]=u.split('|'),txt=m.join('|');const ok=txt.startsWith('ok');
+     return `<p style="font-size:13px;margin:12px 0 0;color:${ok?'var(--pri)':'#f59e0b'}">Último apagado (${new Date(+t).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}): ${ok?'✔ la música se paró':'⚠️ '+esc(txt)}</p>`})()}
+   ${NAT?'<button class="btn sec full" id="tiPrueba" style="margin-top:12px">🧪 Probar: parar dentro de 15 segundos</button>':''}
    <p style="color:var(--mut);font-size:13px;margin-top:14px">${NAT?'Funciona aunque apagues la pantalla o cierres la app: el volumen baja poco a poco y se pausa, suene en el móvil, en Alexa o en la tele.':'En el iPhone tiene que quedarse esta página abierta para que funcione.'}</p>`);
   if($('#tiNo'))$('#tiNo').onclick=()=>{cancelarApagado();cerrar()};
+  if($('#tiPrueba'))$('#tiPrueba').onclick=()=>{save();programarApagado(Date.now()+15000);cerrar();toast('🧪 En 15 segundos baja el volumen y se para. Puedes apagar la pantalla.',4500)};
   if($('#tiBat'))$('#tiBat').onclick=()=>{try{NAT.pedirBateria()}catch(e){}volverTim=true};
   $('#panel').querySelectorAll('[data-min]').forEach(b=>b.onclick=()=>{programarApagado(Date.now()+b.dataset.min*60000);cerrar()});
   $('#tiOk').onclick=()=>{const [h,m]=($('#tiH').value||'').split(':').map(Number);if(isNaN(h)){toast('Elige una hora');return}
