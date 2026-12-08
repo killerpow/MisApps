@@ -190,5 +190,13 @@
     "letra": "A",
     "emoji": "🏠",
     "color2": "#5eead4"
+  },
+  {
+    "id": "alquilerpersonal",
+    "name": "Alquiler Personal",
+    "color": "#4338ca",
+    "letra": "P",
+    "emoji": "🔐",
+    "color2": "#a5b4fc"
   }
 ]
