@@ -419,8 +419,12 @@ function leerTicket(lineas){
     const cuenta=re=>(todo.match(re)||[]).length;
     const rest=cuenta(/menu|racion|tapa|bocadillo|hamburgues|pizza|ensalada|postre|\bvino\b|comensal|\bmesa\b|camarero|plato|cubierto|paella|entrecot|pollo|pescado|bocata|kebab|sushi/g),
       cafe=cuenta(/\bcafe|cortado|carajillo|infusion|tostada|croissant|desayuno|\bcana\b|cerveza|\bcopa\b|refresco|tercio|botellin|zumo/g),
-      sup=cuenta(/eur ?kg|€ ?kg|\bkg\b|supermerc|hipermerc/g);
-    cat=sup>=3&&sup>rest?'super':rest>=cafe&&rest?'rest':cafe?'cafe':sup?'super':(S.cat.some(c=>c.id==='compras'&&!c.oculta)?'compras':'otro_g');
+      sup=cuenta(/eur ?kg|€ ?kg|\bkg\b|supermerc|hipermerc/g),
+      /* productos típicos de súper: si el ticket los trae, es supermercado */
+      com=cuenta(/leche|\bpan\b|huevo|yogur|queso|jamon|chorizo|pollo|carne|pescado|merluza|atun|aceite|arroz|pasta|macarron|espagueti|tomate|patata|cebolla|lechuga|fruta|manzana|platano|naranja|agua|refresco|cola\b|zumo|cerveza|vino|galleta|cereal|cafe molido|azucar|sal\b|harina|mantequilla|margarina|nata|embutido|salchicha|detergente|suavizante|lejia|friegasuelos|lavavajillas|papel higienico|servilleta|champu|gel\b|desodorante|pañal|panal|bolsa\b|congelad|pizza|legumbre|garbanzo|lenteja|conserva/g);
+    cat=(sup>=3&&sup>rest)||(com>=2&&com>=rest)?'super':rest>=cafe&&rest?'rest':cafe?'cafe':(sup||com)?'super':(S.cat.some(c=>c.id==='compras'&&!c.oculta)?'compras':'otro_g');
+    /* un ticket escaneado es de una tienda física: si no se sabe, mejor «Otros» que «Compras online» */
+    if(cat==='compras')cat=S.cat.some(c=>c.id==='otro_g'&&!c.oculta)?'otro_g':cat
   }
   if(!S.cat.some(c=>c.id===cat&&!c.oculta))cat=S.cat.some(c=>c.id==='rest')?'rest':'';
   /* forma de pago → cartera */
@@ -817,7 +821,7 @@ function editCat(c,t){
 const normC=s=>String(s??'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const REGLAS=[
  [/\bnomina\b|haberes|\bpension\b/,'nomina','i'],
- [/mercadona|\blidl\b|carrefour|\bdia\b|\baldi\b|\bconsum\b|eroski|alcampo|hipercor|supercor|coviran|\bspar\b|ahorramas|masymas|supermerc/,'super','g'],
+ [/mercadona|\blidl\b|carrefour|\bdia\b|\baldi\b|\bconsum\b|eroski|alcampo|hipercor|supercor|coviran|\bspar\b|ahorramas|masymas|supermerc|\bmas\b supermerc|covirán|\bgadis\b|\bfroiz\b|bon ?preu|\bcondis\b|\bcaprabo\b|\bbm\b|\bsimply\b|\bhiber\b|\bmakro\b|\bnetto\b|\bschwarz|el arbol|\bupper\b|\bvidal\b|\btrujillo\b|\bjamon y\b|alimentacion|ultramarinos|autoservicio/,'super','g'],
  [/burger|restaur|pizza|mcdonald|\bkfc\b|telepizza|just eat|glovo|uber eats|foster|\bvips\b|goiko|\btgtg\b|too good/,'rest','g'],
  [/\bcafe\b|\bbar\b|cafeteria|starbucks/,'cafe','g'],
  [/repsol|cepsa|\bbp\b|\bgalp\b|\bshell\b|waylet|plenergy|ballenoil|petroprix|gasolin|carburante/,'gas','g'],
