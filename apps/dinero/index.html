@@ -961,15 +961,17 @@ async function importarML(file){
   const cuentas={};movs.forEach(m=>{const c=cuentas[m.cuenta]=cuentas[m.cuenta]||{n:0,s:0};c.n++;c.s+=m.imp});
   const nombres=Object.keys(cuentas).sort((a,b)=>cuentas[b].n-cuentas[a].n);
   const fs=movs.map(m=>m.fecha).sort();
-  const opciones=nom=>{const eq=S.cart.find(c=>normC(c.nom)===normC(nom));
-    return `<option value="__nueva"${eq?'':' selected'}>➕ Nueva: ${esc(nom)}</option>`+S.cart.map(c=>`<option value="${c.id}"${eq===c?' selected':''}>${esc(icoT(c))} ${esc(c.nom)}</option>`).join('')};
+  /* por defecto solo a las carteras que ya tienes: las demás quedan en «No importar» (se puede elegir crearla) */
+  const opciones=nom=>{const n=normC(nom),eq=S.cart.find(c=>normC(c.nom)===n)||S.cart.find(c=>{const x=normC(c.nom);return x.length>2&&n.length>2&&(x.includes(n)||n.includes(x))});
+    return `<option value=""${eq?'':' selected'}>🚫 No importar</option>`+S.cart.map(c=>`<option value="${c.id}"${eq===c?' selected':''}>${esc(icoT(c))} ${esc(c.nom)}</option>`).join('')+`<option value="__nueva">➕ Crear cartera nueva: ${esc(nom)}</option>`};
   abrir(`<h2>Importar de Money Lover<button class="x" data-a="cerrar">✕</button></h2>
     <p style="margin-top:0"><b>${num(movs.length)}</b> movimientos del ${fF(fs[0])} al ${fF(fs[fs.length-1])}, en <b>${nombres.length}</b> carteras.</p>
-    <p class="sm mut">Elige a qué cartera de Mi Dinero va cada cartera de Money Lover. Si ya importaste esa cuenta desde el banco, crea una nueva para no mezclar movimientos repetidos.</p>
+    <p class="sm mut">Elige a qué cartera tuya va cada cartera de Money Lover. Las que dejes en «No importar» se quedan fuera. Lo que ya tengas apuntado con el mismo importe no se repite.</p>
     <div class="fg">${nombres.map((n,i)=>`<label class="fl"><span>${esc(n)} · ${num(cuentas[n].n)} mov. · ${fmt(cuentas[n].s)}</span><select id="mlc${i}">${opciones(n)}</select></label>`).join('')}</div>
     <div class="brow" style="margin-top:14px"><button class="btn sec" data-a="cerrar">Cancelar</button><button class="btn" id="mlSig">Siguiente</button></div>`);
   $('#mlSig').onclick=()=>{
     const destino={};nombres.forEach((n,i)=>destino[n]=$('#mlc'+i).value);
+    if(!nombres.some(n=>destino[n])){toast('Elige al menos una cartera');return}
     // carteras nuevas
     const nuevasC=[];nombres.forEach(n=>{if(destino[n]==='__nueva'){const c={id:uid(),nom:n.slice(0,40),ico:/caja fuerte|hucha/i.test(n)?'🔐':/alquiler|casa/i.test(n)?'🏠':/caixa|cajamar|evo|banco/i.test(n)?'🏦':'👛',ini:0};nuevasC.push(c);destino[n]=c.id}});
     // categorías
@@ -983,21 +985,26 @@ async function importarML(file){
     const esSal=m=>/^transferencia saliente$|^outgoing transfer$/.test(normC(m.cat)),esEnt=m=>/^transferencia entrante$|^incoming transfer$/.test(normC(m.cat));
     const libres={};movs.forEach((m,i)=>{if(esEnt(m)&&m.imp>0){const k=m.fecha+'|'+m.imp.toFixed(2);(libres[k]=libres[k]||[]).push(i)}});
     const pareja={},usado=new Set();
-    movs.forEach((m,i)=>{if(!esSal(m)||m.imp>=0)return;const l=libres[m.fecha+'|'+(-m.imp).toFixed(2)]||[];const j=l.find(j=>!usado.has(j)&&destino[movs[j].cuenta]!==destino[m.cuenta]);if(j!==undefined){usado.add(j);pareja[i]=j}});
+    movs.forEach((m,i)=>{if(!esSal(m)||m.imp>=0)return;const l=libres[m.fecha+'|'+(-m.imp).toFixed(2)]||[];const j=l.find(j=>!usado.has(j)&&destino[movs[j].cuenta]&&destino[m.cuenta]&&destino[movs[j].cuenta]!==destino[m.cuenta]);if(j!==undefined){usado.add(j);pareja[i]=j}});
     // claves para no repetir
-    const ya=new Set(S.tx.filter(t=>t.ml).map(t=>t.ml)),veces={},nuevos=[];let rep=0,trs=0,excl=0;
-    movs.forEach((m,i)=>{if(usado.has(i))return;
+    const ya=new Set(S.tx.filter(t=>t.ml).map(t=>t.ml)),veces={},nuevos=[];let rep=0,trs=0,excl=0,fuera=0,igu=0;
+    /* ya apuntado en Mi Dinero: mismo tipo, cartera e importe exacto, misma fecha o hasta 3 días → no se repite y se queda la descripción más completa */
+    const usadosT=new Set(),cambios=[],dif=(a,b)=>Math.abs((new Date(a+'T12:00')-new Date(b+'T12:00'))/864e5);
+    const porImp={};S.tx.forEach(t=>{if(t.ml||t.mm)return;const k=t.t+'|'+t.cart+'|'+(+t.imp||0).toFixed(2);(porImp[k]=porImp[k]||[]).push(t)});
+    const meter=x=>{let g=null,dm=9;for(const t of porImp[x.t+'|'+x.cart+'|'+x.imp.toFixed(2)]||[]){if(usadosT.has(t.id)||(x.t==='tr'&&t.dest!==x.dest))continue;const d=dif(t.fecha,x.fecha);if(d<=3&&d<dm){dm=d;g=t}}
+      if(!g){nuevos.push(x);return true}usadosT.add(g.id);igu++;const nu=String(x.nota||'').trim(),vi=String(g.nota||'').trim();cambios.push({t:g,ml:x.ml,nota:nu.length>vi.length&&normC(nu)!==normC(vi)?nu:null});return false};
+    movs.forEach((m,i)=>{if(usado.has(i))return;if(!destino[m.cuenta]){fuera++;return}
       const base='ml|'+m.fecha+'|'+m.imp.toFixed(2)+'|'+normC(m.cuenta)+'|'+normC(m.cat)+'|'+normC(m.nota);veces[base]=(veces[base]||0)+1;const ml=base+'#'+veces[base];
       if(ya.has(ml)){rep++;return}
-      if(pareja[i]!==undefined){const e=movs[pareja[i]];nuevos.push({id:uid(),t:'tr',imp:Math.abs(m.imp),cat:'',cart:destino[m.cuenta],dest:destino[e.cuenta],fecha:m.fecha,nota:m.nota||e.nota||'',ml});trs++;return}
+      if(pareja[i]!==undefined){const e=movs[pareja[i]];if(meter({id:uid(),t:'tr',imp:Math.abs(m.imp),cat:'',cart:destino[m.cuenta],dest:destino[e.cuenta],fecha:m.fecha,nota:m.nota||e.nota||'',ml}))trs++;return}
       const t=m.imp<0?'g':'i',x={id:uid(),t,imp:Math.abs(m.imp),cat:catML(m.cat,t),cart:destino[m.cuenta],fecha:m.fecha,nota:m.nota,ml};
-      if(m.excl){x.excl=1;excl++}nuevos.push(x)});
+      if(m.excl)x.excl=1;if(meter(x)&&x.excl)excl++});
     abrir(`<h2>Listo para importar<button class="x" data-a="cerrar">✕</button></h2>
       <div class="stats" style="grid-template-columns:1fr 1fr"><div class="stat" style="background:var(--bg)"><small>Movimientos nuevos</small><strong>${num(nuevos.length)}</strong></div><div class="stat" style="background:var(--bg)"><small>Ya estaban</small><strong>${num(rep)}</strong></div>
-      <div class="stat" style="background:var(--bg)"><small>Carteras nuevas</small><strong>${nuevasC.length}</strong></div><div class="stat" style="background:var(--bg)"><small>Categorías nuevas</small><strong>${nuevasCat.length}</strong></div></div>
-      <p class="sm">${trs?`🔄 <b>${num(trs)}</b> transferencias entre carteras emparejadas.<br>`:''}${excl?`🚫 <b>${num(excl)}</b> movimientos que en Money Lover no contaban en los informes: cuentan en el saldo, pero no en gastos, ingresos ni presupuestos.<br>`:''}Las categorías que ya existían en Mi Dinero (Salario → Nómina, Regalos…) se aprovechan; el resto se crean con su nombre.</p>
+      <div class="stat" style="background:var(--bg)"><small>De carteras no elegidas</small><strong>${num(fuera)}</strong></div><div class="stat" style="background:var(--bg)"><small>Categorías nuevas</small><strong>${nuevasCat.length}</strong></div></div>
+      <p class="sm">${igu?`🟰 <b>${num(igu)}</b> ya estaban apuntados en Mi Dinero con el mismo importe (fecha igual o muy cercana): no se repiten${cambios.filter(c=>c.nota).length?' y en '+num(cambios.filter(c=>c.nota).length)+' se pone la descripción más completa':''}.<br>`:''}${nuevasC.length?`👛 Se crearán <b>${nuevasC.length}</b> carteras nuevas.<br>`:''}${trs?`🔄 <b>${num(trs)}</b> transferencias entre carteras emparejadas.<br>`:''}${excl?`🚫 <b>${num(excl)}</b> movimientos que en Money Lover no contaban en los informes: cuentan en el saldo, pero no en gastos, ingresos ni presupuestos.<br>`:''}Las categorías que ya existían en Mi Dinero (Salario → Nómina, Regalos…) se aprovechan; el resto se crean con su nombre.</p>
       <div class="brow"><button class="btn sec" data-a="cerrar">Cancelar</button><button class="btn" id="mlOk">Importar ${num(nuevos.length)}</button></div>`);
-    $('#mlOk').onclick=()=>{S.cart.push(...nuevasC);S.cat.push(...nuevasCat);S.tx.push(...nuevos);cerrar();save();go({tab:'inicio',page:null});toast(`${num(nuevos.length)} movimientos importados de Money Lover`)};
+    $('#mlOk').onclick=()=>{S.cart.push(...nuevasC);S.cat.push(...nuevasCat);S.tx.push(...nuevos);cambios.forEach(c=>{c.t.ml=c.ml;if(c.nota)c.t.nota=c.nota});cerrar();save();go({tab:'inicio',page:null});toast(`${num(nuevos.length)} movimientos importados de Money Lover`)};
   };
 }
 /* ---------- Importar desde Money Manager (Realbyte): Excel o CSV exportado por la app ----------
