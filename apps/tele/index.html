@@ -402,7 +402,7 @@ async function buscar(){const q=V.q.trim().toLowerCase(),res=$('#res');if(!res)r
 function vAjustes(){const acc=C();
   $('#main').innerHTML=`<div style="max-width:720px;margin:10px auto">
    <div class="card"><h3>📡 Tus listas</h3>${S.cuentas.map(c=>`<div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)"><span style="flex:1"><b>${esc(c.nom)}</b>${c.id===S.act?' <span style="color:var(--ok)">· en uso</span>':''}<br><span style="color:var(--mut);font-size:13px">${c.tipo==='xt'?'Xtream · '+esc(c.srv):c.tipo==='demo'?'Demostración':'Lista M3U'}${c.caduca?' · caduca '+esc(c.caduca):''}</span></span>${c.id!==S.act?`<button class="btn sec f" data-usar="${c.id}" style="min-height:40px;padding:8px 12px">Usar</button>`:''}<button class="btn sec f" data-borrar="${c.id}" style="min-height:40px;padding:8px 12px">🗑</button></div>`).join('')}
-     <button class="btn f" id="aAdd" style="margin-top:12px">＋ Añadir lista M3U</button></div>
+     <button class="btn f" id="aAdd" style="margin-top:12px">＋ Añadir lista (Xtream o M3U)</button></div>
    ${acc&&acc.tipo==='xt'?`<div class="card"><h3>ℹ️ Tu cuenta</h3><p id="aInfo">Comprobando…</p></div>`:''}
    <div class="card"><h3>🔒 Control parental</h3><p>Con un PIN, las categorías para adultos quedan ocultas.</p>
      ${S.cfg.pin?`<div class="brow"><button class="btn sec f" id="aVer">${S.cfg.adultos?'Ocultar adultos':'Mostrar adultos (pide PIN)'}</button><button class="btn sec f" id="aQuitPin">Quitar PIN</button></div>`:'<button class="btn sec f" id="aPin">Poner un PIN</button>'}</div>
@@ -418,13 +418,25 @@ function vAjustes(){const acc=C();
   enfocar()}
 
 function vNueva(){const primera=!S.cuentas.length;
-  $('#main').innerHTML=`<div class="bienv"><div style="text-align:center"><div class="big">📺</div><h1>${primera?'Bienvenido a Mi Tele':'Añadir una lista'}</h1><p style="color:var(--mut)">Pega el enlace M3U que te dio tu proveedor. Se queda guardado solo en este aparato.</p></div>
-   <div class="card"><label>Nombre<input class="in2 f" id="nNom" placeholder="Ej.: Mi IPTV" value="${primera?'Mi IPTV':''}"></label>
-   <label>Enlace M3U<input class="in2 f" id="nUrl" placeholder="http://servidor:8080/get.php?username=…&password=…&type=m3u_plus" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+  $('#main').innerHTML=`<div class="bienv"><div style="text-align:center"><div class="big">📺</div><h1>${primera?'Bienvenido a Mi Tele':'Añadir una lista'}</h1><p style="color:var(--mut)">Pon los datos que te dio tu proveedor: servidor, usuario y contraseña (Xtream Codes) o un enlace M3U. Se quedan guardados solo en este aparato.</p></div>
+   <div class="card"><div class="chips" style="padding-top:0"><button class="chip f on" data-modo="xt">Xtream Codes</button><button class="chip f" data-modo="m3u">Enlace M3U</button></div>
+   <label>Nombre<input class="in2 f" id="nNom" placeholder="Ej.: Mi IPTV" value="${primera?'Mi IPTV':''}"></label>
+   <div id="mXt"><label>Servidor (dirección o DNS)<input class="in2 f" id="nSrv" placeholder="http://servidor.com:8080" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url"></label>
+    <label>Usuario<input class="in2 f" id="nUsr" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <label>Contraseña<input class="in2 f" id="nPas" autocomplete="off" autocapitalize="off" spellcheck="false"></label></div>
+   <div id="mM3u" hidden><label>Enlace M3U<input class="in2 f" id="nUrl" placeholder="http://servidor:8080/get.php?username=…&password=…&type=m3u_plus" autocomplete="off" autocapitalize="off" spellcheck="false"></label></div>
    <button class="btn pri f" id="nOk" style="width:100%">Entrar</button>
-   <p style="font-size:13px">Si el enlace es del tipo <i>get.php?username=…&password=…</i>, verás carátulas, sinopsis, tráileres y la guía de canales.</p></div>
+   <p style="font-size:13px">Con Xtream Codes (o un enlace del tipo <i>get.php?username=…&password=…</i>) verás carátulas, sinopsis, tráileres y la guía de canales.</p></div>
    ${primera?'<div style="text-align:center"><button class="btn sec f" id="nDemo">👀 Ver una demostración</button></div>':`<div style="text-align:center"><button class="btn sec f" id="nVolver">Cancelar</button></div>`}</div>`;
-  $('#nOk').onclick=async()=>{const u=$('#nUrl').value.trim(),d=deEnlace(u);if(!d){toast('Ese enlace no parece válido');return}
+  let modo='xt';
+  $('#main').querySelectorAll('[data-modo]').forEach(b=>b.onclick=()=>{modo=b.dataset.modo;$('#main').querySelectorAll('[data-modo]').forEach(x=>x.classList.toggle('on',x===b));$('#mXt').hidden=modo!=='xt';$('#mM3u').hidden=modo!=='m3u'});
+  $('#nOk').onclick=async()=>{let d;
+    if(modo==='xt'){let sv=$('#nSrv').value.trim().replace(/\s+/g,''),us=$('#nUsr').value.trim(),pw=$('#nPas').value.trim();
+      if(!sv||!us||!pw){toast('Rellena servidor, usuario y contraseña');return}
+      if(!/^https?:\/\//i.test(sv))sv='http://'+sv;
+      try{sv=new URL(sv).origin}catch(e){toast('Ese servidor no parece válido');return}
+      d={tipo:'xt',srv:sv,user:us,pass:pw,url:''}}
+    else{const u=$('#nUrl').value.trim();d=deEnlace(u);if(!d){toast('Ese enlace no parece válido');return}}
     const acc=Object.assign({id:'c'+Date.now().toString(36),nom:$('#nNom').value.trim()||'Mi IPTV'},d);
     $('#nOk').disabled=true;$('#nOk').textContent='Comprobando…';
     try{if(acc.tipo==='xt'){const r=await api(acc,'');if(!r||!r.user_info||String(r.user_info.auth)==='0')throw new Error('Usuario o contraseña incorrectos');
@@ -434,7 +446,7 @@ function vNueva(){const primera=!S.cuentas.length;
     catch(e){toast(e.message||'No se pudo conectar',4000);$('#nOk').disabled=false;$('#nOk').textContent='Entrar'}};
   if($('#nDemo'))$('#nDemo').onclick=()=>{S.cuentas.push({id:'demo',nom:'Demostración',tipo:'demo'});S.act='demo';save();M={};render()};
   if($('#nVolver'))$('#nVolver').onclick=()=>{V.vista='ajustes';render()};
-  setTimeout(()=>$('#nUrl').focus(),100)}
+  setTimeout(()=>$('#nSrv').focus(),100)}
 
 function render(){pintaNav();pintaVpn();if(!C()||V.vista==='nueva'){vNueva();return}
   const top=V.pila[V.pila.length-1];if(top){if(top.t==='peli')vPeli(top.it);else vSerie(top.it);scrollTo(0,0);return}
