@@ -206,11 +206,6 @@ public class MainActivity extends Activity {
                 .setNeutralButton("No volver a preguntar", (d, w) -> p.edit().putBoolean("nunca", true).apply())
                 .show();
     }
-    @Override
-    public void onWindowFocusChanged(boolean hasFocus) {
-        super.onWindowFocusChanged(hasFocus);
-        if (hasFocus && bateriaPendiente) web.postDelayed(this::pedirBateriaSiHaceFalta, 600);
-    }
 
     private boolean pedidoNotif = false;
     private void pedirPermisoNotificaciones() {
@@ -496,6 +491,7 @@ public class MainActivity extends Activity {
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus) goFullscreen();
+        if (hasFocus && bateriaPendiente) web.postDelayed(this::pedirBateriaSiHaceFalta, 600);
     }
 
     /** Pantalla completa: oculta la barra de estado y los botones; se ven deslizando desde el borde. */
