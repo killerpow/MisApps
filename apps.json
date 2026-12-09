@@ -198,5 +198,13 @@
     "letra": "P",
     "emoji": "🔐",
     "color2": "#a5b4fc"
+  },
+  {
+    "id": "tele",
+    "name": "Mi Tele",
+    "color": "#07070c",
+    "letra": "T",
+    "emoji": "📺",
+    "color2": "#ff4d4f"
   }
 ]

@@ -114,6 +114,7 @@ DESC = {
     'compra': 'Lista de la compra por supermercado',
     'altavoces': 'Rutinas y avisos en tus altavoces Alexa (con Voice Monkey)',
     'musica': 'Tus listas de Spotify: elige, busca y controla dónde suena (Premium)',
+    'tele': 'Tu IPTV con portada, canales con guía, películas y series con sinopsis (Android y tele)',
     'alarmas': 'Despertador con radio, Spotify o tus apps (solo Android)',
     'suscripciones': 'Tus suscripciones, cuándo se cobran y cuánto gastas',
     'futbol': 'Resultados, clasificación y alineaciones de Primera y Segunda',
