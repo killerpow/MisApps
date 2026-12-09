@@ -128,6 +128,8 @@ h2{font-size:20px;margin:0 0 14px}
 textarea{min-height:150px;resize:vertical;line-height:1.4}
 .thumbs{display:flex;gap:8px;flex-wrap:wrap}
 .th{width:84px;height:110px;border-radius:10px;overflow:hidden;position:relative;border:1px solid var(--line);background:#fff}
+.thw{display:flex;flex-direction:column;gap:4px;width:84px}.thn{width:84px;font:inherit;font-size:13px;padding:5px 6px;border:1px solid var(--line);border-radius:8px;text-align:center}
+.th .nb{position:absolute;left:4px;top:4px;background:rgba(0,0,0,.65);color:#fff;font-size:11px;font-weight:700;border-radius:99px;padding:1px 6px}
 .th img{width:100%;height:100%;object-fit:cover;object-position:top}
 .th .x{position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-size:15px;line-height:24px}
 .filein{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}
@@ -340,7 +342,7 @@ function vPedido(){var o=oById(V.id),c=byId(o.clientId),sent=o.status!=='pendien
  h+='<div class="box track"><div class="step'+(sent?' ok':'')+'"><span class="dot">'+(sent?'✓':'1')+'</span><div style="flex:1"><div class="nm">Enviado por WhatsApp</div><div class="meta">'+(sent?(o.sentAt?fLong(o.sentAt)+(o.sentTime?' a las '+o.sentTime:''):'Sí'):'Todavía no se ha enviado')+'</div></div></div><div class="step'+(dlv?' ok':'')+'"><span class="dot">'+(dlv?'✓':'2')+'</span><div style="flex:1"><div class="nm">Entregado al cliente</div><div class="meta">'+(dlv?fLong(o.deliveredAt)+(o.deliveredTime?' a las '+o.deliveredTime:''):'Pendiente de entregar')+'</div></div>'+(dlv?'<button class="btn ghost" style="padding:8px 12px" data-act="undeliver">Deshacer</button>':'<button class="btn acc" style="padding:9px 13px" data-act="deliver">✓ Entregado</button>')+'</div><div class="meta" style="margin-top:8px">Pedido apuntado el '+fDate(o.date)+'</div></div>';
  h+='<div class="box"><div class="field"><label>Cliente</label><div style="display:flex;gap:8px"><select id="ocl" style="flex:1;min-width:0">'+clientOptions(o.clientId)+'</select><button class="btn ghost" data-act="order-newcli" style="padding:10px 12px">+ Nuevo</button></div></div><div class="field"><label>Para llevar el día</label><input id="ofd" type="date" value="'+(o.forDate||'')+'"><div class="hint">'+(o.forDate?fLong(o.forDate)+(zonesOf(o.forDate).length?' · '+esc(zonesOf(o.forDate).join(', ')):''):'Sin fecha: aparecerá en la próxima visita del cliente')+'</div></div>';
  h+='<div class="lab" style="display:flex;justify-content:space-between"><span>Material que pide</span><span id="mcount" style="font-weight:500">'+(getItems(o).length?getItems(o).length+(getItems(o).length===1?' material':' materiales'):'')+'</span></div><div id="mlist" class="mlist">'+mlistHtml(o)+'</div><div class="madd"><span class="bul">+</span><input id="madd" placeholder="Material y pulsa Intro…" enterkeyhint="enter" autocomplete="off"><button class="maddb" data-act="mi-add" aria-label="Añadir">Añadir</button></div><button class="lnk" data-act="paste-msg">📋 Pegar un mensaje entero de WhatsApp</button>';
- h+='<div class="lab" style="margin-top:14px">Capturas</div><div class="thumbs">'+o.imgs.map(function(src,i){return '<div class="th"><img src="'+src+'" data-act="img" data-i="'+i+'" alt="Captura '+(i+1)+'"><button class="x" data-act="del-img" data-i="'+i+'" aria-label="Quitar">×</button></div>';}).join('')+
+ h+='<div class="lab" style="margin-top:14px">Capturas'+(o.imgs.length>1?' <span style="font-weight:500">· se envían juntas en una sola imagen con el pedido</span>':'')+'</div><div class="thumbs">'+o.imgs.map(function(src,i){var nt=(o.imgNt&&o.imgNt[i])||'';return '<div class="thw"><div class="th"><img src="'+src+'" data-act="img" data-i="'+i+'" alt="Captura '+(i+1)+'"><span class="nb">'+(i+1)+'</span><button class="x" data-act="del-img" data-i="'+i+'" aria-label="Quitar">×</button></div><input class="thn" data-imgnt="'+i+'" value="'+esc(nt)+'" placeholder="Cant./nota" aria-label="Cantidad o nota de la foto '+(i+1)+'"></div>';}).join('')+
   (natFoto()?'<button class="addimg" data-act="foto" style="font-family:inherit;cursor:pointer">'+I.cam+'Hacer foto</button>':'')+'<label class="addimg">'+I.cam+'Añadir captura<input type="file" class="filein" id="ofile" accept="image/*" multiple></label><label class="addimg scan">'+I.doc+'Escanear documento<input type="file" class="filein" id="oscan" accept="image/*" capture="environment"></label></div><div class="pastebox" id="pbox" contenteditable="true" inputmode="none" data-ph="📋 ¿No se abre la galería? Copia la captura, mantén el dedo aquí y pulsa «Pegar»"></div>';
  if(AI&&(o.imgs.length||o.text.trim()))h+='<div class="ai"><div class="meta" style="margin:0 0 8px;color:#4c1d95">Claude puede leer '+(o.imgs.length?'las capturas':'el mensaje')+' y dejarte solo la lista de material, limpia y ordenada.</div><button class="btn full" data-act="ai" id="aibtn"'+(aiBusy?' disabled':'')+'>'+I.spark+(aiBusy?' Leyendo…':' Sacar lista de material')+'</button></div>';
  h+='</div>';
@@ -354,6 +356,7 @@ function vPedido(){var o=oById(V.id),c=byId(o.clientId),sent=o.status!=='pendien
  h+='<div class="actions">'+(o.imgs.length&&DLok!==false?'<button class="btn ghost" data-act="save-imgs">⬇ Guardar capturas</button>':'')+'<button class="btn ghost" data-act="copy-order">Copiar texto</button>'+
   (dlv?'':sent?'<button class="btn ghost" data-act="unsend">Volver a «por enviar»</button>':'<button class="btn ghost" data-act="mark-sent">Marcar como enviado</button>')+'<button class="btn ghost" style="color:#b91c1c" data-act="del-order">Eliminar</button></div>';
  return h;}
+document.addEventListener('change',function(e){var t=e.target;if(!t||!t.dataset||t.dataset.imgnt==null)return;var o=curOrder();if(!o)return;o.imgNt=o.imgNt||[];o.imgNt[+t.dataset.imgnt]=t.value.trim();save();});
 function natFoto(){try{return !!(window.Escaner&&Escaner.fotoDisponible&&Escaner.fotoDisponible());}catch(e){return false;}}
 function natWA(){try{return !!(window.Escaner&&Escaner.enviarWhatsApp);}catch(e){return false;}}
 window.__fotoHecha=function(d){if(!d)return;var o=curOrder();if(!o){toast('Abre el pedido para añadir la foto');return;}o.imgs.push(d);commit();toast('📷 Foto añadida al pedido');};
@@ -371,15 +374,31 @@ function shareDiag(){var o=curOrder();var L=['share: '+typeof navigator.share,'c
  t('texto plano .txt',[new File(['hola'],'a.txt',{type:'text/plain'})]);
  if(o&&o.imgs.length){var b=d2b(o.imgs[0]);L.push('foto pedido: '+b.type+' '+Math.round(b.size/1024)+'KB');t('foto .jpg',[new File([b],'pedido.jpg',{type:b.type})]);t('foto .png',[new File([b],'pedido.png',{type:b.type})]);t('foto sin tipo',[new File([b],'pedido.jpg')]);t('foto + texto',[new File([b],'pedido.jpg',{type:b.type})],{text:'hola'});}
  openModal('<h2>Diagnóstico</h2><div class="meta" style="margin-bottom:10px">Pulsa «Copiar» y pégaselo a Claude.</div><textarea id="sumt" readonly style="min-height:200px;font-size:12px;font-family:ui-monospace,Menlo,monospace">'+esc(L.join('\n'))+'</textarea><div class="mact"><span class="sp"></span><button class="btn ghost" data-act="close">Cerrar</button><button class="btn" data-act="copy-sumt">Copiar</button></div>');}
-function sendSmart(np){var o=curOrder();if(!o)return;var c=byId(o.clientId),base='pedido-'+(c?norm(c.name).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''):'cliente');
+/* Varias fotos → una sola imagen con todas (numeradas y con su cantidad), para que el pedido vaya una vez y no repetido en cada foto */
+function collage(o){return new Promise(function(ok){var srcs=o.imgs.slice();if(srcs.length<2&&!((o.imgNt||[])[0]||'').trim()){ok(srcs[0]);return;}
+  Promise.all(srcs.map(function(s){return new Promise(function(r){var im=new Image();im.onload=function(){r(im);};im.onerror=function(){r(null);};im.src=s;});})).then(function(ims){ims=ims.filter(Boolean);if(!ims.length){ok(srcs[0]);return;}
+   var col=ims.length===1?1:ims.length<=4?2:3,W=col===1?1100:col===2?800:620,gap=16,filas=[],i;
+   for(i=0;i<ims.length;i+=col)filas.push(ims.slice(i,i+col));
+   var alts=filas.map(function(f){return Math.max.apply(null,f.map(function(im){return Math.round(im.height*W/im.width);}));});
+   var cw=col*W+(col+1)*gap,ch=alts.reduce(function(a,b){return a+b+gap;},gap),c=document.createElement('canvas');
+   var k=Math.min(1,3000/Math.max(cw,ch));c.width=Math.round(cw*k);c.height=Math.round(ch*k);var x=c.getContext('2d');x.scale(k,k);
+   x.fillStyle='#ffffff';x.fillRect(0,0,cw,ch);var y=gap,n=0;
+   filas.forEach(function(f,fi){f.forEach(function(im,ci){var h=Math.round(im.height*W/im.width),px=gap+ci*(W+gap);x.drawImage(im,px,y,W,h);
+     var nt=String((o.imgNt||[])[n]||'').trim(),lab=(n+1)+(nt?'  ·  '+nt:'');x.font='bold 44px system-ui,sans-serif';var tw=x.measureText(lab).width;
+     x.fillStyle='rgba(220,38,38,.92)';x.beginPath();if(x.roundRect)x.roundRect(px+14,y+14,tw+40,66,33);else x.rect(px+14,y+14,tw+40,66);x.fill();
+     x.fillStyle='#fff';x.fillText(lab,px+34,y+62);n++;});y+=alts[fi]+gap;});
+   ok(c.toDataURL('image/jpeg',.85));});});}
+function sendSmart(np){var o=curOrder();if(!o)return;
+ if(o.imgs.length&&!sendSmart.listo){collage(o).then(function(img){sendSmart.img=img;sendSmart.listo=true;try{sendSmart(np);}finally{sendSmart.listo=false;sendSmart.img=null;}});return;}
+ var IMGS=o.imgs.length?[sendSmart.img||o.imgs[0]]:[];var c=byId(o.clientId),base='pedido-'+(c?norm(c.name).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''):'cliente');
  var txt=orderText(o).replace(/\n[✉➤] Te mando[^\n]*$/,'').replace(/\n+$/,'');
  var mark=function(){if(o.status==='pendiente'){o.status='enviado';o.sentAt=today();o.sentTime=nowHM();}ensureVisit(o.clientId,o.forDate);save();render();};
  var textOnly=function(){mark();openWA(o,np);};
- var saveThenText=function(){try{var b=d2b(o.imgs[0]),u=URL.createObjectURL(b),l=document.createElement('a');l.href=u;l.download=base+'-'+o.date+'.jpg';document.body.appendChild(l);l.click();l.remove();setTimeout(function(){URL.revokeObjectURL(u);},8000);}catch(e){}
+ var saveThenText=function(){try{var b=d2b(IMGS[0]||o.imgs[0]),u=URL.createObjectURL(b),l=document.createElement('a');l.href=u;l.download=base+'-'+o.date+'.jpg';document.body.appendChild(l);l.click();l.remove();setTimeout(function(){URL.revokeObjectURL(u);},8000);}catch(e){}
   toast('📷 Foto guardada en la galería. Adjúntala en el chat con 📎');setTimeout(textOnly,1200);};
- if(o.imgs.length&&natWA()){try{Escaner.enviarWhatsApp(JSON.stringify({phone:np?'':(S.settings.wa||''),text:txt,files:o.imgs.map(function(s,i){return {name:base+'-'+(i+1)+'.jpg',data:s};})}));mark();return;}catch(e){}}
+ if(o.imgs.length&&natWA()){try{Escaner.enviarWhatsApp(JSON.stringify({phone:np?'':(S.settings.wa||''),text:txt,files:IMGS.map(function(s,i){return {name:base+'-'+(i+1)+'.jpg',data:s};})}));mark();return;}catch(e){}}
  if(o.imgs.length&&navigator.canShare&&navigator.share){
-  fetch(o.imgs[0]).then(function(r){return r.blob();}).then(function(blob){var file=new File([blob],'pedido.png',{type:blob.type});
+  fetch(IMGS[0]).then(function(r){return r.blob();}).then(function(blob){var file=new File([blob],'pedido.png',{type:blob.type});
    if(navigator.canShare({files:[file]})){return navigator.share({files:[file],text:txt}).then(function(){mark();toast('Pedido enviado ✓');});}
    saveThenText();}).catch(function(e){if(e&&e.name==='AbortError')return;saveThenText();});
   return;}
@@ -393,6 +412,8 @@ function orderText(o){var c=byId(o.clientId),L=[],dd=due(o),items=getItems(o),pl
  L.push(E.fe+' *Para llevar el:* '+DAYN[pd(dd).getDay()]+' '+fDate(dd));
  L.push(E.ln);L.push('*Material:*');
  if(items.length)items.forEach(function(x){L.push(E.it+' '+x);});else L.push('(ver capturas)');
+ var nts=(o.imgNt||[]).map(function(n,i){return n&&String(n).trim()?(E.it+' Foto '+(i+1)+': '+String(n).trim()):'';}).filter(Boolean);
+ if(nts.length&&o.imgs.length>0){L.push('');L.push('*En las fotos:*');nts.forEach(function(x){L.push(x);});}
  if(o.imgs.length){L.push('');L.push(E.cam+' Te mando '+(o.imgs.length===1?'la captura':'las '+o.imgs.length+' capturas')+' aparte.');}
  return L.join('\n');}
 function waWeb(o,np){return 'https://api.whatsapp.com/send?'+(S.settings.wa&&!np?'phone='+S.settings.wa+'&':'')+'text='+encodeURIComponent(orderText(o));}
@@ -707,7 +728,7 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-act]
   case 'deliver':var od=curOrder();if(od){deliver(od);commit();toast('Marcado como entregado. Queda guardado en el historial.');}break;
   case 'undeliver':var ou=curOrder();if(ou){ou.status=ou.sentAt?'enviado':'pendiente';ou.deliveredAt='';ou.deliveredTime='';commit();}break;
   case 'img':var o=curOrder();if(o)openModal('<img class="imgview" src="'+o.imgs[+d.i]+'" alt="Captura"><div class="mact"><span class="sp"></span><button class="btn" data-act="close">Cerrar</button></div>');break;
-  case 'del-img':var o2=curOrder();if(o2){o2.imgs.splice(+d.i,1);commit();}break;
+  case 'del-img':var o2=curOrder();if(o2){o2.imgs.splice(+d.i,1);if(o2.imgNt)o2.imgNt.splice(+d.i,1);commit();}break;
   case 'ai':runAI();break;
   case 'mi-del':var om=curOrder();if(om){var Li=getItems(om);Li.splice(+d.i,1);setItems(om,Li);renderMList();}break;
   case 'mi-add':var ma=$('#madd');if(ma&&ma.value.trim()){addItems(ma.value);ma.value='';}if(ma)ma.focus();break;
