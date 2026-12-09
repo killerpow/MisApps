@@ -633,7 +633,7 @@ function vInformes(){
   <div class="brow"><button class="btn sec" data-a="csv">Exportar CSV</button><button class="btn sec" data-a="compartirRes">Compartir resumen</button></div>`;
 }
 function vAjustes(){
-  return `<div class="card">${[['importar','🏦','Importar movimientos del banco'],['importarML','📲','Importar desde Money Lover'],['importarMM','📒','Importar desde Money Manager'],['widget','📱','Widget: '+(S.cfg.widCart&&cartOf(S.cfg.widCart)?cartOf(S.cfg.widCart).nom:'saldo total')],['carteras','👛','Carteras y saldos iniciales'],['categorias','🏷️','Categorías'],['moneda','💱','Moneda: '+S.cfg.mon],['recordatorio','⏰','Recordatorio diario: '+(S.cfg.recordar?S.cfg.hora:'desactivado')],['tema','🌓','Apariencia'],['copia','💾','Copia de seguridad y borrar datos']].map(([k,i,l])=>`<div class="tl" data-a="go" data-t="${k}"><span class="ic">${i}</span>${esc(l)}</div>`).join('')}</div><p class="sm mut" style="text-align:center">Mi Dinero · tus datos se guardan solo en este móvil.</p>`;
+  return `<div class="card">${[['importar','🏦','Importar movimientos del banco'],['importarML','📲','Importar desde Money Lover'],['importarMM','📒','Importar desde Money Manager'],...(S.cfg.ultImp?[['deshacerImp','↩️','Deshacer la última importación ('+S.cfg.ultImp.tx.length+' mov. '+S.cfg.ultImp.de+')']]:[]),['widget','📱','Widget: '+(S.cfg.widCart&&cartOf(S.cfg.widCart)?cartOf(S.cfg.widCart).nom:'saldo total')],['carteras','👛','Carteras y saldos iniciales'],['categorias','🏷️','Categorías'],['moneda','💱','Moneda: '+S.cfg.mon],['recordatorio','⏰','Recordatorio diario: '+(S.cfg.recordar?S.cfg.hora:'desactivado')],['tema','🌓','Apariencia'],['copia','💾','Copia de seguridad y borrar datos']].map(([k,i,l])=>`<div class="tl" data-a="go" data-t="${k}"><span class="ic">${i}</span>${esc(l)}</div>`).join('')}</div><p class="sm mut" style="text-align:center">Mi Dinero · tus datos se guardan solo en este móvil.</p>`;
 }
 const PAGES={
   ajustes:['Ajustes',vAjustes],
@@ -934,8 +934,9 @@ function importarBanco(cid){
       ${saldoB!==null?`<label class="chk"><input type="checkbox" id="impAj" checked> Cuadrar la cartera con el saldo del banco: <b class="num">${fmt(saldoB)}</b></label>`:''}
       <p class="sm mut">Las categorías se ponen solas. Si cambias la de un movimiento importado, la app lo recordará para la próxima vez.</p>
       <div class="brow"><button class="btn sec" data-a="cerrar">Cancelar</button><button class="btn" id="impOk">${nuevos.length?'Importar '+nuevos.length:'Solo cuadrar el saldo'}</button></div>`);
-    $('#impOk').onclick=()=>{S.tx.push(...nuevos);let aj='';
+    $('#impOk').onclick=()=>{const ini0=c.ini;S.tx.push(...nuevos);let aj='';
       const chk=$('#impAj');if(chk&&chk.checked&&saldoB!==null){const d=r2(saldoB-saldo(cid));if(d){c.ini=r2((+c.ini||0)+d);aj=' · saldo cuadrado'}}
+      guardarDeshacer('del banco ('+c.nom+')',nuevos,[],[],[],ini0!==c.ini?{cart:c.id,ini:ini0}:null);
       cerrar();save();const ult=fs[fs.length-1];go({tab:'movs',page:null,fCart:cid,fT:'',fCat:'',q:'',mes:ult?ult.slice(0,7):mesAct()});toast(`${nuevos.length} movimientos importados${aj}`)};
   };
   inp.click();
@@ -1010,7 +1011,7 @@ async function importarML(file){
       <div class="stat" style="background:var(--bg)"><small>De carteras no elegidas</small><strong>${num(fuera)}</strong></div><div class="stat" style="background:var(--bg)"><small>Categorías nuevas</small><strong>${nuevasCat.length}</strong></div></div>
       <p class="sm">${igu?`🟰 <b>${num(igu)}</b> ya estaban apuntados en Mi Dinero con el mismo importe (fecha igual o muy cercana): no se repiten${cambios.filter(c=>c.nota).length?' y en '+num(cambios.filter(c=>c.nota).length)+' se pone la descripción más completa':''}.<br>`:''}${nuevasC.length?`👛 Se crearán <b>${nuevasC.length}</b> carteras nuevas.<br>`:''}${trs?`🔄 <b>${num(trs)}</b> transferencias entre carteras emparejadas.<br>`:''}${excl?`🚫 <b>${num(excl)}</b> movimientos que en Money Lover no contaban en los informes: cuentan en el saldo, pero no en gastos, ingresos ni presupuestos.<br>`:''}Las categorías que ya existían en Mi Dinero (Salario → Nómina, Regalos…) se aprovechan; el resto se crean con su nombre.</p>
       <div class="brow"><button class="btn sec" data-a="cerrar">Cancelar</button><button class="btn" id="mlOk">Importar ${num(nuevos.length)}</button></div>`);
-    $('#mlOk').onclick=()=>{S.cart.push(...nuevasC);S.cat.push(...nuevasCat);S.tx.push(...nuevos);cambios.forEach(c=>{c.t.ml=c.ml;if(c.nota)c.t.nota=c.nota});cerrar();save();go({tab:'inicio',page:null});toast(`${num(nuevos.length)} movimientos importados de Money Lover`)};
+    $('#mlOk').onclick=()=>{guardarDeshacer('de Money Lover',nuevos,nuevasC,nuevasCat,cambios.map(c=>({id:c.t.id,nota:c.t.nota,k:'ml',v:c.t.ml})));S.cart.push(...nuevasC);S.cat.push(...nuevasCat);S.tx.push(...nuevos);cambios.forEach(c=>{c.t.ml=c.ml;if(c.nota)c.t.nota=c.nota});cerrar();save();go({tab:'inicio',page:null});toast(`${num(nuevos.length)} movimientos importados de Money Lover`)};
   };
 }
 /* ---------- Importar desde Money Manager (Realbyte): Excel o CSV exportado por la app ----------
@@ -1084,7 +1085,20 @@ async function importarMM(file){
       <div class="stat" style="background:var(--bg)"><small>De cuentas no elegidas</small><strong>${num(fuera)}</strong></div><div class="stat" style="background:var(--bg)"><small>Categorías nuevas</small><strong>${nuevasCat.length}</strong></div></div>
       <p class="sm">${igu?`🟰 <b>${num(igu)}</b> ya estaban apuntados en Mi Dinero con el mismo importe (y fecha igual o muy cercana): no se repiten${cambios.filter(c=>c.nota).length?' y en '+num(cambios.filter(c=>c.nota).length)+' se pone la descripción de Money Manager, que es más completa':''}.<br>`:''}${trs?`🔄 <b>${num(trs)}</b> transferencias entre tus carteras.<br>`:''}No se crea ninguna cartera. Las categorías que ya tienes se aprovechan; las que no existan se crean con su nombre.</p>
       <div class="brow"><button class="btn sec" data-a="cerrar">Cancelar</button><button class="btn" id="mmOk">Importar ${num(nuevos.length)}</button></div>`);
-    $('#mmOk').onclick=()=>{S.cat.push(...nuevasCat);S.tx.push(...nuevos);cambios.forEach(c=>{c.t.mm=c.mm;if(c.nota)c.t.nota=c.nota});cerrar();save();go({tab:'inicio',page:null});toast(`${num(nuevos.length)} movimientos importados de Money Manager`)}}}
+    $('#mmOk').onclick=()=>{guardarDeshacer('de Money Manager',nuevos,[],nuevasCat,cambios.map(c=>({id:c.t.id,nota:c.t.nota,k:'mm',v:c.t.mm})));S.cat.push(...nuevasCat);S.tx.push(...nuevos);cambios.forEach(c=>{c.t.mm=c.mm;if(c.nota)c.t.nota=c.nota});cerrar();save();go({tab:'inicio',page:null});toast(`${num(nuevos.length)} movimientos importados de Money Manager`)}}}
+/* ---------- Deshacer la última importación (banco, Money Lover o Money Manager) ---------- */
+function guardarDeshacer(de,nuevos,carts,cats,cambios,ini){
+  S.cfg.ultImp={de,cuando:Date.now(),tx:nuevos.map(t=>t.id),carts:carts.map(c=>c.id),cats:cats.map(c=>c.id),cambios,ini:ini||null}}
+function deshacerImport(){const u=S.cfg.ultImp;if(!u){toast('No hay ninguna importación que deshacer');return}
+  const ids=new Set(u.tx),n=S.tx.filter(t=>ids.has(t.id)).length;
+  pregunta(`¿Deshacer la importación ${u.de} del ${new Date(u.cuando).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}? Se quitan ${num(n)} movimientos${u.carts.length?', '+u.carts.length+' carteras':''}${u.cats.length?' y las categorías nuevas que no uses':''}.`,()=>{
+    S.tx=S.tx.filter(t=>!ids.has(t.id));
+    for(const c of u.cambios||[]){const t=S.tx.find(x=>x.id===c.id);if(t){t.nota=c.nota;if(c.v===undefined)delete t[c.k];else t[c.k]=c.v}}
+    if(u.ini){const c=cartOf(u.ini.cart);if(c)c.ini=u.ini.ini}
+    const usaC=id=>S.tx.some(t=>t.cart===id||t.dest===id)||S.rec.some(r=>r.cart===id||r.dest===id);
+    S.cart=S.cart.filter(c=>!(u.carts.includes(c.id)&&!usaC(c.id)));if(!S.cart.length)S.cart=[{id:'efectivo',nom:'Efectivo',ico:'💵',ini:0}];
+    S.cat=S.cat.filter(c=>!(u.cats.includes(c.id)&&!S.tx.some(t=>t.cat===c.id)&&!S.rec.some(r=>r.cat===c.id)));
+    S.cfg.ultImp=null;save();render();toast('↩️ Importación deshecha: '+num(n)+' movimientos quitados')},'Deshacer')}
 function elegirMM(){const inp=document.createElement('input');inp.type='file';inp.accept='.xlsx,.csv,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,*/*';inp.onchange=()=>{const f=inp.files[0];if(f)importarMM(f)};inp.click()}
 function elegirML(){const inp=document.createElement('input');inp.type='file';inp.accept='.csv,text/csv,text/plain,*/*';inp.onchange=()=>{const f=inp.files[0];if(f)importarML(f)};inp.click()}
 
@@ -1142,7 +1156,7 @@ try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',tema)}c
 const find=(arr,id)=>arr.find(x=>x.id===id);
 const ACT={
   cerrar,back:()=>{const parent={importar:'ajustes',importarML:'ajustes',importarMM:'ajustes',widget:'ajustes',carteras:'ajustes',categorias:'ajustes',moneda:'ajustes',recordatorio:'ajustes',tema:'ajustes',copia:'ajustes'}[V.page];go({page:parent||null})},
-  tab:d=>go({tab:d.t,page:null}),go:d=>go({page:d.t}),add:()=>editTx(null),
+  tab:d=>go({tab:d.t,page:null}),go:d=>d.t==='deshacerImp'?deshacerImport():go({page:d.t}),add:()=>editTx(null),
   tx:d=>{const t=find(S.tx,d.id);if(t)editTx(t)},
   abrirSus,
   pDias:d=>{V.pDias=+d.k;render()},
