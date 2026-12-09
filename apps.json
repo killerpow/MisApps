@@ -206,5 +206,21 @@
     "letra": "T",
     "emoji": "📺",
     "color2": "#ff4d4f"
+  },
+  {
+    "id": "restaurantes",
+    "name": "Restaurantes",
+    "color": "#ea580c",
+    "letra": "R",
+    "emoji": "🍔",
+    "color2": "#dc2626"
+  },
+  {
+    "id": "streaming",
+    "name": "Streaming",
+    "color": "#7c3aed",
+    "letra": "S",
+    "emoji": "🍿",
+    "color2": "#db2777"
   }
 ]

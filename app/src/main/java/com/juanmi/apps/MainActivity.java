@@ -137,6 +137,11 @@ public class MainActivity extends Activity {
             despertador = k.getConstructor(android.app.Activity.class, WebView.class).newInstance(this, web);
             web.addJavascriptInterface(despertador, "Despertador");
         } catch (Throwable ignored) { despertador = null; }
+        // Lanzador de apps (Restaurantes)
+        try {
+            Class<?> k = Class.forName("com.juanmi.apps.Lanzador");
+            web.addJavascriptInterface(k.getConstructor(android.app.Activity.class, WebView.class).newInstance(this, web), "Lanzador");
+        } catch (Throwable ignored) {}
         // Reproductor de Mi Tele
         try {
             Class<?> k = Class.forName("com.juanmi.apps.Tele");
