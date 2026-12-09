@@ -140,9 +140,9 @@ const PRESETS={
   bici:[['Cadena',3000,0],['Cubiertas',4000,0],['Pastillas de freno',2000,0],['Cassette',9000,0],['Revisión general',0,12]],
   patinete:[['Neumáticos',2000,0],['Revisión general',0,12]],
   barco:[['Revisión del motor',0,12],['Antifouling',0,12]],otro:[]};
-const DOCV=['ITV','Seguro','Impuesto de circulación','Revisión oficial','Permiso de circulación','Ficha técnica','Garantía extendida','Otro'];
+const DOCV=['ITV','Cita ITV','Seguro','Impuesto de circulación','Revisión oficial','Permiso de circulación','Ficha técnica','Garantía extendida','Otro'];
 const DOCW=['Carné de conducir','DNI','Pasaporte','Seguro de hogar','Seguro de salud','Seguro de vida','Contrato de luz','Contrato de gas','Contrato de agua','Internet / móvil','Mascota','Tarjeta sanitaria','Otro'];
-const DOCI={'ITV':'🔧','Seguro':'🛡️','Impuesto de circulación':'🏛️','Carné de conducir':'🪪','DNI':'🪪','Pasaporte':'🛂','Mascota':'🐾','Contrato de luz':'💡','Contrato de gas':'🔥','Contrato de agua':'💧','Internet / móvil':'📶','Seguro de hogar':'🏠','Seguro de salud':'🩺','Tarjeta sanitaria':'🩺'};
+const DOCI={'ITV':'🔧','Cita ITV':'📅','Seguro':'🛡️','Impuesto de circulación':'🏛️','Carné de conducir':'🪪','DNI':'🪪','Pasaporte':'🛂','Mascota':'🐾','Contrato de luz':'💡','Contrato de gas':'🔥','Contrato de agua':'💧','Internet / móvil':'📶','Seguro de hogar':'🏠','Seguro de salud':'🩺','Tarjeta sanitaria':'🩺'};
 const CAT_S=['Mantenimiento','Revisión','Reparación','Cambio de pieza','Neumáticos','ITV','Lavado','Otro'];
 const CAT_G=['Seguro','Impuesto de circulación','ITV','Parking','Peaje','Multa','Accesorios','Financiación','Otro'];
 
@@ -340,6 +340,73 @@ function editComp(v,c){
    {k:'ultKm',l:'Km del último cambio',t:'number',half:1,def:v.km||0},{k:'ultFecha',l:'Fecha del último cambio',t:'date',half:1,def:hoy()},{k:'nota',l:'Notas (marca, referencia…)',t:'area'}],c,
    o=>{if(c)Object.assign(c,o);else S.comp.push(Object.assign({id:uid(),v:v.id},o))},c?()=>{S.comp=S.comp.filter(x=>x!==c)}:null);
 }
+/* ---------- Añadir un papel: escanear, foto o PDF → se lee y se guarda en el vehículo que elijas ----------
+   En Android el móvil lee el texto (sin internet) y propone tipo, fecha, compañía, número y vehículo (por la matrícula). */
+const ESC=window.Escaner&&window.Escaner.escanearTicket?window.Escaner:null;
+function papel(vid){
+  abrir(`<h2>📎 Añadir papel<button class="x" data-a="cerrar" aria-label="Cerrar">✕</button></h2>
+   <p class="sm mut" style="margin-top:0">Cita o tarjeta de la ITV, seguro, impuesto, permiso de circulación… Lo guardo en el vehículo que elijas${ESC?' y relleno lo que pueda leer del papel':''}.</p>
+   <div class="fg">${ESC?'<button class="btn" id="pEsc" style="grid-column:1/-1">🧾 Escanear papel</button>':''}
+   <button class="btn sec half" id="pFoto">📷 Hacer foto</button><button class="btn sec half" id="pGal">🖼️ De la galería</button>
+   <button class="btn sec" id="pPdf" style="grid-column:1/-1">📄 PDF o archivo descargado</button></div>`);
+  const tomar=(acc,cap)=>{const i=document.createElement('input');i.type='file';i.accept=acc;if(cap)i.setAttribute('capture','environment');
+    i.onchange=async()=>{const f=i.files[0];if(!f)return;const pdf=/pdf/i.test(f.type)||/\.pdf$/i.test(f.name);
+      try{const d=await leer(f,false);
+        if(!pdf&&ESC&&ESC.leerFoto){esperaPapel();window.__ticket=r=>{finPapel(vid,{img:d,nom:f.name,lineas:r&&r.lineas||[]})};window.__ticketError=()=>finPapel(vid,{img:d,nom:f.name,lineas:[]});ESC.leerFoto(d);return}
+        finPapel(vid,{img:d,nom:f.name,lineas:[]})}catch(m){toast(typeof m==='string'?m:'No se pudo leer el archivo')}};i.click()};
+  $('#pFoto').onclick=()=>tomar('image/*',true);$('#pGal').onclick=()=>tomar('image/*',false);
+  $('#pPdf').onclick=()=>{if(ESC&&ESC.leerPdf){esperaPapel();escuchar(vid,'documento.pdf');ESC.leerPdf();return}tomar('application/pdf,image/*',false)};
+  if($('#pEsc'))$('#pEsc').onclick=()=>{escuchar(vid,'papel escaneado.jpg');ESC.escanearTicket()};
+}
+function esperaPapel(){abrir(`<div style="text-align:center;padding:30px 10px"><div style="font-size:42px">📄</div><p>Leyendo el papel…</p></div>`)}
+function escuchar(vid,nom){window.__ticketLeyendo=esperaPapel;window.__ticket=r=>{if(!r){cerrar();return}finPapel(vid,{img:r.img,nom,lineas:r.lineas||[]})};window.__ticketError=m=>{cerrar();toast('No se pudo leer: '+m)}}
+/* lo que se puede sacar del texto del papel */
+function leerPapel(L){
+  const lin=L.map(l=>String(l.t||'')).filter(Boolean),raw=lin.join('\n'),t=raw.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),o={};
+  if(/inspeccion tecnica|\bitv\b|i\.t\.v/.test(t))o.tipo=/cita|reserva|confirmacion|fecha y hora|hora de la/.test(t)?'Cita ITV':'ITV';
+  else if(/poliza|aseguradora|seguro|tomador|recibo de prima/.test(t))o.tipo='Seguro';
+  else if(/impuesto|ivtm|vehiculos de traccion|tributo|padron/.test(t))o.tipo='Impuesto de circulacion';
+  else if(/permiso de circulacion/.test(t))o.tipo='Permiso de circulación';
+  else if(/ficha tecnica|tarjeta itv|tarjeta de inspeccion/.test(t))o.tipo='Ficha técnica';
+  else if(/garantia/.test(t))o.tipo='Garantía extendida';
+  else if(/permiso de conducir|carne de conducir|licencia de conduccion/.test(t))o.tipo='Carné de conducir';
+  if(o.tipo==='Impuesto de circulacion')o.tipo='Impuesto de circulación';
+  /* matrícula → vehículo */
+  const up=raw.toUpperCase(),mats=[...up.matchAll(/\b(\d{4})\s*[-·]?\s*([BCDFGHJKLMNPRSTVWXYZ]{3})\b/g)].map(m=>m[1]+m[2]).concat([...up.matchAll(/\b([A-Z]{1,2})\s*-?\s*(\d{4})\s*-?\s*([A-Z]{1,2})\b/g)].map(m=>m[1]+m[2]+m[3]));
+  const nm=x=>String(x||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  const veh=S.veh.find(v=>v.matricula&&mats.includes(nm(v.matricula)));if(veh)o.v=veh.id;
+  /* fechas */
+  const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  const fechas=[];
+  lin.forEach((l,i)=>{const n=l.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),clave=/venc|valid|hasta|proxim|caduc|fin |fin de|efecto|cita|fecha y hora|dia/.test(n+' '+(lin[i-1]||'').toLowerCase());
+    for(const m of l.matchAll(/\b(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})\b/g)){let y=+m[3];if(y<100)y+=2000;const d=new Date(y,m[2]-1,+m[1]);if(d.getDate()==+m[1])fechas.push({d,clave})}
+    for(const m of n.matchAll(/\b(\d{1,2}) de (enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)(?: de)? (\d{4})/g)){fechas.push({d:new Date(+m[3],MESES.indexOf(m[2]),+m[1]),clave})}});
+  const hoy=new Date();hoy.setHours(0,0,0,0);const fut=fechas.filter(f=>f.d>=hoy);
+  let f=null;
+  if(o.tipo==='Cita ITV')f=fut.sort((a,b)=>a.d-b.d)[0];
+  else{const c=fut.filter(x=>x.clave);f=(c.length?c:fut).sort((a,b)=>b.d-a.d)[0]}
+  if(f)o.fecha=iso(f.d);
+  const h=t.match(/(?:hora|a las)[^0-9]{0,12}(\d{1,2})[:.h](\d{2})/)||(o.tipo==='Cita ITV'&&t.match(/\b(\d{1,2}):(\d{2})\b/));if(h)o.nota='Hora: '+h[1].padStart(2,'0')+':'+h[2];
+  const CIAS=['Mapfre','Mutua Madrileña','Allianz','AXA','Línea Directa','Generali','Reale','Zurich','Pelayo','Liberty','Caser','Verti','Qualitas','Santalucía','Helvetia','Catalana Occidente','Direct Seguros','Génesis','Regal','Fénix Directo','Balumba','MMT','Mutua','Plus Ultra','Seguros Bilbao','Sanitas'];
+  const cia=CIAS.find(c=>t.includes(c.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()));
+  if(cia)o.nombre=cia;else if(/itv/i.test(o.tipo||'')){const st=lin.find(l=>/itv/i.test(l)&&l.length<45&&!/inspecci/i.test(l));if(st)o.nombre=st.trim()}
+  const pol=raw.match(/p[oó]liza[^A-Z0-9]{0,15}([A-Z0-9][A-Z0-9\-\/.]{4,})/i);if(pol)o.numero=pol[1];
+  const tel=raw.match(/\b([689]\d{2}[\s.]?\d{3}[\s.]?\d{3})\b/);if(tel&&o.tipo!=='Cita ITV')o.tel=tel[1];
+  return o}
+function finPapel(vid,r){
+  const o=r.lineas&&r.lineas.length?leerPapel(r.lineas):{};
+  const v=o.v||vid||'';
+  const tipos=[...new Set([...DOCV,...DOCW])];
+  const pre=Object.assign({tipo:o.tipo||(v?'ITV':'Otro'),adj:r.img,adj_n:r.nom},o);
+  const leido=['tipo','fecha','nombre','numero'].filter(k=>o[k]).length;
+  form('Guardar papel',[{k:'v',l:'¿De qué vehículo?',t:'sel',o:[...S.veh.map(x=>[x.id,vNom(x)]),['','📁 Mis documentos (no es de un vehículo)']]},
+    {k:'tipo',l:'Tipo',t:'sel',o:tipos,half:1},{k:'fecha',l:o.tipo==='Cita ITV'?'Día de la cita':'Caduca / vence',t:'date',half:1},
+    {k:'nombre',l:'Compañía o detalle',ph:'Mapfre, estación ITV…'},{k:'numero',l:'Número / póliza',half:1},{k:'tel',l:'Teléfono',t:'tel',half:1},
+    {k:'adj',l:'Papel',t:'file'},{k:'nota',l:'Notas',t:'area'}],Object.assign({v},pre),
+    x=>{const vv=x.v||null;delete x.v;S.docs.push(Object.assign({id:uid(),v:vv},x));const ve=vv&&vehOf(vv);toast('📎 Guardado en '+(ve?vNom(ve):'Mis documentos'))});
+  if(leido)setTimeout(()=>{const p=document.querySelector('#frm');if(p)p.insertAdjacentHTML('beforebegin',`<p class="sm" style="margin:-4px 0 10px;color:var(--ok)">✨ He leído el papel y he rellenado lo que he podido${o.v?' (vehículo por la matrícula)':''}. Revísalo y guarda.</p>`)},0);
+  if(r.img&&/^data:image/.test(r.img))setTimeout(()=>{const p=document.querySelector('#frm');if(p)p.insertAdjacentHTML('beforebegin',`<img src="${r.img}" alt="" style="width:100%;max-height:180px;object-fit:contain;border-radius:12px;background:#0001;margin-bottom:10px">`)},0);
+}
 function editDoc(vid,d){
   form(d?'Documento':'Nuevo documento',[{k:'tipo',l:'Tipo',t:'sel',o:vid?DOCV:DOCW,half:1},{k:'fecha',l:'Caduca / vence',t:'date',half:1},
    {k:'nombre',l:vid?'Compañía o detalle':'Titular o detalle',ph:vid?'Mapfre, estación…':'Juan, Luna (perro)…'},{k:'numero',l:'Número / póliza',half:1},{k:'tel',l:'Teléfono',t:'tel',half:1},
@@ -399,7 +466,7 @@ function vVeh(v){
       return `<li class="it" data-a="comp" data-id="${c.id}"><span class="tx"><b>${esc(c.nombre)}</b><span class="sm mut">${txt.join(' · ')||'Sin intervalo'}</span><div class="prog"><i style="width:${Math.min(100,p*100)}%;background:${col}"></i></div></span><button class="lnk" data-a="hecho" data-id="${c.id}">Cambiada hoy</button></li>`}).join('')}</ul>`:'<p class="mut">No hay piezas en seguimiento.</p>'}</div><button class="btn sec full" data-a="addComp">+ Añadir pieza</button>`;
   }else if(V.sub==='docs'){
     const ds=S.docs.filter(d=>d.v===v.id);
-    h+=`<div class="card">${ds.length?docsList(ds):'<p class="mut">Guarda aquí la ITV, el seguro, el impuesto… con su fecha y te avisaré antes de que venzan.</p>'}</div><button class="btn full" data-a="addDoc" data-v="${v.id}">+ Añadir documento</button>`;
+    h+=`<div class="card">${ds.length?docsList(ds):'<p class="mut">Guarda aquí la ITV, el seguro, el impuesto… con su fecha y te avisaré antes de que venzan.</p>'}</div><div class="brow"><button class="btn" data-a="papel" data-v="${v.id}">📎 Añadir papel</button><button class="btn sec" data-a="addDoc" data-v="${v.id}">+ A mano</button></div>`;
   }
   return h;
 }
@@ -417,7 +484,7 @@ function vAvisos(){
 }
 function vCartera(){
   const ds=S.docs.filter(d=>!d.v);
-  return `<p class="sm mut" style="margin-top:0">Carné, DNI, seguros de casa, contratos, mascotas… con su caducidad y una foto o PDF.</p><div class="card">${ds.length?docsList(ds):'<p class="mut">Tu cartera está vacía.</p>'}</div><button class="btn full" data-a="addDoc" data-v="">+ Añadir a la cartera</button>`;
+  return `<p class="sm mut" style="margin-top:0">Carné, DNI, seguros de casa, contratos, mascotas… con su caducidad y una foto o PDF.</p><div class="card">${ds.length?docsList(ds):'<p class="mut">Tu cartera está vacía.</p>'}</div><button class="btn full" data-a="papel" data-v="" style="margin-bottom:8px">📎 Añadir papel (foto, escáner o PDF)</button><button class="btn sec full" data-a="addDoc" data-v="">+ Añadir a la cartera</button>`;
 }
 function vGastos(){
   const years=[...new Set([String(new Date().getFullYear()),...S.ent.map(e=>e.fecha.slice(0,4))])].sort().reverse();
@@ -613,7 +680,7 @@ const ACT={
   entG:d=>{const e=entOf(d.id);if(e)editEnt(vehOf(e.v),e.t,e)},editE:d=>{const e=entOf(d.id);editEnt(vehOf(e.v),e.t,e)},verAdjE:d=>{const e=entOf(d.id);verAdj(e.adj,e.adj_n||'factura')},
   comp:(d,el,ev)=>{if(ev.target.closest('[data-a="hecho"]'))return;editComp(vehOf(V.veh),S.comp.find(c=>c.id===d.id))},
   hecho:d=>{const c=S.comp.find(x=>x.id===d.id),v=vehOf(c.v);c.ultKm=+v.km||0;c.ultFecha=hoy();save();render();toast(c.nombre+': contador reiniciado')},
-  addComp:()=>editComp(vehOf(V.veh)),addDoc:d=>editDoc(d.v||null),
+  addComp:()=>editComp(vehOf(V.veh)),addDoc:d=>editDoc(d.v||null),papel:d=>papel(d.v),
   doc:d=>{const x=S.docs.find(z=>z.id===d.id);if(!x)return;
     abrir(`<h2>${esc(x.tipo)}<button class="x" data-a="cerrar">✕</button></h2><dl class="dat">${[['Detalle',x.nombre],['Número',x.numero],['Vence',x.fecha&&fF(x.fecha)],['Teléfono',x.tel],['Notas',x.nota]].filter(r=>r[1]).map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl><div class="brow" style="margin-top:14px">${x.adj?`<button class="btn sec" data-a="verAdjD" data-id="${x.id}">Ver archivo</button>`:''}${x.tel?`<button class="btn sec" data-a="tel" data-n="${esc(x.tel)}">Llamar</button>`:''}<button class="btn" data-a="editD" data-id="${x.id}">Editar</button></div>`)},
   editD:d=>{const x=S.docs.find(z=>z.id===d.id);editDoc(x.v,x)},verAdjD:d=>{const x=S.docs.find(z=>z.id===d.id);verAdj(x.adj,x.adj_n||x.tipo)},
