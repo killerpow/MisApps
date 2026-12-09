@@ -403,5 +403,7 @@ window.widgetDatos=function(){if(!S||!S.clients)return null;var cam=0,gor=0,vin=
  S.clients.forEach(function(c){var g=c.g||{};for(var k in (g.camisetas||{}))cam+=+g.camisetas[k]||0;for(var k2 in (g.gorras||{}))gor+=+g.gorras[k2]||0;vin+=+g.vinos||0;age+=+g.agendas||0});
  return {g:S.clients.length+' clientes',gs:'Regalos apuntados',l:[{t:'👕 Camisetas: '+_n(cam)},{t:'🧢 Gorras: '+_n(gor)},{t:'🍷 Vinos: '+_n(vin)},{t:'📔 Agendas: '+_n(age)}]}};
 })();
+/* Botón atrás de Android: cierra la ventana o vuelve al inicio */
+window.atrasApp=function(){if($('.modal-bg')){closeModal();return true}if(V.v!=='home'){go({v:'home'});return true}return false};
 })();
 </script></body></html>

@@ -445,4 +445,10 @@ window.widgetDatos=function(){var d=_ls('comercialpro-v1',null);if(!d)return {gs
  var pv=V.filter(function(v){return v.estado==='Pendiente'}).sort(function(a,b){return String(a.hora).localeCompare(String(b.hora))});
  var tot=P.reduce(function(s,p){return s+(+p.total||0)},0);
  return {g:pv.length+(pv.length===1?' visita pendiente':' visitas pendientes'),gs:P.length+' pedidos · '+_eu(tot)+' · '+V.filter(function(v){return v.estado==='Venta Cerrada'}).length+' ventas cerradas',l:pv.slice(0,4).map(function(v){return {t:'🕒 '+(v.hora||'--:--')+'  '+v.cliente+(v.direccion?' · '+v.direccion:'')}})}};
-})();</script>
+})();// Botón atrás de Android: cierra la ventana o vuelve a Inicio
+window.atrasApp = () => {
+  if (!$('modal-visita').classList.contains('hidden')) { closeModal(); return true; }
+  if ($('tab-dashboard').classList.contains('hidden')) { switchTab('dashboard'); return true; }
+  return false;
+};
+</script>

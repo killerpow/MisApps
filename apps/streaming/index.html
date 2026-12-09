@@ -68,6 +68,9 @@ h2{font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)
   <div class="mas">
     <button id="bEditar">✏️ Ordenar y quitar</button>
   </div>
+  <p style="text-align:center;color:var(--mut);font-size:13px;margin:12px 0 0">Mantén pulsado un botón para quitarlo.</p>
+  <div hidden>
+  </div>
 </main>
 <div id="hojaVelo" class="velo" hidden><div class="hoja" id="hoja"></div></div>
 <script>
@@ -132,14 +135,25 @@ function detectar(nombre) {
 /* Estado guardado */
 const CLAVE = 'streaming_v1';
 let S = {};
-try { S = JSON.parse(localStorage.getItem(CLAVE) || '{}'); } catch (e) { S = {}; }
+// se guarda dentro del móvil (Android) y también en el navegador; se usa el más reciente
+(function () {
+  let a = null, b = null;
+  try { if (L && L.leer) a = JSON.parse(L.leer(CLAVE) || 'null'); } catch (e) {}
+  try { b = JSON.parse(localStorage.getItem(CLAVE) || 'null'); } catch (e) {}
+  S = (a && b ? ((a.t || 0) >= (b.t || 0) ? a : b) : (a || b)) || {};
+})();
 S.extra = S.extra || {};   // pkg -> {cat}  añadidas a mano
 S.oculto = S.oculto || {}; // pkg -> true   quitadas
 S.usos = S.usos || {};     // pkg -> n
 S.cats = S.cats || {};     // pkg -> cat elegida
 S.pend = S.pend || [];     // [{n,cat}] restaurantes por instalar
 S.orden = S.orden || 'uso';
-const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(S)); } catch (e) {} };
+const guardar = () => {
+  S.t = Date.now();
+  const j = JSON.stringify(S);
+  try { if (L && L.guardar) L.guardar(CLAVE, j); } catch (e) {}
+  try { localStorage.setItem(CLAVE, j); } catch (e) {}
+};
 
 /* Apps instaladas */
 let instaladas = [];
@@ -200,6 +214,23 @@ function pintar() {
       `<button class="t falta" data-inst="${esc(x.n)}"><span class="em">${CAT[x.cat] ? CAT[x.cat].e : '🍴'}</span><span class="n">${esc(x.n)}</span><span class="tag">Instalar</span></button>`).join('') + `</div>`;
   }
   $('#lista').innerHTML = h;
+}
+
+/* mantener pulsado un botón = quitarlo */
+let lpT = null, lpHecho = false;
+document.addEventListener('pointerdown', e => {
+  const t = e.target.closest('[data-abrir],[data-inst].falta'); if (!t) return;
+  lpHecho = false; clearTimeout(lpT);
+  lpT = setTimeout(() => { lpHecho = true; hojaQuitar(t); }, 600);
+});
+['pointerup', 'pointercancel', 'pointerleave', 'scroll'].forEach(ev => document.addEventListener(ev, () => clearTimeout(lpT), true));
+document.addEventListener('contextmenu', e => { if (e.target.closest('[data-abrir],[data-inst]')) e.preventDefault(); });
+function hojaQuitar(t) {
+  const p = t.dataset.abrir, n = p ? ((instaladas.find(a => a.p === p) || {}).n || '') : t.dataset.inst;
+  abrirHoja(`<h3>${esc(n)}</h3><p class="s">¿Lo quitas de aquí? La app sigue instalada en el móvil; solo deja de salir en esta lista. Puedes volver a ponerla en «Ordenar y quitar».</p>
+    <button class="boton" data-${p ? 'quitarya' : 'desapuntarya'}="${esc(p || n)}">🗑 Quitar de la lista</button>
+    ${p ? `<button class="boton sec" data-cambiarcat="${esc(p)}">Cambiar el tipo</button>` : ''}
+    <button class="boton sec" data-h="cerrar">Cancelar</button>`);
 }
 
 function abrir(p) {
@@ -294,7 +325,10 @@ function hojaEditar() {
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
+  if (lpHecho && (d.abrir || d.inst)) { lpHecho = false; return; }
   if (d.abrir) return abrir(d.abrir);
+  if (d.quitarya) { S.oculto[d.quitarya] = true; delete S.extra[d.quitarya]; guardar(); toast('Quitado. Lo puedes volver a poner en «Ordenar y quitar»'); return cerrarHoja(); }
+  if (d.desapuntarya) { S.pend = S.pend.filter(x => norm(x.n) !== norm(d.desapuntarya)); guardar(); return cerrarHoja(); }
   if (d.cat && b.parentElement.id === 'chips') { filtro = d.cat; return pintar(); }
   if (d.inst) { if (L) L.buscarTienda(d.inst); else window.open('https://play.google.com/store/search?c=apps&q=' + encodeURIComponent(d.inst)); return; }
   if (d.h === 'cerrar') return cerrarHoja();
@@ -350,5 +384,11 @@ function saludo() {
 leerApps(); saludo(); pintar();
 // al volver de otra app, refrescar por si has instalado algo
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { leerApps(); pintar(); } });
+// botón atrás de Android: cierra la ventana o quita el filtro; en el inicio, sale
+window.atrasApp = () => {
+  if (!$('#hojaVelo').hidden) { cerrarHoja(); return true; }
+  if ($('#q').value || filtro !== 'todo') { $('#q').value = ''; filtro = 'todo'; pintar(); scrollTo(0, 0); return true; }
+  return false;
+};
 </script>
 </body></html>

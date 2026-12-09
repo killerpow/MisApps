@@ -792,4 +792,6 @@ window.widgetDatos=function(){if(typeof owned==='undefined'||typeof BYID==='unde
  L.sort(function(a,b){return b.p-a.p||b.n-a.n});
  return {g:_n(tot)+(tot===1?' carta':' cartas'),gs:L.length?'En '+L.length+(L.length===1?' colección':' colecciones')+' · '+L.filter(function(x){return x.p>=1}).length+' completas':'Aún no has marcado ninguna carta',
   l:L.slice(0,4).map(function(x){return {t:(x.p>=1?'🏆 ':'')+x.s.name+': '+x.n+'/'+x.s.total+' ('+Math.round(x.p*100)+'%)',c:x.p>=1?'ok':''}})}};
-})();</script>
+})();/* Botón atrás de Android: cierra la ventana o vuelve a la portada */
+window.atrasApp=()=>{if(modal.classList.contains('show')){close();return true}if(current){go(null);return true}return false};
+</script>

@@ -588,6 +588,7 @@ window.widgetDatos=function(){if(typeof S==='undefined'||!S.days)return null;
  var l=a.slice(0,3).map(function(x){return {t:x}});if(l.length<4&&b.length)l.push({t:'Mañana · '+b[0],c:'mut'});
  return {t:'Agenda · '+D[hoy.getDay()]+' '+hoy.getDate()+' de '+M[hoy.getMonth()],g:a.length?(a.length+(a.length===1?' cosa para hoy':' cosas para hoy')):'Día libre',gs:a.length?'':'No tienes nada apuntado hoy',l:l}};
 })();
+window.__agendaHoy=()=>{const h=PAGE_OF[clampIso(todayIso())];if(cur!==h){goDate(todayIso());return true}return false};
 })();
 </script>
 
@@ -1195,7 +1196,11 @@ window.atrasApp=function(){
   if(!$('#ntDraw').hidden){A.dibCancel();return true}
   if(!$('#ntEd').hidden){cerrarEditor();return true}
   if(!$('#nt').hidden){if(V.q!==null){A.finBusca();return true}if(V.modo!=='notas'){A.modoNotas();return true}if(V.cat){V.cat='';V.sub='';pintaLista();return true}cerrarNotas();return true}
-  return prevAtras?prevAtras():false;
+  if(prevAtras&&prevAtras())return true;
+  if(window.__atrasGenerico&&window.__atrasGenerico())return true;
+  // sin nada abierto: volver a la página de hoy
+  if(window.__agendaHoy&&window.__agendaHoy())return true;
+  return false;
 };
 
 /* ---------- widget: añade las notas fijadas ---------- */

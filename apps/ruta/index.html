@@ -800,5 +800,7 @@ window.widgetDatos=function(){if(!S||!S.visits)return null;var td=_hoy(),cli=fun
  var ped=(S.orders||[]).filter(function(o){return (o.status||'pendiente')==='pendiente'}).length;if(ped)l.push({t:'📦 '+ped+(ped===1?' pedido pendiente':' pedidos pendientes'),c:'warn'});
  return {g:vis.length?hechas+' de '+vis.length+' visitas hechas':'Sin visitas hoy',gs:vis.length&&hechas===vis.length?'✓ Ruta de hoy completada':'Ruta de hoy',l:l.slice(0,4)}};
 })();
+/* Botón atrás de Android: cierra la ventana, sale de la ficha y al final vuelve a «Día» */
+window.atrasApp=function(){if($('.modal-bg')){closeModal();return true}if(V.from||V.v!==V.tab){goBack();return true}if(V.tab!=='dia'){go(tabView('dia'));return true}return false};
 })();
 </script></body></html>

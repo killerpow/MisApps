@@ -1136,6 +1136,10 @@
   };
   iniciar();
 })();
+/* Botón atrás de Android: cierra la ventana que esté abierta */
+window.atrasApp=function(){const v=document.getElementById('visor');if(v&&v.classList.contains('ver')){v.classList.remove('ver');return true}
+  const ab=[...document.querySelectorAll('.capa.ver')];if(ab.length){const c=ab[ab.length-1];if(c.id==='capaForm'&&document.getElementById('cancelar'))document.getElementById('cancelar').click();else c.classList.remove('ver');return true}
+  return false};
 </script>
 </body>
 </html>

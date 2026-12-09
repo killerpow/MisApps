@@ -92,5 +92,16 @@ public class Lanzador {
         }
     }
 
+    /** Guardado fijo en el móvil (lo que quitas o añades no se pierde nunca) */
+    @JavascriptInterface
+    public void guardar(String k, String v) {
+        try { act.getSharedPreferences("lanzador", 0).edit().putString(k, v).commit(); } catch (Throwable ignored) {}
+    }
+
+    @JavascriptInterface
+    public String leer(String k) {
+        try { return act.getSharedPreferences("lanzador", 0).getString(k, ""); } catch (Throwable t) { return ""; }
+    }
+
     public boolean resultado(int req, int code, Intent data) { return false; }
 }

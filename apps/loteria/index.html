@@ -1412,6 +1412,14 @@ window.widgetDatos=function(){if(typeof D==='undefined'||!D.decimos)return null;
  var pend=ds.filter(function(d){var s=sorteo(d.sorteo);return yaCelebrado(s)&&d.premio==null}).length;if(pend)l.push({t:'⏳ '+pend+' por comprobar',c:'warn'});
  return {g:ds.length+(ds.length===1?' décimo':' décimos'),gs:premio>0?'🎉 Premios: '+eur(premio):'Sin premios todavía',l:l.slice(0,4)}};
 })();
+/* Botón atrás de Android: cierra lo que esté abierto encima */
+window.atrasApp=()=>{const on=id=>$(id)&&$(id).classList.contains('on');
+  if(on('full')){$('fullNo').click();return true}
+  if(on('dConf')){$('cfNo').click();return true}
+  if(on('dRev')){$('revNo').click();return true}
+  if(on('dVer')){$('vNo').click();return true}
+  if(on('cam')){cerrarCam();return true}
+  return false};
 }
 </script>
 </body></html>

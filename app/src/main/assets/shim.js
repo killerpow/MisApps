@@ -26,7 +26,25 @@
       var t = (b.textContent || '').trim(), lab = (b.getAttribute('aria-label') || b.getAttribute('title') || '');
       if (re.test(t) || /cerrar|close|volver|salir/i.test(lab)) { cand = b; if (/^(✕|×|✖|cerrar|close)/i.test(t) || /cerrar|close/i.test(lab)) break; }
     }
+    if (!cand) cand = mejor.querySelector('[data-a*="lose"],[data-act*="lose"],[data-a*="errar"],[data-act*="errar"]');
     if (cand) { cand.click(); return true; }
+    return false;
+  };
+  /* Sin ventanas abiertas: si hay una barra de pestañas y no estás en la primera, ir a la primera (el menú principal) */
+  window.__atrasPestana = function () {
+    var navs = document.querySelectorAll('nav');
+    for (var i = 0; i < navs.length; i++) {
+      var n = navs[i], r = n.getBoundingClientRect();
+      if (!r.width || !r.height || /filtr/i.test(n.getAttribute('aria-label') || '')) continue;
+      var bs = [].filter.call(n.querySelectorAll('button,a,[role=tab]'), function (b) { var q = b.getBoundingClientRect(); return q.width && q.height; });
+      if (bs.length < 2) continue;
+      var act = -1;
+      for (var j = 0; j < bs.length; j++) {
+        var b = bs[j];
+        if (/(^|\s)(on|active|activa|sel|selected|current|actual)(\s|$)/.test(b.className || '') || b.getAttribute('aria-selected') === 'true' || b.getAttribute('aria-current')) { act = j; break; }
+      }
+      if (act > 0) { bs[0].click(); return true; }
+    }
     return false;
   };
 

@@ -468,7 +468,7 @@ public class MainActivity extends Activity {
     public void onBackPressed() {
         if (customView != null) { hideCustom(); return; }
         // Primero se le pregunta a la página (cerrar ventanas, volver a la pestaña de inicio…)
-        web.evaluateJavascript("(function(){try{if(window.atrasApp&&window.atrasApp())return true;return !!(window.__atrasGenerico&&window.__atrasGenerico());}catch(e){return false;}})()", v -> {
+        web.evaluateJavascript("(function(){try{if(window.atrasApp&&window.atrasApp())return true;return !!((window.__atrasGenerico&&window.__atrasGenerico())||(window.__atrasPestana&&window.__atrasPestana()));}catch(e){return false;}})()", v -> {
             if ("true".equals(v)) return;
             if (web.canGoBack()) { web.goBack(); return; }
             finish();
