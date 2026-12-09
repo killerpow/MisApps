@@ -633,7 +633,7 @@ function vInformes(){
   <div class="brow"><button class="btn sec" data-a="csv">Exportar CSV</button><button class="btn sec" data-a="compartirRes">Compartir resumen</button></div>`;
 }
 function vAjustes(){
-  return `<div class="card">${[['importar','🏦','Importar movimientos del banco'],['importarML','📲','Importar desde Money Lover'],['importarMM','📒','Importar desde Money Manager'],...(S.cfg.ultImp?[['deshacerImp','↩️','Deshacer la última importación ('+S.cfg.ultImp.tx.length+' mov. '+S.cfg.ultImp.de+')']]:[]),['widget','📱','Widget: '+(S.cfg.widCart&&cartOf(S.cfg.widCart)?cartOf(S.cfg.widCart).nom:'saldo total')],['carteras','👛','Carteras y saldos iniciales'],['categorias','🏷️','Categorías'],['moneda','💱','Moneda: '+S.cfg.mon],['recordatorio','⏰','Recordatorio diario: '+(S.cfg.recordar?S.cfg.hora:'desactivado')],['tema','🌓','Apariencia'],['copia','💾','Copia de seguridad y borrar datos']].map(([k,i,l])=>`<div class="tl" data-a="go" data-t="${k}"><span class="ic">${i}</span>${esc(l)}</div>`).join('')}</div><p class="sm mut" style="text-align:center">Mi Dinero · tus datos se guardan solo en este móvil.</p>`;
+  return `<div class="card">${[['importar','🏦','Importar movimientos del banco'],['importarML','📲','Importar desde Money Lover'],['importarMM','📒','Importar desde Money Manager'],...((()=>{const u=S.cfg.ultImp||importAntigua();return u?[['deshacerImp','↩️','Deshacer la última importación ('+num(u.tx.length)+' mov. '+u.de+')']]:[]})()),['widget','📱','Widget: '+(S.cfg.widCart&&cartOf(S.cfg.widCart)?cartOf(S.cfg.widCart).nom:'saldo total')],['carteras','👛','Carteras y saldos iniciales'],['categorias','🏷️','Categorías'],['moneda','💱','Moneda: '+S.cfg.mon],['recordatorio','⏰','Recordatorio diario: '+(S.cfg.recordar?S.cfg.hora:'desactivado')],['tema','🌓','Apariencia'],['copia','💾','Copia de seguridad y borrar datos']].map(([k,i,l])=>`<div class="tl" data-a="go" data-t="${k}"><span class="ic">${i}</span>${esc(l)}</div>`).join('')}</div><p class="sm mut" style="text-align:center">Mi Dinero · tus datos se guardan solo en este móvil.</p>`;
 }
 const PAGES={
   ajustes:['Ajustes',vAjustes],
@@ -974,10 +974,13 @@ async function importarML(file){
     <p style="margin-top:0"><b>${num(movs.length)}</b> movimientos del ${fF(fs[0])} al ${fF(fs[fs.length-1])}, en <b>${nombres.length}</b> carteras.</p>
     <p class="sm mut">Elige a qué cartera tuya va cada cartera de Money Lover. Las que dejes en «No importar» se quedan fuera; las de bancos (CaixaBank, Cajamar…) vienen fuera porque esas las importas del banco. Lo que ya tengas apuntado con el mismo importe no se repite.</p>
     <div class="fg">${nombres.map((n,i)=>`<label class="fl"><span>${esc(n)} · ${num(cuentas[n].n)} mov. · ${fmt(cuentas[n].s)}</span><select id="mlc${i}">${opciones(n)}</select></label>`).join('')}</div>
+    <label style="display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-weight:600"><input type="checkbox" id="mlRep" style="width:22px;height:22px;flex:none;margin-top:2px"> <span>🔁 Dejar las carteras elegidas <u>igual que en Money Lover</u><br><span class="sm mut" style="font-weight:400">Quita lo que tengan ahora y pone solo lo de Money Lover: así no se repite nada y el saldo cuadra. Se puede deshacer.</span></span></label>
     <div class="brow" style="margin-top:14px"><button class="btn sec" data-a="cerrar">Cancelar</button><button class="btn" id="mlSig">Siguiente</button></div>`);
   $('#mlSig').onclick=()=>{
     const destino={};nombres.forEach((n,i)=>destino[n]=$('#mlc'+i).value);
     if(!nombres.some(n=>destino[n])){toast('Elige al menos una cartera');return}
+    const reemplazar=$('#mlRep')&&$('#mlRep').checked,M=new Set(Object.values(destino).filter(x=>x&&x!=='__nueva'));
+    const quitar=reemplazar?S.tx.filter(t=>M.has(t.cart)||(t.t==='tr'&&M.has(t.dest))):[];const quitarIds=new Set(quitar.map(t=>t.id));
     S.cfg.mlMap=Object.assign({},S.cfg.mlMap||{});nombres.forEach(n=>{if(destino[n]!=='__nueva')S.cfg.mlMap[normC(n)]=destino[n]});
     // carteras nuevas
     const nuevasC=[];nombres.forEach(n=>{if(destino[n]==='__nueva'){const c={id:uid(),nom:n.slice(0,40),ico:/caja fuerte|hucha/i.test(n)?'🔐':/alquiler|casa/i.test(n)?'🏠':/caixa|cajamar|evo|banco/i.test(n)?'🏦':'👛',ini:0};nuevasC.push(c);destino[n]=c.id}});
@@ -994,10 +997,10 @@ async function importarML(file){
     const pareja={},usado=new Set();
     movs.forEach((m,i)=>{if(!esSal(m)||m.imp>=0)return;const l=libres[m.fecha+'|'+(-m.imp).toFixed(2)]||[];const j=l.find(j=>!usado.has(j)&&destino[movs[j].cuenta]&&destino[m.cuenta]&&destino[movs[j].cuenta]!==destino[m.cuenta]);if(j!==undefined){usado.add(j);pareja[i]=j}});
     // claves para no repetir
-    const ya=new Set(S.tx.filter(t=>t.ml).map(t=>t.ml)),veces={},nuevos=[];let rep=0,trs=0,excl=0,fuera=0,igu=0;
+    const ya=new Set(S.tx.filter(t=>t.ml&&!quitarIds.has(t.id)).map(t=>t.ml)),veces={},nuevos=[];let rep=0,trs=0,excl=0,fuera=0,igu=0;
     /* ya apuntado en Mi Dinero: mismo tipo, cartera e importe exacto, misma fecha o hasta 3 días → no se repite y se queda la descripción más completa */
     const usadosT=new Set(),cambios=[],dif=(a,b)=>Math.abs((new Date(a+'T12:00')-new Date(b+'T12:00'))/864e5);
-    const porImp={};S.tx.forEach(t=>{if(t.ml||t.mm)return;const k=t.t+'|'+t.cart+'|'+(+t.imp||0).toFixed(2);(porImp[k]=porImp[k]||[]).push(t)});
+    const porImp={};S.tx.forEach(t=>{if(t.ml||t.mm||quitarIds.has(t.id))return;const k=t.t+'|'+t.cart+'|'+(+t.imp||0).toFixed(2);(porImp[k]=porImp[k]||[]).push(t)});
     const meter=x=>{let g=null,dm=9;for(const t of porImp[x.t+'|'+x.cart+'|'+x.imp.toFixed(2)]||[]){if(usadosT.has(t.id)||(x.t==='tr'&&t.dest!==x.dest))continue;const d=dif(t.fecha,x.fecha);if(d<=3&&d<dm){dm=d;g=t}}
       if(!g){nuevos.push(x);return true}usadosT.add(g.id);igu++;const nu=String(x.nota||'').trim(),vi=String(g.nota||'').trim();cambios.push({t:g,ml:x.ml,nota:nu.length>vi.length&&normC(nu)!==normC(vi)?nu:null});return false};
     movs.forEach((m,i)=>{if(usado.has(i))return;if(!destino[m.cuenta]){fuera++;return}
@@ -1009,9 +1012,10 @@ async function importarML(file){
     abrir(`<h2>Listo para importar<button class="x" data-a="cerrar">✕</button></h2>
       <div class="stats" style="grid-template-columns:1fr 1fr"><div class="stat" style="background:var(--bg)"><small>Movimientos nuevos</small><strong>${num(nuevos.length)}</strong></div><div class="stat" style="background:var(--bg)"><small>Ya estaban</small><strong>${num(rep)}</strong></div>
       <div class="stat" style="background:var(--bg)"><small>De carteras no elegidas</small><strong>${num(fuera)}</strong></div><div class="stat" style="background:var(--bg)"><small>Categorías nuevas</small><strong>${nuevasCat.length}</strong></div></div>
-      <p class="sm">${igu?`🟰 <b>${num(igu)}</b> ya estaban apuntados en Mi Dinero con el mismo importe (fecha igual o muy cercana): no se repiten${cambios.filter(c=>c.nota).length?' y en '+num(cambios.filter(c=>c.nota).length)+' se pone la descripción más completa':''}.<br>`:''}${nuevasC.length?`👛 Se crearán <b>${nuevasC.length}</b> carteras nuevas.<br>`:''}${trs?`🔄 <b>${num(trs)}</b> transferencias entre carteras emparejadas.<br>`:''}${excl?`🚫 <b>${num(excl)}</b> movimientos que en Money Lover no contaban en los informes: cuentan en el saldo, pero no en gastos, ingresos ni presupuestos.<br>`:''}Las categorías que ya existían en Mi Dinero (Salario → Nómina, Regalos…) se aprovechan; el resto se crean con su nombre.</p>
+      <p class="sm">${reemplazar?`🔁 Se quitan <b>${num(quitar.length)}</b> movimientos que había en esas carteras y su saldo inicial se pone a 0, para que queden igual que en Money Lover.<br>`:''}${igu?`🟰 <b>${num(igu)}</b> ya estaban apuntados en Mi Dinero con el mismo importe (fecha igual o muy cercana): no se repiten${cambios.filter(c=>c.nota).length?' y en '+num(cambios.filter(c=>c.nota).length)+' se pone la descripción más completa':''}.<br>`:''}${nuevasC.length?`👛 Se crearán <b>${nuevasC.length}</b> carteras nuevas.<br>`:''}${trs?`🔄 <b>${num(trs)}</b> transferencias entre carteras emparejadas.<br>`:''}${excl?`🚫 <b>${num(excl)}</b> movimientos que en Money Lover no contaban en los informes: cuentan en el saldo, pero no en gastos, ingresos ni presupuestos.<br>`:''}Las categorías que ya existían en Mi Dinero (Salario → Nómina, Regalos…) se aprovechan; el resto se crean con su nombre.</p>
       <div class="brow"><button class="btn sec" data-a="cerrar">Cancelar</button><button class="btn" id="mlOk">Importar ${num(nuevos.length)}</button></div>`);
-    $('#mlOk').onclick=()=>{guardarDeshacer('de Money Lover',nuevos,nuevasC,nuevasCat,cambios.map(c=>({id:c.t.id,nota:c.t.nota,k:'ml',v:c.t.ml})));S.cart.push(...nuevasC);S.cat.push(...nuevasCat);S.tx.push(...nuevos);cambios.forEach(c=>{c.t.ml=c.ml;if(c.nota)c.t.nota=c.nota});cerrar();save();go({tab:'inicio',page:null});toast(`${num(nuevos.length)} movimientos importados de Money Lover`)};
+    $('#mlOk').onclick=()=>{guardarDeshacer('de Money Lover',nuevos,nuevasC,nuevasCat,cambios.map(c=>({id:c.t.id,nota:c.t.nota,k:'ml',v:c.t.ml})),null,reemplazar?{tx:quitar,ini:[...M].map(id=>({cart:id,ini:(cartOf(id)||{}).ini||0}))}:null);
+      if(reemplazar){S.tx=S.tx.filter(t=>!quitarIds.has(t.id));M.forEach(id=>{const c=cartOf(id);if(c)c.ini=0})}S.cart.push(...nuevasC);S.cat.push(...nuevasCat);S.tx.push(...nuevos);cambios.forEach(c=>{c.t.ml=c.ml;if(c.nota)c.t.nota=c.nota});cerrar();save();go({tab:'inicio',page:null});toast(`${num(nuevos.length)} movimientos importados de Money Lover`)};
   };
 }
 /* ---------- Importar desde Money Manager (Realbyte): Excel o CSV exportado por la app ----------
@@ -1087,14 +1091,21 @@ async function importarMM(file){
       <div class="brow"><button class="btn sec" data-a="cerrar">Cancelar</button><button class="btn" id="mmOk">Importar ${num(nuevos.length)}</button></div>`);
     $('#mmOk').onclick=()=>{guardarDeshacer('de Money Manager',nuevos,[],nuevasCat,cambios.map(c=>({id:c.t.id,nota:c.t.nota,k:'mm',v:c.t.mm})));S.cat.push(...nuevasCat);S.tx.push(...nuevos);cambios.forEach(c=>{c.t.mm=c.mm;if(c.nota)c.t.nota=c.nota});cerrar();save();go({tab:'inicio',page:null});toast(`${num(nuevos.length)} movimientos importados de Money Manager`)}}}
 /* ---------- Deshacer la última importación (banco, Money Lover o Money Manager) ---------- */
-function guardarDeshacer(de,nuevos,carts,cats,cambios,ini){
-  S.cfg.ultImp={de,cuando:Date.now(),tx:nuevos.map(t=>t.id),carts:carts.map(c=>c.id),cats:cats.map(c=>c.id),cambios,ini:ini||null}}
-function deshacerImport(){const u=S.cfg.ultImp;if(!u){toast('No hay ninguna importación que deshacer');return}
+function guardarDeshacer(de,nuevos,carts,cats,cambios,ini,rep){
+  S.cfg.ultImp={de,cuando:Date.now(),tx:nuevos.map(t=>t.id),carts:carts.map(c=>c.id),cats:cats.map(c=>c.id),cambios,ini:ini||null,rep:rep||null}}
+/* importaciones hechas antes de existir «deshacer»: se reconocen por la hora a la que se crearon sus movimientos */
+const idHora=id=>{const n=parseInt(String(id||'').slice(0,8),36);return n>1.5e12&&n<4e12?n:0};
+function importAntigua(){const imp=S.tx.filter(t=>(t.ml||t.mm)&&idHora(t.id));if(!imp.length)return null;
+  const T=Math.max(...imp.map(t=>idHora(t.id))),de=imp.find(t=>idHora(t.id)===T).ml?'de Money Lover':'de Money Manager';
+  const lote=imp.filter(t=>T-idHora(t.id)<10*60e3);
+  return {de,cuando:T,tx:lote.map(t=>t.id),carts:S.cart.filter(c=>idHora(c.id)&&T-idHora(c.id)<10*60e3&&idHora(c.id)<=T+60e3).map(c=>c.id),cats:S.cat.filter(c=>idHora(c.id)&&Math.abs(T-idHora(c.id))<10*60e3).map(c=>c.id),cambios:[],ini:null}}
+function deshacerImport(){const u=S.cfg.ultImp||(S.cfg.ultImp=importAntigua());if(!u){toast('No hay ninguna importación que deshacer');return}
   const ids=new Set(u.tx),n=S.tx.filter(t=>ids.has(t.id)).length;
   pregunta(`¿Deshacer la importación ${u.de} del ${new Date(u.cuando).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}? Se quitan ${num(n)} movimientos${u.carts.length?', '+u.carts.length+' carteras':''}${u.cats.length?' y las categorías nuevas que no uses':''}.`,()=>{
     S.tx=S.tx.filter(t=>!ids.has(t.id));
     for(const c of u.cambios||[]){const t=S.tx.find(x=>x.id===c.id);if(t){t.nota=c.nota;if(c.v===undefined)delete t[c.k];else t[c.k]=c.v}}
     if(u.ini){const c=cartOf(u.ini.cart);if(c)c.ini=u.ini.ini}
+    if(u.rep){const ya=new Set(S.tx.map(t=>t.id));S.tx.push(...u.rep.tx.filter(t=>!ya.has(t.id)));(u.rep.ini||[]).forEach(x=>{const c=cartOf(x.cart);if(c)c.ini=x.ini})}
     const usaC=id=>S.tx.some(t=>t.cart===id||t.dest===id)||S.rec.some(r=>r.cart===id||r.dest===id);
     S.cart=S.cart.filter(c=>!(u.carts.includes(c.id)&&!usaC(c.id)));if(!S.cart.length)S.cart=[{id:'efectivo',nom:'Efectivo',ico:'💵',ini:0}];
     S.cat=S.cat.filter(c=>!(u.cats.includes(c.id)&&!S.tx.some(t=>t.cat===c.id)&&!S.rec.some(r=>r.cat===c.id)));
