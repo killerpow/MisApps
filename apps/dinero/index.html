@@ -245,7 +245,8 @@ function editTx(tx,tipo,pre){
   const cartOpts=sel=>S.cart.map(c=>`<option value="${c.id}"${c.id===sel?' selected':''}>${icoT(c)} ${esc(c.nom)}</option>`).join('');
   const defCart=tx?tx.cart:pre&&pre.cart&&cartOf(pre.cart)?pre.cart:(S.cfg.ultCart&&cartOf(S.cfg.ultCart)?S.cfg.ultCart:S.cart[0]&&S.cart[0].id);
   abrir(`<h2>${nuevoTx?'Nuevo movimiento':'Editar movimiento'}<button class="x" data-a="cerrar">✕</button></h2>
-  ${pre&&pre.ticket?`<div style="background:var(--acc2,#fef3c7);color:#78350f;border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:14px"><b>🧾 Leído del ticket.</b> Revisa y pulsa Guardar.${pre.ticket.pago?' Pagado con '+pre.ticket.pago+'.':''}<label style="display:flex;gap:8px;align-items:center;margin-top:6px;font-weight:600"><input type="checkbox" id="tDirecto"${S.cfg.ticketDirecto?' checked':''}> Las próximas veces, guardar directamente</label></div>`:nuevoTx?`<div style="display:flex;gap:8px;margin-bottom:10px"><button type="button" class="btn sec" id="tScan" style="flex:1">🧾 Escanear ticket</button><button type="button" class="btn sec" id="tPdf" style="flex:1">📄 Ticket en PDF</button></div>`:''}
+  ${pre&&pre.ticket?`<div style="background:var(--acc2,#fef3c7);color:#78350f;border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:14px"><b>🧾 Leído del ticket.</b> Revisa y pulsa Guardar.${pre.ticket.pago?' Pagado con '+pre.ticket.pago+'.':''}${pre.ticket.dto?`<div style="margin-top:4px">🏷️ El ticket ya trae <b>${fmt(pre.ticket.dto)}</b> de descuento (ya está restado del total).</div>`:''}
+    <label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:600">🎟️ ¿Algún descuento o cheque más? <input id="tDto" inputmode="decimal" placeholder="0,00 €" style="width:90px;padding:6px 8px;border-radius:8px;border:1px solid #d6b36a;background:#fff"></label><label style="display:flex;gap:8px;align-items:center;margin-top:6px;font-weight:600"><input type="checkbox" id="tDirecto"${S.cfg.ticketDirecto?' checked':''}> Las próximas veces, guardar directamente</label></div>`:nuevoTx?`<div style="display:flex;gap:8px;margin-bottom:10px"><button type="button" class="btn sec" id="tScan" style="flex:1">🧾 Escanear ticket</button><button type="button" class="btn sec" id="tPdf" style="flex:1">📄 Ticket en PDF</button></div>`:''}
   <div class="seg"><button data-t="g" class="g">Gasto</button><button data-t="i" class="i">Ingreso</button><button data-t="tr" class="tr">Transferencia</button></div>
   <input class="amt" id="tImp" inputmode="decimal" placeholder="0,00" value="${tx?String(tx.imp).replace('.',','):pre&&pre.imp?(pre.ticket?(+pre.imp).toFixed(2):String(pre.imp)).replace('.',','):''}">
   <div class="mut sm" style="text-align:center;margin:-4px 0 10px">${esc(S.cfg.mon)}</div>
@@ -310,7 +311,7 @@ function editTx(tx,tipo,pre){
       if(!L.length){box.hidden=true;return}
       box.hidden=false;box.innerHTML=`<div class="mut sm" style="font-weight:600;margin-bottom:6px">💡 Otras veces con ${fmt(imp)}:</div><div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:4px">${L.map((g,i)=>{const c=catOf(g.cat),ca=cartOf(g.cart);
         return `<button type="button" class="btn sec" data-sug="${i}" style="flex:none;min-height:44px;padding:6px 12px;display:flex;gap:8px;align-items:center;text-align:left;font-weight:600"><span class="ic" style="width:26px;height:26px;flex:none">${icoH(c)}</span><span style="display:flex;flex-direction:column;line-height:1.15"><span>${esc(g.nota||c.nom)}</span><span class="mut" style="font-size:12px;font-weight:400">${esc(g.nota?c.nom:'')}${ca&&S.cart.length>1?(g.nota?' · ':'')+esc(ca.nom):''}${g.n>1?' · '+g.n+' veces':''}</span></span></button>`}).join('')}</div>`;
-      box.querySelectorAll('[data-sug]').forEach(b=>b.onclick=()=>{const g=L[+b.dataset.sug];cat=g.cat;$('#tNota').value=g.nota;if(cartOf(g.cart)){$('#tCart').value=g.cart;pintaPick('tCart')}pint();box.hidden=true;toast('✓ '+(g.nota||catOf(g.cat).nom))})};
+      box.querySelectorAll('[data-sug]').forEach(b=>b.onclick=()=>{const g=L[+b.dataset.sug];cat=g.cat;if(!(pre&&pre.ticket))$('#tNota').value=g.nota;if(cartOf(g.cart)){$('#tCart').value=g.cart;pintaPick('tCart')}pint();box.hidden=true;toast('✓ '+(g.nota||catOf(g.cat).nom))})};
     $('#tImp').addEventListener('input',()=>{clearTimeout(sugT);sugT=setTimeout(sugerir,250)});
     panel.querySelectorAll('.seg button[data-t]').forEach(b=>b.addEventListener('click',()=>setTimeout(sugerir,50)));
     if($('#tImp').value)setTimeout(sugerir,200)}
@@ -335,6 +336,9 @@ function editTx(tx,tipo,pre){
   if($('#tScan'))$('#tScan').onclick=()=>{cerrar();escanearTicket()};
   if($('#tPdf'))$('#tPdf').onclick=()=>{cerrar();ticketPdf()};
   if($('#tDirecto'))$('#tDirecto').onchange=e=>{S.cfg.ticketDirecto=e.target.checked;save()};
+  /* descuento o cheque: se resta del total leído y se apunta en la nota */
+  if($('#tDto')){const base=+pre.imp||0;let notaB=null;$('#tDto').oninput=()=>{const d=Math.max(0,parseFloat(String($('#tDto').value).replace(',','.'))||0);
+    $('#tImp').value=String(r2(Math.max(0,base-d)).toFixed(2)).replace('.',',');const n=$('#tNota');if(notaB==null)notaB=n.value.replace(/ \(descuento −[^)]*\)$/,'');n.value=d?notaB+' (descuento −'+fmt(d)+')':notaB}}
   pint();if(nuevoTx&&!(pre&&pre.ticket&&pre.imp))setTimeout(()=>$('#tImp').focus(),150);
   $('#tOk').onclick=()=>{
     const imp=r2(parseFloat($('#tImp').value.replace(/\./g,'').replace(',','.')));
@@ -401,9 +405,12 @@ function leerTicket(lineas){
   const iniA=Math.max(0,filas.findIndex(f=>f.includes(nom))+1),finA=N.findIndex((n,i)=>i>=iniA&&/\btotal\b|\bart\b|\barticulos?\b|base imp|\biva\b|subtotal|a pagar|efectivo|tarjeta/.test(n));
   const arts=[];
   filas.slice(iniA,finA<0?filas.length:finA).forEach((f,k)=>{const n=N[iniA+k];
-    if(!tkNums(f).length||MAL.test(n)||/descripcion|importe|cant|uds|precio|pvp|op:|caja|nif|cif/.test(n))return;
+    if(!tkNums(f).length||MAL.test(n)||/descripcion|importe|cant|uds|precio|pvp|op:|caja|nif|cif|descuento|\bdto\b|cupon|cheque|ahorro|promocion|vale\b/.test(n))return;
     const t=f.replace(/\b\d+\s*[x×]\s*/gi,' ').split(/\s+/).filter(w=>/[a-zA-ZÀ-ÿ]{2,}/.test(w)&&!/[\d€\/]/.test(w)&&!/^(eur|kg|ud|uds)$/i.test(w)).join(' ').replace(/[*_=#|]+/g,'').trim();
     if(t.replace(/[^a-zA-ZÀ-ÿ]/g,'').length>=3&&!arts.includes(t))arts.push(t)});
+  /* descuentos que trae el propio ticket (ya están restados del total) */
+  let dto=0;N.forEach((n,i)=>{if(/descuento|\bdto\b|cupon|cheque|ahorro|promocion|\bvale\b/.test(n)&&!/total (ahorr|desc)/.test(n)){const v=tkNums(filas[i]);if(v.length)dto+=v[v.length-1]}});
+  if(!dto){N.forEach((n,i)=>{if(/total (ahorr|desc)|has ahorrado|ahorro total/.test(n)){const v=tkNums(filas[i]);if(v.length)dto=Math.max(dto,v[v.length-1])}})}
   const concepto=nom?('Compra en '+nom+(arts.length?': '+arts.slice(0,4).join(', ')+(arts.length>4?' y '+(arts.length-4)+' más':''):'')):(arts.length?arts.slice(0,4).join(', '):'');
   /* categoría */
   let cat=catAuto(nom+' '+N.slice(0,4).join(' '),'g');
@@ -421,7 +428,7 @@ function leerTicket(lineas){
   const esEf=c=>c.id==='efectivo'||/efectivo|metalico|cartera|monedero/i.test(normC(c.nom));
   if(efec&&!tarj){const c=S.cart.find(esEf);if(c)cart=c.id}
   else if(tarj){const u=cartOf(S.cfg.ultCart);cart=u&&!esEf(u)?u.id:((S.cart.find(c=>!esEf(c))||{}).id||'')}
-  return {imp:r2(imp),fecha,nom,concepto,cat,cart,pago:efec&&!tarj?'efectivo':tarj?'tarjeta':''};
+  return {imp:r2(imp),fecha,nom,concepto,cat,cart,dto:r2(dto),pago:efec&&!tarj?'efectivo':tarj?'tarjeta':''};
 }
 let tkCarga=null,tkLeyendo=false;
 function tkEspera(on,txt){if(on){if(!tkCarga){tkCarga=document.createElement('div');tkCarga.style.cssText='position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.55);display:grid;place-items:center;color:#fff;font-weight:700;font-size:17px;text-align:center;padding:20px';document.body.appendChild(tkCarga)}tkCarga.innerHTML='<div><div style="font-size:44px">🧾</div>'+esc(txt||'Leyendo el ticket…')+'</div>'}else if(tkCarga){tkCarga.remove();tkCarga=null}}
@@ -434,8 +441,14 @@ function tkResultado(res){
   if(S.cfg.ticketDirecto&&r.imp>0&&r.cat){
     const cart=r.cart||(S.cfg.ultCart&&cartOf(S.cfg.ultCart)?S.cfg.ultCart:S.cart[0]&&S.cart[0].id);
     const n={id:uid(),t:'g',imp:r.imp,cat:r.cat,cart,dest:'',fecha:pre.fecha,nota:r.concepto||r.nom,con:'',adj:pre.adj};
-    S.tx.push(n);S.cfg.ultCart=cart;cerrar();save();render();
-    toast('🧾 Anotado '+fmt(r.imp)+' · '+catOf(r.cat).nom);return}
+    S.tx.push(n);S.cfg.ultCart=cart;save();render();
+    abrir(`<h2>🧾 Anotado<button class="x" data-a="cerrar">✕</button></h2>
+      <div style="font-size:28px;font-weight:800">${fmt(r.imp)}</div><p style="margin:4px 0 2px"><b>${esc(catOf(r.cat).nom)}</b> · ${esc(cartOf(cart)?cartOf(cart).nom:'')}</p><p class="sm mut" style="margin:0 0 10px">${esc(n.nota||'')}</p>
+      ${r.dto?`<p class="sm" style="margin:0 0 10px">🏷️ El ticket ya trae ${fmt(r.dto)} de descuento (ya restado).</p>`:''}
+      <div class="fg"><label class="fl">🎟️ ¿Algún descuento o cheque más?<input id="dDto" inputmode="decimal" placeholder="0,00 €"></label></div>
+      <div class="brow" style="margin-top:12px"><button class="btn sec" id="dEdit">✏️ Editar</button><button class="btn" id="dOk">Vale</button></div>`);
+    $('#dOk').onclick=()=>{const d=Math.max(0,parseFloat(String($('#dDto').value).replace(',','.'))||0);if(d){n.imp=r2(Math.max(0,n.imp-d));n.nota=(n.nota||'')+' (descuento −'+fmt(d)+')';save();render();toast('🎟️ Descontados '+fmt(d)+' · queda '+fmt(n.imp))}cerrar()};
+    $('#dEdit').onclick=()=>{cerrar();editTx(n)};return}
   editTx(null,'g',pre);
   if(!r.imp)setTimeout(()=>toast('No he encontrado el total: escríbelo tú'),300);
 }
