@@ -962,16 +962,22 @@ async function importarML(file){
   const nombres=Object.keys(cuentas).sort((a,b)=>cuentas[b].n-cuentas[a].n);
   const fs=movs.map(m=>m.fecha).sort();
   /* por defecto solo a las carteras que ya tienes: las demás quedan en «No importar» (se puede elegir crearla) */
-  const opciones=nom=>{const n=normC(nom),eq=S.cart.find(c=>normC(c.nom)===n)||S.cart.find(c=>{const x=normC(c.nom);return x.length>2&&n.length>2&&(x.includes(n)||n.includes(x))});
+  /* los bancos (CaixaBank, Cajamar…) se importan aparte con «Importar movimientos del banco»: por defecto no se traen de Money Lover.
+     Lo que elijas se recuerda para la próxima vez. */
+  const BANCO=/caixa|cajamar|evo\b|bbva|santander|sabadell|unicaja|ing\b|openbank|bankinter|kutxa|ibercaja|abanca|banco|bank/;
+  const mlMap=S.cfg.mlMap||{};
+  const opciones=nom=>{const n=normC(nom);let eq=S.cart.find(c=>normC(c.nom)===n)||S.cart.find(c=>{const x=normC(c.nom);return x.length>2&&n.length>2&&(x.includes(n)||n.includes(x))});
+    if(BANCO.test(n))eq=null;if(n in mlMap)eq=mlMap[n]?cartOf(mlMap[n])||null:null;
     return `<option value=""${eq?'':' selected'}>🚫 No importar</option>`+S.cart.map(c=>`<option value="${c.id}"${eq===c?' selected':''}>${esc(icoT(c))} ${esc(c.nom)}</option>`).join('')+`<option value="__nueva">➕ Crear cartera nueva: ${esc(nom)}</option>`};
   abrir(`<h2>Importar de Money Lover<button class="x" data-a="cerrar">✕</button></h2>
     <p style="margin-top:0"><b>${num(movs.length)}</b> movimientos del ${fF(fs[0])} al ${fF(fs[fs.length-1])}, en <b>${nombres.length}</b> carteras.</p>
-    <p class="sm mut">Elige a qué cartera tuya va cada cartera de Money Lover. Las que dejes en «No importar» se quedan fuera. Lo que ya tengas apuntado con el mismo importe no se repite.</p>
+    <p class="sm mut">Elige a qué cartera tuya va cada cartera de Money Lover. Las que dejes en «No importar» se quedan fuera; las de bancos (CaixaBank, Cajamar…) vienen fuera porque esas las importas del banco. Lo que ya tengas apuntado con el mismo importe no se repite.</p>
     <div class="fg">${nombres.map((n,i)=>`<label class="fl"><span>${esc(n)} · ${num(cuentas[n].n)} mov. · ${fmt(cuentas[n].s)}</span><select id="mlc${i}">${opciones(n)}</select></label>`).join('')}</div>
     <div class="brow" style="margin-top:14px"><button class="btn sec" data-a="cerrar">Cancelar</button><button class="btn" id="mlSig">Siguiente</button></div>`);
   $('#mlSig').onclick=()=>{
     const destino={};nombres.forEach((n,i)=>destino[n]=$('#mlc'+i).value);
     if(!nombres.some(n=>destino[n])){toast('Elige al menos una cartera');return}
+    S.cfg.mlMap=Object.assign({},S.cfg.mlMap||{});nombres.forEach(n=>{if(destino[n]!=='__nueva')S.cfg.mlMap[normC(n)]=destino[n]});
     // carteras nuevas
     const nuevasC=[];nombres.forEach(n=>{if(destino[n]==='__nueva'){const c={id:uid(),nom:n.slice(0,40),ico:/caja fuerte|hucha/i.test(n)?'🔐':/alquiler|casa/i.test(n)?'🏠':/caixa|cajamar|evo|banco/i.test(n)?'🏦':'👛',ini:0};nuevasC.push(c);destino[n]=c.id}});
     // categorías
