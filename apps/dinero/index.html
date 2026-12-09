@@ -249,6 +249,7 @@ function editTx(tx,tipo,pre){
   <div class="seg"><button data-t="g" class="g">Gasto</button><button data-t="i" class="i">Ingreso</button><button data-t="tr" class="tr">Transferencia</button></div>
   <input class="amt" id="tImp" inputmode="decimal" placeholder="0,00" value="${tx?String(tx.imp).replace('.',','):pre&&pre.imp?(pre.ticket?(+pre.imp).toFixed(2):String(pre.imp)).replace('.',','):''}">
   <div class="mut sm" style="text-align:center;margin:-4px 0 10px">${esc(S.cfg.mon)}</div>
+  <div id="tSug" hidden style="margin:-2px 0 12px"></div>
   <div id="tCatW"><div class="mut sm" style="font-weight:600;margin-bottom:6px">Categoría</div><div class="catgrid" id="tCats"></div></div>
   <div id="tCta" hidden style="margin-top:12px;border:2px solid var(--line);border-radius:16px;padding:12px">
    <div style="font-weight:800;margin-bottom:8px">🍽️ ¿Cómo has pagado la cuenta?</div>
@@ -299,6 +300,20 @@ function editTx(tx,tipo,pre){
   if($('#tFotoV'))$('#tFotoV').onclick=()=>verFoto(tx.adj);
   const pintaPick=k=>{const c=cartOf($('#'+k).value),b=panel.querySelector(`[data-pick="${k}"]`);b.innerHTML=c?`<span class="ic">${icoH(c)}</span><span class="pn">${esc(c.nom)}</span><span class="mut">▾</span>`:'<span class="pn">Elegir…</span><span class="mut">▾</span>'};
   ['tCart','tDest'].forEach(pintaPick);
+  /* Sugerencias al escribir el importe (como en Money Manager): lo que más veces has apuntado con esa misma cantidad */
+  if(nuevoTx){let sugT;
+    const sugerir=()=>{const box=$('#tSug');if(!box)return;const imp=r2(parseFloat(String($('#tImp').value).replace(/\./g,'').replace(',','.')));
+      if(!(imp>0)||t==='tr'){box.hidden=true;return}
+      const G={};for(const x of S.tx){if(x.t!==t||Math.abs((+x.imp||0)-imp)>0.004||!x.cat)continue;const k=x.cat+'|'+normC(x.nota||'')+'|'+x.cart;
+        const g=G[k]=G[k]||{cat:x.cat,nota:x.nota||'',cart:x.cart,n:0,f:''};g.n++;if(x.fecha>g.f){g.f=x.fecha;g.nota=x.nota||''}}
+      const L=Object.values(G).filter(g=>catOf(g.cat).id).sort((a,b)=>b.n-a.n||b.f.localeCompare(a.f)).slice(0,4);
+      if(!L.length){box.hidden=true;return}
+      box.hidden=false;box.innerHTML=`<div class="mut sm" style="font-weight:600;margin-bottom:6px">💡 Otras veces con ${fmt(imp)}:</div><div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:4px">${L.map((g,i)=>{const c=catOf(g.cat),ca=cartOf(g.cart);
+        return `<button type="button" class="btn sec" data-sug="${i}" style="flex:none;min-height:44px;padding:6px 12px;display:flex;gap:8px;align-items:center;text-align:left;font-weight:600"><span class="ic" style="width:26px;height:26px;flex:none">${icoH(c)}</span><span style="display:flex;flex-direction:column;line-height:1.15"><span>${esc(g.nota||c.nom)}</span><span class="mut" style="font-size:12px;font-weight:400">${esc(g.nota?c.nom:'')}${ca&&S.cart.length>1?(g.nota?' · ':'')+esc(ca.nom):''}${g.n>1?' · '+g.n+' veces':''}</span></span></button>`}).join('')}</div>`;
+      box.querySelectorAll('[data-sug]').forEach(b=>b.onclick=()=>{const g=L[+b.dataset.sug];cat=g.cat;$('#tNota').value=g.nota;if(cartOf(g.cart)){$('#tCart').value=g.cart;pintaPick('tCart')}pint();box.hidden=true;toast('✓ '+(g.nota||catOf(g.cat).nom))})};
+    $('#tImp').addEventListener('input',()=>{clearTimeout(sugT);sugT=setTimeout(sugerir,250)});
+    panel.querySelectorAll('.seg button[data-t]').forEach(b=>b.addEventListener('click',()=>setTimeout(sugerir,50)));
+    if($('#tImp').value)setTimeout(sugerir,200)}
   /* desplegable flotante, pegado al botón, sin mover el formulario */
   const cierraPop=()=>{const pp=document.getElementById('pickPop');if(pp)pp.remove();panel.removeEventListener('scroll',cierraPop)};
   panel.querySelectorAll('[data-pick]').forEach(b=>b.onclick=e=>{e.stopPropagation();const k=b.dataset.pick,ya=document.getElementById('pickPop');
