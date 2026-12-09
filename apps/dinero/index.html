@@ -682,7 +682,25 @@ function verDeuda(d){const p=deudaPend(d);
 function editRec(r){
   form(r?'Programado':'Nuevo programado',[{k:'t',l:'Tipo',t:'sel',o:[['g','Gasto'],['i','Ingreso'],['tr','Transferencia']],half:1},{k:'imp',l:'Importe',t:'number',req:1,half:1},{k:'cat',l:'Categoría',t:'sel',o:[...catOpts('g'),...catOpts('i')]},{k:'cart',l:'Cartera (origen)',t:'sel',o:cartSel(),half:1},{k:'dest',l:'Destino (si es transferencia)',t:'sel',o:[['',''],...cartSel()],half:1},{k:'nota',l:'Nombre',ph:'Alquiler, Netflix, nómina…',req:1},{k:'freq',l:'Frecuencia',t:'sel',o:Object.entries(FREQ),half:1,def:'m'},{k:'prox',l:'Próxima fecha',t:'date',req:1,half:1,def:hoy()},{k:'preg',l:'Preguntarme si se ha cobrado antes de apuntarlo',t:'chk',def:true},{k:'pausa',l:'En pausa',t:'chk'}],r,
   o=>{if(o.t!=='tr'&&catOf(o.cat).t!==o.t){const c=S.cat.find(c=>c.t===o.t);o.cat=c?c.id:''}if(o.t==='tr'&&(!o.dest||o.dest===o.cart)){toast('Elige un destino distinto');return}
-    if(r)Object.assign(r,o);else S.rec.push(Object.assign({id:uid()},o));procesarRec()},r?()=>{S.rec=S.rec.filter(x=>x!==r)}:null)}
+    if(r)Object.assign(r,o);else S.rec.push(Object.assign({id:uid()},o));procesarRec()},r?()=>{S.rec=S.rec.filter(x=>x!==r)}:null)
+  if(r&&r.t==='g'){const f=$('#frm');if(f)f.insertAdjacentHTML('beforeend','<button type="button" class="btn sec full" id="recSus" style="margin-top:10px">📺 Pasar a Mis suscripciones</button>');
+    const b=$('#recSus');if(b)b.onclick=()=>recASus(r)}}
+/* Un gasto programado pasa a ser una suscripción (con su aviso, su icono y su historial en Mis suscripciones) */
+function recASus(r){
+  const CIC={s:'semana',m:'1',t:'3',a:'ano'}[r.freq];
+  if(!CIC){toast('Las suscripciones no admiten «cada 2 semanas»');return}
+  const nom=r.nota||catOf(r.cat).nom||'Suscripción';
+  pregunta('¿Pasar «'+nom+'» ('+fmt(r.imp)+', '+FREQ[r.freq].toLowerCase()+') a Mis suscripciones? Dejará de estar en Programados para que no se cobre dos veces.',()=>{
+    const D=susDatos()||{subs:[],pagos:[],cfg:{}};D.subs=D.subs||[];D.pagos=D.pagos||[];D.cfg=D.cfg||{};
+    const cn=(catOf(r.cat).nom||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),nn=nom.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),x=cn+' '+nn;
+    const cat=/netflix|hbo|max|disney|prime video|filmin|movistar|dazn|streaming|tv|serie/.test(x)?'Streaming':/spotify|music|musica|deezer|tidal/.test(x)?'Música':/movil|internet|fibra|telefon|digi|vodafone|orange|movistar/.test(x)?'Móvil e internet':/icloud|google one|drive|dropbox|office|microsoft|software|nube|adobe|chatgpt|claude/.test(x)?'Software y nube':/juego|playstation|xbox|nintendo|game/.test(x)?'Juegos':/gimnasio|gym|deporte|salud|fit/.test(x)?'Deporte y salud':/prensa|periodico|revista|kindle|libro|audible|storytel/.test(x)?'Prensa y lectura':/seguro/.test(x)?'Seguros':/luz|agua|gas|alarma|hogar|comunidad|alquiler/.test(x)?'Hogar':'Otros';
+    const COLS=['#e50914','#113ccf','#00a8e1','#1db954','#f97316','#7c3aed','#0f766e','#db2777','#ca8a04','#334155'];let h=0;for(const c of nom)h=(h*31+c.charCodeAt(0))%COLS.length;
+    const c=cartOf(r.cart);
+    D.subs.push({id:uid(),estado:'activa',nom,img:null,color:COLS[h],precio:+r.imp||0,ciclo:CIC,prox:r.prox,dia:+String(r.prox).slice(8,10)||1,cat,renueva:true,pruebaHasta:'',fin:'',metodo:c?c.nom:'',desde:hoy(),cartMD:r.cart||'',cuenta:'',notas:'Pasada desde Programados de Mi Dinero'});
+    if(!D.cfg.mdDesde)D.cfg.mdDesde=hoy();
+    try{localStorage.setItem(SUS_KEY,JSON.stringify(D))}catch(e){toast('No se pudo guardar');return}
+    S.rec=S.rec.filter(x=>x!==r);save();render();try{syncAvisos()}catch(e){}
+    toast('📺 «'+nom+'» ya está en Mis suscripciones',3500)},'Pasar')}
 const F_ICO=[{k:'ico',l:'Emoji',half:1,ph:'🏦'},{k:'ins',l:'O letras (máx. 3)',half:1,ph:'CB'},{k:'col',l:'Color de las letras',t:'sel',o:COLORES,half:1,def:'#1e3a8a'},{k:'forma',l:'Forma',t:'sel',o:[['c','Círculo'],['r','Cuadrado redondeado']],half:1}];
 /* Botones de imagen bajo el formulario de icono; devuelve una función que da la imagen elegida */
 /* ---------- Galería de iconos 3D (Fluent Emoji de Microsoft, licencia MIT) ---------- */
