@@ -639,6 +639,7 @@
   $('#maTodo').onclick=async()=>{const L=matPend();if(!L.length||!confirm('¿Marcar como pagado el material de '+L.length+' trabajo(s)?'))return;for(const t of L)await guardar({...t,materialPagado:true,matPagado:Number(t.pagar)||0,materialPagadoEl:Date.now()});toast('🧾 Todo el material pagado');setTimeout(abrirMaterial,250)};
 
   function pintar(){
+    try{ gConciliarMat(); }catch(e){}
     syPintar();
     try{ gMatDeTrabajos(); }catch(e){}
     pintarMaterial(); try{ pintarSeccion(); }catch(e){}
@@ -1513,7 +1514,10 @@
     if(!d.lin.length){toast('Añade al menos un concepto');return}
     const viejo=G.doc.find(x=>x.id===d.id);if(viejo)gAplicarStock(viejo,+1);
     if(!d.num)d.num=gNum(d.tipo,d.fecha);
-    d.desc={};if(d.tipo==='F')d.lin.forEach(l=>{if(l.inv)d.desc[l.inv]=(d.desc[l.inv]||0)+l.q});gAplicarStock(d,-1);
+    d.desc={};if(d.tipo==='F')d.lin.forEach(l=>{if(l.inv)d.desc[l.inv]=(d.desc[l.inv]||0)+l.q});
+    /* lo que ya se descontó al terminar el trabajo no se vuelve a descontar */
+    {const md=d.trab&&gMD()[d.trab];if(md)for(const id in d.desc){d.desc[id]=Math.max(0,d.desc[id]-(md[id]||0));if(!d.desc[id])delete d.desc[id]}}
+    gAplicarStock(d,-1);
     if(viejo)Object.assign(viejo,d);else G.doc.push(d);
     gGuardar();pintar();cerrarCapa('#capaDoc');gVerDoc(d.id);toast(d.tipo==='F'?'🧾 Factura guardada':'📝 Presupuesto guardado')}
   function gNuevoDoc(tipo,cliId,lin,trab){gEditarDoc({id:gid(),tipo,num:'',cli:cliId||'',fecha:isoD(new Date()),iva:num(G.emp.iva===''?21:G.emp.iva),est:tipo==='F'?'pendiente':'borrador',lin:lin||[],notas:'',desc:{},trab:trab||'',ivaModo:G.emp.modoIva||'incluido',pago:G.emp.pago==null?'Transferencia bancaria':G.emp.pago,irpf:num(G.emp.irpf),vence:'',conDto:false,ivaLinea:false})}
@@ -1628,6 +1632,35 @@
     const usados=new Set();for(const t of trabajos)for(const m of gMatsDe(t))usados.add(normN(m.nombre));
     const antes=G.inv.length;G.inv=G.inv.filter(i=>!(i.deTrab&&!num(i.stock)&&!usados.has(normN(i.nom))));
     if(n||G.inv.length!==antes){try{localStorage.setItem(G_LS.inv,JSON.stringify(G.inv))}catch(e){}}return n}
+  /* Al terminar un trabajo, su material se descuenta solo del almacén (y vuelve si lo desmarcas).
+     Se apunta aparte lo descontado por trabajo, para no descontar dos veces (ni al sincronizar ni al facturarlo luego). */
+  const G_MD='gestion_mat_descontado';
+  const MAT_DESDE=Date.parse('2026-12-08T23:00:00Z'); // los trabajos terminados antes de esto no se tocan
+  const gMD=()=>{try{return JSON.parse(localStorage.getItem(G_MD))||{}}catch(e){return {}}};
+  let gConc=false;
+  function gConciliarMat(){
+    if(gConc)return false;try{G.inv;G.doc}catch(e){return false}
+    gConc=true;let cI=false,cM=false;const MD=gMD();
+    try{
+      for(const t of trabajos){
+        const ya=MD[t.id];
+        if(t.completado&&!ya&&(t.completadoEl||0)>=MAT_DESDE){
+          const fact={};G.doc.filter(d=>d.trab===t.id).forEach(d=>Object.entries(d.desc||{}).forEach(([id,q])=>fact[id]=(fact[id]||0)+num(q)));
+          const md={};
+          for(const m of gMatsDe({...t,completado:false})){if(!m||!m.nombre)continue;const i=gInvDe(m.nombre);if(!i)continue;md[i.id]=(md[i.id]||0)+(num(m.cant)||1)}
+          for(const id in md){const q=Math.max(0,md[id]-(fact[id]||0));md[id]=q;const i=G.inv.find(x=>x.id===id);
+            if(i&&q){i.stock=Math.max(0,Math.round((num(i.stock)-q)*1000)/1000);cI=true}}
+          MD[t.id]=md;cM=true;
+          const tot=Object.values(md).reduce((a,b)=>a+b,0);if(tot)setTimeout(()=>toast('📦 Material descontado del almacén'),400);
+        }else if(!t.completado&&ya){
+          for(const id in ya){const i=G.inv.find(x=>x.id===id);if(i&&ya[id]){i.stock=Math.round((num(i.stock)+ya[id])*1000)/1000;cI=true}}
+          delete MD[t.id];cM=true;
+        }
+      }
+      if(cI)localStorage.setItem(G_LS.inv,JSON.stringify(G.inv));
+      if(cM)localStorage.setItem(G_MD,JSON.stringify(MD));
+    }catch(e){}
+    gConc=false;return cI}
   /* lo que piden los trabajos pendientes, sumado por material */
   /* en el mismo orden que la lista de trabajos */
   const gPendOrden=()=>{let L=trabajos.filter(t=>!t.completado&&!t.archivado);try{L=L.sort(porPrioridad)}catch(e){}return L};
@@ -1653,7 +1686,7 @@
       <div class="derecha"><div class="stock"><button type="button" data-g="stock" data-id="${i.id}|-1" aria-label="Quitar uno">−</button><b style="color:${gBajo(i)?'var(--rojo)':'inherit'}">${esc(String(i.stock).replace('.',','))}</b><button type="button" data-g="stock" data-id="${i.id}|1" aria-label="Añadir uno">＋</button></div></div></div>
       <div class="badges">${gBajo(i)?'<span class="badge b-cobrar">⚠️ Hay que reponer</span>':''}${i.min!==''&&i.min!=null?`<span class="badge b-gris">Aviso cuando queden ${esc(String(i.min).replace('.',','))}</span>`:''}</div>
       <div class="botones"><button type="button" class="btn btn-sec btn-peq" data-g="editInv" data-id="${i.id}">✏️ Editar</button><button type="button" class="btn btn-sec btn-peq" data-g="borrarInv" data-id="${i.id}" style="color:var(--rojo)">🗑 Eliminar</button></div></div>`).join('')
-      :`<div class="vacio">${G.inv.length?'Nada coincide.':'Apunta el material que tienes en la furgoneta o en el almacén: tubos, latiguillos, grifos, juntas…<br>Te avisa cuando se acaba y se descuenta solo al facturarlo.'}</div>`}
+      :`<div class="vacio">${G.inv.length?'Nada coincide.':'Apunta el material que tienes en la furgoneta o en el almacén: tubos, latiguillos, grifos, juntas…<br>Te avisa cuando se acaba y se descuenta solo al terminar el trabajo (o al facturarlo).'}</div>`}
   const IF=[{k:'nom',l:'Material'},{k:'ref',l:'Referencia / medida',ph:'Ej.: 1/2" 30 cm'},{k:'prov',l:'Tienda / proveedor'},{k:'stock',l:'Cantidad que tienes',t:'num'},{k:'min',l:'Avisarme cuando queden',t:'num',ph:'Ej.: 2'},{k:'coste',l:'Precio de compra (€)',t:'num',ph:'0,00'},{k:'pvp',l:'Precio al cliente sin IVA (€)',t:'num',ph:'0,00'}];
   function gFormInv(i){const nuevo=!i;i=i||{stock:0,min:'',coste:'',pvp:''};gForm(nuevo?'Apuntar material':'Editar material',IF,i,v=>{if(!v.nom){toast('Pon el nombre del material');return}if(v.stock==='')v.stock=0;
     if(nuevo)G.inv.push(Object.assign({id:gid()},v));else Object.assign(i,v);cerrarCapa('#capaGForm');gGuardar('inv');toast('Material guardado')})}
