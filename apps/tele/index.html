@@ -162,26 +162,28 @@ async function epgCorta(id){const acc=C();if(acc.tipo==='demo')return DEMO.epg(i
 const hhmm=t=>new Date(t).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
 
 /* ---------- VPN (AdGuard VPN u otra): ver si está activa y abrirla sin salir de aquí ---------- */
-const VPN_PKG='com.adguard.vpn';
+/* VPN que se pueden abrir desde aquí (las que estén instaladas) */
+const VPNS=[['com.adguard.vpn','AdGuard VPN'],['com.psiphon3.subscription','Psiphon Pro'],['com.psiphon3','Psiphon']];
+const vpnInst=()=>VPNS.filter(([p])=>{try{return NAT.instalada(p)}catch(e){return false}});
 const vpnOn=()=>{try{return NAT&&NAT.vpnActiva?!!NAT.vpnActiva():null}catch(e){return null}};
 function pintaVpn(){const h=$('header');if(!h||!NAT||!NAT.vpnActiva)return;let b=$('#vpnB');if(!b){b=document.createElement('button');b.id='vpnB';b.className='f';b.style.cssText='flex:none;padding:7px 12px;border-radius:99px;font-weight:800;font-size:13px;margin-left:8px';b.onclick=()=>vpnHoja();h.insertBefore(b,$('#reloj')||null)}
   const on=vpnOn();b.textContent=on?'🛡️ VPN activa':'⚠️ Sin VPN';b.style.background=on?'rgba(34,197,94,.18)':'rgba(255,77,79,.2)';b.style.color=on?'#86efac':'#fca5a5'}
 setInterval(()=>{if(!document.hidden)pintaVpn()},5000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(pintaVpn,600)});
-function abrirVpn(){if(!NAT)return;let ok=false;try{ok=NAT.abrirApp(VPN_PKG)}catch(e){}
-  if(!ok)toast('No encuentro AdGuard VPN en este aparato',3500);else toast('Actívala y vuelve con Atrás',3000)}
-function vpnHoja(despues){const on=vpnOn(),inst=(()=>{try{return NAT.instalada(VPN_PKG)}catch(e){return false}})();
+function abrirVpn(pkg){if(!NAT)return;let ok=false;try{ok=NAT.abrirApp(pkg)}catch(e){}
+  if(!ok)toast('No encuentro esa VPN en este aparato',3500);else{S.cfg.vpnUlt=pkg;save();toast('Actívala y vuelve con Atrás',3000)}}
+function vpnHoja(despues){const on=vpnOn(),L=vpnInst().sort((a,b)=>(b[0]===S.cfg.vpnUlt)-(a[0]===S.cfg.vpnUlt));
   const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.7);display:grid;place-items:center;padding:20px';
   d.innerHTML=`<div class="card" style="max-width:520px;width:100%;margin:0"><h3 style="font-size:22px">${on?'🛡️ La VPN está activa':'⚠️ No tienes la VPN activa'}</h3>
-    <p>${on?'Tu conexión va por la VPN.':'Actívala en AdGuard VPN y vuelve con el botón Atrás: la app sigue donde estabas.'}</p>
-    <div class="brow" style="margin-top:14px">${inst?`<button class="btn pri f" id="vA">${on?'Abrir AdGuard VPN':'Activar AdGuard VPN'}</button>`:'<p style="color:var(--mut)">AdGuard VPN no está instalada en este aparato.</p>'}${despues&&!on?'<button class="btn sec f" id="vSeg">Ver sin VPN</button>':''}<button class="btn sec f" id="vC">${despues&&!on?'Cancelar':'Cerrar'}</button></div>
-    <p style="font-size:13px;margin-top:14px">Truco: en los ajustes de Android, «VPN siempre activada» para AdGuard VPN hace que esté siempre puesta sola. <button class="f" id="vAj" style="color:var(--pri2);font-weight:700;padding:0">Abrir ajustes de VPN</button></p>
+    <p>${on?'Tu conexión va por la VPN.':'Elige cuál activar y vuelve con el botón Atrás: la app sigue donde estabas.'}</p>
+    <div class="brow" style="margin-top:14px">${L.length?L.map(([p,n],i)=>`<button class="btn ${i?'sec':'pri'} f" data-vpn="${p}">${on?'Abrir ':'🛡️ '}${n}</button>`).join(''):'<p style="color:var(--mut)">No hay ninguna VPN instalada (AdGuard VPN o Psiphon).</p>'}${despues&&!on?'<button class="btn sec f" id="vSeg">Ver sin VPN</button>':''}<button class="btn sec f" id="vC">${despues&&!on?'Cancelar':'Cerrar'}</button></div>
+    <p style="font-size:13px;margin-top:14px">Truco: en los ajustes de Android, «VPN siempre activada» para tu VPN hace que esté siempre puesta sola. <button class="f" id="vAj" style="color:var(--pri2);font-weight:700;padding:0">Abrir ajustes de VPN</button></p>
     <label style="display:flex;gap:10px;align-items:center;margin-top:8px;font-size:14px"><input type="checkbox" id="vAv" style="width:20px;height:20px"${S.cfg.vpnAviso!==false?' checked':''}> Avisarme antes de ver algo si la VPN no está activa</label></div>`;
   document.body.appendChild(d);const cerrarV=()=>d.remove();
-  if(d.querySelector('#vA'))d.querySelector('#vA').onclick=()=>{cerrarV();if(despues&&!on)vpnEsperar=despues;abrirVpn()};
+  d.querySelectorAll('[data-vpn]').forEach(b=>b.onclick=()=>{cerrarV();if(despues&&!on)vpnEsperar=despues;abrirVpn(b.dataset.vpn)});
   if(d.querySelector('#vSeg'))d.querySelector('#vSeg').onclick=()=>{cerrarV();despues()};
   d.querySelector('#vC').onclick=cerrarV;d.querySelector('#vAj').onclick=()=>{try{NAT.ajustesVpn()}catch(e){}};
   d.querySelector('#vAv').onchange=e=>{S.cfg.vpnAviso=e.target.checked;save()};
-  setTimeout(()=>{const f=d.querySelector('#vA')||d.querySelector('#vC');f&&f.focus()},50)}
+  setTimeout(()=>{const f=d.querySelector('[data-vpn]')||d.querySelector('#vC');f&&f.focus()},50)}
 /* al volver de AdGuard con la VPN ya puesta, se reproduce lo que habías elegido */
 let vpnEsperar=null;
 document.addEventListener('visibilitychange',()=>{if(document.hidden||!vpnEsperar)return;const f=vpnEsperar;setTimeout(()=>{if(vpnOn()){vpnEsperar=null;toast('🛡️ VPN activa');f()}},1200)});
