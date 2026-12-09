@@ -161,10 +161,36 @@ async function epgCorta(id){const acc=C();if(acc.tipo==='demo')return DEMO.epg(i
   try{const r=await api(acc,'action=get_short_epg&stream_id='+id+'&limit=2');const l=(r&&r.epg_listings||[]).map(e=>({t:b64(e.title),d:b64(e.description),ini:(+e.start_timestamp||Date.parse(e.start)/1000)*1000,fin:(+e.stop_timestamp||Date.parse(e.end)/1000)*1000}));M[k]={t:Date.now(),l};return l}catch(e){return []}}
 const hhmm=t=>new Date(t).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
 
+/* ---------- VPN (AdGuard VPN u otra): ver si está activa y abrirla sin salir de aquí ---------- */
+const VPN_PKG='com.adguard.vpn';
+const vpnOn=()=>{try{return NAT&&NAT.vpnActiva?!!NAT.vpnActiva():null}catch(e){return null}};
+function pintaVpn(){const h=$('header');if(!h||!NAT||!NAT.vpnActiva)return;let b=$('#vpnB');if(!b){b=document.createElement('button');b.id='vpnB';b.className='f';b.style.cssText='flex:none;padding:7px 12px;border-radius:99px;font-weight:800;font-size:13px;margin-left:8px';b.onclick=()=>vpnHoja();h.insertBefore(b,$('#reloj')||null)}
+  const on=vpnOn();b.textContent=on?'🛡️ VPN activa':'⚠️ Sin VPN';b.style.background=on?'rgba(34,197,94,.18)':'rgba(255,77,79,.2)';b.style.color=on?'#86efac':'#fca5a5'}
+setInterval(()=>{if(!document.hidden)pintaVpn()},5000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(pintaVpn,600)});
+function abrirVpn(){if(!NAT)return;let ok=false;try{ok=NAT.abrirApp(VPN_PKG)}catch(e){}
+  if(!ok)toast('No encuentro AdGuard VPN en este aparato',3500);else toast('Actívala y vuelve con Atrás',3000)}
+function vpnHoja(despues){const on=vpnOn(),inst=(()=>{try{return NAT.instalada(VPN_PKG)}catch(e){return false}})();
+  const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.7);display:grid;place-items:center;padding:20px';
+  d.innerHTML=`<div class="card" style="max-width:520px;width:100%;margin:0"><h3 style="font-size:22px">${on?'🛡️ La VPN está activa':'⚠️ No tienes la VPN activa'}</h3>
+    <p>${on?'Tu conexión va por la VPN.':'Actívala en AdGuard VPN y vuelve con el botón Atrás: la app sigue donde estabas.'}</p>
+    <div class="brow" style="margin-top:14px">${inst?`<button class="btn pri f" id="vA">${on?'Abrir AdGuard VPN':'Activar AdGuard VPN'}</button>`:'<p style="color:var(--mut)">AdGuard VPN no está instalada en este aparato.</p>'}${despues&&!on?'<button class="btn sec f" id="vSeg">Ver sin VPN</button>':''}<button class="btn sec f" id="vC">${despues&&!on?'Cancelar':'Cerrar'}</button></div>
+    <p style="font-size:13px;margin-top:14px">Truco: en los ajustes de Android, «VPN siempre activada» para AdGuard VPN hace que esté siempre puesta sola. <button class="f" id="vAj" style="color:var(--pri2);font-weight:700;padding:0">Abrir ajustes de VPN</button></p>
+    <label style="display:flex;gap:10px;align-items:center;margin-top:8px;font-size:14px"><input type="checkbox" id="vAv" style="width:20px;height:20px"${S.cfg.vpnAviso!==false?' checked':''}> Avisarme antes de ver algo si la VPN no está activa</label></div>`;
+  document.body.appendChild(d);const cerrarV=()=>d.remove();
+  if(d.querySelector('#vA'))d.querySelector('#vA').onclick=()=>{cerrarV();if(despues&&!on)vpnEsperar=despues;abrirVpn()};
+  if(d.querySelector('#vSeg'))d.querySelector('#vSeg').onclick=()=>{cerrarV();despues()};
+  d.querySelector('#vC').onclick=cerrarV;d.querySelector('#vAj').onclick=()=>{try{NAT.ajustesVpn()}catch(e){}};
+  d.querySelector('#vAv').onchange=e=>{S.cfg.vpnAviso=e.target.checked;save()};
+  setTimeout(()=>{const f=d.querySelector('#vA')||d.querySelector('#vC');f&&f.focus()},50)}
+/* al volver de AdGuard con la VPN ya puesta, se reproduce lo que habías elegido */
+let vpnEsperar=null;
+document.addEventListener('visibilitychange',()=>{if(document.hidden||!vpnEsperar)return;const f=vpnEsperar;setTimeout(()=>{if(vpnOn()){vpnEsperar=null;toast('🛡️ VPN activa');f()}},1200)});
+
 /* ---------- Reproducir ---------- */
 let reproduciendo=null;
-function reproducir(lista,i,tipo,pos,meta){
+function reproducir(lista,i,tipo,pos,meta,sinMirar){
   if(!NAT){toast('Para ver la tele instala la app en el móvil o en la tele Android',3500);return}
+  if(!sinMirar&&S.cfg.vpnAviso!==false&&vpnOn()===false){vpnHoja(()=>reproducir(lista,i,tipo,pos,meta,true));return}
   reproduciendo={lista,tipo,meta};
   NAT.reproducir(JSON.stringify({tipo,i,pos:pos||0,lista:lista.map(x=>({id:x.id,n:x.n,u:x.u,sub:x.sub||''}))}))}
 window.__teleFin=r=>{const R=reproduciendo;reproduciendo=null;if(!R||!r||R.tipo!=='vod')return;const m=R.meta||{};
@@ -400,7 +426,7 @@ function vNueva(){const primera=!S.cuentas.length;
   if($('#nVolver'))$('#nVolver').onclick=()=>{V.vista='ajustes';render()};
   setTimeout(()=>$('#nUrl').focus(),100)}
 
-function render(){pintaNav();if(!C()||V.vista==='nueva'){vNueva();return}
+function render(){pintaNav();pintaVpn();if(!C()||V.vista==='nueva'){vNueva();return}
   const top=V.pila[V.pila.length-1];if(top){if(top.t==='peli')vPeli(top.it);else vSerie(top.it);scrollTo(0,0);return}
   ({inicio:vInicio,live:vLive,vod:()=>vCatalogo('vod'),series:()=>vCatalogo('series'),fav:vFav,buscar:vBuscar,ajustes:vAjustes}[V.vista]||vInicio)()}
 window.atrasApp=()=>{if(V.pila.length){V.pila.pop();render();return true}if(V.vista!=='inicio'&&C()){V.vista='inicio';render();return true}return false};

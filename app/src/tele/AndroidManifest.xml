@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- para poder abrir AdGuard VPN desde Mi Tele -->
+    <queries>
+        <package android:name="com.adguard.vpn" />
+    </queries>
     <application>
         <!-- Reproductor a pantalla completa de Mi Tele -->
         <activity

@@ -29,6 +29,49 @@ public class Tele {
         });
     }
 
+    /** ¿Hay una VPN conectada ahora mismo (AdGuard u otra)? */
+    @JavascriptInterface
+    public boolean vpnActiva() {
+        try {
+            android.net.ConnectivityManager cm = (android.net.ConnectivityManager) act.getSystemService(android.content.Context.CONNECTIVITY_SERVICE);
+            if (android.os.Build.VERSION.SDK_INT >= 23) {
+                android.net.Network n = cm.getActiveNetwork();
+                android.net.NetworkCapabilities c = n == null ? null : cm.getNetworkCapabilities(n);
+                if (c != null && c.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN)) return true;
+            }
+            for (android.net.Network n : cm.getAllNetworks()) {
+                android.net.NetworkCapabilities c = cm.getNetworkCapabilities(n);
+                if (c != null && c.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN)) return true;
+            }
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
+    /** ¿Está instalada esa app? */
+    @JavascriptInterface
+    public boolean instalada(String pkg) {
+        try { act.getPackageManager().getPackageInfo(pkg, 0); return true; } catch (Throwable t) { return false; }
+    }
+
+    /** Abre otra app (p. ej. AdGuard VPN) para activarla y volver. */
+    @JavascriptInterface
+    public boolean abrirApp(String pkg) {
+        try {
+            Intent i = act.getPackageManager().getLaunchIntentForPackage(pkg);
+            if (i == null) i = act.getPackageManager().getLeanbackLaunchIntentForPackage(pkg);
+            if (i == null) return false;
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            act.startActivity(i);
+            return true;
+        } catch (Throwable t) { return false; }
+    }
+
+    /** Abre los ajustes de VPN de Android (para poner «VPN siempre activada»). */
+    @JavascriptInterface
+    public void ajustesVpn() {
+        try { act.startActivity(new Intent(android.provider.Settings.ACTION_VPN_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Throwable ignored) {}
+    }
+
     /** Lo llama el reproductor al cerrarse: {id, pos, dur, i} */
     static void fin(JSONObject r) {
         final WebView w = webRef;
