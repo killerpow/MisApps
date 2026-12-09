@@ -31,6 +31,26 @@ main{padding:6px 18px 40px;max-width:1500px;margin:0 auto}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 20px;border-radius:12px;font-weight:800;background:var(--ink);color:#000;min-height:48px}
 .btn.sec{background:rgba(255,255,255,.14);color:var(--ink)}.btn.pri{background:var(--pri);color:#fff}
 .brow{display:flex;gap:10px;flex-wrap:wrap}
+/* inicio estilo centro multimedia: menú grande a la izquierda y vista previa de cada sección */
+.hbg{position:fixed;inset:0;z-index:-1;background:#07070c center/cover;transition:background-image .6s}
+.hbg::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 75% 30%,rgba(7,7,12,.35),rgba(7,7,12,.92) 70%),linear-gradient(90deg,rgba(7,7,12,.97) 0%,rgba(7,7,12,.75) 38%,rgba(7,7,12,.35) 100%)}
+.reloj{margin-left:auto;text-align:right;line-height:1.1}.reloj b{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}.reloj span{display:block;color:var(--mut);font-size:13px}.reloj span::first-letter{text-transform:uppercase}
+.home{display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:34px;min-height:calc(100vh - 150px);align-items:center;padding:8px 0 10px}
+.hmenu{display:flex;flex-direction:column;gap:6px}
+.hm{display:flex;align-items:center;gap:16px;padding:10px 16px;border-radius:18px;text-align:left;color:#cfcfdc;transition:background .15s,color .15s}
+.hm img{width:54px;height:54px;flex:none;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5));transition:transform .15s}
+.hm b{font-size:24px;font-weight:800;letter-spacing:-.01em;display:block;line-height:1.1}.hm small{color:var(--mut);font-size:13.5px;font-weight:600}
+.hm.on,.hm:focus{background:linear-gradient(90deg,rgba(255,77,79,.95),rgba(255,122,69,.85));color:#fff;outline:none;transform:none}
+.hm.on small,.hm:focus small{color:#ffe7df}.hm.on img,.hm:focus img{transform:scale(1.12)}
+.hprev{min-height:380px;display:flex;flex-direction:column;justify-content:center}
+.hprev h1{font-size:clamp(30px,4.2vw,52px);margin:0 0 6px;letter-spacing:-.02em;line-height:1.05}
+.hprev .lead{color:#d4d4de;font-size:17px;margin:0 0 18px;max-width:640px}
+.hprev .strip{padding-bottom:4px}
+.mini{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.mini .ch{width:auto;min-width:230px;flex:1 1 230px;max-width:340px;margin:0;background:rgba(18,18,27,.85)}
+.stat{display:flex;gap:26px;flex-wrap:wrap;margin:0 0 18px}.stat div{font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;font-weight:700}.stat b{display:block;font-size:30px;color:var(--ink);letter-spacing:0}
+@media (max-width:760px){.home{grid-template-columns:1fr;gap:14px;min-height:0}.hmenu{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+ .hm{flex-direction:column;align-items:flex-start;gap:8px;padding:14px;background:rgba(28,28,40,.85);border-radius:18px}.hm img{width:46px;height:46px}.hm b{font-size:18px}.hprev{display:none}.reloj b{font-size:20px}}
 /* filas */
 .row{margin:0 0 24px}.row h2{font-size:19px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
 .strip{display:flex;gap:14px;overflow-x:auto;padding:6px 4px 10px;scroll-snap-type:x proximity;scrollbar-width:none}.strip::-webkit-scrollbar{display:none}
@@ -178,39 +198,67 @@ const enfocar=()=>setTimeout(()=>{const f=document.querySelector('main .f');if(f
 /* ---------- Vistas ---------- */
 let V={vista:'inicio',pila:[],catLive:null,catVod:null,catSer:null,q:''};
 const TABS=[['inicio','Inicio'],['live','TV en directo'],['vod','Películas'],['series','Series'],['fav','Mi lista'],['buscar','🔍 Buscar'],['ajustes','⚙️']];
-function pintaNav(){$('#nav').innerHTML=C()?TABS.map(([k,t])=>`<button class="f${V.vista===k&&!V.pila.length?' on':''}" data-tab="${k}">${t}</button>`).join(''):''}
+function pintaNav(){const ini=C()&&V.vista==='inicio'&&!V.pila.length;
+  $('#nav').innerHTML=C()&&!ini?TABS.map(([k,t])=>`<button class="f${V.vista===k&&!V.pila.length?' on':''}" data-tab="${k}">${t}</button>`).join(''):'';
+  let r=$('#reloj');if(ini&&!r){r=document.createElement('div');r.id='reloj';r.className='reloj';$('header').appendChild(r)}if(r)r.hidden=!ini;pintaReloj();
+  const hb=$('.hbg');if(hb&&!ini)hb.style.backgroundImage=''}
+function pintaReloj(){const r=$('#reloj');if(!r||r.hidden)return;const d=new Date();r.innerHTML=`<b>${d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}</b><span>${d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})}</span>`}
+setInterval(pintaReloj,20000);
 $('#nav').onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;V.vista=b.dataset.tab;V.pila=[];render();scrollTo(0,0)};
 const carga=t=>{$('#main').innerHTML=`<div class="vacio"><span class="spin"></span><p>${esc(t||'Cargando…')}</p></div>`};
 const fallo=e=>{$('#main').innerHTML=`<div class="vacio"><div class="e">📡</div><p>${esc(e&&e.message||'No se pudo cargar')}</p><button class="btn f" onclick="location.reload()">Reintentar</button></div>`;enfocar()};
 const poster=(it,o)=>{o=o||{};const h=S.hist[o.key||''];return `<button class="po f${o.ancho?' ancho':''}" data-${it.kind==='series'?'serie':it.kind==='vod'?'peli':'canal'}="${esc(it.id)}"${o.extra||''}><span class="im" style="${bg(it.img)}">${it.img?'':it.kind==='series'?'📺':'🎬'}${it.rating?`<span class="rt">★ ${(+it.rating).toFixed(1)}</span>`:''}${h&&h.dur?`<span class="pg"><i style="width:${Math.min(100,h.pos/h.dur*100)}%"></i></span>`:''}</span><b>${esc(it.name)}</b>${o.sub?`<span>${esc(o.sub)}</span>`:''}</button>`};
 
-async function vInicio(){carga();
-  try{const vc=await cats('vod'),sc=await cats('series');
-    const pelis=vc[0]?(await items('vod',vc[0].id)).slice().sort((a,b)=>(b.added||0)-(a.added||0)):[];
-    const series=sc[0]?(await items('series',sc[0].id)).slice(0,30):[];
-    const hero=pelis.find(p=>p.img)||series.find(s=>s.img);let hinfo=null;
-    if(hero&&hero.kind==='vod')hinfo=await infoPeli(hero).catch(()=>null);
-    const seguir=Object.entries(S.hist).filter(([k,h])=>k!=='ult_canal'&&h.dur).sort((a,b)=>b[1].t-a[1].t).slice(0,20);
-    const favs=Object.values(S.fav).sort((a,b)=>b.t-a.t),uc=S.hist.ult_canal;
-    let h='';
-    if(hero){const I=hinfo||hero;h+=`<section class="hero" style="${bg(I.back||I.img)}"><div class="tx"><small>${hero.kind==='vod'?'Película destacada':'Serie destacada'}</small><h1>${esc(hero.name)}</h1>
-      <div class="meta">${I.rating?`<span class="st">★ ${(+I.rating).toFixed(1)}</span>`:''}${I.year?`<span>${esc(I.year)}</span>`:''}${I.genre?`<span>${esc(I.genre)}</span>`:''}${I.dur?`<span>${esc(I.dur)}</span>`:''}</div>
-      ${I.plot?`<p>${esc(I.plot)}</p>`:''}<div class="brow"><button class="btn f" data-heroplay>▶ Ver ahora</button><button class="btn sec f" data-heroinfo>ℹ Más información</button>${I.trailer?'<button class="btn sec f" data-herotr>🎬 Tráiler</button>':''}</div></div></section>`}
-    if(uc)h+=`<div class="row"><h2>📺 Volver al canal</h2><div class="strip"><button class="ch f" data-ultcanal style="max-width:420px"><span class="lg" style="${bg(uc.img)}">${uc.img?'':'📺'}</span><span class="tx"><b>${esc(uc.name)}</b><span>Último canal que viste</span></span><span style="font-size:22px">▶</span></button></div></div>`;
-    if(seguir.length)h+=`<div class="row"><h2>⏯ Seguir viendo</h2><div class="strip">${seguir.map(([k,x])=>poster({kind:x.kind,id:x.kind==='series'?x.sid:x.id,name:x.name,img:x.img},{key:k,ancho:true,sub:'Quedan '+mmss(x.dur-x.pos),extra:` data-seguir="${esc(k)}"`})).join('')}</div></div>`;
-    if(favs.length)h+=`<div class="row"><h2>⭐ Mi lista</h2><div class="strip">${favs.map(x=>poster(x)).join('')}</div></div>`;
-    if(pelis.length)h+=`<div class="row"><h2>🎬 Últimas películas · ${esc(vc[0].name)}</h2><div class="strip">${pelis.slice(0,30).map(x=>poster(x,{key:'v'+x.id})).join('')}</div></div>`;
-    if(series.length)h+=`<div class="row"><h2>📺 Series · ${esc(sc[0].name)}</h2><div class="strip">${series.map(x=>poster(x)).join('')}</div></div>`;
-    for(const c of vc.slice(1,4)){const L=(await items('vod',c.id)).slice(0,24);if(L.length)h+=`<div class="row"><h2>${esc(c.name)}</h2><div class="strip">${L.map(x=>poster(x,{key:'v'+x.id})).join('')}</div></div>`}
-    $('#main').innerHTML=h||'<div class="vacio"><div class="e">📺</div><p>Tu lista no tiene películas ni series. Mira «TV en directo».</p></div>';
-    const m=$('#main');
-    if(hero){const ir=()=>{V.pila.push({t:hero.kind==='vod'?'peli':'serie',it:hero});render()};
-      if(m.querySelector('[data-heroinfo]'))m.querySelector('[data-heroinfo]').onclick=ir;
-      m.querySelector('[data-heroplay]').onclick=()=>hero.kind==='vod'?verPeli(hero):ir();
-      if(m.querySelector('[data-herotr]'))m.querySelector('[data-herotr]').onclick=()=>trailer((hinfo||hero).trailer)}
-    if(m.querySelector('[data-ultcanal]'))m.querySelector('[data-ultcanal]').onclick=async()=>{const L=await items('live',uc.cat);const i=Math.max(0,L.findIndex(c=>c.id===uc.id));verCanal(L.length?L:[uc],i)};
-    m.onclick=e=>{const s=e.target.closest('[data-seguir]');if(s){const x=S.hist[s.dataset.seguir];if(x.kind==='vod')verPeli({kind:'vod',id:x.id,name:x.name,img:x.img,ext:x.ext,cat:x.cat});else{V.pila.push({t:'serie',it:{kind:'series',id:x.sid,name:x.name.split(' · ')[0],img:x.img}});render()}return}clicPoster(e)};
-    enfocar()}catch(e){fallo(e)}}
+/* ---------- Inicio: menú grande de secciones (como un centro multimedia) con vista previa de cada una ---------- */
+const SECC=[['live','tv','TV en directo'],['vod','pelis','Películas'],['series','series','Series'],['fav','fav','Mi lista'],['buscar','buscar','Buscar'],['ajustes','ajustes','Ajustes']];
+let hSel='live',hTimer;
+async function vInicio(){
+  if(!$('.hbg')){const d=document.createElement('div');d.className='hbg';document.body.prepend(d)}
+  const seguir=Object.entries(S.hist).filter(([k,h])=>k!=='ult_canal'&&h.dur).sort((a,b)=>b[1].t-a[1].t).slice(0,20);
+  $('#main').innerHTML=`<section class="home"><div class="hmenu">${SECC.map(([k,ic,t])=>`<button class="hm f${k===hSel?' on':''}" data-sec="${k}"><img src="iconos/${ic}.webp" alt=""><span><b>${t}</b><small data-cnt="${k}">&nbsp;</small></span></button>`).join('')}</div><div class="hprev" id="hprev"></div></section>
+    ${seguir.length?`<div class="row"><h2>⏯ Seguir viendo</h2><div class="strip">${seguir.map(([k,x])=>poster({kind:x.kind,id:x.kind==='series'?x.sid:x.id,name:x.name,img:x.img},{key:k,ancho:true,sub:'Quedan '+mmss(x.dur-x.pos),extra:` data-seguir="${esc(k)}"`})).join('')}</div></div>`:''}
+    <div id="hmovil"></div>`;
+  const m=$('#main');
+  m.querySelectorAll('.hm').forEach(b=>{b.addEventListener('focus',()=>{if(hSel===b.dataset.sec)return;hSel=b.dataset.sec;m.querySelectorAll('.hm').forEach(x=>x.classList.toggle('on',x===b));clearTimeout(hTimer);hTimer=setTimeout(previa,180)});
+    b.onclick=()=>{V.vista=b.dataset.sec;V.pila=[];render();scrollTo(0,0)}});
+  m.onclick=e=>{const s=e.target.closest('[data-seguir]');if(s){const x=S.hist[s.dataset.seguir];if(x.kind==='vod')verPeli({kind:'vod',id:x.id,name:x.name,img:x.img,ext:x.ext,cat:x.cat});else{V.pila.push({t:'serie',it:{kind:'series',id:x.sid,name:x.name.split(' · ')[0],img:x.img}});render()}return}
+    const uc=e.target.closest('[data-ultcanal]');if(uc){volverCanal();return}const fc=e.target.closest('[data-fcanal]');if(fc){const L=Object.values(S.fav).filter(f=>f.kind==='live');verCanal(L,+fc.dataset.fcanal);return}
+    const go=e.target.closest('[data-ir]');if(go){V.vista=go.dataset.ir;V.pila=[];render();return}clicPoster(e)};
+  setTimeout(()=>{const b=m.querySelector('.hm.on');b&&b.focus({preventScroll:true})},60);
+  previa();contar();fondo();
+  if(innerWidth<=760)movil()}
+async function volverCanal(){const uc=S.hist.ult_canal;if(!uc)return;const L=await items('live',uc.cat).catch(()=>[]);const i=Math.max(0,L.findIndex(c=>c.id===uc.id));verCanal(L.length?L:[uc],i)}
+/* números bajo cada sección */
+async function contar(){const put=(k,t)=>{const e=document.querySelector(`[data-cnt="${k}"]`);if(e)e.textContent=t};
+  const F=Object.values(S.fav);put('fav',F.length?F.length+' guardado'+(F.length===1?'':'s'):'Tus favoritos');put('buscar','Canales, películas y series');put('ajustes',(C()||{}).nom||'');
+  try{const c=await cats('live');put('live',c.length+' categorías')}catch(e){put('live','')}
+  try{const c=await cats('vod');put('vod',c.length+' categorías')}catch(e){put('vod','')}
+  try{const c=await cats('series');put('series',c.length+' categorías')}catch(e){put('series','')}}
+/* fondo: la imagen grande de una película */
+async function fondo(){try{const vc=await cats('vod');if(!vc[0])return;const L=(await items('vod',vc[0].id)).filter(x=>x.img);if(!L.length)return;
+  const p=L[Math.floor(Math.random()*Math.min(10,L.length))],I=await infoPeli(p).catch(()=>p),hb=$('.hbg');if(hb&&V.vista==='inicio'&&!V.pila.length)hb.style.backgroundImage=`url('${String(I.back||I.img).replace(/'/g,'%27')}')`}catch(e){}}
+async function previa(){const P=$('#hprev');if(!P)return;const k=hSel,tit={live:'TV en directo',vod:'Películas',series:'Series',fav:'Mi lista',buscar:'Buscar',ajustes:'Ajustes'}[k];
+  P.innerHTML=`<h1>${tit}</h1><p class="lead"><span class="spin" style="width:20px;height:20px"></span></p>`;
+  try{let h='';
+    if(k==='live'){const cs=await cats('live'),uc=S.hist.ult_canal,F=Object.values(S.fav).filter(f=>f.kind==='live');let ahora='';
+      if(uc&&C().tipo!=='m3u'){const g=await epgCorta(uc.id);if(g[0])ahora=`<em>Ahora:</em> ${esc(g[0].t)}`}
+      h=`<div class="stat"><div><b>${cs.length}</b>categorías</div>${F.length?`<div><b>${F.length}</b>favoritos</div>`:''}</div><p class="lead">Canales en directo con la guía de lo que están echando ahora y después.</p>
+        <div class="mini">${uc?`<button class="ch f" data-ultcanal><span class="lg" style="${bg(uc.img)}">${uc.img?'':'📺'}</span><span class="tx"><b>${esc(uc.name)}</b><span>${ahora||'Volver al último canal'}</span></span><span>▶</span></button>`:''}
+        ${F.slice(0,5).map((c,i)=>`<button class="ch f" data-fcanal="${i}"><span class="lg" style="${bg(c.img)}">${c.img?'':'📺'}</span><span class="tx"><b>${esc(c.name)}</b><span>⭐ Favorito</span></span><span>▶</span></button>`).join('')}</div>
+        <div class="brow"><button class="btn pri f" data-ir="live">Ver todos los canales</button></div>`}
+    else if(k==='vod'||k==='series'){const cs=await cats(k);const L=cs[0]?(await items(k,cs[0].id)).slice().sort((a,b)=>(b.added||0)-(a.added||0)).slice(0,14):[];
+      h=`<div class="stat"><div><b>${cs.length}</b>categorías</div>${cs[0]?`<div><b>${(await items(k,cs[0].id)).length}</b>en ${esc(cs[0].name)}</div>`:''}</div>
+        <p class="lead">${k==='vod'?'Con sinopsis, reparto, tráiler y «seguir viendo» donde lo dejaste.':'Por temporadas y episodios, recordando el último que viste.'}</p>
+        ${L.length?`<div class="strip">${L.map(x=>poster(x,{key:'v'+x.id})).join('')}</div>`:''}<div class="brow" style="margin-top:8px"><button class="btn pri f" data-ir="${k}">Ver ${k==='vod'?'todas las películas':'todas las series'}</button></div>`}
+    else if(k==='fav'){const F=Object.values(S.fav).sort((a,b)=>b.t-a.t);
+      h=F.length?`<p class="lead">Lo que has marcado con ☆.</p><div class="strip">${F.filter(x=>x.kind!=='live').slice(0,14).map(x=>poster(x)).join('')||''}</div><div class="brow" style="margin-top:8px"><button class="btn pri f" data-ir="fav">Abrir Mi lista</button></div>`:'<p class="lead">Aún no tienes nada guardado. Pulsa ☆ en un canal, película o serie y aparecerá aquí.</p>'}
+    else if(k==='buscar')h=`<p class="lead">Escribe el nombre de un canal, una película o una serie y lo busco en toda tu lista.</p><div class="brow"><button class="btn pri f" data-ir="buscar">🔍 Buscar</button></div>`;
+    else{const acc=C();h=`<p class="lead">Lista en uso: <b>${esc(acc.nom)}</b>${acc.caduca?` · caduca el ${esc(acc.caduca)}`:''}</p><p class="lead" style="color:var(--mut)">Cambia o añade listas, pon un PIN para ocultar lo de adultos y mira cómo usar el mando.</p><div class="brow"><button class="btn pri f" data-ir="ajustes">Abrir ajustes</button></div>`}
+    if(hSel===k&&$('#hprev'))$('#hprev').innerHTML=`<h1>${tit}</h1>`+h}catch(e){if($('#hprev'))$('#hprev').innerHTML=`<h1>${tit}</h1><p class="lead">${esc(e.message)}</p>`}}
+/* en el móvil, debajo de las secciones: últimas películas y series */
+async function movil(){try{const out=[];for(const k of ['vod','series']){const cs=await cats(k);if(!cs[0])continue;const L=(await items(k,cs[0].id)).slice(0,20);
+    if(L.length)out.push(`<div class="row"><h2>${k==='vod'?'🎬 Últimas películas':'🍿 Series'}</h2><div class="strip">${L.map(x=>poster(x,{key:'v'+x.id})).join('')}</div></div>`)}
+  const h=$('#hmovil');if(h)h.innerHTML=out.join('')}catch(e){}}
 function clicPoster(e){const p=e.target.closest('[data-peli]'),s=e.target.closest('[data-serie]');
   const busca=(kind,id)=>{for(const k in M)if(k.startsWith('i'+kind+'|')){const x=M[k].find(y=>y.id===id);if(x)return x}return Object.values(S.fav).find(f=>f.kind===kind&&f.id===id)};
   if(p){V.pila.push({t:'peli',it:busca('vod',p.dataset.peli)||{kind:'vod',id:p.dataset.peli}});render()}
