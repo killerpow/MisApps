@@ -177,6 +177,41 @@ public class MainActivity extends Activity {
         handleAction(intent);
     }
 
+    /* ---------- Batería «Sin restricciones»: lo pide la propia app (una ventana y «Permitir») ----------
+       Solo en las apps que mandan avisos, una vez por sesión y como mucho cada 3 días; se puede decir «No volver a preguntar». */
+    private boolean bateriaVista = false, bateriaPendiente = false;
+    private boolean bateriaLibre() {
+        if (Build.VERSION.SDK_INT < 23) return true;
+        android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+        return pm == null || pm.isIgnoringBatteryOptimizations(getPackageName());
+    }
+    private void pedirBateriaSiHaceFalta() {
+        if (bateriaVista || bateriaLibre() || isFinishing()) return;
+        SharedPreferences p = getSharedPreferences("bateria", MODE_PRIVATE);
+        if (p.getBoolean("nunca", false) || System.currentTimeMillis() - p.getLong("ultima", 0) < 3L * 24 * 3600 * 1000) return;
+        if (!hasWindowFocus()) { bateriaPendiente = true; return; }   // hay otra ventana delante (p. ej. el permiso de notificaciones)
+        bateriaVista = true; bateriaPendiente = false;
+        p.edit().putLong("ultima", System.currentTimeMillis()).apply();
+        new AlertDialog.Builder(this)
+                .setTitle("🔋 Para que los avisos lleguen a su hora")
+                .setMessage("Deja que esta app funcione sin restricciones de batería. Si no, el móvil puede retrasar o quitar los avisos cuando la pantalla está apagada.\n\nPulsa «Permitir» y en la siguiente ventana también «Permitir».")
+                .setPositiveButton("Permitir", (d, w) -> {
+                    try {
+                        startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName())));
+                    } catch (Exception e) {
+                        try { startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); } catch (Exception ignored) {}
+                    }
+                })
+                .setNegativeButton("Ahora no", null)
+                .setNeutralButton("No volver a preguntar", (d, w) -> p.edit().putBoolean("nunca", true).apply())
+                .show();
+    }
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus && bateriaPendiente) web.postDelayed(this::pedirBateriaSiHaceFalta, 600);
+    }
+
     private boolean pedidoNotif = false;
     private void pedirPermisoNotificaciones() {
         if (Build.VERSION.SDK_INT < 33 || pedidoNotif) return;
@@ -1080,6 +1115,7 @@ public class MainActivity extends Activity {
         public void programarAviso(String id, double when, String title, String text) {
             pedirPermisoNotificaciones();
             Avisos.programar(MainActivity.this, id, (long) when, title, text);
+            runOnUiThread(() -> web.postDelayed(MainActivity.this::pedirBateriaSiHaceFalta, 1500));
         }
 
         @JavascriptInterface
