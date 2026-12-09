@@ -402,7 +402,8 @@ function leerTicket(lineas){
     nom=f.replace(/\s{2,}/g,' ').replace(/[*_=#|]+/g,'').trim();break}
   nom=nom.replace(/[,;:.\s]+(s\.?\s?l\.?|s\.?\s?a\.?|s\.?l\.?u\.?)$/i,'').trim().slice(0,40);
   /* artículos comprados (como Money Lover): líneas con precio entre la cabecera y el TOTAL */
-  const iniA=Math.max(0,filas.findIndex(f=>f.includes(nom))+1),finA=N.findIndex((n,i)=>i>=iniA&&/\btotal\b|\bart\b|\barticulos?\b|base imp|\biva\b|subtotal|a pagar|efectivo|tarjeta/.test(n));
+  /* el bloque de artículos acaba en el primer TOTAL/IVA/pago que lleve importe (las cabeceras «ARTÍCULO  CANT  IMPORTE» no cuentan) */
+  const iniA=Math.max(0,filas.findIndex(f=>nom&&f.includes(nom))+1),finA=N.findIndex((n,i)=>i>=iniA&&tkNums(filas[i]).length&&/\btotal\b|\bn ?art|base imp|\biva\b|subtotal|a pagar|efectivo|tarjeta|entregado|cambio/.test(n));
   const arts=[];
   filas.slice(iniA,finA<0?filas.length:finA).forEach((f,k)=>{const n=N[iniA+k];
     if(!tkNums(f).length||MAL.test(n)||/descripcion|importe|cant|uds|precio|pvp|op:|caja|nif|cif|descuento|\bdto\b|cupon|cheque|ahorro|promocion|vale\b/.test(n))return;
