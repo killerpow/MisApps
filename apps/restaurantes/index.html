@@ -153,6 +153,7 @@ S.usos = S.usos || {};     // pkg -> n
 S.cats = S.cats || {};     // pkg -> cat elegida
 S.pend = S.pend || [];     // [{n,cat}] restaurantes por instalar
 S.orden = S.orden || 'uso';
+S.logos = S.logos || {};   // pkg -> imagen elegida por ti
 const guardar = () => {
   S.t = Date.now();
   const j = JSON.stringify(S);
@@ -169,6 +170,7 @@ function leerApps() {
 }
 const iconos = {};
 function icono(p) {
+  if (S.logos && S.logos[p]) return S.logos[p];
   if (!L) return '';
   if (!(p in iconos)) { try { iconos[p] = L.icono(p) || ''; } catch (e) { iconos[p] = ''; } }
   return iconos[p];
@@ -234,8 +236,32 @@ function hojaQuitar(t) {
   const p = t.dataset.abrir, n = p ? ((instaladas.find(a => a.p === p) || {}).n || '') : t.dataset.inst;
   abrirHoja(`<h3>${esc(n)}</h3><p class="s">¿Lo quitas de aquí? La app sigue instalada en el móvil; solo deja de salir en esta lista. Puedes volver a ponerla en «Ordenar y quitar».</p>
     <button class="boton" data-${p ? 'quitarya' : 'desapuntarya'}="${esc(p || n)}">🗑 Quitar de la lista</button>
-    ${p ? `<button class="boton sec" data-cambiarcat="${esc(p)}">Cambiar el tipo</button>` : ''}
+    ${p ? `<button class="boton sec" data-logo="${esc(p)}">🖼️ Cambiar el logo</button>${S.logos[p] ? `<button class="boton sec" data-logoquitar="${esc(p)}">↩️ Volver a su logo de siempre</button>` : ''}<button class="boton sec" data-cambiarcat="${esc(p)}">Cambiar el tipo</button>` : ''}
     <button class="boton sec" data-h="cerrar">Cancelar</button>`);
+}
+
+/* Cambiar el logo de un botón por una imagen tuya (de la galería o descargada de internet) */
+let logoInput = null;
+function elegirLogo(p, desdeEditar) {
+  if (!logoInput) { logoInput = document.createElement('input'); logoInput.type = 'file'; logoInput.accept = 'image/*'; logoInput.hidden = true; document.body.appendChild(logoInput); }
+  logoInput.value = '';
+  logoInput.onchange = () => {
+    const f = logoInput.files && logoInput.files[0]; if (!f) return;
+    const url = URL.createObjectURL(f), im = new Image();
+    im.onload = () => {
+      // recorte cuadrado del centro, a 160 px
+      const t = 160, c = document.createElement('canvas'); c.width = c.height = t;
+      const k = Math.min(im.naturalWidth, im.naturalHeight), sx = (im.naturalWidth - k) / 2, sy = (im.naturalHeight - k) / 2;
+      c.getContext('2d').drawImage(im, sx, sy, k, k, 0, 0, t, t);
+      URL.revokeObjectURL(url);
+      S.logos[p] = c.toDataURL('image/png'); guardar();
+      toast('🖼️ Logo cambiado');
+      if (desdeEditar && !$('#hojaVelo').hidden && $('[data-orden]')) hojaEditar(); else cerrarHoja();
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); toast('No he podido leer esa imagen'); };
+    im.src = url;
+  };
+  logoInput.click();
 }
 
 function abrir(p) {
@@ -320,7 +346,7 @@ function hojaEditar() {
     <div class="chips"><button data-orden="uso" class="${S.orden === 'uso' ? 'on' : ''}">⭐ Los que más uso primero</button><button data-orden="az" class="${S.orden === 'az' ? 'on' : ''}">🔤 Alfabético</button></div>
     <h2>Mis restaurantes</h2>
     ${mis.map(r => `<div class="fila">${icono(r.p) ? `<img src="${icono(r.p)}" alt="">` : `<span class="em">${CAT[r.cat].e}</span>`}<div class="x">${esc(r.n)}<small>${CAT[r.cat].e} ${esc(CAT[r.cat].n)}</small></div>
-      <button data-cambiarcat="${esc(r.p)}">Tipo</button><button data-quitar="${esc(r.p)}">Quitar</button></div>`).join('') || '<p class="s">Todavía no tienes ninguno.</p>'}
+      <button data-logo="${esc(r.p)}">Logo</button><button data-cambiarcat="${esc(r.p)}">Tipo</button><button data-quitar="${esc(r.p)}">Quitar</button></div>`).join('') || '<p class="s">Todavía no tienes ninguno.</p>'}
     ${S.pend.length ? `<h2>Por instalar</h2>` + S.pend.map(x => `<div class="fila"><span class="em">${CAT[x.cat] ? CAT[x.cat].e : '🍴'}</span><div class="x">${esc(x.n)}</div><button data-desapuntar="${esc(x.n)}">Quitar</button></div>`).join('') : ''}
     ${ocultos.length ? `<h2>Quitados</h2>` + ocultos.map(a => `<div class="fila"><div class="x">${esc(a.n)}</div><button class="p" data-volver="${esc(a.p)}">Volver a poner</button></div>`).join('') : ''}
     <button class="boton sec" data-h="cerrar">Listo</button>`);
@@ -332,6 +358,8 @@ document.addEventListener('click', e => {
   const d = b.dataset;
   if (lpHecho && (d.abrir || d.inst)) { lpHecho = false; return; }
   if (d.abrir) return abrir(d.abrir);
+  if (d.logo) return elegirLogo(d.logo, !!$('#nuevoN') || !$('[data-quitarya]'));
+  if (d.logoquitar) { delete S.logos[d.logoquitar]; guardar(); toast('Vuelve a tener su logo de siempre'); return cerrarHoja(); }
   if (d.quitarya) { S.oculto[d.quitarya] = true; delete S.extra[d.quitarya]; guardar(); toast('Quitado. Lo puedes volver a poner en «Ordenar y quitar»'); return cerrarHoja(); }
   if (d.desapuntarya) { S.pend = S.pend.filter(x => norm(x.n) !== norm(d.desapuntarya)); guardar(); return cerrarHoja(); }
   if (d.cat && b.parentElement.id === 'chips') { filtro = d.cat; return pintar(); }
