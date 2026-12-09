@@ -17,7 +17,7 @@ import org.json.JSONObject;
 import java.io.ByteArrayOutputStream;
 import java.util.List;
 
-/** Restaurantes: lista las apps instaladas, da su icono y las abre. */
+/** Restaurantes, Streaming y Mi Tele: lista las apps instaladas, da su icono y las abre. */
 public class Lanzador {
     private final Activity act;
 
@@ -30,7 +30,9 @@ public class Lanzador {
         try {
             PackageManager pm = act.getPackageManager();
             Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
-            List<ResolveInfo> L = pm.queryIntentActivities(i, 0);
+            List<ResolveInfo> L = new java.util.ArrayList<>(pm.queryIntentActivities(i, 0));
+            // en Android TV muchas apps solo salen en el menú de la tele
+            try { L.addAll(pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory("android.intent.category.LEANBACK_LAUNCHER"), 0)); } catch (Throwable ignored) {}
             java.util.HashSet<String> vistos = new java.util.HashSet<>();
             for (ResolveInfo r : L) {
                 String p = r.activityInfo.packageName;
@@ -61,6 +63,7 @@ public class Lanzador {
     public boolean abrir(String pkg) {
         try {
             Intent i = act.getPackageManager().getLaunchIntentForPackage(pkg);
+            if (i == null) i = act.getPackageManager().getLeanbackLaunchIntentForPackage(pkg);
             if (i == null) return false;
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             act.startActivity(i);

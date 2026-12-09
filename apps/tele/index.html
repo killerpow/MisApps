@@ -240,15 +240,19 @@ const poster=(it,o)=>{o=o||{};const h=S.hist[o.key||''];return `<button class="p
 /* ---------- Inicio: menú grande de secciones (como un centro multimedia) con vista previa de cada una ---------- */
 const SECC0=[['live','tv','TV en directo'],['vod','pelis','Películas'],['series','series','Series'],['fav','fav','Mi lista'],['buscar','buscar','Buscar'],['ajustes','ajustes','Ajustes']];
 /* accesos directos a otras apps de tele instaladas (se abren y al salir vuelves aquí) */
-const OTRAS=[['com.studio.ottbin','Otra IPTV']];
-const otrasInst=()=>NAT&&NAT.instalada?OTRAS.filter(([p])=>{try{return NAT.instalada(p)}catch(e){return false}}):[];
+/* las eliges tú en Ajustes → «Otras apps de IPTV» (por defecto, la de OTT si la tienes) */
+const LZ=window.Lanzador||null;
+const otrasLista=()=>Array.isArray(S.cfg.otras)?S.cfg.otras:[['com.studio.ottbin','Otra IPTV']];
+const otrasInst=()=>NAT&&NAT.instalada?otrasLista().filter(([p])=>{try{return NAT.instalada(p)}catch(e){return false}}):[];
+const ICOS={};
+function icoApp(p){if(!LZ)return '';if(!(p in ICOS)){try{ICOS[p]=LZ.icono(p)||''}catch(e){ICOS[p]=''}}return ICOS[p]}
 let SECC=SECC0;
 let hSel='live',hTimer;
 async function vInicio(){
-  SECC=SECC0.slice(0,5).concat(otrasInst().map(([p,n])=>['app:'+p,'canal',n]),[SECC0[5]]);
+  SECC=SECC0.slice(0,5).concat(otrasInst().map(([p,n])=>['app:'+p,icoApp(p)||'canal',n]),[SECC0[5]]);
   if(!$('.hbg')){const d=document.createElement('div');d.className='hbg';document.body.prepend(d)}
   const seguir=Object.entries(S.hist).filter(([k,h])=>k!=='ult_canal'&&h.dur).sort((a,b)=>b[1].t-a[1].t).slice(0,20);
-  $('#main').innerHTML=`<section class="home"><div class="hmenu">${SECC.map(([k,ic,t])=>`<button class="hm f${k===hSel?' on':''}" data-sec="${k}"><img src="iconos/${ic}.webp" alt=""><span><b>${t}</b><small data-cnt="${k}">&nbsp;</small></span></button>`).join('')}</div><div class="hprev" id="hprev"></div></section>
+  $('#main').innerHTML=`<section class="home"><div class="hmenu">${SECC.map(([k,ic,t])=>`<button class="hm f${k===hSel?' on':''}" data-sec="${k}"><img src="${ic.startsWith('data:')?ic:'iconos/'+ic+'.webp'}" alt=""><span><b>${t}</b><small data-cnt="${k}">&nbsp;</small></span></button>`).join('')}</div><div class="hprev" id="hprev"></div></section>
     ${seguir.length?`<div class="row"><h2>⏯ Seguir viendo</h2><div class="strip">${seguir.map(([k,x])=>poster({kind:x.kind,id:x.kind==='series'?x.sid:x.id,name:x.name,img:x.img},{key:k,ancho:true,sub:'Quedan '+mmss(x.dur-x.pos),extra:` data-seguir="${esc(k)}"`})).join('')}</div></div>`:''}
     <div id="hmovil"></div>`;
   const m=$('#main');
@@ -404,6 +408,9 @@ function vAjustes(){const acc=C();
    <div class="card"><h3>📡 Tus listas</h3>${S.cuentas.map(c=>`<div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)"><span style="flex:1"><b>${esc(c.nom)}</b>${c.id===S.act?' <span style="color:var(--ok)">· en uso</span>':''}<br><span style="color:var(--mut);font-size:13px">${c.tipo==='xt'?'Xtream · '+esc(c.srv):c.tipo==='demo'?'Demostración':'Lista M3U'}${c.caduca?' · caduca '+esc(c.caduca):''}</span></span>${c.id!==S.act?`<button class="btn sec f" data-usar="${c.id}" style="min-height:40px;padding:8px 12px">Usar</button>`:''}<button class="btn sec f" data-borrar="${c.id}" style="min-height:40px;padding:8px 12px">🗑</button></div>`).join('')}
      <button class="btn f" id="aAdd" style="margin-top:12px">＋ Añadir lista (Xtream o M3U)</button></div>
    ${acc&&acc.tipo==='xt'?`<div class="card"><h3>ℹ️ Tu cuenta</h3><p id="aInfo">Comprobando…</p></div>`:''}
+   <div class="card"><h3>📲 Otras apps de IPTV</h3><p>Salen en el menú de inicio y se abren con un toque. Si una deja de funcionar o pones otra nueva, cámbiala aquí.</p>
+     ${otrasLista().map(([p,n],i)=>{const ic=icoApp(p),ok=!NAT||!NAT.instalada||(()=>{try{return NAT.instalada(p)}catch(e){return false}})();return `<div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)">${ic?`<img src="${ic}" alt="" style="width:40px;height:40px;border-radius:10px">`:'<span style="font-size:28px">📺</span>'}<span style="flex:1"><b>${esc(n)}</b>${ok?'':'<br><span style="color:var(--pri2);font-size:13px">No está instalada</span>'}</span><button class="btn sec f" data-otracambiar="${i}" style="min-height:40px;padding:8px 12px">Cambiar</button><button class="btn sec f" data-otraquitar="${i}" style="min-height:40px;padding:8px 12px">🗑</button></div>`}).join('')||'<p style="color:var(--mut)">No tienes ninguna puesta.</p>'}
+     <button class="btn f" id="aOtra" style="margin-top:12px">＋ Añadir otra app</button></div>
    <div class="card"><h3>🔒 Control parental</h3><p>Con un PIN, las categorías para adultos quedan ocultas.</p>
      ${S.cfg.pin?`<div class="brow"><button class="btn sec f" id="aVer">${S.cfg.adultos?'Ocultar adultos':'Mostrar adultos (pide PIN)'}</button><button class="btn sec f" id="aQuitPin">Quitar PIN</button></div>`:'<button class="btn sec f" id="aPin">Poner un PIN</button>'}</div>
    <div class="card"><h3>🎮 Con el mando</h3><p>Flechas para moverte y OK para entrar. En un canal: ↑ ↓ cambia de canal, los números van directos al canal y OK enseña qué echan. En películas: ← retrocede 10 s y → avanza 30 s.</p></div></div>`;
@@ -411,11 +418,32 @@ function vAjustes(){const acc=C();
   m.querySelectorAll('[data-usar]').forEach(b=>b.onclick=()=>{S.act=b.dataset.usar;M={};V={vista:'inicio',pila:[]};save();render()});
   m.querySelectorAll('[data-borrar]').forEach(b=>b.onclick=()=>{if(!confirm('¿Quitar esta lista?'))return;S.cuentas=S.cuentas.filter(c=>c.id!==b.dataset.borrar);if(S.act===b.dataset.borrar)S.act=S.cuentas[0]?S.cuentas[0].id:'';M={};save();render()});
   $('#aAdd').onclick=()=>{V.vista='nueva';render()};
+  $('#aOtra').onclick=()=>elegirApp(-1);
+  m.querySelectorAll('[data-otracambiar]').forEach(b=>b.onclick=()=>elegirApp(+b.dataset.otracambiar));
+  m.querySelectorAll('[data-otraquitar]').forEach(b=>b.onclick=()=>{const L=otrasLista().slice();L.splice(+b.dataset.otraquitar,1);S.cfg.otras=L;save();vAjustes()});
   if($('#aPin'))$('#aPin').onclick=()=>{const p=prompt('Elige un PIN de 4 números');if(p&&/^\d{4}$/.test(p)){S.cfg.pin=p;S.cfg.adultos=false;M={};save();vAjustes();toast('🔒 PIN puesto')}else if(p)toast('Tienen que ser 4 números')};
   if($('#aVer'))$('#aVer').onclick=()=>{if(S.cfg.adultos){S.cfg.adultos=false}else{if(prompt('PIN')!==S.cfg.pin){toast('PIN incorrecto');return}S.cfg.adultos=true}M={};save();vAjustes()};
   if($('#aQuitPin'))$('#aQuitPin').onclick=()=>{if(prompt('PIN')!==S.cfg.pin){toast('PIN incorrecto');return}S.cfg.pin='';S.cfg.adultos=false;M={};save();vAjustes()};
   if($('#aInfo'))api(acc,'').then(r=>{const u=r&&r.user_info||{};$('#aInfo').innerHTML=`Estado: <b>${esc(u.status||'—')}</b><br>Caduca: <b>${u.exp_date?new Date(u.exp_date*1000).toLocaleDateString('es-ES'):'sin fecha'}</b><br>Conexiones: ${esc(u.active_cons||0)} de ${esc(u.max_connections||'—')}`}).catch(e=>$('#aInfo').textContent=e.message);
   enfocar()}
+
+/* elegir una app instalada (para «Otras apps de IPTV»); pos -1 = añadir */
+function elegirApp(pos,filtro=''){
+  if(!LZ){toast('Actualiza Mi Tele para poder elegir apps');return}
+  let L=[];try{L=JSON.parse(LZ.apps()||'[]')}catch(e){}
+  const n=x=>String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const f=n(filtro);L=L.filter(a=>!f||n(a.n).includes(f)).sort((a,b)=>{const t=x=>/iptv|tv|ott|player|tele|smarters|tivimate|stremio|kodi/i.test(x.n)?0:1;return t(a)-t(b)||a.n.localeCompare(b.n,'es')});
+  $('#main').innerHTML=`<div style="max-width:720px;margin:10px auto"><div class="card"><h3>${pos<0?'Añadir':'Cambiar por'} otra app</h3><p>Elige la app de IPTV que quieres abrir desde Mi Tele.</p>
+    <input class="in2 f" id="eaQ" placeholder="Buscar app…" value="${esc(filtro)}" autocomplete="off">
+    <div id="eaL">${L.map(a=>`<button class="f" data-elegir="${esc(a.p)}" data-n="${esc(a.n)}" style="display:flex;gap:12px;align-items:center;width:100%;padding:9px 6px;border-top:1px solid var(--line);text-align:left"><img data-ic="${esc(a.p)}" alt="" style="width:40px;height:40px;border-radius:10px;background:var(--card2)"><b style="flex:1">${esc(a.n)}</b></button>`).join('')||'<p style="color:var(--mut)">Ninguna con ese nombre.</p>'}</div>
+    <button class="btn sec f" id="eaV" style="margin-top:12px">Cancelar</button></div></div>`;
+  const m=$('#main');
+  m.querySelectorAll('[data-elegir]').forEach(b=>b.onclick=()=>{const Ls=otrasLista().slice(),it=[b.dataset.elegir,b.dataset.n];if(pos<0){if(!Ls.some(x=>x[0]===it[0]))Ls.push(it)}else Ls[pos]=it;S.cfg.otras=Ls;save();toast('✅ '+it[1]+' puesta en el inicio');vAjustes()});
+  $('#eaV').onclick=vAjustes;
+  let tq;$('#eaQ').oninput=e=>{clearTimeout(tq);const v=e.target.value;tq=setTimeout(()=>{elegirApp(pos,v);const q=$('#eaQ');q.focus();q.setSelectionRange(v.length,v.length)},250)};
+  // iconos poco a poco
+  const P=[...m.querySelectorAll('img[data-ic]')];(function paso(){if(!document.body.contains(P[0]||document.body))return;for(let k=0;k<6&&P.length;k++){const im=P.shift(),ic=icoApp(im.dataset.ic);if(ic)im.src=ic}if(P.length)setTimeout(paso,0)})();
+  if(!filtro)enfocar()}
 
 function vNueva(){const primera=!S.cuentas.length;
   $('#main').innerHTML=`<div class="bienv"><div style="text-align:center"><div class="big">📺</div><h1>${primera?'Bienvenido a Mi Tele':'Añadir una lista'}</h1><p style="color:var(--mut)">Pon los datos que te dio tu proveedor: servidor, usuario y contraseña (Xtream Codes) o un enlace M3U. Se quedan guardados solo en este aparato.</p></div>
