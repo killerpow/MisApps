@@ -5,6 +5,7 @@
         <package android:name="com.adguard.vpn" />
         <package android:name="com.psiphon3" />
         <package android:name="com.psiphon3.subscription" />
+        <package android:name="com.studio.ottbin" />
     </queries>
     <application>
         <!-- Reproductor a pantalla completa de Mi Tele -->

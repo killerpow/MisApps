@@ -238,9 +238,14 @@ const fallo=e=>{$('#main').innerHTML=`<div class="vacio"><div class="e">📡</di
 const poster=(it,o)=>{o=o||{};const h=S.hist[o.key||''];return `<button class="po f${o.ancho?' ancho':''}" data-${it.kind==='series'?'serie':it.kind==='vod'?'peli':'canal'}="${esc(it.id)}"${o.extra||''}><span class="im" style="${bg(it.img)}">${it.img?'':it.kind==='series'?'📺':'🎬'}${it.rating?`<span class="rt">★ ${(+it.rating).toFixed(1)}</span>`:''}${h&&h.dur?`<span class="pg"><i style="width:${Math.min(100,h.pos/h.dur*100)}%"></i></span>`:''}</span><b>${esc(it.name)}</b>${o.sub?`<span>${esc(o.sub)}</span>`:''}</button>`};
 
 /* ---------- Inicio: menú grande de secciones (como un centro multimedia) con vista previa de cada una ---------- */
-const SECC=[['live','tv','TV en directo'],['vod','pelis','Películas'],['series','series','Series'],['fav','fav','Mi lista'],['buscar','buscar','Buscar'],['ajustes','ajustes','Ajustes']];
+const SECC0=[['live','tv','TV en directo'],['vod','pelis','Películas'],['series','series','Series'],['fav','fav','Mi lista'],['buscar','buscar','Buscar'],['ajustes','ajustes','Ajustes']];
+/* accesos directos a otras apps de tele instaladas (se abren y al salir vuelves aquí) */
+const OTRAS=[['com.studio.ottbin','Otra IPTV']];
+const otrasInst=()=>NAT&&NAT.instalada?OTRAS.filter(([p])=>{try{return NAT.instalada(p)}catch(e){return false}}):[];
+let SECC=SECC0;
 let hSel='live',hTimer;
 async function vInicio(){
+  SECC=SECC0.slice(0,5).concat(otrasInst().map(([p,n])=>['app:'+p,'canal',n]),[SECC0[5]]);
   if(!$('.hbg')){const d=document.createElement('div');d.className='hbg';document.body.prepend(d)}
   const seguir=Object.entries(S.hist).filter(([k,h])=>k!=='ult_canal'&&h.dur).sort((a,b)=>b[1].t-a[1].t).slice(0,20);
   $('#main').innerHTML=`<section class="home"><div class="hmenu">${SECC.map(([k,ic,t])=>`<button class="hm f${k===hSel?' on':''}" data-sec="${k}"><img src="iconos/${ic}.webp" alt=""><span><b>${t}</b><small data-cnt="${k}">&nbsp;</small></span></button>`).join('')}</div><div class="hprev" id="hprev"></div></section>
@@ -248,7 +253,7 @@ async function vInicio(){
     <div id="hmovil"></div>`;
   const m=$('#main');
   m.querySelectorAll('.hm').forEach(b=>{b.addEventListener('focus',()=>{if(hSel===b.dataset.sec)return;hSel=b.dataset.sec;m.querySelectorAll('.hm').forEach(x=>x.classList.toggle('on',x===b));clearTimeout(hTimer);hTimer=setTimeout(previa,180)});
-    b.onclick=()=>{V.vista=b.dataset.sec;V.pila=[];render();scrollTo(0,0)}});
+    b.onclick=()=>{const k=b.dataset.sec;if(k.startsWith('app:')){let ok=false;try{ok=NAT.abrirApp(k.slice(4))}catch(e){}if(!ok)toast('No se pudo abrir esa app');return}V.vista=k;V.pila=[];render();scrollTo(0,0)}});
   m.onclick=e=>{const s=e.target.closest('[data-seguir]');if(s){const x=S.hist[s.dataset.seguir];if(x.kind==='vod')verPeli({kind:'vod',id:x.id,name:x.name,img:x.img,ext:x.ext,cat:x.cat});else{V.pila.push({t:'serie',it:{kind:'series',id:x.sid,name:x.name.split(' · ')[0],img:x.img}});render()}return}
     const uc=e.target.closest('[data-ultcanal]');if(uc){volverCanal();return}const fc=e.target.closest('[data-fcanal]');if(fc){const L=Object.values(S.fav).filter(f=>f.kind==='live');verCanal(L,+fc.dataset.fcanal);return}
     const go=e.target.closest('[data-ir]');if(go){V.vista=go.dataset.ir;V.pila=[];render();return}clicPoster(e)};
@@ -258,14 +263,17 @@ async function vInicio(){
 async function volverCanal(){const uc=S.hist.ult_canal;if(!uc)return;const L=await items('live',uc.cat).catch(()=>[]);const i=Math.max(0,L.findIndex(c=>c.id===uc.id));verCanal(L.length?L:[uc],i)}
 /* números bajo cada sección */
 async function contar(){const put=(k,t)=>{const e=document.querySelector(`[data-cnt="${k}"]`);if(e)e.textContent=t};
-  const F=Object.values(S.fav);put('fav',F.length?F.length+' guardado'+(F.length===1?'':'s'):'Tus favoritos');put('buscar','Canales, películas y series');put('ajustes',(C()||{}).nom||'');
+  const F=Object.values(S.fav);put('fav',F.length?F.length+' guardado'+(F.length===1?'':'s'):'Tus favoritos');put('buscar','Canales, películas y series');put('ajustes',(C()||{}).nom||'');otrasInst().forEach(([p])=>put('app:'+p,'Abrir la app'));
   try{const c=await cats('live');put('live',c.length+' categorías')}catch(e){put('live','')}
   try{const c=await cats('vod');put('vod',c.length+' categorías')}catch(e){put('vod','')}
   try{const c=await cats('series');put('series',c.length+' categorías')}catch(e){put('series','')}}
 /* fondo: la imagen grande de una película */
 async function fondo(){try{const vc=await cats('vod');if(!vc[0])return;const L=(await items('vod',vc[0].id)).filter(x=>x.img);if(!L.length)return;
   const p=L[Math.floor(Math.random()*Math.min(10,L.length))],I=await infoPeli(p).catch(()=>p),hb=$('.hbg');if(hb&&V.vista==='inicio'&&!V.pila.length)hb.style.backgroundImage=`url('${String(I.back||I.img).replace(/'/g,'%27')}')`}catch(e){}}
-async function previa(){const P=$('#hprev');if(!P)return;const k=hSel,tit={live:'TV en directo',vod:'Películas',series:'Series',fav:'Mi lista',buscar:'Buscar',ajustes:'Ajustes'}[k];
+async function previa(){const P=$('#hprev');if(!P)return;const k=hSel;
+  if(k.startsWith('app:')){const n=(SECC.find(x=>x[0]===k)||[])[2]||'App';P.innerHTML=`<h1>${esc(n)}</h1><p class="lead">Abre tu otra app de IPTV. Cuando salgas de ella con Atrás, vuelves aquí.</p><div class="brow"><button class="btn pri f" data-abrirapp="${esc(k.slice(4))}">▶ Abrir ${esc(n)}</button></div>`;
+    P.querySelector('[data-abrirapp]').onclick=e=>{e.stopPropagation();try{NAT.abrirApp(e.currentTarget.dataset.abrirapp)}catch(x){}};return}
+  const tit={live:'TV en directo',vod:'Películas',series:'Series',fav:'Mi lista',buscar:'Buscar',ajustes:'Ajustes'}[k];
   P.innerHTML=`<h1>${tit}</h1><p class="lead"><span class="spin" style="width:20px;height:20px"></span></p>`;
   try{let h='';
     if(k==='live'){const cs=await cats('live'),uc=S.hist.ult_canal,F=Object.values(S.fav).filter(f=>f.kind==='live');let ahora='';
