@@ -9,6 +9,13 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="midinero" />
             </intent-filter>
+            <!-- Recibe tickets (foto o PDF) con «Compartir» / «Enviar a» -->
+            <intent-filter android:label="Anotar ticket en Mi Dinero">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+                <data android:mimeType="application/pdf" />
+            </intent-filter>
         </activity>
         <!-- Descarga al instalar el lector de texto de Google, para leer los tickets sin esperar -->
         <meta-data

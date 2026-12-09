@@ -48,6 +48,32 @@
     return false;
   };
 
+  /* Archivos que te mandan con «Compartir» / «Abrir con»: window.leerCompartidos() → Promise<File[]> */
+  window.leerCompartidos = function () {
+    var C = window.Compartido;
+    if (!C || !C.cuantos) return Promise.resolve([]);
+    return new Promise(function (ok) {
+      var out = [], n = C.cuantos(), k = 0, TR = 524288;
+      (function sig() {
+        if (k >= n) { try { C.limpiar(); } catch (e) {} return ok(out); }
+        var inf = {}; try { inf = JSON.parse(C.info(k) || '{}'); } catch (e) {}
+        var partes = [], pos = 0;
+        (function tr() {
+          var b = '';
+          try { b = C.trozo(k, pos, TR); } catch (e) {}
+          if (b) {
+            var s = atob(b), u = new Uint8Array(s.length);
+            for (var j = 0; j < s.length; j++) u[j] = s.charCodeAt(j);
+            partes.push(u); pos += u.length;
+            if (u.length === TR) return setTimeout(tr, 0);
+          }
+          if (pos) { try { out.push(new File(partes, inf.nombre || 'archivo', { type: inf.tipo || '' })); } catch (e) {} }
+          k++; setTimeout(sig, 0);
+        })();
+      })();
+    });
+  };
+
   /* Las llamadas a Google (Gemini) se hacen desde Android: dentro de la app el navegador no puede llegar bien. */
   if (B.http && window.fetch) {
     var origFetch = window.fetch.bind(window), httpN = 0, httpCb = {};

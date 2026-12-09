@@ -125,6 +125,8 @@ public class MainActivity extends Activity {
             extra = k.getConstructor(android.app.Activity.class, WebView.class).newInstance(this, web);
             web.addJavascriptInterface(extra, "Salud");
         } catch (Throwable ignored) { extra = null; }
+        // Archivos que te mandan con «Compartir» / «Abrir con» (cada app decide si los acepta en su manifiesto)
+        web.addJavascriptInterface(new Compartido(), "Compartido");
         // Escáner de documentos (solo en las apps que lo traen, como Mis Décimos)
         try {
             Class<?> k = Class.forName("com.juanmi.apps.Escaner");
@@ -260,9 +262,91 @@ public class MainActivity extends Activity {
             accionWidget = "enlace:" + i.getData().toString(); lanzarAccionWidget();
             return true;
         }
+        // Archivos compartidos con la app («Compartir», «Enviar a», «Abrir con»)
+        String ac = i.getAction();
+        boolean ver = Intent.ACTION_VIEW.equals(ac) && i.getData() != null && ("content".equals(i.getData().getScheme()) || "file".equals(i.getData().getScheme()));
+        if (Intent.ACTION_SEND.equals(ac) || Intent.ACTION_SEND_MULTIPLE.equals(ac) || ver) {
+            java.util.ArrayList<Uri> us = new java.util.ArrayList<>();
+            try {
+                if (ver) us.add(i.getData());
+                else if (Intent.ACTION_SEND.equals(ac)) { Uri u = i.getParcelableExtra(Intent.EXTRA_STREAM); if (u != null) us.add(u); }
+                else { java.util.ArrayList<Uri> l = i.getParcelableArrayListExtra(Intent.EXTRA_STREAM); if (l != null) us.addAll(l); }
+            } catch (Throwable ignored) { }
+            if (us.isEmpty()) return false;
+            synchronized (compartidos) { compartidos.clear(); compartidos.addAll(us); }
+            accionWidget = "compartido"; lanzarAccionWidget();
+            return true;
+        }
         if (ACT_RESTORE.equals(i.getAction())) { web.postDelayed(this::pickBackup, 600); return true; }
         if (ACT_BACKUP.equals(i.getAction())) { web.postDelayed(() -> doBackup(true), 1200); return true; }
         return false;
+    }
+
+    /** Archivos recibidos con «Compartir» que la página todavía no ha recogido. */
+    public static final java.util.ArrayList<Uri> compartidos = new java.util.ArrayList<>();
+
+    /** La página lee los archivos compartidos a trozos (base64), para montar un File en JavaScript. */
+    class Compartido {
+        private java.io.InputStream abierto = null;
+        private int abiertoK = -1;
+        private long abiertoPos = 0;
+
+        private Uri uri(int k) { synchronized (compartidos) { return k >= 0 && k < compartidos.size() ? compartidos.get(k) : null; } }
+
+        @JavascriptInterface
+        public int cuantos() { synchronized (compartidos) { return compartidos.size(); } }
+
+        @JavascriptInterface
+        public String info(int k) {
+            Uri u = uri(k);
+            JSONObject o = new JSONObject();
+            if (u == null) return o.toString();
+            try {
+                String nom = null; long tam = -1;
+                try (Cursor c = getContentResolver().query(u, null, null, null, null)) {
+                    if (c != null && c.moveToFirst()) {
+                        int a = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME), b = c.getColumnIndex(android.provider.OpenableColumns.SIZE);
+                        if (a >= 0) nom = c.getString(a);
+                        if (b >= 0 && !c.isNull(b)) tam = c.getLong(b);
+                    }
+                } catch (Throwable ignored) { }
+                if (nom == null) nom = u.getLastPathSegment();
+                if (nom == null) nom = "archivo";
+                String tipo = getContentResolver().getType(u);
+                if (tipo != null && !nom.contains(".")) {
+                    String ext = android.webkit.MimeTypeMap.getSingleton().getExtensionFromMimeType(tipo);
+                    if (ext != null) nom += "." + ext;
+                }
+                o.put("nombre", nom).put("tipo", tipo == null ? "" : tipo).put("tam", tam);
+            } catch (Throwable ignored) { }
+            return o.toString();
+        }
+
+        @JavascriptInterface
+        public String trozo(int k, double desdeD, int largo) {
+            long desde = (long) desdeD;
+            Uri u = uri(k);
+            if (u == null) return "";
+            try {
+                if (abierto == null || abiertoK != k || abiertoPos != desde) {
+                    cerrar();
+                    abierto = getContentResolver().openInputStream(u);
+                    abiertoK = k; abiertoPos = 0;
+                    while (abiertoPos < desde) { long s = abierto.skip(desde - abiertoPos); if (s <= 0) break; abiertoPos += s; }
+                }
+                byte[] buf = new byte[largo];
+                int n = 0;
+                while (n < largo) { int r = abierto.read(buf, n, largo - n); if (r < 0) break; n += r; }
+                abiertoPos += n;
+                if (n < largo) cerrar();
+                return n == 0 ? "" : Base64.encodeToString(buf, 0, n, Base64.NO_WRAP);
+            } catch (Throwable t) { cerrar(); return ""; }
+        }
+
+        private void cerrar() { try { if (abierto != null) abierto.close(); } catch (Throwable ignored) { } abierto = null; abiertoK = -1; abiertoPos = 0; }
+
+        @JavascriptInterface
+        public void limpiar() { cerrar(); synchronized (compartidos) { compartidos.clear(); } }
     }
 
     /** Accesos directos al mantener pulsado el icono: guardar copia / restaurar copia. */

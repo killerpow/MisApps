@@ -104,6 +104,26 @@ public class Escaner {
         }
     }
 
+    /** Ticket (foto o PDF) que te han mandado con «Compartir» → se lee igual que uno escaneado */
+    @JavascriptInterface
+    public boolean leerCompartido() {
+        Uri u;
+        synchronized (MainActivity.compartidos) {
+            if (MainActivity.compartidos.isEmpty()) return false;
+            u = MainActivity.compartidos.get(0);
+            MainActivity.compartidos.clear();
+        }
+        String tipo = act.getContentResolver().getType(u);
+        boolean pdf = (tipo != null && tipo.contains("pdf")) || String.valueOf(u.getLastPathSegment()).toLowerCase().endsWith(".pdf");
+        js("window.__ticketLeyendo&&window.__ticketLeyendo()");
+        new Thread(() -> {
+            try { leer(pdf ? pdfAImagen(u) : cargar(u, 2000)); }
+            catch (SecurityException e) { error("ese archivo está protegido"); }
+            catch (Throwable t) { error("no se pudo abrir el archivo (" + t.getMessage() + ")"); }
+        }).start();
+        return true;
+    }
+
     /** Lo llama MainActivity desde onActivityResult; devuelve true si era nuestro. */
     public boolean resultado(int req, int code, Intent data) {
         if (req == REQ_PDF) {

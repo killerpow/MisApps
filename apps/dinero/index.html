@@ -1246,6 +1246,9 @@ window.widgetDatos=()=>{
   return {g:fmt(total()),gs:MES[+m.slice(5)-1][0].toUpperCase()+MES[+m.slice(5)-1].slice(1)+': +'+fmt(ing)+' · −'+fmt(gas),b:'+ Anotar',ba:'anotar',l:L.slice(0,4)};
 };
 window.widgetAccion=a=>{if(a==='anotar'){cerrar();editTx(null)}
+  else if(a==='compartido'){cerrar();tkLeyendo=false;tkEspera(true,'Leyendo el ticket…');let ok=false;try{ok=!!(window.Escaner&&Escaner.leerCompartido&&Escaner.leerCompartido())}catch(e){}
+    if(!ok){/* sin lector del móvil: se lee aquí */(window.leerCompartidos?leerCompartidos():Promise.resolve([])).then(fs=>{const f=fs[0];if(!f){tkEspera(false);toast('No he podido abrir ese archivo');return}
+      tkEspera(false);toast('Abre «Escanear ticket» para leerlo')})}}
   else if(String(a).startsWith('enlace:')){try{const u=new URL(String(a).slice(7).replace(/^midinero:\/\//,'https://x/')),q=u.searchParams,tipo=u.pathname.includes('gasto')?'g':'i';
     const imp=parseFloat(q.get('imp'))||0,cat=q.get('cat')||'',ref=q.get('ref')||'',de=tipo==='g'?'Mi Compra':'Mis Trabajos';cerrar();
     /* cartera por nombre («Juanmi efectivo»): exacto, o que lo contenga */
