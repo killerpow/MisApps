@@ -319,7 +319,9 @@
     <h2>🔁 Hay que volver</h2>
     <div class="hoy" id="vuCliente"></div>
     <label for="vuNota">¿Qué ha quedado pendiente?</label>
-    <textarea id="vuNota" rows="4" placeholder="Ej: falta cambiar la llave de paso, traer el latiguillo de 40 cm…"></textarea>
+    <textarea id="vuNota" rows="3" placeholder="Ej: falta cambiar la llave de paso del baño"></textarea>
+    <label for="vuMat">🧰 Material que necesito <span style="font-weight:400;color:#6b7280">(uno por línea)</span></label>
+    <textarea id="vuMat" rows="3" placeholder="Ej:&#10;2 x Latiguillo 40 cm&#10;Llave de paso 1/2"></textarea>
     <label>¿Cuándo volvemos?</label>
     <div id="vuCuando" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
       <button type="button" class="btn btn-sec btn-peq" data-c="">Sin fecha</button>
@@ -547,6 +549,7 @@
         ${mats.length?`<div class="etiqueta">Materiales</div><ul class="mats">${mats.map(m=>`<li>${m.cant?esc(m.cant)+' × ':''}${esc(m.nombre)}</li>`).join('')}</ul>`:''}
         ${(t.fotos||[]).length?`<div class="etiqueta">Fotos</div><div class="fotos">${t.fotos.map(f=>`<button type="button" class="ft" data-foto="${esc(f)}" data-tid="${t.id}"><img data-fid="${esc(f)}" alt="Foto"></button>`).join('')}</div>`:''}
         ${t.volver&&t.volver.nota&&!t.completado?`<div class="etiqueta">Queda pendiente</div><div class="volver">${esc(t.volver.nota)}</div>`:''}
+        ${t.volver&&t.volver.mat&&!t.completado?`<div class="etiqueta">🧰 Material para la vuelta</div><ul class="mats">${String(t.volver.mat).split(/\n+/).map(x=>x.trim()).filter(Boolean).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
         <div class="badges">
           ${t.volver&&!t.completado?`<span class="badge b-volver">🔁 Hay que volver${t.volver.fecha?' · '+cap(diaVolver(t.volver.fecha)):''}</span>`:''}
           ${t.urgente?'<span class="badge b-urg">🔥 URGENTE</span>':''}
@@ -828,6 +831,7 @@
     vuT=t;
     $('#vuCliente').textContent=t.cliente||'Cliente sin nombre';
     $('#vuNota').value=(t.volver&&t.volver.nota)||'';
+    $('#vuMat').value=(t.volver&&t.volver.mat)||'';
     const f=(t.volver&&t.volver.fecha)||'';
     $('#vuFecha').value=/^\d{4}-/.test(f)?f:'';
     marcarCuando(/^\d{4}-/.test(f)?'dia':f);
@@ -847,10 +851,10 @@
   $('#vuCerrar').onclick=()=>$('#capaVolver').classList.remove('ver');
   $('#vuGuardar').onclick=()=>{
     if(!vuT) return;
-    const nota=$('#vuNota').value.trim();
+    const nota=$('#vuNota').value.trim(), mat=$('#vuMat').value.trim();
     const fecha = vuCuando==='dia' ? $('#vuFecha').value : vuCuando;
     if(vuCuando==='dia' && !fecha){ toast('Elige el día o pon «Sin fecha»'); return; }
-    guardar({...vuT, completado:false, volver:{nota, fecha, desde:Date.now()}});
+    guardar({...vuT, completado:false, volver:{nota, mat, fecha, desde:Date.now()}});
     $('#capaVolver').classList.remove('ver'); toast('🔁 Apuntado: hay que volver');
   };
   $('#vuQuitar').onclick=()=>{
@@ -908,6 +912,7 @@
       if(t.dir) s+=`📍 *Dirección:* ${t.dir}\n`;
       if(t.motivo) s+=`🔧 *Trabajo:* ${t.motivo}\n`;
       if(t.volver) s+=`🔁 *Hay que volver*${t.volver.fecha?' ('+diaVolver(t.volver.fecha)+')':''}${t.volver.nota?': '+t.volver.nota:''}\n`;
+      if(t.volver&&t.volver.mat) s+=`🧰 Material: ${String(t.volver.mat).split(/\n+/).map(x=>x.trim()).filter(Boolean).join(', ')}\n`;
       const mats=(t.materiales||[]).filter(m=>m.nombre);
       if(mats.length){ s+=`📦 *Materiales:*\n`; mats.forEach(m=>{ s+=`   - ${m.cant?m.cant+' x ':''}${m.nombre}\n`;
         const k=m.nombre.toLowerCase(); const n=parseFloat(String(m.cant).replace(',','.'));

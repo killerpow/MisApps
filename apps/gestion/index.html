@@ -391,7 +391,9 @@
     <h2>🔁 Hay que volver</h2>
     <div class="hoy" id="vuCliente"></div>
     <label for="vuNota">¿Qué ha quedado pendiente?</label>
-    <textarea id="vuNota" rows="4" placeholder="Ej: falta cambiar la llave de paso, traer el latiguillo de 40 cm…"></textarea>
+    <textarea id="vuNota" rows="3" placeholder="Ej: falta cambiar la llave de paso del baño"></textarea>
+    <label for="vuMat">🧰 Material que necesito <span style="font-weight:400;color:#6b7280">(uno por línea)</span></label>
+    <textarea id="vuMat" rows="3" placeholder="Ej:&#10;2 x Latiguillo 40 cm&#10;Llave de paso 1/2"></textarea>
     <label>¿Cuándo volvemos?</label>
     <div id="vuCuando" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
       <button type="button" class="btn btn-sec btn-peq" data-c="">Sin fecha</button>
@@ -688,7 +690,8 @@
         ${t.motivo?`<div class="etiqueta">Motivo</div><div class="motivo">${esc(t.motivo)}</div>`:''}
         ${mats.length?`<div class="etiqueta">Materiales</div><ul class="mats">${mats.map(m=>`<li>${m.cant?esc(m.cant)+' × ':''}${esc(m.nombre)}${t.completado?'':gHayTxt(m)}</li>`).join('')}</ul>`:''}
         ${(t.fotos||[]).length?`<div class="etiqueta">Fotos</div><div class="fotos">${t.fotos.map(f=>`<button type="button" class="ft" data-foto="${esc(f)}" data-tid="${t.id}"><img data-fid="${esc(f)}" alt="Foto"></button>`).join('')}</div>`:''}
-        ${t.volver&&t.volver.nota&&!t.completado?`<div class="etiqueta">Queda pendiente</div><div class="volver">${esc(t.volver.nota)}${(()=>{const v=gMatsDe(t).filter(m=>m.volver&&gInvDe(m.nombre));return v.length?'<div style="margin-top:6px;white-space:normal">'+v.map(m=>esc(m.nombre)+gHayTxt(m)).join('<br>')+'</div>':''})()}</div>`:''}
+        ${t.volver&&t.volver.nota&&!t.completado?`<div class="etiqueta">Queda pendiente</div><div class="volver">${esc(t.volver.nota)}</div>`:''}
+        ${t.volver&&t.volver.mat&&!t.completado?`<div class="etiqueta">🧰 Material para la vuelta</div><ul class="mats">${gMatsDe(t).filter(m=>m.volver).map(m=>`<li>${m.cant?esc(String(m.cant).replace('.',','))+' × ':''}${esc(m.nombre)}${gHayTxt(m)}</li>`).join('')}</ul>`:''}
         <div class="badges">
           ${t.volver&&!t.completado?`<span class="badge b-volver">🔁 Hay que volver${t.volver.fecha?' · '+cap(diaVolver(t.volver.fecha)):''}</span>`:''}
           ${t.cita&&t.cita.dia&&!t.completado?`<span class="badge b-cita">📅 Cita ${esc(cap(diaVolver(t.cita.dia)))}${t.cita.hora?' · '+esc(t.cita.hora):''}</span>`:''}${gDocsDe(t.id).map(d=>`<span class="badge b-doc">${d.tipo==='F'?'🧾':'📝'} ${esc(d.num)}${d.tipo==='F'&&d.est==='cobrada'?' ✔':''}</span>`).join('')}
@@ -975,6 +978,7 @@
     vuT=t;
     $('#vuCliente').textContent=t.cliente||'Cliente sin nombre';
     $('#vuNota').value=(t.volver&&t.volver.nota)||'';
+    $('#vuMat').value=(t.volver&&t.volver.mat)||'';
     const f=(t.volver&&t.volver.fecha)||'';
     $('#vuFecha').value=/^\d{4}-/.test(f)?f:'';
     marcarCuando(/^\d{4}-/.test(f)?'dia':f);
@@ -994,10 +998,10 @@
   $('#vuCerrar').onclick=()=>$('#capaVolver').classList.remove('ver');
   $('#vuGuardar').onclick=()=>{
     if(!vuT) return;
-    const nota=$('#vuNota').value.trim();
+    const nota=$('#vuNota').value.trim(), mat=$('#vuMat').value.trim();
     const fecha = vuCuando==='dia' ? $('#vuFecha').value : vuCuando;
     if(vuCuando==='dia' && !fecha){ toast('Elige el día o pon «Sin fecha»'); return; }
-    guardar({...vuT, completado:false, volver:{nota, fecha, desde:Date.now()}});
+    guardar({...vuT, completado:false, volver:{nota, mat, fecha, desde:Date.now()}});
     $('#capaVolver').classList.remove('ver'); toast('🔁 Apuntado: hay que volver');
   };
   $('#vuQuitar').onclick=()=>{
@@ -1055,6 +1059,7 @@
       if(t.dir) s+=`📍 *Dirección:* ${t.dir}\n`;
       if(t.motivo) s+=`🔧 *Trabajo:* ${t.motivo}\n`;
       if(t.volver) s+=`🔁 *Hay que volver*${t.volver.fecha?' ('+diaVolver(t.volver.fecha)+')':''}${t.volver.nota?': '+t.volver.nota:''}\n`;
+      if(t.volver&&t.volver.mat) s+=`🧰 Material: ${String(t.volver.mat).split(/\n+/).map(x=>x.trim()).filter(Boolean).join(', ')}\n`;
       const mats=(t.materiales||[]).filter(m=>m.nombre);
       if(mats.length){ s+=`📦 *Materiales:*\n`; mats.forEach(m=>{ s+=`   - ${m.cant?m.cant+' x ':''}${m.nombre}\n`;
         const k=m.nombre.toLowerCase(); const n=parseFloat(String(m.cant).replace(',','.'));
@@ -1609,16 +1614,20 @@
   /* --- Los materiales apuntados en los trabajos pasan solos al almacén (con 0 si aún no los tienes) --- */
   const G_IGN='gestion_inv_ignorar';
   const gIgn=()=>{try{return JSON.parse(localStorage.getItem(G_IGN))||[]}catch(e){return []}};
-  /* materiales de un trabajo: los apuntados y, si hay que volver, cada línea de «lo que queda pendiente» (ej. «2 x Kit 005») */
+  /* materiales de un trabajo: los apuntados y, si hay que volver, cada línea de «Material que necesito» (ej. «2 x Kit 005»).
+     Lo que queda pendiente (la tarea) ya no cuenta como material. */
   function gMatsDe(t){const L=(t.materiales||[]).filter(m=>m&&m.nombre).map(m=>({cant:m.cant,nombre:String(m.nombre).trim()}));
-    if(t.volver&&t.volver.nota&&!t.completado)String(t.volver.nota).split(/\n+/).map(x=>x.replace(/^[\s•\-*·]+/,'').trim()).filter(x=>x.length>1).forEach(x=>{
+    if(t.volver&&t.volver.mat&&!t.completado)String(t.volver.mat).split(/\n+/).map(x=>x.replace(/^[\s•\-*·]+/,'').trim()).filter(x=>x.length>1).forEach(x=>{
       const m=x.match(/^(\d+(?:[.,]\d+)?)\s*(?:x|×|uds?\.?|unidades?)?\s+(.+)$/i);L.push(m?{cant:m[1].replace(',','.'),nombre:m[2].trim(),volver:1}:{cant:'',nombre:x,volver:1})});
     return L}
   const gInvDe=nombre=>{try{const n=normN(nombre);return n?G.inv.find(x=>normN(x.nom)===n):null}catch(e){return null}};
   function gMatDeTrabajos(){try{G.inv}catch(e){return 0}const ign=gIgn();let n=0;
     for(const t of trabajos)for(const m of gMatsDe(t)){const nom=String(m&&m.nombre||'').trim();if(!nom||gInvDe(nom)||ign.includes(normN(nom)))continue;
       G.inv.push({id:gid(),nom,ref:'',prov:'',stock:0,min:'',coste:'',pvp:'',deTrab:1});n++}
-    if(n){try{localStorage.setItem(G_LS.inv,JSON.stringify(G.inv))}catch(e){}}return n}
+    /* quita del almacén lo que se añadió solo desde un trabajo, sigue a 0 y ya no lo pide ningún trabajo (p. ej. «arreglar grifo») */
+    const usados=new Set();for(const t of trabajos)for(const m of gMatsDe(t))usados.add(normN(m.nombre));
+    const antes=G.inv.length;G.inv=G.inv.filter(i=>!(i.deTrab&&!num(i.stock)&&!usados.has(normN(i.nom))));
+    if(n||G.inv.length!==antes){try{localStorage.setItem(G_LS.inv,JSON.stringify(G.inv))}catch(e){}}return n}
   /* lo que piden los trabajos pendientes, sumado por material */
   /* en el mismo orden que la lista de trabajos */
   const gPendOrden=()=>{let L=trabajos.filter(t=>!t.completado&&!t.archivado);try{L=L.sort(porPrioridad)}catch(e){}return L};
