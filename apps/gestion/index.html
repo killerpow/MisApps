@@ -1709,14 +1709,17 @@
     /* agrupado por trabajo y en el orden de la lista: el material que hay se reserva primero para los de arriba */
     const queda={};G.inv.forEach(i=>queda[i.id]=Math.max(0,num(i.stock)));
     const pend=gPendOrden();
-    const grupos=[],usados=new Set();
+    const grupos=[],usados=new Set(),total={};
     for(const t of pend){const L=[];
       for(const m of gMatsDe(t)){const i=gInvDe(m&&m.nombre);if(!i)continue;const q=num(m.cant)||1,usa=Math.min(queda[i.id],q);queda[i.id]-=usa;
-        const f=Math.round((q-usa)*1000)/1000;if(f>0){L.push('• '+String(f).replace('.',',')+' × '+i.nom+(i.ref?' ('+i.ref+')':''));usados.add(i.id)}}
+        const f=Math.round((q-usa)*1000)/1000;if(f>0){total[i.id]=Math.round(((total[i.id]||0)+f)*1000)/1000;L.push('• '+String(f).replace('.',',')+' × '+i.nom+(i.ref?' ('+i.ref+')':''));usados.add(i.id)}}
       if(L.length)grupos.push('*'+(t.cliente||'Sin nombre')+'*'+(t.motivo?' — '+String(t.motivo).split('\n')[0].slice(0,40):'')+'\n'+L.join('\n'))}
     const rep=G.inv.filter(i=>gBajo(i)&&!usados.has(i.id)).map(i=>'• '+i.nom+(i.ref?' ('+i.ref+')':'')+' · quedan '+String(i.stock).replace('.',','));
     if(rep.length)grupos.push('*Para reponer*\n'+rep.join('\n'));
     if(!grupos.length){toast('No hace falta comprar nada');return}
+    /* resumen para la tienda: cuánto hay que comprar de cada material, sumando todos los trabajos */
+    const ids=Object.keys(total);
+    if(ids.length)grupos.push('🧾 *EN TOTAL*\n'+ids.map(id=>G.inv.find(x=>x.id===id)).filter(Boolean).sort((a,b)=>a.nom.localeCompare(b.nom)).map(i=>'• '+String(total[i.id]).replace('.',',')+' × '+i.nom+(i.ref?' ('+i.ref+')':'')).join('\n')+(rep.length?'\n• y lo de «Para reponer»':''));
     const t='🛒 *MATERIAL PARA COMPRAR* ('+fechaCorta(new Date())+')\n\n'+grupos.join('\n\n');
     $('#pedidoHoja').innerHTML=`<h2>🛒 Material para comprar</h2><div class="hoy">Lo que falta para los trabajos pendientes y lo que se está acabando. Puedes cambiar el texto antes de enviarlo.</div><textarea class="wa-texto" id="pedTxt">${esc(t)}</textarea>
       <div class="pie"><button type="button" class="btn btn-sec" data-g="cerrar" data-id="#capaPedido">Cerrar</button><button type="button" class="btn btn-sec" data-g="pedCopiar">Copiar</button><button type="button" class="btn btn-wa" data-g="pedWa">WhatsApp</button></div>`;
