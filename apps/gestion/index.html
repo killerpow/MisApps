@@ -468,8 +468,11 @@
   <button class="btn btn-cuentas" id="btnPedido" data-g="pedido" hidden style="border-color:var(--rojo);color:var(--rojo)"></button>
   <div id="invFaltan"></div>
   <div class="acciones"><button class="btn btn-prim" data-g="nuevoInv">＋ Apuntar material</button></div>
+  <button type="button" class="btn btn-cuentas" id="invPlegar" style="display:flex;justify-content:space-between;align-items:center;text-align:left"><span id="invPlegarTxt">📦 Material del almacén</span><span id="invPlegarIco" style="font-size:18px">▾</span></button>
+  <div id="invCuerpo">
   <input type="search" class="buscar" id="busInv" placeholder="🔍 Buscar material" autocomplete="off">
   <div id="listaInv"></div>
+  </div>
 </main>
 
 <div class="capa" id="capaCli"><div class="hoja" id="cliHoja"></div></div>
@@ -1638,6 +1641,11 @@
   /* --- Material del almacén / furgoneta --- */
   let gBusInv='';
   $('#busInv').oninput=e=>{gBusInv=e.target.value;pintarInv()};
+  /* la lista del almacén va plegada (se recuerda); lo que hay que comprar para los trabajos se sigue viendo siempre */
+  let invAbierto=localStorage.getItem('gestion_inv_abierto')==='1';
+  function invPlegado(){$('#invCuerpo').hidden=!invAbierto;$('#invPlegarIco').textContent=invAbierto?'▴':'▾';
+    try{$('#invPlegarTxt').textContent=(invAbierto?'📦 Ocultar el material del almacén':'📦 Ver el material del almacén')+' ('+G.inv.length+')'}catch(e){}}
+  $('#invPlegar').onclick=()=>{invAbierto=!invAbierto;try{localStorage.setItem('gestion_inv_abierto',invAbierto?'1':'0')}catch(e){}invPlegado();if(invAbierto)setTimeout(()=>$('#invPlegar').scrollIntoView({behavior:'smooth',block:'start'}),50)};
   const gBajo=i=>i.min!==''&&i.min!=null&&num(i.stock)<=num(i.min);
   /* --- Los materiales apuntados en los trabajos pasan solos al almacén (con 0 si aún no los tienes) --- */
   const G_IGN='gestion_inv_ignorar';
@@ -1718,7 +1726,7 @@
       ${N.map(x=>{const st=num(x.i.stock),ok=st>=x.q;return `<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--linea)"><div style="flex:1"><b>${esc(x.i.nom)}</b><div class="tel">Necesitas ${esc(String(x.q).replace('.',','))} · tienes ${esc(String(st).replace('.',','))} · ${esc([...new Set(x.tr)].slice(0,3).join(', '))}</div></div>
         <span style="font-weight:800;color:${ok?'var(--verde)':'var(--rojo)'}">${ok?'✅':'❌ faltan '+esc(String(Math.round((x.q-st)*1000)/1000).replace('.',','))}</span>${ok?'':`<button type="button" class="btn btn-sec btn-peq" data-g="comprado" data-id="${x.i.id}|${Math.round((x.q-st)*1000)/1000}">🛒 Comprado</button>`}</div>`}).join('')}</div>`}
   function pintarInv(){
-    pintarFaltan();const b=G.inv.filter(gBajo);$('#rMat').textContent=G.inv.length;$('#rBajo').textContent=b.length;$('#rValor').textContent=euros(G.inv.reduce((s,i)=>s+Math.max(0,num(i.stock))*num(i.coste),0));
+    pintarFaltan();try{invPlegado()}catch(e){}const b=G.inv.filter(gBajo);$('#rMat').textContent=G.inv.length;$('#rBajo').textContent=b.length;$('#rValor').textContent=euros(G.inv.reduce((s,i)=>s+Math.max(0,num(i.stock))*num(i.coste),0));
     $('#btnPedido').hidden=!b.length;$('#btnPedido').textContent='📝 Lista para pedir · '+b.length+' material'+(b.length===1?'':'es');
     const q=normN(gBusInv);const L=G.inv.filter(i=>!q||normN(i.nom+' '+(i.ref||'')+' '+(i.prov||'')).includes(q)).sort((x,y)=>(gBajo(y)-gBajo(x))||x.nom.localeCompare(y.nom));
     $('#listaInv').innerHTML=L.length?L.map(i=>`<div class="ficha${gBajo(i)?' urg':''}"><div class="ficha-top"><div><div class="cliente">${esc(i.nom)}</div>${i.ref?`<div class="tel">${esc(i.ref)}</div>`:''}${i.prov?`<div class="tel">🏪 ${esc(i.prov)}</div>`:''}<div class="tel">${[i.pvp!==''?'Al cliente '+euros(i.pvp):'',i.coste!==''?'compra '+euros(i.coste):''].filter(Boolean).join(' · ')}</div></div>
