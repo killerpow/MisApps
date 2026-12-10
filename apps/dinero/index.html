@@ -132,6 +132,7 @@ if(!S||!Array.isArray(S.tx))S=nuevo();
 const CFG0={tema:'auto',mon:'EUR',recordar:false,hora:'21:00'};
 S.cfg=Object.assign({},CFG0,S.cfg||{});
 for(const k of ['cart','cat','tx','pres','metas','deudas','rec'])if(!Array.isArray(S[k]))S[k]=[];
+if(!S.cat.some(c=>c.id==='trabajo'))S.cat.splice(Math.max(0,S.cat.findIndex(c=>c.id==='otro_g')),0,{id:'trabajo',ico:'🔧',nom:'Material de trabajo',t:'g'});
 if(!S.cat.some(c=>c.id==='compras'))S.cat.splice(Math.max(0,S.cat.findIndex(c=>c.id==='suscr')+1),0,{id:'compras',ico:'🛍️',nom:'Compras online',t:'g'});
 let tSA;function save(){clearTimeout(tSA);tSA=setTimeout(()=>{try{syncAvisos()}catch(e){}},1500);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('No queda espacio: quita alguna foto adjunta')}syncAvisos()}
 const fmt=(n,sig)=>{let s;try{s=(+n||0).toLocaleString('es-ES',{style:'currency',currency:S.cfg.mon})}catch(e){s=num(n,2)+' '+S.cfg.mon}return sig&&n>0?'+'+s:s};
@@ -762,7 +763,7 @@ function galeria3d(alElegir){
   return cerrar;
 }
 /* Poner los iconos 3D a las categorías y carteras que no tienen imagen propia */
-const MAP3D={super:'shopping_cart',rest:'fork_and_knife_with_plate',cafe:'hot_beverage',trans:'bus',gas:'fuel_pump',casa:'house',sumin:'light_bulb',tel:'mobile_phone',salud:'pill',ropa:'t_shirt',ocio:'clapper_board',viajes:'airplane',regalo:'wrapped_gift',edu:'books',masc:'paw_prints',hijos:'teddy_bear',seguro:'shield',hogar:'couch_and_lamp',deporte:'running_shoe',suscr:'television',compras:'shopping_bags',comis:'bank',impuesto:'ledger',deu_g:'money_with_wings',otro_g:'package',
+const MAP3D={trabajo:'wrench',super:'shopping_cart',rest:'fork_and_knife_with_plate',cafe:'hot_beverage',trans:'bus',gas:'fuel_pump',casa:'house',sumin:'light_bulb',tel:'mobile_phone',salud:'pill',ropa:'t_shirt',ocio:'clapper_board',viajes:'airplane',regalo:'wrapped_gift',edu:'books',masc:'paw_prints',hijos:'teddy_bear',seguro:'shield',hogar:'couch_and_lamp',deporte:'running_shoe',suscr:'television',compras:'shopping_bags',comis:'bank',impuesto:'ledger',deu_g:'money_with_wings',otro_g:'package',
   nomina:'briefcase',extra:'money_bag',ventas:'receipt',invers:'chart_increasing',regalo_i:'wrapped_gift',devol:'repeat_button',deu_i:'euro_banknote',otro_i:'sparkles',efectivo:'purse',banco:'bank'};
 function slug3d(o){if(MAP3D[o.id])return MAP3D[o.id];
   const n=String(o.nom||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
@@ -1250,13 +1251,13 @@ window.widgetAccion=a=>{if(a==='anotar'){cerrar();editTx(null)}
     if(!ok){/* sin lector del móvil: se lee aquí */(window.leerCompartidos?leerCompartidos():Promise.resolve([])).then(fs=>{const f=fs[0];if(!f){tkEspera(false);toast('No he podido abrir ese archivo');return}
       tkEspera(false);toast('Abre «Escanear ticket» para leerlo')})}}
   else if(String(a).startsWith('enlace:')){try{const u=new URL(String(a).slice(7).replace(/^midinero:\/\//,'https://x/')),q=u.searchParams,tipo=u.pathname.includes('gasto')?'g':'i';
-    const imp=parseFloat(q.get('imp'))||0,cat=q.get('cat')||'',ref=q.get('ref')||'',de=tipo==='g'?'Mi Compra':'Mis Trabajos';cerrar();
+    const imp=parseFloat(q.get('imp'))||0,cat=q.get('cat')||'',ref=q.get('ref')||'',de=q.get('de')||(tipo==='g'?'Mi Compra':'Mis Trabajos');cerrar();
     /* cartera por nombre («Juanmi efectivo»): exacto, o que lo contenga */
     const nC=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim(),cn=nC(q.get('cart'));
     const cart=cn?(S.cart.find(c=>nC(c.nom)===cn)||S.cart.find(c=>nC(c.nom).includes(cn)||cn.includes(nC(c.nom)))):null;
     const catOk=S.cat.some(c=>c.id===cat)?cat:'';
     if(q.get('directo')==='1'&&cart&&imp>0){
-      if(ref&&S.tx.some(t=>t.ref===ref)){setTimeout(()=>toast('Ese reparto ya estaba apuntado en '+cart.nom),300);return}
+      if(ref&&S.tx.some(t=>t.ref===ref)){setTimeout(()=>toast((tipo==='g'?'Ese gasto':'Ese reparto')+' ya estaba apuntado en '+cart.nom),300);return}
       S.tx.push({id:uid(),t:tipo,imp:Math.round(imp*100)/100,cat:catOk||(tipo==='g'?'super':'nomina'),cart:cart.id,dest:'',fecha:q.get('fecha')||hoy(),nota:q.get('nota')||'',ref});
       save();render();setTimeout(()=>toast('✔ '+fmt(imp)+' apuntados en '+cart.nom+' ('+de+')',3500),300);return}
     editTx(null,tipo,{imp:imp?imp.toFixed(2):'',nota:q.get('nota')||'',fecha:q.get('fecha')||'',cat:catOk,cart:cart?cart.id:undefined});
