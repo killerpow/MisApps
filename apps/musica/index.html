@@ -125,7 +125,7 @@ async function conectar(origen){
   let dig;try{dig=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ver)))}catch(e){dig=sha256(ver)}
   localStorage.setItem(KEY+'_pkce',JSON.stringify({ver,est,redir:REDIR,origen}));
   const prm={response_type:'code',client_id:S.cid,scope:origen?'playlist-read-private playlist-read-collaborative user-library-read':SCOPES,redirect_uri:REDIR,code_challenge_method:'S256',code_challenge:b64u(dig),state:est};
-  if(origen)prm.show_dialog='true';
+  prm.show_dialog='true';
   const u='https://accounts.spotify.com/authorize?'+new URLSearchParams(prm);
   if(ANDROID&&AndroidApp.openExternal)AndroidApp.openExternal(u);else location.href=u}
 async function tokenPost(params){const r=await http('POST','https://accounts.spotify.com/api/token',{'Content-Type':'application/x-www-form-urlencoded'},new URLSearchParams(params).toString());
@@ -147,7 +147,9 @@ async function recibirCodigo(qs){
     S.yoO={id:yo.id,nom:yo.display_name||yo.id};save();render();toast('✅ Cuenta '+S.yoO.nom+' conectada para copiar');copiarListas();return}
   S.tok={a:j.access_token,r:j.refresh_token,exp:Date.now()+(j.expires_in-60)*1000,sc:j.scope||''};save();
   const yo=await api('GET','/me');if(yo&&yo.id){S.yo={id:yo.id,nom:yo.display_name||yo.id};save()}
-  toast('✅ Conectado a Spotify');V.tab='listas';cache={};render();refrescarAhora()}
+  if(S.yoO&&S.yo&&S.yo.id===S.yoO.id){S.tokO=null;S.yoO=null;CL={listas:null,marcadas:{},gusta:false,copiando:false,log:''};save();
+    toast('Ojo: has conectado la misma cuenta que usabas para copiar. Esa ya no se usa para copiar.',6000)}
+  else toast('✅ Conectado a Spotify como '+(S.yo?S.yo.nom:'tu cuenta'),4000);V.tab='listas';cache={};render();refrescarAhora()}
 let refrescando=null,refrescandoO=null;
 async function tokenO(){
   if(!S.tokO)return null;if(Date.now()<S.tokO.exp)return S.tokO.a;
@@ -399,11 +401,12 @@ function vBienvenida(){
 function ajustes(){abrir(`<h2>Ajustes<button class="x" data-cerrar>✕</button></h2>
   ${S.tok?`<div class="card"><p style="margin:0">Conectado como <b>${esc(S.yo?S.yo.nom:'tu cuenta')}</b></p></div>`:''}
   <div class="card"><h3>Client ID</h3><p class="code" style="margin:0">${esc(S.cid||'—')}</p></div>
-  ${S.tok?'<button class="btn full" id="ajCopiar" style="margin-bottom:10px">📋 Copiar listas de otra cuenta</button><button class="btn sec full" id="ajRep" style="margin-bottom:10px">🧹 Ver listas repetidas</button><button class="btn sec full" id="ajOut" style="margin-bottom:10px">Cerrar sesión</button>':''}
+  ${S.tok?'<button class="btn full" id="ajCopiar" style="margin-bottom:10px">📋 Copiar listas de otra cuenta</button><button class="btn sec full" id="ajRep" style="margin-bottom:10px">🧹 Ver listas repetidas</button><button class="btn sec full" id="ajCambiar" style="margin-bottom:10px">🔄 Cambiar de cuenta de Spotify</button><button class="btn sec full" id="ajOut" style="margin-bottom:10px">Cerrar sesión</button>':''}
   <button class="btn sec full" id="ajReset">Cambiar Client ID</button>
   <p style="color:var(--mut);font-size:13px;margin-top:14px">La música suena en Spotify: esta app solo la controla. Las listas que no son tuyas se pueden reproducir, pero Spotify no deja ver sus canciones.</p>`);
   if($('#ajCopiar'))$('#ajCopiar').onclick=copiarListas;
   if($('#ajRep'))$('#ajRep').onclick=repetidas;
+  if($('#ajCambiar'))$('#ajCambiar').onclick=()=>{cerrar();toast('En Spotify toca «¿No eres tú?» si sale otra cuenta',4000);conectar()};
   if($('#ajOut'))$('#ajOut').onclick=()=>{S.tok=null;S.yo=null;cache={};A=null;save();cerrar();render();pintaMini()};
   $('#ajReset').onclick=()=>{S.tok=null;S.yo=null;S.cid='';cache={};A=null;save();cerrar();render();pintaMini()}}
 $('#bAj').onclick=ajustes;
@@ -436,7 +439,7 @@ async function copiarListas(){
 function pintarCopiar(){
   const L=CL.listas||[],n=L.filter(p=>CL.marcadas[p.id]).length+(CL.gusta?1:0);
   abrir(`<h2>Copiar listas<button class="x" data-cerrar>✕</button></h2>
-    <div class="card"><p style="margin:0;font-size:14px">De <b>${esc(S.yoO.nom)}</b> ➜ a <b>${esc(S.yo?S.yo.nom:'tu cuenta')}</b></p></div>
+    <div class="card"><p style="margin:0;font-size:15px">Desde: <b>${esc(S.yoO.nom)}</b><br>Hacia: <b>${esc(S.yo?S.yo.nom:'tu cuenta')}</b> (la conectada en Mi Música)</p><p style="margin:6px 0 0;font-size:13px;color:var(--mut)">Si están al revés, cambia la cuenta conectada en ⚙️ Ajustes.</p></div>
     ${CL.copiando?`<div class="card"><p style="margin:0"><span class="spin" style="width:16px;height:16px;vertical-align:middle"></span> ${esc(CL.log)}</p></div>`:''}
     <div class="card"><label style="display:flex;gap:10px;align-items:center;padding:6px 0"><input type="checkbox" id="clGusta" ${CL.gusta?'checked':''} ${CL.copiando?'disabled':''}><span style="flex:1"><b>💚 Canciones que te gustan</b><br><small style="color:var(--mut)">Se copian a una lista nueva</small></span></label>
     ${L.map(p=>`<label style="display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)"><input type="checkbox" data-cl="${p.id}" ${CL.marcadas[p.id]?'checked':''} ${CL.copiando?'disabled':''}><span style="flex:1"><b>${esc(p.name)}</b><br><small style="color:var(--mut)">${((p.items||p.tracks)||{}).total||0} canciones${p.public?'':' · privada'}</small></span>${p.hecha?'<span>✅</span>':''}</label>`).join('')||'<p style="color:var(--mut)">Esa cuenta no tiene listas suyas.</p>'}</div>
@@ -467,6 +470,11 @@ async function leerUris(path){let uris=[],url=path;
     for(const it of r.items||[]){const t=it&&(it.item||it.track);if(t&&t.uri&&/^spotify:(track|episode):/.test(t.uri))uris.push(t.uri)}url=r.next}
   return uris}
 async function hacerCopia(){
+  const yoP=await api('GET','/me'),yoG=await api('GET','/me',null,false,true);
+  if(!yoP||!yoG){toast('No se pudo comprobar las cuentas: prueba otra vez');return}
+  S.yo={id:yoP.id,nom:yoP.display_name||yoP.id};S.yoO={id:yoG.id,nom:yoG.display_name||yoG.id};save();
+  if(yoP.id===yoG.id){toast('Las dos son la misma cuenta ('+S.yo.nom+'). Vuelve a conectar tu cuenta Premium en Ajustes.',6000);pintarCopiar();return}
+  if(!confirm('Se copiarán las listas DE «'+S.yoO.nom+'» A «'+S.yo.nom+'». ¿Es correcto?'))return;
   const L=(CL.listas||[]).filter(p=>CL.marcadas[p.id]),tareas=[];
   if(CL.gusta)tareas.push({nom:'Me gusta de '+S.yoO.nom,desc:'Copiada de la cuenta '+S.yoO.nom+' con Mi Música',path:'/me/tracks?limit=50'});
   L.forEach(p=>tareas.push({p,nom:p.name,desc:p.description||'',path:'/playlists/'+p.id+'/items?limit=100'}));
