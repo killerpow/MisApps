@@ -407,21 +407,31 @@ public class Estado {
     }
 
     /* --------- dibujo de cada fotograma --------- */
+    /** Estilos que usa «mezcla»: cada paso entre fotos sale con uno distinto, en orden */
+    private static final String[] MEZCLA = {"fundido", "deslizar", "zoom", "nada"};
+
     private void dibujar(Canvas c, Paint p, List<Bitmap[]> imgs, double t, double dur, String trans, String texto, int colorTexto) {
         int n = imgs.size();
         double slot = dur / n, tr = Math.min(0.9, slot * 0.35);
         int i = Math.min(n - 1, (int) (t / slot));
         double enSlot = t - i * slot;
         c.drawColor(Color.BLACK);
-        boolean enTransicion = i < n - 1 && enSlot > slot - tr && !"nada".equals(trans);
+        boolean mezcla = "mezcla".equals(trans);
+        boolean impar = (i % 2) == 1; // alterna sentido en «deslizar» y «zoom» dentro de «mezcla»
+        String estilo = mezcla ? MEZCLA[i % MEZCLA.length] : trans;
+        boolean enTransicion = i < n - 1 && enSlot > slot - tr && !"nada".equals(estilo);
         double a = enTransicion ? (enSlot - (slot - tr)) / tr : 0; // 0→1 durante la transición
         a = a * a * (3 - 2 * a); // suave
-        if (enTransicion && "deslizar".equals(trans)) {
-            pintarFoto(c, p, imgs.get(i), enSlot / slot, 255, (float) (-a * W));
-            pintarFoto(c, p, imgs.get(i + 1), 0, 255, (float) ((1 - a) * W));
+        if (enTransicion && "deslizar".equals(estilo)) {
+            float s = (mezcla && impar) ? -1f : 1f;
+            pintarFoto(c, p, imgs.get(i), enSlot / slot, 255, (float) (-s * a * W));
+            pintarFoto(c, p, imgs.get(i + 1), 0, 255, (float) (s * (1 - a) * W));
         } else {
             pintarFoto(c, p, imgs.get(i), enSlot / slot, 255, 0);
-            if (enTransicion && "zoom".equals(trans)) pintarFotoZ(c, p, imgs.get(i + 1), 1.35 - 0.35 * a, (int) (255 * a), 0);
+            if (enTransicion && "zoom".equals(estilo)) {
+                double z = (mezcla && impar) ? 0.7 + 0.3 * a : 1.35 - 0.35 * a; // dentro o fuera
+                pintarFotoZ(c, p, imgs.get(i + 1), z, (int) (255 * a), 0);
+            }
             else if (enTransicion) pintarFoto(c, p, imgs.get(i + 1), 0, (int) (255 * a), 0);
         }
         // fundido a negro al final y desde negro al principio
