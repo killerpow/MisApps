@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d1117">
+<title>Mi CD</title>
+<style>
+/* VOICE: técnico pero amable. IDEA: meter el CD en el móvil como quien mete un disco en la cadena.
+   COLOUR: negro azulado con reflejo de arcoíris (como la cara de un CD) y acento cian. LAYOUT: estado del lector arriba, disco con carátula, pistas y un botón grande para pasarlo. */
+:root{--bg:#0d1117;--card:#161c26;--card2:#1f2734;--ink:#eef2f8;--mut:#93a0b4;--line:#283244;--pri:#22d3ee;--pri-ink:#062a31;--ok:#4ade80;--mal:#f87171;--aviso:#fbbf24;color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}[hidden]{display:none!important}
+header{display:flex;align-items:center;gap:12px;padding:calc(16px + env(safe-area-inset-top)) 16px 8px;max-width:720px;margin:0 auto}
+.disco-logo{width:44px;height:44px;border-radius:50%;flex:none;background:conic-gradient(from 30deg,#9ca3af,#e5e7eb,#a5f3fc,#f0abfc,#fde68a,#bbf7d0,#9ca3af);position:relative;box-shadow:0 0 0 1px #0004 inset}
+.disco-logo::after{content:"";position:absolute;inset:16px;border-radius:50%;background:var(--bg);box-shadow:0 0 0 3px #d1d5db}
+.girando .disco-logo{animation:gira 1.2s linear infinite}@keyframes gira{to{transform:rotate(360deg)}}
+header h1{margin:0;font-size:24px;flex:1}
+main{max-width:720px;margin:0 auto;padding:6px 14px calc(30px + env(safe-area-inset-bottom))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px}
+.estado{display:flex;align-items:center;gap:12px}
+.punto{width:12px;height:12px;border-radius:50%;flex:none;background:var(--mut)}
+.punto.ok{background:var(--ok);box-shadow:0 0 10px var(--ok)}.punto.mal{background:var(--mal)}.punto.aviso{background:var(--aviso)}
+.estado .tx{flex:1}.estado b{display:block}.estado small{color:var(--mut)}
+.btn{display:block;width:100%;background:var(--pri);color:var(--pri-ink);border-radius:14px;padding:13px;font-weight:800;text-align:center}
+.btn.sec{background:var(--card2);color:var(--ink);font-weight:700}
+.btn:disabled{opacity:.45}
+.fila{display:flex;gap:8px;margin-top:12px}.fila>*{flex:1}
+.album{display:flex;gap:14px;align-items:flex-start}
+.portada{width:120px;height:120px;border-radius:12px;flex:none;background:var(--card2) center/cover;display:grid;place-items:center;font-size:44px;overflow:hidden}
+.portada img{width:100%;height:100%;object-fit:cover}
+.album .datos{flex:1;display:flex;flex-direction:column;gap:6px}
+.in{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.in.grande{font-size:18px;font-weight:800}
+label.f{font-size:12px;color:var(--mut);display:block;margin:8px 0 3px}
+select.in{appearance:auto}
+.pistas{margin-top:10px}
+.pista{display:flex;align-items:center;gap:10px;padding:7px 2px;border-top:1px solid var(--line)}
+.pista .num{width:24px;text-align:right;color:var(--mut);font-variant-numeric:tabular-nums;flex:none}
+.pista input[type=text]{flex:1;background:none;border:0;border-bottom:1px solid transparent;padding:4px 2px}
+.pista input[type=text]:focus{outline:none;border-bottom-color:var(--pri)}
+.pista .dur{color:var(--mut);font-size:14px;font-variant-numeric:tabular-nums;flex:none}
+.pista input[type=checkbox]{width:20px;height:20px;accent-color:var(--pri);flex:none}
+.pista .est{width:22px;text-align:center;flex:none}
+.pista.datos{opacity:.5}
+.seg{display:flex;background:var(--card2);border-radius:12px;padding:4px;gap:4px}
+.seg button{flex:1;border-radius:9px;padding:10px 6px;font-weight:700;color:var(--mut)}
+.seg button.on{background:var(--pri);color:var(--pri-ink)}
+.op{display:flex;align-items:center;gap:12px;padding:10px 0 0}
+.op .tx{flex:1}.op small{display:block;color:var(--mut);font-size:13px}
+.sw{position:relative;width:50px;height:30px;flex:none}.sw input{opacity:0;position:absolute;inset:0;margin:0;z-index:1}
+.sw i{position:absolute;inset:0;border-radius:99px;background:var(--card2);transition:.2s}.sw i::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
+.sw input:checked+i{background:var(--pri)}.sw input:checked+i::after{left:23px}
+.barra{height:10px;border-radius:99px;background:var(--card2);overflow:hidden;margin:6px 0}.barra i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--pri),#a78bfa);border-radius:99px;transition:width .4s}
+.prog small{color:var(--mut)}
+.nota{color:var(--mut);font-size:14px}
+.ayuda ol{margin:6px 0 0;padding-left:20px;color:var(--mut);font-size:15px}.ayuda li{margin:4px 0}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#111;padding:10px 16px;border-radius:12px;z-index:90;font-size:14px;font-weight:600;max-width:90vw;text-align:center}
+.mini{font-size:13px;color:var(--pri);font-weight:700}
+</style></head><body>
+<header id="cab"><div class="disco-logo"></div><h1>Mi CD</h1></header>
+<main id="main"></main>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CD = window.Cd || null;
+const mmss = sect => { const s = Math.round(sect / 75); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 3200); }
+
+/* ajustes guardados */
+let CFG = {formato: 'flac', kbps: 320, seguro: false};
+try { Object.assign(CFG, JSON.parse(localStorage.getItem('cd_cfg') || '{}')); } catch (e) {}
+const guardarCfg = () => { try { localStorage.setItem('cd_cfg', JSON.stringify(CFG)); } catch (e) {} };
+
+/* estado */
+const E = {lector: null, conectado: false, unidad: '', disco: null, buscando: false, info: null, rel: 0,
+  album: '', artista: '', anio: '', mbid: '', portada: '', titulos: {}, marcadas: {}, extrayendo: false, prog: null, hechas: {}, fin: null, error: ''};
+
+function pintar() {
+  document.body.classList.toggle('girando', E.extrayendo || E.buscando);
+  if (!CD) {
+    $('#main').innerHTML = `<div class="card"><b>Esta app funciona en Android</b><p class="nota">Para pasar CDs al móvil hace falta la app de Android con un lector de CD conectado por USB. En el iPhone o en el navegador no se puede hablar con el lector.</p></div>` + ayuda();
+    return;
+  }
+  let h = '';
+  // estado del lector
+  const d = E.lector || {};
+  const [cls, t1, t2] = E.conectado ? ['ok', E.unidad || 'Lector conectado', E.disco ? 'Disco leído' : 'Listo. Mete un CD de música y pulsa «Leer disco».']
+    : d.hay ? ['aviso', d.nombre || 'Lector USB', 'Pulsa «Conectar» y acepta el permiso.']
+    : ['mal', 'No hay lector conectado', 'Conecta el lector de CD al móvil con el cable OTG.'];
+  h += `<div class="card"><div class="estado"><span class="punto ${cls}"></span><div class="tx"><b>${esc(t1)}</b><small>${esc(t2)}</small></div></div>
+    ${E.error ? `<p class="nota" style="color:var(--mal);margin:10px 0 0">⚠️ ${esc(E.error)}</p>` : ''}
+    <div class="fila">${!E.conectado ? `<button class="btn" id="bCon" ${d.hay ? '' : 'disabled'}>🔌 Conectar</button>` : `<button class="btn" id="bLeer" ${E.extrayendo ? 'disabled' : ''}>💿 ${E.disco ? 'Volver a leer' : 'Leer disco'}</button><button class="btn sec" id="bExp" ${E.extrayendo ? 'disabled' : ''}>⏏ Expulsar</button>`}</div></div>`;
+  if (E.disco) h += vDisco();
+  if (!E.conectado || !E.disco) h += ayuda();
+  $('#main').innerHTML = h;
+  enlazar();
+}
+
+function ayuda() {
+  return `<div class="card ayuda"><b>Cómo se conecta</b><ol>
+    <li>Conecta el lector de CD al móvil con un adaptador OTG (USB‑C a USB).</li>
+    <li>Si el disco no gira, usa un hub USB con su propio cargador: algunos lectores piden más corriente de la que da el móvil.</li>
+    <li>Pulsa <b>Conectar</b>, acepta el permiso y luego <b>Leer disco</b>.</li>
+    <li>Las canciones se guardan en <b>Música › Mi CD › Artista › Álbum</b>.</li></ol></div>`;
+}
+
+function pistasAudio() { return E.disco ? E.disco.pistas.filter(p => p.audio) : []; }
+
+function vDisco() {
+  const rels = (E.info && E.info.releases) || [];
+  const audio = pistasAudio();
+  const sel = audio.filter(p => E.marcadas[p.n]);
+  const totalSect = sel.reduce((a, p) => a + p.sectores, 0);
+  const mb = totalSect * 2352 / 1048576;
+  const est = CFG.formato === 'flac' ? mb * 0.6 : (totalSect / 75) * CFG.kbps / 8 / 1024;
+  let h = `<div class="card"><div class="album"><div class="portada" id="port">${E.portada ? `<img src="${esc(E.portada)}" alt="" onerror="this.parentNode.textContent='💿'">` : '💿'}</div>
+    <div class="datos"><input class="in grande" id="dAlbum" value="${esc(E.album)}" placeholder="Nombre del álbum">
+      <input class="in" id="dArt" value="${esc(E.artista)}" placeholder="Artista"><input class="in" id="dAnio" value="${esc(E.anio)}" placeholder="Año" inputmode="numeric" style="max-width:110px"></div></div>
+    ${E.buscando ? '<p class="nota">🔎 Buscando el disco en MusicBrainz…</p>' : rels.length > 1 ? `<label class="f">Edición del disco</label><select class="in" id="dRel">${rels.map((r, i) => `<option value="${i}" ${i === E.rel ? 'selected' : ''}>${esc(r.title)} · ${esc((r.date || '').slice(0, 4) || 's/f')}${r.country ? ' · ' + esc(r.country) : ''}</option>`).join('')}</select>` : !rels.length && E.info !== null ? '<p class="nota">No he encontrado este disco en MusicBrainz. Escribe tú los nombres (o déjalos como «Pista 1, 2…»).</p>' : ''}
+    <div class="pistas">${audio.map(p => {
+      const st = E.hechas[p.n] ? '✅' : (E.prog && E.prog.pista === p.n ? '⏳' : '');
+      return `<div class="pista"><input type="checkbox" data-marca="${p.n}" ${E.marcadas[p.n] ? 'checked' : ''} ${E.extrayendo ? 'disabled' : ''}><span class="num">${p.n}</span><input type="text" data-tit="${p.n}" value="${esc(E.titulos[p.n] || '')}" placeholder="Pista ${p.n}"><span class="dur">${mmss(p.sectores)}</span><span class="est">${st}</span></div>`;
+    }).join('')}${E.disco.pistas.filter(p => !p.audio).map(p => `<div class="pista datos"><span class="num">${p.n}</span><span style="flex:1">Pista de datos (se salta)</span></div>`).join('')}</div>
+    <div class="fila" style="margin-top:6px"><button class="btn sec" id="bTodas" ${E.extrayendo ? 'disabled' : ''}>Marcar todas</button><button class="btn sec" id="bNinguna" ${E.extrayendo ? 'disabled' : ''}>Ninguna</button></div></div>`;
+  // formato
+  h += `<div class="card"><b>Formato</b>
+    <div class="seg" style="margin-top:8px"><button data-fmt="flac" class="${CFG.formato === 'flac' ? 'on' : ''}">FLAC · calidad CD</button><button data-fmt="mp3" class="${CFG.formato === 'mp3' ? 'on' : ''}">MP3</button></div>
+    <p class="nota" style="margin:8px 0 0">${CFG.formato === 'flac' ? 'Sin pérdida: suena exactamente igual que el CD. Ocupa más (unos 25–35 MB por canción).' : 'Ocupa poco y lo lee cualquier aparato (coche, altavoces…).'}</p>
+    ${CFG.formato === 'mp3' ? `<label class="f">Calidad del MP3</label><div class="seg">${[320, 256, 192, 128].map(k => `<button data-kbps="${k}" class="${CFG.kbps === k ? 'on' : ''}">${k} kbps</button>`).join('')}</div>` : ''}
+    <div class="op"><div class="tx">🛡️ Lectura segura<small>Lee cada trozo dos veces y repite si no coinciden. Tarda el doble, pero es más fiable con discos rayados.</small></div><label class="sw"><input type="checkbox" id="oSeg" ${CFG.seguro ? 'checked' : ''} ${E.extrayendo ? 'disabled' : ''}><i></i></label></div>
+    <p class="nota" style="margin:10px 0 0">${sel.length} pista${sel.length === 1 ? '' : 's'} · ${mmss(totalSect)} · unos ${est >= 1024 ? (est / 1024).toFixed(1) + ' GB' : Math.round(est) + ' MB'}</p></div>`;
+  // progreso / botón
+  if (E.extrayendo) {
+    const p = E.prog || {};
+    h += `<div class="card prog"><b>Pasando el CD al móvil…</b>
+      <div style="display:flex;justify-content:space-between;margin-top:8px"><small>Total</small><small>${p.total ? Math.floor(p.total) + ' %' : ''}</small></div><div class="barra"><i style="width:${p.total || 0}%"></i></div>
+      <div style="display:flex;justify-content:space-between"><small>Pista ${p.pista || '…'}${E.titulos[p.pista] ? ' · ' + esc(E.titulos[p.pista]) : ''}</small><small>${p.pct ? Math.floor(p.pct) + ' %' : ''}</small></div><div class="barra"><i style="width:${p.pct || 0}%"></i></div>
+      <small>${p.vel ? 'Velocidad ' + String(p.vel).replace('.', ',') + '×' : 'Arrancando el disco…'}${p.queda > 0 ? ' · quedan unos ' + Math.ceil(p.queda / 60) + ' min' : ''}${p.fallos ? ' · ⚠️ ' + p.fallos + ' trozos ilegibles' : ''}${p.dudas ? ' · ' + p.dudas + ' dudosos' : ''}</small>
+      <p class="nota">Deja el móvil con la pantalla encendida y el lector quieto. La pantalla no se apagará sola.</p>
+      <button class="btn sec" id="bCancelar">Cancelar</button></div>`;
+  } else if (E.fin) {
+    const f = E.fin;
+    h += `<div class="card"><b>${f.tipo === 'fin' ? '🎉 ¡CD pasado al móvil!' : '⏹ Extracción cancelada'}</b>
+      <p class="nota">${f.pistas.length} pista${f.pistas.length === 1 ? '' : 's'} en <b>${esc(f.carpeta)}</b> · ${Math.floor(f.segundos / 60)} min ${f.segundos % 60} s${f.fallos ? `<br>⚠️ ${f.fallos} trozos no se pudieron leer (se han puesto en silencio). Limpia el disco y prueba con «Lectura segura».` : ''}${f.dudas ? `<br>${f.dudas} trozos dieron lecturas distintas: puede que se note algún chasquido.` : ''}</p>
+      ${f.pistas.map(p => `<div class="pista"><span class="num">${p.pista}</span><span style="flex:1">${esc(p.nombre)}</span><button class="mini" data-oir="${esc(p.uri)}">▶ Oír</button></div>`).join('')}
+      <div class="fila"><button class="btn" id="bExp2">⏏ Expulsar</button><button class="btn sec" id="bOtra">Pasar otra vez</button></div></div>`;
+  } else {
+    h += `<button class="btn" id="bExtraer" ${sel.length ? '' : 'disabled'} style="padding:16px;font-size:17px">💿➜📱 Pasar ${sel.length === audio.length ? 'el CD' : sel.length + ' pista' + (sel.length === 1 ? '' : 's')} al móvil</button>`;
+  }
+  return h;
+}
+
+function leerCampos() {
+  if ($('#dAlbum')) { E.album = $('#dAlbum').value.trim(); E.artista = $('#dArt').value.trim(); E.anio = $('#dAnio').value.trim(); }
+  document.querySelectorAll('[data-tit]').forEach(i => E.titulos[i.dataset.tit] = i.value.trim());
+}
+
+function enlazar() {
+  const on = (id, f) => { const b = $(id); if (b) b.onclick = f; };
+  on('#bCon', () => { E.error = ''; CD.conectar(); toast('Acepta el permiso si te lo pide'); });
+  on('#bLeer', () => { E.error = ''; E.disco = null; E.fin = null; E.hechas = {}; pintar(); toast('Leyendo el disco…'); CD.leerDisco(); });
+  on('#bExp', () => CD.expulsar());
+  on('#bExp2', () => CD.expulsar());
+  on('#bOtra', () => { E.fin = null; E.hechas = {}; pintar(); });
+  on('#bTodas', () => { leerCampos(); pistasAudio().forEach(p => E.marcadas[p.n] = true); pintar(); });
+  on('#bNinguna', () => { leerCampos(); E.marcadas = {}; pintar(); });
+  on('#bCancelar', () => { CD.cancelar(); toast('Cancelando…'); });
+  on('#bExtraer', extraer);
+  if ($('#dRel')) $('#dRel').onchange = e => { leerCampos(); aplicarRelease(+e.target.value, true); pintar(); };
+  if ($('#oSeg')) $('#oSeg').onchange = e => { CFG.seguro = e.target.checked; guardarCfg(); };
+  document.querySelectorAll('[data-marca]').forEach(c => c.onchange = () => { leerCampos(); E.marcadas[c.dataset.marca] = c.checked; pintar(); });
+  document.querySelectorAll('[data-fmt]').forEach(b => b.onclick = () => { leerCampos(); CFG.formato = b.dataset.fmt; guardarCfg(); pintar(); });
+  document.querySelectorAll('[data-kbps]').forEach(b => b.onclick = () => { leerCampos(); CFG.kbps = +b.dataset.kbps; guardarCfg(); pintar(); });
+  document.querySelectorAll('[data-oir]').forEach(b => b.onclick = () => CD.abrir(b.dataset.oir));
+  document.querySelectorAll('#dAlbum,#dArt,#dAnio,[data-tit]').forEach(i => i.oninput = leerCampos);
+}
+
+/* MusicBrainz → nombres */
+const creditos = ac => (ac || []).map(a => (a.name || (a.artist && a.artist.name) || '') + (a.joinphrase || '')).join('').trim();
+function aplicarRelease(i, cambiarNombres) {
+  const r = ((E.info && E.info.releases) || [])[i]; if (!r) return;
+  E.rel = i;
+  E.album = r.title || E.album; E.artista = creditos(r['artist-credit']) || E.artista; E.anio = (r.date || '').slice(0, 4);
+  E.mbid = r.id; E.portada = 'https://coverartarchive.org/release/' + r.id + '/front-500';
+  const audio = pistasAudio();
+  const medios = r.media || [];
+  let m = medios.find(x => (x.discs || []).some(d => d.id === E.disco.discid)) || medios.find(x => (x['track-count'] || (x.tracks || []).length) === audio.length) || medios[0];
+  if (m && m.tracks && cambiarNombres) {
+    E.artPista = {};
+    audio.forEach((p, k) => {
+      const t = m.tracks[k]; if (!t) return;
+      E.titulos[p.n] = t.title || (t.recording && t.recording.title) || '';
+      const ac = creditos(t['artist-credit'] || (t.recording && t.recording['artist-credit']));
+      if (ac && ac !== E.artista) E.artPista[p.n] = ac;
+    });
+  }
+}
+
+/* eventos que llegan del lector */
+window.cdEvento = ev => {
+  switch (ev.tipo) {
+    case 'conectado': E.conectado = true; E.unidad = ev.texto; E.error = ''; pintar(); setTimeout(() => CD.leerDisco(), 300); break;
+    case 'disco':
+      E.disco = ev; E.unidad = ev.unidad || E.unidad; E.info = null; E.titulos = {}; E.artPista = {}; E.marcadas = {}; E.album = ''; E.artista = ''; E.anio = ''; E.portada = ''; E.mbid = ''; E.rel = 0;
+      pistasAudio().forEach(p => E.marcadas[p.n] = true);
+      E.buscando = true; pintar();
+      CD.buscar(ev.discid, ev.toc);
+      break;
+    case 'info':
+      E.buscando = false;
+      E.info = ev.datos && ev.datos.releases ? ev.datos : {releases: []};
+      if (E.info.releases.length) aplicarRelease(0, true);
+      pintar();
+      break;
+    case 'progreso': E.prog = ev; pintar(); break;
+    case 'pistaHecha': E.hechas[ev.pista] = ev; break;
+    case 'fin': case 'cancelado': E.extrayendo = false; E.prog = null; E.fin = ev; pintar(); if (ev.tipo === 'fin') toast('¡Listo! Ya tienes el CD en el móvil'); break;
+    case 'expulsado': E.disco = null; E.fin = null; E.info = null; pintar(); toast('Disco expulsado'); break;
+    case 'error': E.error = ev.texto; E.extrayendo = false; E.buscando = false; if (/conecta|no está conectado|no responde/i.test(ev.texto)) E.conectado = false; pintar(); break;
+  }
+};
+
+function extraer() {
+  leerCampos();
+  const sel = pistasAudio().filter(p => E.marcadas[p.n]);
+  if (!sel.length) return toast('Marca alguna pista');
+  const cfg = {formato: CFG.formato, kbps: CFG.kbps, calidad: 2, seguro: CFG.seguro,
+    album: E.album || 'CD sin nombre', artista: E.artista || 'Desconocido', anio: E.anio, mbid: E.mbid, portada: E.portada,
+    totalPistas: pistasAudio().length,
+    pistas: sel.map(p => ({n: p.n, titulo: E.titulos[p.n] || 'Pista ' + p.n, artista: (E.artPista && E.artPista[p.n]) || E.artista || 'Desconocido'}))};
+  E.extrayendo = true; E.fin = null; E.hechas = {}; E.prog = null; E.error = '';
+  pintar();
+  CD.extraer(JSON.stringify(cfg));
+}
+
+/* vigilar si se enchufa o desenchufa el lector */
+function mirarLector() {
+  if (!CD) return;
+  let d = {}; try { d = JSON.parse(CD.dispositivo()); } catch (e) {}
+  const antes = JSON.stringify(E.lector);
+  E.lector = d;
+  if (!d.hay && E.conectado) { E.conectado = false; E.disco = null; E.extrayendo = false; }
+  if (d.hay && d.permiso && !E.conectado && !E.autoConectado) { E.autoConectado = true; CD.conectar(); }
+  if (!d.hay) E.autoConectado = false;
+  if (antes !== JSON.stringify(d) && !E.extrayendo) pintar();
+}
+setInterval(mirarLector, 2000);
+window.atrasApp = () => { if (E.extrayendo) { toast('Espera a que termine o pulsa «Cancelar»'); return true; } return false; };
+mirarLector(); pintar();
+</script>
+</body></html>

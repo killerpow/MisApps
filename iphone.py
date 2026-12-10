@@ -117,6 +117,7 @@ DESC = {
     'tele': 'Tu IPTV con portada, canales con guía, películas y series con sinopsis (Android y tele)',
     'restaurantes': 'Todas tus apps de restaurantes a un toque: ¿qué te apetece comer hoy?',
     'streaming': 'Netflix, Prime, Disney+ y todas tus apps de series y pelis a un toque',
+    'cd': 'Pasa tus CDs al móvil en FLAC o MP3 con un lector USB (solo Android)',
     'entreno': 'Temporizador de rutinas HIIT con avisos de voz, cronómetro y temporizador con alarma',
     'alarmas': 'Despertador con radio, Spotify o tus apps (solo Android)',
     'suscripciones': 'Tus suscripciones, cuándo se cobran y cuánto gastas',

@@ -154,6 +154,11 @@ public class MainActivity extends Activity {
             Class<?> k = Class.forName("com.juanmi.apps.Musica");
             web.addJavascriptInterface(k.getConstructor(android.app.Activity.class, WebView.class).newInstance(this, web), "Musica");
         } catch (Throwable ignored) {}
+        // Lector de CD por USB (solo en Mi CD)
+        try {
+            Class<?> k = Class.forName("com.juanmi.apps.Cd");
+            web.addJavascriptInterface(k.getConstructor(android.app.Activity.class, WebView.class).newInstance(this, web), "Cd");
+        } catch (Throwable ignored) {}
         // Avisos de voz, pitidos y pantalla encendida (solo en Mi Entreno)
         try {
             Class<?> k = Class.forName("com.juanmi.apps.Voz");

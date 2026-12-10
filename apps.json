@@ -230,5 +230,13 @@
     "letra": "E",
     "emoji": "🏋️",
     "color2": "#0f1420"
+  },
+  {
+    "id": "cd",
+    "name": "Mi CD",
+    "color": "#0e7490",
+    "letra": "C",
+    "emoji": "💿",
+    "color2": "#0d1117"
   }
 ]

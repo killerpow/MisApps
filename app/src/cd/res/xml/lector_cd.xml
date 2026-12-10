@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- lectores USB de «almacenamiento masivo» (los lectores de CD/DVD externos lo son) -->
+    <usb-device class="8" />
+</resources>
