@@ -222,5 +222,13 @@
     "letra": "S",
     "emoji": "🍿",
     "color2": "#db2777"
+  },
+  {
+    "id": "entreno",
+    "name": "Mi Entreno",
+    "color": "#65a30d",
+    "letra": "E",
+    "emoji": "🏋️",
+    "color2": "#0f1420"
   }
 ]
