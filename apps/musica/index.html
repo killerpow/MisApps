@@ -309,7 +309,8 @@ async function vListas(){
    <div class="grid"><button class="pl" data-gusta="1"><span class="cv" style="background:linear-gradient(135deg,#4c1d95,#22c55e)">💚</span><b>Canciones que te gustan</b><span>Tu biblioteca</span></button>
    ${f.map(p=>`<button class="pl" data-lista="${esc(p.id)}"><span class="cv"${bg(img(p.images,200))}>${img(p.images)?'':'🎵'}</span><b>${esc(p.name)}</b><span>${p.owner&&p.owner.id===yo?'Tuya':'de '+esc(p.owner&&p.owner.display_name||'Spotify')}${p.items&&p.items.total!=null?' · '+p.items.total+' canciones':p.tracks&&p.tracks.total!=null?' · '+p.tracks.total+' canciones':''}</span></button>`).join('')}</div>
    ${ls.length?'':'<div class="vacio"><div class="e">📚</div><p>No he encontrado listas en tu cuenta.</p></div>'}`;
-  $('#main').querySelectorAll('[data-f]').forEach(b=>b.onclick=async()=>{if(b.dataset.f==='re'){cache.listas=null;await cargarListas(true)}else V.filtro=b.dataset.f;render()});
+  $('#main').querySelectorAll('[data-f]').forEach(b=>b.onclick=async()=>{if(b.dataset.f==='re'){b.disabled=true;b.innerHTML='<span class="spin" style="width:14px;height:14px;vertical-align:middle"></span> Actualizando…';const antes=cache.listas;cache.listas=null;const r=await cargarListas(true);
+      if(!r.length&&antes&&antes.length){cache.listas=antes;toast(ultErr&&ultErr.code===429?'Spotify pide esperar un poco: prueba en un minuto':'No se han podido actualizar las listas',3500)}else toast('🔄 Listas actualizadas ('+r.length+')')}else V.filtro=b.dataset.f;render()});
   $('#main').querySelectorAll('[data-lista]').forEach(b=>b.onclick=()=>{V.pila.push({t:'lista',id:b.dataset.lista});render()});
   $('#main').querySelector('[data-gusta]').onclick=()=>{V.pila.push({t:'gusta'});render()}}
 
@@ -398,10 +399,11 @@ function vBienvenida(){
 function ajustes(){abrir(`<h2>Ajustes<button class="x" data-cerrar>✕</button></h2>
   ${S.tok?`<div class="card"><p style="margin:0">Conectado como <b>${esc(S.yo?S.yo.nom:'tu cuenta')}</b></p></div>`:''}
   <div class="card"><h3>Client ID</h3><p class="code" style="margin:0">${esc(S.cid||'—')}</p></div>
-  ${S.tok?'<button class="btn full" id="ajCopiar" style="margin-bottom:10px">📋 Copiar listas de otra cuenta</button><button class="btn sec full" id="ajOut" style="margin-bottom:10px">Cerrar sesión</button>':''}
+  ${S.tok?'<button class="btn full" id="ajCopiar" style="margin-bottom:10px">📋 Copiar listas de otra cuenta</button><button class="btn sec full" id="ajRep" style="margin-bottom:10px">🧹 Ver listas repetidas</button><button class="btn sec full" id="ajOut" style="margin-bottom:10px">Cerrar sesión</button>':''}
   <button class="btn sec full" id="ajReset">Cambiar Client ID</button>
   <p style="color:var(--mut);font-size:13px;margin-top:14px">La música suena en Spotify: esta app solo la controla. Las listas que no son tuyas se pueden reproducir, pero Spotify no deja ver sus canciones.</p>`);
   if($('#ajCopiar'))$('#ajCopiar').onclick=copiarListas;
+  if($('#ajRep'))$('#ajRep').onclick=repetidas;
   if($('#ajOut'))$('#ajOut').onclick=()=>{S.tok=null;S.yo=null;cache={};A=null;save();cerrar();render();pintaMini()};
   $('#ajReset').onclick=()=>{S.tok=null;S.yo=null;S.cid='';cache={};A=null;save();cerrar();render();pintaMini()}}
 $('#bAj').onclick=ajustes;
@@ -448,6 +450,18 @@ function pintarCopiar(){
   $('#clTodas').onclick=()=>{L.forEach(p=>CL.marcadas[p.id]=true);CL.gusta=true;pintarCopiar()};
   $('#clOut').onclick=()=>{S.tokO=null;S.yoO=null;CL={listas:null,marcadas:{},gusta:false,copiando:false,log:''};save();cerrar();toast('Cuenta desconectada')};
   $('#clGo').onclick=hacerCopia}
+/* listas tuyas con el mismo nombre: se abren en Spotify para borrar la que sobre (Spotify no deja a las apps caseras borrar listas) */
+async function repetidas(){
+  abrir(`<h2>Listas repetidas<button class="x" data-cerrar>✕</button></h2><div class="vacio"><span class="spin"></span><p>Buscando…</p></div>`);
+  const ls=await cargarListas(true),yo=S.yo&&S.yo.id,G={};
+  ls.filter(p=>p.owner&&p.owner.id===yo).forEach(p=>{const k=String(p.name||'').trim().toLowerCase();(G[k]=G[k]||[]).push(p)});
+  const rep=Object.values(G).filter(g=>g.length>1);
+  const tot=p=>((p.items||p.tracks)||{}).total;
+  abrir(`<h2>Listas repetidas<button class="x" data-cerrar>✕</button></h2>
+    ${rep.length?`<div class="card"><p style="margin-top:0;font-size:14px">Tienes ${rep.length} lista${rep.length===1?'':'s'} con el nombre repetido. Toca la que sobre: se abre en Spotify y allí, con los <b>⋯</b>, eliges <b>«Eliminar lista»</b>. Luego vuelve y pulsa 🔄 Actualizar.</p></div>
+      ${rep.map(g=>`<div class="card">${g.map((p,i)=>`<button class="tr" data-abresp="${esc(p.uri)}" style="width:100%;text-align:left"><span class="im"${bg(img(p.images,60))}></span><span class="tx"><b>${esc(p.name)}</b><span>${tot(p)!=null?tot(p)+' canciones':''}${i===g.length-1?' · probablemente la copia':''}</span></span><span>↗</span></button>`).join('')}</div>`).join('')}`
+    :'<div class="vacio"><div class="e">👍</div><p>No tienes listas repetidas.</p></div>'}`);
+  $('#panel').querySelectorAll('[data-abresp]').forEach(b=>b.onclick=()=>{const u=b.dataset.abresp;if(ANDROID&&AndroidApp.openExternal)AndroidApp.openExternal(u);else location.href=u})}
 async function leerUris(path){let uris=[],url=path;
   for(let i=0;i<200&&url;i++){const r=await api('GET',url,null,false,true);if(!r)return uris.length?uris:null;
     for(const it of r.items||[]){const t=it&&(it.item||it.track);if(t&&t.uri&&/^spotify:(track|episode):/.test(t.uri))uris.push(t.uri)}url=r.next}
