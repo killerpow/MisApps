@@ -246,5 +246,13 @@
     "letra": "T",
     "emoji": "🛍️",
     "color2": "#7c3aed"
+  },
+  {
+    "id": "archivos",
+    "name": "Mis Archivos",
+    "color": "#2563eb",
+    "letra": "A",
+    "emoji": "📂",
+    "color2": "#7c3aed"
   }
 ]
