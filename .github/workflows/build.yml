@@ -46,15 +46,24 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # la lista de versiones se pide una sola vez (y se reintenta si GitHub falla)
+          ok=""
+          for i in 1 2 3 4 5 6; do
+            if gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate --jq '.[] | [.tag_name, .name, ((.body // "") | gsub("[\\r\\n\\t]"; " "))] | @tsv' > versiones.tsv; then ok=1; break; fi
+            echo "GitHub no responde, reintento $i…"; sleep $((i*10))
+          done
+          [ -n "$ok" ] || { echo "No se pudo leer la lista de versiones"; exit 1; }
           for f in salida/*.apk; do
             id=$(basename "$f" .apk)
             # "Huella" de todo lo que forma la app: si no cambia, no se publica versión nueva
             h=$(find "apps/$id" "app/src/$id" app/src/main app/build.gradle -type f | sort | xargs sha256sum | sha256sum | cut -c1-16)
-            tag=$(gh release list --limit 300 --json tagName,name -q ".[] | select(.name | startswith(\"$id v\")) | .tagName" | head -1)
-            old=""
-            if [ -n "$tag" ]; then old=$(gh release view "$tag" --json body -q .body | grep -o 'huella: [0-9a-f]*' | cut -d' ' -f2); fi
+            old=$(awk -F'\t' -v p="$id v" 'index($2,p)==1{print $3; exit}' versiones.tsv | grep -o 'huella: [0-9a-f]*' | cut -d' ' -f2)
             if [ "$h" != "$old" ]; then
-              gh release create "$id-v${{ github.run_number }}" "$f" --title "$id v${{ github.run_number }}" --notes "huella: $h" --latest=false
+              for i in 1 2 3 4 5; do
+                if gh release create "$id-v${{ github.run_number }}" "$f" --title "$id v${{ github.run_number }}" --notes "huella: $h" --latest=false; then break; fi
+                gh release view "$id-v${{ github.run_number }}" >/dev/null 2>&1 && break
+                echo "Reintento $i para $id…"; sleep $((i*10))
+              done
               echo "$id: versión nueva"
             else
               echo "$id: sin cambios"
