@@ -254,5 +254,13 @@
     "letra": "A",
     "emoji": "📂",
     "color2": "#7c3aed"
+  },
+  {
+    "id": "estado",
+    "name": "Mi Estado",
+    "color": "#25d366",
+    "letra": "E",
+    "emoji": "🎬",
+    "color2": "#0b141a"
   }
 ]

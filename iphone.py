@@ -117,6 +117,7 @@ DESC = {
     'tele': 'Tu IPTV con portada, canales con guía, películas y series con sinopsis (Android y tele)',
     'restaurantes': 'Todas tus apps de restaurantes a un toque: ¿qué te apetece comer hoy?',
     'streaming': 'Netflix, Prime, Disney+ y todas tus apps de series y pelis a un toque',
+    'estado': 'Vídeos con tus fotos y un trozo de canción para el estado de WhatsApp (solo Android)',
     'archivos': 'Explorador de archivos del móvil: carpetas, fotos, copiar, mover, ZIP, papelera y limpieza (solo Android)',
     'tiendas': 'Todas tus apps de tiendas a un toque: ¿qué te apetece comprar hoy?',
     'cd': 'Pasa tus CDs al móvil en FLAC o MP3 con un lector USB (solo Android)',

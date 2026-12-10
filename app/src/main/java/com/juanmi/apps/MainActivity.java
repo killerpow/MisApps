@@ -70,6 +70,7 @@ public class MainActivity extends Activity {
     private Object extra;
     private Object escaner;
     private Object despertador;
+    private Object estadoVid;
     private Object lector;
     private PermissionRequest camRequest;
     private static final int REQ_CAM = 31;
@@ -154,6 +155,12 @@ public class MainActivity extends Activity {
             Class<?> k = Class.forName("com.juanmi.apps.Musica");
             web.addJavascriptInterface(k.getConstructor(android.app.Activity.class, WebView.class).newInstance(this, web), "Musica");
         } catch (Throwable ignored) {}
+        // Vídeos para el estado de WhatsApp (solo en Mi Estado)
+        try {
+            Class<?> k = Class.forName("com.juanmi.apps.Estado");
+            estadoVid = k.getConstructor(android.app.Activity.class, WebView.class).newInstance(this, web);
+            web.addJavascriptInterface(estadoVid, "Estado");
+        } catch (Throwable ignored) { estadoVid = null; }
         // Explorador de archivos (solo en Mis Archivos)
         try {
             Class<?> k = Class.forName("com.juanmi.apps.Explorador");
@@ -884,6 +891,12 @@ public class MainActivity extends Activity {
         if (despertador != null) {
             try {
                 Object ok = despertador.getClass().getMethod("resultado", int.class, int.class, Intent.class).invoke(despertador, requestCode, resultCode, data);
+                if (Boolean.TRUE.equals(ok)) return;
+            } catch (Throwable ignored) {}
+        }
+        if (estadoVid != null) {
+            try {
+                Object ok = estadoVid.getClass().getMethod("resultado", int.class, int.class, Intent.class).invoke(estadoVid, requestCode, resultCode, data);
                 if (Boolean.TRUE.equals(ok)) return;
             } catch (Throwable ignored) {}
         }
