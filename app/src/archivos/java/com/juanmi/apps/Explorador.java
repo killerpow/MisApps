@@ -255,9 +255,10 @@ public class Explorador {
                     if (cancelar) break;
                     if (mover && dest.getCanonicalPath().startsWith(f.getCanonicalPath())) throw new IOException("No se puede mover una carpeta dentro de sí misma");
                     File d = libre(new File(dest, f.getName()));
-                    if (mover && f.renameTo(d)) { hecho[0] += tam(d); n++; progreso(mover ? "Moviendo" : "Copiando", hecho[0], total, f.getName()); continue; }
+                    if (mover && f.renameTo(d)) { hecho[0] += tam(d); n++; olvidar(f); avisarNuevos(d); progreso("Moviendo", hecho[0], total, f.getName()); continue; }
                     copiarRec(f, d, hecho, total, mover ? "Moviendo" : "Copiando");
-                    if (mover && !cancelar) borrarRec(f);
+                    if (mover && !cancelar) { borrarRec(f); olvidar(f); }
+                    if (!cancelar) avisarNuevos(d);
                     n++;
                 }
                 fin(cancelar ? "cancelado" : "hecho", (mover ? "Movido" : "Copiado") + (n == 1 ? " 1 elemento" : " " + n + " elementos"));
@@ -316,7 +317,7 @@ public class Explorador {
                             if (f.exists()) borrarMediaStore(f);
                         }
                         if (f.exists()) { fallos.add(f.getName()); if (motivo.isEmpty()) motivo = f.canWrite() ? "Android no lo deja borrar" : "esa carpeta es de solo lectura"; }
-                        else n++;
+                        else { n++; olvidar(f); }
                     } catch (Throwable t) { fallos.add(f.getName()); if (motivo.isEmpty()) motivo = "" + t.getMessage(); }
                     progreso("Borrando", k, L.size(), f.getName());
                 }
@@ -325,6 +326,30 @@ public class Explorador {
                 fin(fallos.isEmpty() ? "hecho" : "error", txt);
             } catch (Throwable t) { fin("error", "No se ha podido borrar: " + t.getMessage()); }
         });
+    }
+
+    /** que la galería de Android deje de enseñar lo que ya no está (si no, las fotos borradas siguen saliendo) */
+    private void olvidar(File f) {
+        try {
+            String r = f.getAbsolutePath();
+            act.getContentResolver().delete(MediaStore.Files.getContentUri("external"),
+                    MediaStore.Files.FileColumns.DATA + "=? OR " + MediaStore.Files.FileColumns.DATA + " LIKE ?", new String[]{r, r + "/%"});
+        } catch (Throwable ignored) { }
+        try { android.media.MediaScannerConnection.scanFile(act, new String[]{f.getAbsolutePath()}, null, null); } catch (Throwable ignored) { }
+    }
+
+    /** avisar a la galería de archivos nuevos (copiados, movidos, recuperados, descomprimidos) */
+    private void avisarNuevos(File f) {
+        List<String> L = new ArrayList<>();
+        juntar(f, L);
+        if (L.isEmpty()) return;
+        try { android.media.MediaScannerConnection.scanFile(act, L.toArray(new String[0]), null, null); } catch (Throwable ignored) { }
+    }
+
+    private static void juntar(File f, List<String> L) {
+        if (L.size() > 3000) return;
+        if (f.isDirectory()) { File[] h = f.listFiles(); if (h != null) for (File x : h) juntar(x, L); }
+        else L.add(f.getAbsolutePath());
     }
 
     /** último intento con archivos de fotos, música o vídeo: pedírselo a la galería de Android */
@@ -368,7 +393,7 @@ public class Explorador {
                     if (o.exists()) try (FileInputStream in = new FileInputStream(o)) { byte[] b = new byte[(int) o.length()]; int r = in.read(b); origen = new String(b, 0, Math.max(0, r), "UTF-8"); }
                     File d = libre(origen != null && !origen.isEmpty() ? new File(origen) : new File(new File(raiz(), "Download"), nm.substring(k + 2)));
                     if (d.getParentFile() != null) d.getParentFile().mkdirs();
-                    if (f.renameTo(d)) { o.delete(); n++; }
+                    if (f.renameTo(d)) { o.delete(); n++; avisarNuevos(d); }
                 }
                 fin("hecho", "Recuperado: " + n + (n == 1 ? " elemento" : " elementos"));
             } catch (Throwable t) { fin("error", t.getMessage()); }
@@ -453,6 +478,7 @@ public class Explorador {
                         if (System.currentTimeMillis() - t0 > 300) { t0 = System.currentTimeMillis(); progreso("Descomprimiendo", Math.min(leido, total), Math.max(total, leido), f.getName()); }
                     }
                 }
+                if (!cancelar) avisarNuevos(dest);
                 fin(cancelar ? "cancelado" : "hecho", "Descomprimidos " + n + " archivos en " + dest.getName());
             } catch (Throwable t) { fin("error", "No se ha podido descomprimir: " + t.getMessage()); }
         });
