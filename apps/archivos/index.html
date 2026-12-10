@@ -381,7 +381,7 @@ window.arEvento = ev => {
     $('#pCanc').onclick = () => X.cancelar();
   } else if (ev.tipo === 'fin') {
     enTarea = false; $('#prog').hidden = true;
-    toast((ev.estado === 'error' ? '⚠️ ' : ev.estado === 'cancelado' ? '⏹ ' : '✅ ') + (ev.texto || ''), 3200);
+    toast((ev.estado === 'error' ? '⚠️ ' : ev.estado === 'cancelado' ? '⏹ ' : '✅ ') + (ev.texto || ''), ev.estado === 'error' ? 7000 : 3200);
     resumenCats = {}; pintar();
   } else if (ev.tipo === 'resumen') { delete ev.tipo; resumenCats = ev; if (V.vista === 'inicio') vInicio(); }
   else if ((ev.tipo === 'categoria' || ev.tipo === 'busqueda') && ev.id === 'e' + eventoId) {

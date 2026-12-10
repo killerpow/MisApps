@@ -58,6 +58,7 @@ public class Explorador {
     private final Activity act;
     private final WebView web;
     private final ExecutorService tareas = Executors.newSingleThreadExecutor();
+    private final ExecutorService escaneo = Executors.newSingleThreadExecutor(); // búsquedas, grandes, repetidos, categorías
     private final ExecutorService minis = Executors.newFixedThreadPool(3);
     private volatile boolean cancelar = false;
 
@@ -284,30 +285,53 @@ public class Explorador {
         d.setLastModified(f.lastModified());
     }
 
-    /** Borrar: a la papelera (se puede recuperar) o del todo */
+    /** Borrar: a la papelera (se puede recuperar) o del todo. Dice cuáles no se han podido borrar y por qué. */
     @JavascriptInterface
     public void borrar(String rutasJson, boolean aPapelera) {
         cancelar = false;
         tareas.execute(() -> {
+            int n = 0, k = 0;
+            List<String> fallos = new ArrayList<>();
+            String motivo = "";
             try {
                 List<File> L = lista(rutasJson);
-                int n = 0;
-                File pap = papelera();
+                File pap = aPapelera ? papelera() : null;
+                if (aPapelera && (pap == null || !pap.isDirectory())) throw new IOException("No se puede crear la papelera (¿falta el permiso de «todos los archivos»?)");
                 for (File f : L) {
                     if (cancelar) break;
-                    if (aPapelera && !f.getAbsolutePath().startsWith(pap.getAbsolutePath())) {
-                        String id = System.currentTimeMillis() + "_" + n;
-                        File d = new File(pap, id + "__" + f.getName());
-                        boolean ok = f.renameTo(d);
-                        if (!ok) { copiarRec(f, d, new long[]{0, 0}, 1, "Borrando"); if (!cancelar) borrarRec(f); }
-                        try (FileOutputStream o = new FileOutputStream(new File(pap, id + ".origen"))) { o.write(f.getAbsolutePath().getBytes("UTF-8")); }
-                    } else borrarRec(f);
-                    n++;
-                    progreso("Borrando", n, L.size(), f.getName());
+                    k++;
+                    try {
+                        if (!f.exists()) { n++; continue; }
+                        if (aPapelera && !f.getAbsolutePath().startsWith(pap.getAbsolutePath())) {
+                            String id = System.currentTimeMillis() + "_" + k;
+                            File d = new File(pap, id + "__" + f.getName());
+                            if (!f.renameTo(d)) {
+                                copiarRec(f, d, new long[]{0, 0}, 1, "Borrando");
+                                if (cancelar) break;
+                                borrarRec(f);
+                            }
+                            try (FileOutputStream o = new FileOutputStream(new File(pap, id + ".origen"))) { o.write(f.getAbsolutePath().getBytes("UTF-8")); }
+                        } else {
+                            borrarRec(f);
+                            if (f.exists()) borrarMediaStore(f);
+                        }
+                        if (f.exists()) { fallos.add(f.getName()); if (motivo.isEmpty()) motivo = f.canWrite() ? "Android no lo deja borrar" : "esa carpeta es de solo lectura"; }
+                        else n++;
+                    } catch (Throwable t) { fallos.add(f.getName()); if (motivo.isEmpty()) motivo = "" + t.getMessage(); }
+                    progreso("Borrando", k, L.size(), f.getName());
                 }
-                fin("hecho", (aPapelera ? "A la papelera: " : "Borrado: ") + n + (n == 1 ? " elemento" : " elementos"));
-            } catch (Throwable t) { fin("error", t.getMessage()); }
+                String txt = (aPapelera ? "A la papelera: " : "Borrado: ") + n + (n == 1 ? " elemento" : " elementos");
+                if (!fallos.isEmpty()) txt += " · no se pudo con " + fallos.size() + " (" + android.text.TextUtils.join(", ", fallos.subList(0, Math.min(3, fallos.size()))) + (fallos.size() > 3 ? "…" : "") + "): " + motivo;
+                fin(fallos.isEmpty() ? "hecho" : "error", txt);
+            } catch (Throwable t) { fin("error", "No se ha podido borrar: " + t.getMessage()); }
         });
+    }
+
+    /** último intento con archivos de fotos, música o vídeo: pedírselo a la galería de Android */
+    private void borrarMediaStore(File f) {
+        try {
+            act.getContentResolver().delete(MediaStore.Files.getContentUri("external"), MediaStore.Files.FileColumns.DATA + "=?", new String[]{f.getAbsolutePath()});
+        } catch (Throwable ignored) { }
     }
 
     @JavascriptInterface
@@ -481,7 +505,7 @@ public class Explorador {
     /** tipo: fotos, videos, musica, documentos, apks, recientes, descargas, whatsapp */
     @JavascriptInterface
     public void categoria(String tipo, String id) {
-        tareas.execute(() -> {
+        escaneo.execute(() -> {
             JSONArray a = new JSONArray();
             try {
                 if ("descargas".equals(tipo)) { listarPlano(new File(raiz(), "Download"), a, 3000); }
@@ -527,7 +551,7 @@ public class Explorador {
     /** Cuántos archivos y cuánto ocupan por tipo (para la portada) */
     @JavascriptInterface
     public void resumen() {
-        tareas.execute(() -> {
+        escaneo.execute(() -> {
             JSONObject o = new JSONObject();
             try {
                 ContentResolver cr = act.getContentResolver();
@@ -570,7 +594,7 @@ public class Explorador {
     @JavascriptInterface
     public void buscar(String dentro, String texto, String id) {
         cancelar = false;
-        tareas.execute(() -> {
+        escaneo.execute(() -> {
             JSONArray a = new JSONArray();
             String q = quitarTildes(texto.toLowerCase().trim());
             try { if (!q.isEmpty()) buscarRec(new File(dentro), q, a, 0); } catch (Throwable ignored) { }
@@ -598,7 +622,7 @@ public class Explorador {
     @JavascriptInterface
     public void grandes(int mb) {
         cancelar = false;
-        tareas.execute(() -> {
+        escaneo.execute(() -> {
             JSONArray a = new JSONArray();
             try { recorrer(raiz(), a, 20000, new long[]{Math.max(1, mb) * 1024L * 1024L}); } catch (Throwable ignored) { }
             List<JSONObject> L = new ArrayList<>();
@@ -615,7 +639,7 @@ public class Explorador {
     @JavascriptInterface
     public void duplicados() {
         cancelar = false;
-        tareas.execute(() -> {
+        escaneo.execute(() -> {
             JSONArray grupos = new JSONArray();
             try {
                 JSONArray a = new JSONArray();
