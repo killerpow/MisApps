@@ -1231,7 +1231,49 @@ const ACT={
   widSet:d=>{S.cfg.widCart=d.id;save();render();toast('Widget actualizado')}
 };
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const f=ACT[el.dataset.a];if(f){e.preventDefault();f(el.dataset,el,e)}});
-window.atrasApp=()=>{if(susFrame){let r=false;try{r=susFrame.contentWindow.atrasApp&&susFrame.contentWindow.atrasApp()}catch(e){}if(!r)cerrarSus();return true}if(!sheet.hidden){cerrar();return true}if(V.page){ACT.back();return true}if(V.tab!=='inicio'){go({tab:'inicio'});return true}return false};
+/* ===== Hucha secreta: se abre tocando 5 veces seguidas el saldo total y poniendo la huella (o el bloqueo del móvil).
+   Sus apuntes van aparte (S.hucha): no cuentan en el saldo, ni en las gráficas, ni en el widget. ===== */
+let hTaps=[],hAbierta=false;
+document.addEventListener('click',e=>{if(!e.target.closest('.hero .big'))return;const t=Date.now();hTaps=hTaps.filter(x=>t-x<2500);hTaps.push(t);if(hTaps.length>=5){hTaps=[];huchaPedir()}},true);
+function huchaPedir(){
+  const H=window.Huella;
+  if(H&&H.disponible&&H.disponible()==='si'){window.huellaResultado=(ok,m)=>{if(ok)huchaAbrir();else if(m&&!/cancel/i.test(m))toast(m)};H.pedir('Hucha secreta');return}
+  /* sin huella (iPhone/web o móvil sin bloqueo): PIN propio */
+  S.hucha=S.hucha||{nom:'Hucha secreta',mov:[]};
+  if(!S.hucha.pin){const a=prompt('Crea un PIN para tu hucha secreta (4 o más números):');if(!a||!/^\d{4,}$/.test(a)){if(a!==null)toast('El PIN tiene que tener al menos 4 números');return}
+    if(prompt('Repite el PIN:')!==a){toast('No coinciden');return}S.hucha.pin=a;save();huchaAbrir();return}
+  const p=prompt('PIN:');if(p===null)return;if(p===S.hucha.pin)huchaAbrir();else toast('PIN incorrecto')}
+function huchaAbrir(){S.hucha=S.hucha||{nom:'Hucha secreta',mov:[]};hAbierta=true;huchaPintar()}
+function huchaCerrar(){hAbierta=false;const d=document.getElementById('hucha');if(d)d.remove()}
+function huchaSaldo(){return Math.round(S.hucha.mov.reduce((s,m)=>s+(m.t==='i'?1:-1)*(+m.imp||0),0)*100)/100}
+function huchaPintar(){
+  let d=document.getElementById('hucha');
+  if(!d){d=document.createElement('div');d.id='hucha';d.style.cssText='position:fixed;inset:0;z-index:300;background:var(--bg);overflow:auto;padding:calc(16px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom))';document.body.appendChild(d)}
+  const H=S.hucha,M=H.mov.slice().sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||'')||b.id.localeCompare(a.id));
+  d.innerHTML=`<div style="max-width:640px;margin:0 auto">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><div style="font-size:30px">🔒</div><h2 style="flex:1;margin:0;font-size:22px" id="huNom">${esc(H.nom)}</h2><button class="btn sec" id="huCerrar">Cerrar</button></div>
+    <div class="hero"><div class="mut sm">Saldo de la hucha</div><div class="num" style="font-size:34px;font-weight:800">${fmt(huchaSaldo())}</div>
+      <div class="brow" style="margin-top:12px"><button class="btn" id="huMas">＋ Meter dinero</button><button class="btn sec" id="huMenos">－ Sacar / gasto</button></div></div>
+    <div class="card"><h3 style="margin-top:0">Apuntes</h3>${M.length?`<ul class="list">${M.map(m=>`<li class="it" data-hu="${m.id}"><span class="ic">${m.t==='i'?'💰':'💸'}</span><span style="flex:1"><b>${esc(m.nota||(m.t==='i'?'Entrada':'Salida'))}</b><br><small class="mut">${esc(m.fecha||'')}</small></span><b class="${m.t==='i'?'in':'out'} num">${m.t==='i'?'+':'−'}${fmt(m.imp)}</b></li>`).join('')}</ul>`:'<p class="mut sm">Aún no hay nada. Lo que apuntes aquí no sale en ningún otro sitio de la app.</p>'}</div>
+    <div class="brow"><button class="btn sec" id="huRen">✏️ Cambiar nombre</button>${H.pin?'<button class="btn sec" id="huPin">🔑 Cambiar PIN</button>':''}</div>
+    <p class="mut sm" style="margin-top:12px">Para volver a entrar: toca 5 veces seguidas el saldo total. Se cierra sola al salir de la app.</p></div>`;
+  d.querySelector('#huCerrar').onclick=huchaCerrar;
+  d.querySelector('#huMas').onclick=()=>huchaApunte('i');
+  d.querySelector('#huMenos').onclick=()=>huchaApunte('g');
+  d.querySelector('#huRen').onclick=()=>{const n=prompt('Nombre de la sección:',H.nom);if(n&&n.trim()){H.nom=n.trim().slice(0,40);save();huchaPintar()}};
+  const bp=d.querySelector('#huPin');if(bp)bp.onclick=()=>{const a=prompt('Nuevo PIN (4 o más números):');if(a&&/^\d{4,}$/.test(a)){H.pin=a;save();toast('PIN cambiado')}};
+  d.querySelectorAll('[data-hu]').forEach(li=>li.onclick=()=>{const m=H.mov.find(x=>x.id===li.dataset.hu);if(!m)return;huchaApunte(m.t,m)});
+}
+function huchaApunte(t,m){
+  const imp=prompt((m?'Importe':(t==='i'?'¿Cuánto metes?':'¿Cuánto sacas o gastas?'))+' (€)'+(m?' — déjalo vacío para borrarlo':''),m?String(m.imp).replace('.',','):'');
+  if(imp===null)return;
+  if(m&&imp.trim()===''){if(confirm('¿Borrar este apunte?')){S.hucha.mov=S.hucha.mov.filter(x=>x!==m);save();huchaPintar()}return}
+  const n=Math.round((parseFloat(imp.includes(',')?imp.replace(/\./g,'').replace(',','.'):imp)||0)*100)/100;if(!(n>0)){toast('Pon un importe');return}
+  const nota=prompt('Nota (opcional):',m?m.nota||'':'');if(nota===null)return;
+  if(m){m.imp=n;m.nota=nota.trim()}else S.hucha.mov.push({id:uid(),t,imp:n,fecha:hoy(),nota:nota.trim()});
+  save();huchaPintar();toast(t==='i'?'💰 Apuntado':'💸 Apuntado')}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&hAbierta)huchaCerrar()});
+window.atrasApp=()=>{if(hAbierta){huchaCerrar();return true}if(susFrame){let r=false;try{r=susFrame.contentWindow.atrasApp&&susFrame.contentWindow.atrasApp()}catch(e){}if(!r)cerrarSus();return true}if(!sheet.hidden){cerrar();return true}if(V.page){ACT.back();return true}if(V.tab!=='inicio'){go({tab:'inicio'});return true}return false};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){procesarRec();render()}});
 
 /* Widget de la pantalla de inicio (Android) */

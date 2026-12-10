@@ -154,6 +154,11 @@ public class MainActivity extends Activity {
             Class<?> k = Class.forName("com.juanmi.apps.Musica");
             web.addJavascriptInterface(k.getConstructor(android.app.Activity.class, WebView.class).newInstance(this, web), "Musica");
         } catch (Throwable ignored) {}
+        // Huella para la hucha secreta (solo en Mi Dinero)
+        try {
+            Class<?> k = Class.forName("com.juanmi.apps.Huella");
+            web.addJavascriptInterface(k.getConstructor(android.app.Activity.class, WebView.class).newInstance(this, web), "Huella");
+        } catch (Throwable ignored) {}
         // Lector de CD por USB (solo en Mi CD)
         try {
             Class<?> k = Class.forName("com.juanmi.apps.Cd");
