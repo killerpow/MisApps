@@ -1624,19 +1624,33 @@
     if(t.volver&&t.volver.mat&&!t.completado)String(t.volver.mat).split(/\n+/).map(x=>x.replace(/^[\s•\-*·]+/,'').trim()).filter(x=>x.length>1).forEach(x=>{
       const m=x.match(/^(\d+(?:[.,]\d+)?)\s*(?:x|×|uds?\.?|unidades?)?\s+(.+)$/i);L.push(m?{cant:m[1].replace(',','.'),nombre:m[2].trim(),volver:1}:{cant:'',nombre:x,volver:1})});
     return L}
-  const gInvDe=nombre=>{try{const n=normN(nombre);return n?G.inv.find(x=>normN(x.nom)===n):null}catch(e){return null}};
+  /* busca en el almacén el material de un trabajo aunque no se llame exactamente igual
+     («kit 005» → «Kit 005 cisterna», «latiguillos 30» → «Latiguillo 30 cm»); prefiere lo que has apuntado tú y lo que tiene existencias */
+  const gTok=x=>normN(x).split(' ').filter(w=>w&&(w.length>1||/\d/.test(w))).map(w=>/\d/.test(w)?w.replace(/^0+(?=\d)/,''):w.length>3?w.replace(/(es|s)$/,''):w);
+  const gMejor=L=>L.slice().sort((a,b)=>(!!a.deTrab-!!b.deTrab)||(num(b.stock)-num(a.stock)))[0];
+  const gInvDe=nombre=>{try{const n=normN(nombre);if(!n)return null;
+    const ex=G.inv.filter(x=>normN(x.nom)===n);if(ex.some(x=>!x.deTrab))return gMejor(ex);
+    const tk=gTok(nombre);if(!tk.length)return null;
+    let C=G.inv.filter(x=>{const h=gTok(x.nom+' '+(x.ref||''));return tk.every(w=>h.includes(w))});
+    if(!C.length)C=G.inv.filter(x=>{const h=gTok(x.nom);return h.length&&h.every(w=>tk.includes(w))});
+    C=C.concat(ex.filter(x=>!C.includes(x)));
+    return C.length?gMejor(C):null}catch(e){return null}};
   function gMatDeTrabajos(){try{G.inv}catch(e){return 0}const ign=gIgn();let n=0;
     for(const t of trabajos)for(const m of gMatsDe(t)){const nom=String(m&&m.nombre||'').trim();if(!nom||gInvDe(nom)||ign.includes(normN(nom)))continue;
       G.inv.push({id:gid(),nom,ref:'',prov:'',stock:0,min:'',coste:'',pvp:'',deTrab:1});n++}
     /* quita del almacén lo que se añadió solo desde un trabajo, sigue a 0 y ya no lo pide ningún trabajo (p. ej. «arreglar grifo») */
-    const usados=new Set();for(const t of trabajos)for(const m of gMatsDe(t))usados.add(normN(m.nombre));
-    const antes=G.inv.length;G.inv=G.inv.filter(i=>!(i.deTrab&&!num(i.stock)&&!usados.has(normN(i.nom))));
+    const usados=new Set();for(const t of trabajos)for(const m of gMatsDe(t)){const i=gInvDe(m.nombre);if(i)usados.add(i.id)}
+    const antes=G.inv.length;G.inv=G.inv.filter(i=>!(i.deTrab&&!num(i.stock)&&!usados.has(i.id)));
     if(n||G.inv.length!==antes){try{localStorage.setItem(G_LS.inv,JSON.stringify(G.inv))}catch(e){}}return n}
   /* Al terminar un trabajo, su material se descuenta solo del almacén (y vuelve si lo desmarcas).
      Se apunta aparte lo descontado por trabajo, para no descontar dos veces (ni al sincronizar ni al facturarlo luego). */
-  const G_MD='gestion_mat_descontado';
+  const G_MD='gestion_mat_descontado2';
   const MAT_DESDE=Date.parse('2026-12-08T23:00:00Z'); // los trabajos terminados antes de esto no se tocan
-  const gMD=()=>{try{return JSON.parse(localStorage.getItem(G_MD))||{}}catch(e){return {}}};
+  const gMD=()=>{try{const v=localStorage.getItem(G_MD);if(v)return JSON.parse(v)||{};
+      /* de la versión anterior solo vale lo que se restó de material de verdad; lo demás se vuelve a calcular */
+      const v1=JSON.parse(localStorage.getItem('gestion_mat_descontado'))||{},M={};
+      for(const tid in v1){const md=v1[tid]||{};if(Object.keys(md).every(id=>!md[id]||G.inv.some(i=>i.id===id&&!i.deTrab)))M[tid]=md}
+      return M}catch(e){return {}}};
   let gConc=false;
   function gConciliarMat(){
     if(gConc)return false;try{G.inv;G.doc}catch(e){return false}
