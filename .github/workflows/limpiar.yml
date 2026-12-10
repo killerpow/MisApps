@@ -22,4 +22,5 @@ jobs:
           done > b.txt
           grep -E '^v[0-9]+$' t.txt | sed -E 's/^v([0-9]+)$/\1 &/' | sort -nr | cut -d' ' -f2 | tail -n +4 >> b.txt
           echo "Borrando $(wc -l < b.txt)"
-          xargs -r -P 6 -I{} gh release delete {} -R "$R" --yes --cleanup-tag < b.txt
+          # si una versión se quedó sin etiqueta (un fallo de GitHub al publicar), se borra igual sin parar la limpieza
+          xargs -r -P 6 -I{} sh -c 'gh release delete "$1" -R "$R" --yes --cleanup-tag 2>/dev/null || gh release delete "$1" -R "$R" --yes || echo "No se pudo borrar $1"' _ {} < b.txt
