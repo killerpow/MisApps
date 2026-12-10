@@ -763,7 +763,7 @@ function galeria3d(alElegir){
   return cerrar;
 }
 /* Poner los iconos 3D a las categorías y carteras que no tienen imagen propia */
-const MAP3D={trabajo:'wrench',super:'shopping_cart',rest:'fork_and_knife_with_plate',cafe:'hot_beverage',trans:'bus',gas:'fuel_pump',casa:'house',sumin:'light_bulb',tel:'mobile_phone',salud:'pill',ropa:'t_shirt',ocio:'clapper_board',viajes:'airplane',regalo:'wrapped_gift',edu:'books',masc:'paw_prints',hijos:'teddy_bear',seguro:'shield',hogar:'couch_and_lamp',deporte:'running_shoe',suscr:'television',compras:'shopping_bags',comis:'bank',impuesto:'ledger',deu_g:'money_with_wings',otro_g:'package',
+const MAP3D={trabajo:'wrench',varios:'receipt',super:'shopping_cart',rest:'fork_and_knife_with_plate',cafe:'hot_beverage',trans:'bus',gas:'fuel_pump',casa:'house',sumin:'light_bulb',tel:'mobile_phone',salud:'pill',ropa:'t_shirt',ocio:'clapper_board',viajes:'airplane',regalo:'wrapped_gift',edu:'books',masc:'paw_prints',hijos:'teddy_bear',seguro:'shield',hogar:'couch_and_lamp',deporte:'running_shoe',suscr:'television',compras:'shopping_bags',comis:'bank',impuesto:'ledger',deu_g:'money_with_wings',otro_g:'package',
   nomina:'briefcase',extra:'money_bag',ventas:'receipt',invers:'chart_increasing',regalo_i:'wrapped_gift',devol:'repeat_button',deu_i:'euro_banknote',otro_i:'sparkles',efectivo:'purse',banco:'bank'};
 function slug3d(o){if(MAP3D[o.id])return MAP3D[o.id];
   const n=String(o.nom||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
@@ -1243,37 +1243,129 @@ function huchaPedir(){
   if(!S.hucha.pin){const a=prompt('Crea un PIN para tu hucha secreta (4 o más números):');if(!a||!/^\d{4,}$/.test(a)){if(a!==null)toast('El PIN tiene que tener al menos 4 números');return}
     if(prompt('Repite el PIN:')!==a){toast('No coinciden');return}S.hucha.pin=a;save();huchaAbrir();return}
   const p=prompt('PIN:');if(p===null)return;if(p===S.hucha.pin)huchaAbrir();else toast('PIN incorrecto')}
-function huchaAbrir(){S.hucha=S.hucha||{nom:'Hucha secreta',mov:[]};hAbierta=true;huchaPintar()}
-function huchaCerrar(){hAbierta=false;const d=document.getElementById('hucha');if(d)d.remove()}
-function huchaSaldo(){return Math.round(S.hucha.mov.reduce((s,m)=>s+(m.t==='i'?1:-1)*(+m.imp||0),0)*100)/100}
-function huchaPintar(){
-  let d=document.getElementById('hucha');
+function huchaAbrir(){huchaIni();hAbierta=true;hVista=null;huchaPintar()}
+function huchaIni(){S.hucha=S.hucha||{nom:'Hucha secreta',mov:[]};S.hucha.mov=S.hucha.mov||[];S.hucha.carts=S.hucha.carts||[];S.hucha.tx=S.hucha.tx||[];
+  if(!S.cat.some(c=>c.id==='varios'))S.cat.splice(Math.max(0,S.cat.findIndex(c=>c.id==='otro_g')),0,{id:'varios',ico:'🧾',nom:'Gastos varios',t:'g'})}
+function huchaCerrar(){hAbierta=false;hVista=null;const d=document.getElementById('hucha');if(d)d.remove();try{render()}catch(e){}}
+let hVista=null; /* null = panel; {cart:id} = movimientos de una cartera secreta; {elegir:…} = elegir */
+function huchaSaldo(){return r2(S.hucha.mov.reduce((s,m)=>s+(m.t==='i'?1:-1)*(+m.imp||0),0))}
+function secSaldo(cid){const c=S.hucha.carts.find(x=>x.id===cid);let s=+(c&&c.ini)||0;
+  for(const t of S.hucha.tx){if(t.t==='i'&&t.cart===cid)s+=+t.imp;else if(t.t==='g'&&t.cart===cid)s-=+t.imp;else if(t.t==='tr'){if(t.cart===cid)s-=+t.imp;if(t.dest===cid)s+=+t.imp}}
+  return r2(s)}
+const huchaTotal=()=>r2(huchaSaldo()+S.hucha.carts.reduce((s,c)=>s+secSaldo(c.id),0));
+function huchaCaja(){let d=document.getElementById('hucha');
   if(!d){d=document.createElement('div');d.id='hucha';d.style.cssText='position:fixed;inset:0;z-index:300;background:var(--bg);overflow:auto;padding:calc(16px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom))';document.body.appendChild(d)}
-  const H=S.hucha,M=H.mov.slice().sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||'')||b.id.localeCompare(a.id));
+  return d}
+/* destinos/orígenes dentro del panel: la hucha o una cartera secreta */
+const secDestinos=()=>[{id:'__hucha',nom:S.hucha.nom,ico:'🔒'}].concat(S.hucha.carts);
+const secNom=id=>id==='__hucha'?S.hucha.nom:((S.hucha.carts.find(c=>c.id===id)||{}).nom||'?');
+function huchaPintar(){
+  const d=huchaCaja(),H=S.hucha;
+  if(hVista&&hVista.elegir){const v=hVista.elegir;
+    d.innerHTML=`<div style="max-width:640px;margin:0 auto"><div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><h2 style="flex:1;margin:0;font-size:21px">${esc(v.titulo)}</h2><button class="btn sec" id="huVolver">Volver</button></div>
+      ${v.texto?`<p class="mut sm">${v.texto}</p>`:''}<div class="card"><ul class="list">${v.ops.map((o,k)=>`<li class="it" data-op="${k}"><span class="ic">${icoH(o.ico?o:{...o,ico:'💼'})}</span><span style="flex:1"><b>${esc(o.nom)}</b>${o.sub?`<br><small class="mut">${esc(o.sub)}</small>`:''}</span></li>`).join('')||'<p class="mut sm">No hay ninguna.</p>'}</ul></div></div>`;
+    d.querySelector('#huVolver').onclick=()=>{hVista=v.volver||null;huchaPintar()};
+    d.querySelectorAll('[data-op]').forEach(li=>li.onclick=()=>v.cb(v.ops[+li.dataset.op]));
+    return}
+  if(hVista&&hVista.cart){const c=H.carts.find(x=>x.id===hVista.cart);if(!c){hVista=null;return huchaPintar()}
+    const L=H.tx.filter(t=>t.cart===c.id||t.dest===c.id).sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));
+    d.innerHTML=`<div style="max-width:640px;margin:0 auto"><div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><span class="ic">${icoH(c)}</span><h2 style="flex:1;margin:0;font-size:21px">${esc(c.nom)}</h2><button class="btn sec" id="huVolver">Volver</button></div>
+      <div class="hero"><div class="mut sm">Saldo</div><div class="num" style="font-size:32px;font-weight:800">${fmt(secSaldo(c.id))}</div></div>
+      <div class="card"><h3 style="margin-top:0">Movimientos</h3>${L.length?`<ul class="list">${L.slice(0,300).map(t=>{const en=t.t==='i'||(t.t==='tr'&&t.dest===c.id);return `<li class="it"><span class="ic">${t.t==='tr'?'🔁':esc(catOf(t.cat).ico||'•')}</span><span style="flex:1"><b>${esc(t.nota||(t.t==='tr'?'Traspaso':catOf(t.cat).nom))}</b><br><small class="mut">${fF(t.fecha)}</small></span><b class="${en?'in':'out'} num">${en?'+':'−'}${fmt(t.imp)}</b></li>`}).join('')}</ul>`:'<p class="mut sm">Sin movimientos.</p>'}</div>
+      <button class="btn sec" id="huDevolver" style="width:100%">📤 Devolver «${esc(c.nom)}» a la app</button>
+      <p class="mut sm">Vuelve a salir en Mi Dinero con todos sus movimientos y su saldo.</p></div>`;
+    d.querySelector('#huVolver').onclick=()=>{hVista=null;huchaPintar()};
+    d.querySelector('#huDevolver').onclick=()=>{if(confirm('¿Devolver «'+c.nom+'» a la app? Volverá a verse en Mi Dinero.')){secDevolver(c.id);hVista=null;huchaPintar();toast('📤 '+c.nom+' vuelve a estar en la app')}};
+    return}
+  const M=H.mov.slice().sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||'')||b.id.localeCompare(a.id));
   d.innerHTML=`<div style="max-width:640px;margin:0 auto">
-    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><div style="font-size:30px">🔒</div><h2 style="flex:1;margin:0;font-size:22px" id="huNom">${esc(H.nom)}</h2><button class="btn sec" id="huCerrar">Cerrar</button></div>
-    <div class="hero"><div class="mut sm">Saldo de la hucha</div><div class="num" style="font-size:34px;font-weight:800">${fmt(huchaSaldo())}</div>
-      <div class="brow" style="margin-top:12px"><button class="btn" id="huMas">＋ Meter dinero</button><button class="btn sec" id="huMenos">－ Sacar / gasto</button></div></div>
-    <div class="card"><h3 style="margin-top:0">Apuntes</h3>${M.length?`<ul class="list">${M.map(m=>`<li class="it" data-hu="${m.id}"><span class="ic">${m.t==='i'?'💰':'💸'}</span><span style="flex:1"><b>${esc(m.nota||(m.t==='i'?'Entrada':'Salida'))}</b><br><small class="mut">${esc(m.fecha||'')}</small></span><b class="${m.t==='i'?'in':'out'} num">${m.t==='i'?'+':'−'}${fmt(m.imp)}</b></li>`).join('')}</ul>`:'<p class="mut sm">Aún no hay nada. Lo que apuntes aquí no sale en ningún otro sitio de la app.</p>'}</div>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><div style="font-size:30px">🔒</div><h2 style="flex:1;margin:0;font-size:22px">${esc(H.nom)}</h2><button class="btn sec" id="huCerrar">Cerrar</button></div>
+    <div class="hero"><div class="mut sm">Total en el panel secreto</div><div class="num" style="font-size:34px;font-weight:800">${fmt(huchaTotal())}</div>
+      ${H.carts.length?`<div class="mut sm" style="margin-top:4px">${esc(H.nom)}: ${fmt(huchaSaldo())}${H.carts.map(c=>' · '+esc(c.nom)+': '+fmt(secSaldo(c.id))).join('')}</div>`:''}
+      <div class="brow" style="margin-top:12px"><button class="btn" id="huTraer">⬅️ Traer de otra cartera</button><button class="btn sec" id="huLlevar">➡️ Llevar a otra cartera</button></div></div>
+    <div class="card"><h3 style="margin-top:0;display:flex;justify-content:space-between;align-items:center">Carteras secretas<button class="lnk" id="huMeter">📥 Pasar una aquí</button></h3>
+      ${H.carts.length?`<ul class="list">${H.carts.map(c=>`<li class="it" data-sc="${c.id}"><span class="ic">${icoH(c)}</span><span style="flex:1"><b>${esc(c.nom)}</b></span><b class="num">${fmt(secSaldo(c.id))}</b></li>`).join('')}</ul>`:'<p class="mut sm">Puedes pasar aquí una cartera (por ejemplo «Caja fuerte»): desaparece de Mi Dinero con sus movimientos y solo la verás en este panel.</p>'}</div>
+    <div class="card"><h3 style="margin-top:0;display:flex;justify-content:space-between;align-items:center">${esc(H.nom)}<span style="display:flex;gap:6px"><button class="lnk" id="huMas">＋ Meter</button><button class="lnk" id="huMenos">－ Sacar</button></span></h3>${M.length?`<ul class="list">${M.map(m=>`<li class="it" data-hu="${m.id}"><span class="ic">${m.t==='i'?'💰':'💸'}</span><span style="flex:1"><b>${esc(m.nota||(m.t==='i'?'Entrada':'Salida'))}</b><br><small class="mut">${fF(m.fecha)}</small></span><b class="${m.t==='i'?'in':'out'} num">${m.t==='i'?'+':'−'}${fmt(m.imp)}</b></li>`).join('')}</ul>`:'<p class="mut sm">Aún no hay nada. Lo que apuntes aquí no sale en ningún otro sitio de la app.</p>'}</div>
     <div class="brow"><button class="btn sec" id="huRen">✏️ Cambiar nombre</button>${H.pin?'<button class="btn sec" id="huPin">🔑 Cambiar PIN</button>':''}</div>
     <p class="mut sm" style="margin-top:12px">Para volver a entrar: toca 5 veces seguidas el saldo total. Se cierra sola al salir de la app.</p></div>`;
-  d.querySelector('#huCerrar').onclick=huchaCerrar;
-  d.querySelector('#huMas').onclick=()=>huchaApunte('i');
-  d.querySelector('#huMenos').onclick=()=>huchaApunte('g');
-  d.querySelector('#huRen').onclick=()=>{const n=prompt('Nombre de la sección:',H.nom);if(n&&n.trim()){H.nom=n.trim().slice(0,40);save();huchaPintar()}};
-  const bp=d.querySelector('#huPin');if(bp)bp.onclick=()=>{const a=prompt('Nuevo PIN (4 o más números):');if(a&&/^\d{4,}$/.test(a)){H.pin=a;save();toast('PIN cambiado')}};
-  d.querySelectorAll('[data-hu]').forEach(li=>li.onclick=()=>{const m=H.mov.find(x=>x.id===li.dataset.hu);if(!m)return;huchaApunte(m.t,m)});
+  const on=(id,f)=>{const b=d.querySelector(id);if(b)b.onclick=f};
+  on('#huCerrar',huchaCerrar);
+  on('#huMas',()=>huchaApunte('i'));on('#huMenos',()=>huchaApunte('g'));
+  on('#huRen',()=>{const n=prompt('Nombre de la sección:',H.nom);if(n&&n.trim()){H.nom=n.trim().slice(0,40);save();huchaPintar()}});
+  on('#huPin',()=>{const a=prompt('Nuevo PIN (4 o más números):');if(a&&/^\d{4,}$/.test(a)){H.pin=a;save();toast('PIN cambiado')}});
+  on('#huMeter',secElegirMeter);
+  on('#huTraer',()=>secMover('traer'));on('#huLlevar',()=>secMover('llevar'));
+  d.querySelectorAll('[data-hu]').forEach(li=>li.onclick=()=>{const m=H.mov.find(x=>x.id===li.dataset.hu);if(m)huchaApunte(m.t,m)});
+  d.querySelectorAll('[data-sc]').forEach(li=>li.onclick=()=>{hVista={cart:li.dataset.sc};huchaPintar()});
 }
 function huchaApunte(t,m){
   const imp=prompt((m?'Importe':(t==='i'?'¿Cuánto metes?':'¿Cuánto sacas o gastas?'))+' (€)'+(m?' — déjalo vacío para borrarlo':''),m?String(m.imp).replace('.',','):'');
   if(imp===null)return;
   if(m&&imp.trim()===''){if(confirm('¿Borrar este apunte?')){S.hucha.mov=S.hucha.mov.filter(x=>x!==m);save();huchaPintar()}return}
-  const n=Math.round((parseFloat(imp.includes(',')?imp.replace(/\./g,'').replace(',','.'):imp)||0)*100)/100;if(!(n>0)){toast('Pon un importe');return}
+  const n=leerImp(imp);if(!(n>0)){toast('Pon un importe');return}
   const nota=prompt('Nota (opcional):',m?m.nota||'':'');if(nota===null)return;
   if(m){m.imp=n;m.nota=nota.trim()}else S.hucha.mov.push({id:uid(),t,imp:n,fecha:hoy(),nota:nota.trim()});
   save();huchaPintar();toast(t==='i'?'💰 Apuntado':'💸 Apuntado')}
+const leerImp=x=>Math.round((parseFloat(String(x).includes(',')?String(x).replace(/\./g,'').replace(',','.'):x)||0)*100)/100;
+function elegir(titulo,texto,ops,cb){hVista={elegir:{titulo,texto,ops,cb,volver:null}};huchaPintar()}
+/* pasar una cartera al panel: se lleva sus movimientos; los traspasos con carteras normales se quedan allí como «Gastos varios» / «Otros ingresos» */
+function secElegirMeter(){
+  if(S.cart.length<2){toast('Mi Dinero necesita tener al menos otra cartera');return}
+  elegir('Pasar una cartera aquí','Desaparece de Mi Dinero (saldo, gráficas, widget…) y solo la verás en este panel. La puedes devolver cuando quieras.',
+    S.cart.map(c=>({...c,sub:fmt(saldo(c.id))})),o=>{
+      const c=cartOf(o.id);if(!c)return;
+      const usos=S.rec.filter(r=>r.cart===c.id||r.dest===c.id).length+S.pend.filter(r=>r.cart===c.id||r.dest===c.id).length;
+      if(usos){alert('«'+c.nom+'» tiene '+usos+' pago(s) programado(s). Cámbialos de cartera o bórralos antes de pasarla aquí.');return}
+      if(!confirm('¿Pasar «'+c.nom+'» ('+fmt(saldo(c.id))+') al panel secreto?'))return;
+      secMeter(c.id);hVista=null;huchaPintar();toast('🔒 '+c.nom+' está ahora en el panel secreto')})}
+function secMeter(cid){
+  const c=cartOf(cid),H=S.hucha,quedan=[];
+  for(const t of S.tx){
+    const a=t.cart===cid,b=t.dest===cid;
+    if(!a&&!b){quedan.push(t);continue}
+    if(t.t==='tr'&&a!==b){
+      const otra=a?t.dest:t.cart,orig=JSON.parse(JSON.stringify(t));
+      /* lo que ve Mi Dinero en la otra cartera */
+      quedan.push({...t,t:a?'i':'g',cart:otra,dest:'',cat:a?'otro_i':'varios',nota:'',_sec:{orig,c:cid}});
+      /* lo que queda en la cartera secreta */
+      H.tx.push({id:uid(),t:a?'g':'i',imp:t.imp,cart:cid,dest:'',cat:'',fecha:t.fecha,nota:(a?'A ':'De ')+((cartOf(otra)||{}).nom||'otra cartera'),_par:t.id});
+    }else H.tx.push(t);
+  }
+  S.tx=quedan;
+  H.carts.push(c);S.cart=S.cart.filter(x=>x.id!==cid);
+  if(S.cfg.widCart===cid)S.cfg.widCart='';
+  if(S.cfg.ultCart===cid)S.cfg.ultCart='';
+  save()}
+function secDevolver(cid){
+  const H=S.hucha,c=H.carts.find(x=>x.id===cid);if(!c)return;
+  S.cart.push(c);H.carts=H.carts.filter(x=>x.id!==cid);
+  /* traspasos que se convirtieron al esconderla: vuelven a ser traspasos */
+  S.tx=S.tx.map(t=>t._sec&&t._sec.c===cid&&cartOf(t._sec.orig.cart)&&cartOf(t._sec.orig.dest)?t._sec.orig:t);
+  const vuelven=H.tx.filter(t=>(t.cart===cid||t.dest===cid)&&!t._par);
+  H.tx=H.tx.filter(t=>!(t.cart===cid||t.dest===cid));
+  S.tx=S.tx.concat(vuelven);
+  save();try{render()}catch(e){}}
+/* traer dinero de una cartera normal (allí sale como «Gastos varios») o llevarlo (allí sale como «Otros ingresos») */
+function secMover(modo){
+  if(!S.cart.length){toast('No hay carteras en Mi Dinero');return}
+  const traer=modo==='traer';
+  elegir(traer?'¿De qué cartera lo traes?':'¿A qué cartera lo llevas?',traer?'En esa cartera se apuntará como un gasto de «Gastos varios», sin nota.':'En esa cartera se apuntará como «Otros ingresos», sin nota.',
+    S.cart.map(c=>({...c,sub:fmt(saldo(c.id))})),o=>{
+      const normal=cartOf(o.id);if(!normal)return;
+      const pasos=secDestinos().map(x=>({...x,sub:fmt(x.id==='__hucha'?huchaSaldo():secSaldo(x.id))}));
+      const seguir=sec=>{
+        const imp=leerImp(prompt((traer?'¿Cuánto traes de «'+normal.nom+'» a «'+secNom(sec.id)+'»?':'¿Cuánto llevas de «'+secNom(sec.id)+'» a «'+normal.nom+'»?')+' (€)','')||'');
+        if(!(imp>0)){toast('Pon un importe');return}
+        const f=hoy();
+        if(traer){S.tx.push({id:uid(),t:'g',imp,cat:'varios',cart:normal.id,dest:'',fecha:f,nota:''});
+          if(sec.id==='__hucha')S.hucha.mov.push({id:uid(),t:'i',imp,fecha:f,nota:'De '+normal.nom});else S.hucha.tx.push({id:uid(),t:'i',imp,cart:sec.id,dest:'',cat:'otro_i',fecha:f,nota:'De '+normal.nom});}
+        else{S.tx.push({id:uid(),t:'i',imp,cat:'otro_i',cart:normal.id,dest:'',fecha:f,nota:''});
+          if(sec.id==='__hucha')S.hucha.mov.push({id:uid(),t:'g',imp,fecha:f,nota:'A '+normal.nom});else S.hucha.tx.push({id:uid(),t:'g',imp,cart:sec.id,dest:'',cat:'otro_g',fecha:f,nota:'A '+normal.nom});}
+        save();hVista=null;huchaPintar();toast((traer?'⬅️ Traídos ':'➡️ Llevados ')+fmt(imp))};
+      if(pasos.length===1)return seguir(pasos[0]);
+      elegir(traer?'¿A dónde lo metes?':'¿De dónde lo sacas?','',pasos,seguir)})}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&hAbierta)huchaCerrar()});
-window.atrasApp=()=>{if(hAbierta){huchaCerrar();return true}if(susFrame){let r=false;try{r=susFrame.contentWindow.atrasApp&&susFrame.contentWindow.atrasApp()}catch(e){}if(!r)cerrarSus();return true}if(!sheet.hidden){cerrar();return true}if(V.page){ACT.back();return true}if(V.tab!=='inicio'){go({tab:'inicio'});return true}return false};
+window.atrasApp=()=>{if(hAbierta){if(hVista){hVista=null;huchaPintar()}else huchaCerrar();return true}if(susFrame){let r=false;try{r=susFrame.contentWindow.atrasApp&&susFrame.contentWindow.atrasApp()}catch(e){}if(!r)cerrarSus();return true}if(!sheet.hidden){cerrar();return true}if(V.page){ACT.back();return true}if(V.tab!=='inicio'){go({tab:'inicio'});return true}return false};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){procesarRec();render()}});
 
 /* Widget de la pantalla de inicio (Android) */
