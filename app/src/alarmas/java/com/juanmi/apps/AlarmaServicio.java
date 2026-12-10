@@ -108,8 +108,8 @@ public class AlarmaServicio extends Service {
                 .setOngoing(true)
                 .setContentIntent(piPantalla())
                 .setFullScreenIntent(piPantalla(), true)
-                .addAction(new Notification.Action.Builder(null, "😴 Posponer " + Math.max(1, a.optInt("pos", 10)) + " min", piServ(ACC_POSPONER, 4244)).build())
-                .addAction(new Notification.Action.Builder(null, "Apagar", piServ(ACC_APAGAR, 4245)).build());
+                // solo Posponer: para apagar hay que abrir la pantalla de la alarma y mantener pulsado (así no se apaga sin querer)
+                .addAction(new Notification.Action.Builder(null, "😴 Posponer " + Math.max(1, a.optInt("pos", 10)) + " min", piServ(ACC_POSPONER, 4244)).build());
         return b.build();
     }
 

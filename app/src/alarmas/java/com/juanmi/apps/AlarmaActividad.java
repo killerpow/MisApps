@@ -75,29 +75,44 @@ public class AlarmaActividad extends Activity {
     }
 
     private void construir() {
+        // Apagar ARRIBA (y hay que mantenerlo pulsado), Posponer ABAJO y grande: así no se apaga sin querer medio dormido
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);
-        l.setGravity(Gravity.CENTER);
-        l.setPadding(60, 60, 60, 60);
+        l.setPadding(48, 70, 48, 70);
         l.setBackgroundColor(Color.rgb(11, 18, 32));
+
+        Button ba = boton("⏹ Mantén pulsado para apagar", Color.rgb(251, 191, 36), Color.rgb(31, 21, 0));
+        ba.setTextSize(18);
+        ba.setTypeface(Typeface.DEFAULT_BOLD);
+        ((LinearLayout.LayoutParams) ba.getLayoutParams()).setMargins(0, 0, 0, 0);
+        ba.setOnClickListener(v -> { ba.setText("👆 Déjalo pulsado un momento"); h.postDelayed(() -> ba.setText("⏹ Mantén pulsado para apagar"), 2500); });
+        ba.setOnLongClickListener(v -> { AlarmaServicio.enviar(this, AlarmaServicio.ACC_APAGAR, null); return true; });
+        l.addView(ba);
+
+        LinearLayout centro = new LinearLayout(this);
+        centro.setOrientation(LinearLayout.VERTICAL);
+        centro.setGravity(Gravity.CENTER);
+        centro.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         TextView ic = texto(64, Color.WHITE);
         ic.setText("⏰");
-        l.addView(ic);
+        centro.addView(ic);
         reloj = texto(84, Color.WHITE);
         reloj.setTypeface(Typeface.DEFAULT_BOLD);
-        l.addView(reloj);
+        centro.addView(reloj);
         nombre = texto(26, Color.rgb(226, 232, 240));
-        l.addView(nombre);
+        centro.addView(nombre);
         estado = texto(16, Color.rgb(148, 163, 184));
-        estado.setPadding(0, 16, 0, 30);
-        l.addView(estado);
-        bp = boton("😴 Posponer", Color.rgb(36, 48, 77), Color.WHITE);
+        estado.setPadding(0, 16, 0, 0);
+        centro.addView(estado);
+        l.addView(centro);
+
+        bp = boton("😴 Posponer", Color.rgb(59, 130, 246), Color.WHITE);
+        bp.setTextSize(28);
+        bp.setTypeface(Typeface.DEFAULT_BOLD);
+        bp.setPadding(30, 90, 30, 90);
+        ((LinearLayout.LayoutParams) bp.getLayoutParams()).setMargins(0, 0, 0, 0);
         bp.setOnClickListener(v -> AlarmaServicio.enviar(this, AlarmaServicio.ACC_POSPONER, null));
         l.addView(bp);
-        Button ba = boton("Apagar", Color.rgb(251, 191, 36), Color.rgb(31, 21, 0));
-        ba.setTypeface(Typeface.DEFAULT_BOLD);
-        ba.setOnClickListener(v -> AlarmaServicio.enviar(this, AlarmaServicio.ACC_APAGAR, null));
-        l.addView(ba);
         setContentView(l);
     }
 
