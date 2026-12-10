@@ -1,0 +1,16 @@
+name: Probar codificador MP3
+on:
+  workflow_dispatch:
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - name: API de jump3r
+        run: |
+          curl -sfLO https://repo1.maven.org/maven2/de/sciss/jump3r/1.0.5/jump3r-1.0.5.jar
+          J=jump3r-1.0.5.jar
+          for c in mp3.Lame mp3.LameGlobalFlags mp3.MPEGMode mp3.VbrMode mp3.ID3Tag mp3.BitStream mp3.Presets mp3.Version; do echo "=== $c"; javap -cp $J de.sciss.jump3r.$c | grep -v "^  static final\|^  private" ; done
+          echo "=== LameEncoder (código)"; javap -c -p -cp $J de.sciss.jump3r.lowlevel.LameEncoder | grep -E "^  [a-z].*\(|invoke|putfield|getfield|new " | grep -v "java/lang\|javax" | head -260
