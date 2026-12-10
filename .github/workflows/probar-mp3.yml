@@ -14,3 +14,20 @@ jobs:
           J=jump3r-1.0.5.jar
           for c in mp3.Lame mp3.LameGlobalFlags mp3.MPEGMode mp3.VbrMode mp3.ID3Tag mp3.BitStream mp3.Presets mp3.Version; do echo "=== $c"; javap -cp $J de.sciss.jump3r.$c | grep -v "^  static final\|^  private" ; done
           echo "=== LameEncoder (código)"; javap -c -p -cp $J de.sciss.jump3r.lowlevel.LameEncoder | grep -E "^  [a-z].*\(|invoke|putfield|getfield|new " | grep -v "java/lang\|javax" | head -260
+      - name: Compilar y probar Mp3.java y Flac.java
+        run: |
+          mkdir -p cls
+          javac -encoding UTF-8 -cp jump3r-1.0.5.jar -d cls app/src/cd/java/com/juanmi/apps/Mp3.java app/src/cd/java/com/juanmi/apps/Flac.java .github/pruebas/PruebaMp3.java
+          java -cp cls:jump3r-1.0.5.jar PruebaMp3
+          sudo apt-get -qq install -y ffmpeg >/dev/null 2>&1 || true
+          for f in q2.mp3 q5.mp3 p.flac; do echo "== $f"; ffprobe -v error -show_entries stream=codec_name,bit_rate,sample_rate,channels,duration:format_tags -of compact $f; done
+          ffmpeg -v error -i p.flac -f s16le dec.raw && cmp orig.raw dec.raw && echo "FLAC idéntico al original"
+          python3 - <<'P'
+          import subprocess,struct,math
+          o=open('orig.raw','rb').read()
+          d=subprocess.run(['ffmpeg','-v','error','-i','q2.mp3','-f','s16le','-'],capture_output=True).stdout
+          def rms(b,ch):
+              s=struct.unpack('<%dh'%(len(b)//2),b[:len(b)//2*2]);v=s[ch::2][44100:44100*20]
+              return math.sqrt(sum(x*x for x in v)/len(v))
+          print('nivel original I/D', round(rms(o,0)),round(rms(o,1)),' MP3 I/D', round(rms(d,0)),round(rms(d,1)), 'muestras',len(d)//4)
+          P
