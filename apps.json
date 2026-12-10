@@ -238,5 +238,13 @@
     "letra": "C",
     "emoji": "💿",
     "color2": "#0d1117"
+  },
+  {
+    "id": "tiendas",
+    "name": "Tiendas",
+    "color": "#c026d3",
+    "letra": "T",
+    "emoji": "🛍️",
+    "color2": "#7c3aed"
   }
 ]
