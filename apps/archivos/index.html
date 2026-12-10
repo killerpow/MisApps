@@ -45,7 +45,8 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut)
 .mini{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font-size:24px;flex:none;background-size:cover;background-position:center;position:relative}
 .it .tx{flex:1;min-width:0}.it b{display:block;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .it small{color:var(--mut);font-size:12.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.chk{width:24px;height:24px;border-radius:50%;border:2px solid #b6c0d4;flex:none;display:grid;place-items:center;font-size:14px;color:#fff}
+.chk{width:28px;height:28px;border-radius:50%;border:2px solid #c3cbdb;flex:none;display:grid;place-items:center;font-size:15px;font-weight:800;color:#fff;position:relative}
+.lista .chk::before{content:"";position:absolute;inset:-12px}
 .sel .chk{background:var(--pri);border-color:var(--pri)}
 .rejilla{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
 .rejilla .it{flex-direction:column;border:0;border-radius:16px;background:var(--card);padding:8px 6px 10px;gap:6px;text-align:center;box-shadow:0 1px 2px rgba(20,30,60,.05)}
@@ -91,7 +92,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut)
 .grupo{margin-bottom:12px}
 .perm{text-align:center;padding:30px 10px}.perm .e{font-size:64px}
 </style></head><body>
-<header><button class="ib" id="bAtras" hidden aria-label="Atrás">←</button><h1 id="tit">Mis Archivos</h1><button class="ib" id="bBuscar" aria-label="Buscar">🔍</button><button class="ib" id="bMenu" aria-label="Opciones">⋮</button></header>
+<header><button class="ib" id="bAtras" hidden aria-label="Atrás">←</button><h1 id="tit">Mis Archivos</h1><button class="ib" id="bSel" aria-label="Seleccionar" hidden>☑️</button><button class="ib" id="bBuscar" aria-label="Buscar">🔍</button><button class="ib" id="bMenu" aria-label="Opciones">⋮</button></header>
 <main id="main"></main>
 <div id="abajo" class="abajo" hidden></div>
 <div id="pegar" class="pegar" hidden></div>
@@ -154,6 +155,7 @@ function pintar() {
   const enInicio = V.vista === 'inicio';
   $('#bAtras').hidden = enInicio;
   $('#fab').hidden = V.vista !== 'carpeta' || !!sel.size;
+  $('#bSel').hidden = enInicio;
   if (!X) { $('#tit').textContent = 'Mis Archivos'; $('#main').innerHTML = `<div class="perm"><div class="e">📱</div><h3>Esta app es para Android</h3><p style="color:var(--mut)">El explorador necesita la app de Android para ver los archivos del móvil.</p></div>`; return; }
   if (!X.permiso()) return vPermiso();
   if (enInicio) return vInicio();
@@ -230,7 +232,7 @@ function sub(it) {
 function listaHtml(L, vista) {
   const rej = (vista || CFG.vista) === 'rejilla';
   return `<div class="${rej ? 'rejilla' : 'lista'}">${L.map((it, i) => { const tp = tipo(it.n, it.d), s = sel.has(it.r);
-    return `<button class="it${s ? ' sel' : ''}" data-i="${i}">${sel.size ? '<span class="chk">' + (s ? '✓' : '') + '</span>' : ''}<span class="mini" style="background-color:${tp.c}"${conMini(it) ? ` data-mini="${esc(it.r)}"` : ''}>${MINIS[it.r] ? '' : tp.e}</span><span class="tx"><b>${esc(it.n)}</b><small>${esc(sub(it))}</small></span></button>`; }).join('')}</div>`;
+    return `<button class="it${s ? ' sel' : ''}" data-i="${i}">${rej ? '<span class="chk">' + (s ? '✓' : '') + '</span>' : ''}<span class="mini" style="background-color:${tp.c}"${conMini(it) ? ` data-mini="${esc(it.r)}"` : ''}>${MINIS[it.r] ? '' : tp.e}</span><span class="tx"><b>${esc(it.n)}</b><small>${esc(sub(it))}</small></span>${rej ? '' : '<span class="chk" role="checkbox" aria-label="Seleccionar">' + (s ? '✓' : '') + '</span>'}</button>`; }).join('')}</div>`;
 }
 
 /* miniaturas: se piden al verse en pantalla */
@@ -475,6 +477,7 @@ function nuevaCarpeta() {
   $('#hNC').focus();
 }
 $('#fab').onclick = nuevaCarpeta;
+$('#bSel').onclick = () => { if (sel.size) { sel.clear(); pintarSel(); return; } if (!items.length) return; sel.add(items[0].r); pintarSel(); toast('Toca los círculos de los que quieras elegir'); };
 $('#bBuscar').onclick = () => ir({vista: 'buscar', dentro: V.vista === 'carpeta' ? V.ruta : RAIZ});
 
 /* portada: clics */
