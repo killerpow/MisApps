@@ -23,7 +23,7 @@ main{padding:14px 14px calc(30px + env(safe-area-inset-bottom));max-width:760px;
 .chips button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 h2{font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:16px 4px 8px}
 .rej{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
-.t{position:relative;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px 6px 10px;display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center;box-shadow:0 2px 6px rgba(80,40,10,.05);transition:transform .1s}
+.t{position:relative;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px 6px 10px;display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center;box-shadow:0 2px 6px rgba(80,40,10,.05);transition:transform .1s}
 .t:active{transform:scale(.95)}
 .t img,.t .em{width:60px;height:60px;border-radius:16px}
 .t .em{display:grid;place-items:center;font-size:34px;background:#fdebd8}
@@ -231,7 +231,7 @@ document.addEventListener('pointerdown', e => {
   lpT = setTimeout(() => { lpHecho = true; hojaQuitar(t); }, 600);
 });
 ['pointerup', 'pointercancel', 'pointerleave', 'scroll'].forEach(ev => document.addEventListener(ev, () => clearTimeout(lpT), true));
-document.addEventListener('contextmenu', e => { if (e.target.closest('[data-abrir],[data-inst]')) e.preventDefault(); });
+document.addEventListener('contextmenu', e => { const t = e.target.closest('[data-abrir],[data-inst].falta'); if (!t) return; e.preventDefault(); if (!lpHecho) { clearTimeout(lpT); lpHecho = true; hojaQuitar(t); } });
 function hojaQuitar(t) {
   const p = t.dataset.abrir, n = p ? ((instaladas.find(a => a.p === p) || {}).n || '') : t.dataset.inst;
   abrirHoja(`<h3>${esc(n)}</h3><p class="s">¿Lo quitas de aquí? La app sigue instalada en el móvil; solo deja de salir en esta lista. Puedes volver a ponerla en «Ordenar y quitar».</p>

@@ -38,7 +38,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut)
 .ruta span{color:var(--mut);flex:none}
 /* lista */
 .lista{background:var(--card);border-radius:18px;overflow:hidden;box-shadow:0 1px 2px rgba(20,30,60,.05)}
-.it{display:flex;align-items:center;gap:12px;padding:9px 12px;width:100%;text-align:left;border-bottom:1px solid var(--line);position:relative;user-select:none;-webkit-user-select:none}
+.it{display:flex;align-items:center;gap:12px;padding:9px 12px;width:100%;text-align:left;border-bottom:1px solid var(--line);position:relative;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .it:last-child{border-bottom:0}
 .it:active{background:var(--card2)}
 .it.sel{background:#dbeafe}
@@ -234,6 +234,7 @@ function listaHtml(L, vista) {
 }
 
 /* miniaturas: se piden al verse en pantalla */
+let ultLargo = 0;
 const MINIS = {}; let obs = null, nMini = 0; const pendMini = {};
 window.arMini = (id, url) => { const r = pendMini[id]; delete pendMini[id]; if (!r) return; MINIS[r] = url || 'no'; document.querySelectorAll('[data-mini]').forEach(el => { if (el.dataset.mini === r) ponerMini(el, MINIS[r]); }); };
 function ponerMini(el, url) { if (url && url !== 'no') { el.style.backgroundImage = `url("${url}")`; el.textContent = ''; } }
@@ -246,12 +247,21 @@ function enlazarLista() {
   }), {rootMargin: '300px'});
   document.querySelectorAll('[data-mini]').forEach(el => { if (MINIS[el.dataset.mini]) ponerMini(el, MINIS[el.dataset.mini]); else obs.observe(el); });
   // toque y pulsación larga
+  /* pulsación larga: con el dedo (touch), con el «menú contextual» que lanza Android al mantener pulsado, o tocando el icono */
   document.querySelectorAll('.it[data-i]').forEach(b => {
-    let t = null, largo = false;
-    b.addEventListener('pointerdown', () => { largo = false; t = setTimeout(() => { largo = true; alternar(+b.dataset.i); if (navigator.vibrate) navigator.vibrate(20); }, 450); });
-    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, () => clearTimeout(t)));
-    b.addEventListener('contextmenu', e => e.preventDefault());
-    b.addEventListener('click', () => { if (largo) return; if (sel.size) alternar(+b.dataset.i); else tocar(items[+b.dataset.i]); });
+    let t = null, largo = false, x0 = 0, y0 = 0;
+    const marcar = () => { if (largo) return; largo = true; clearTimeout(t); ultLargo = Date.now(); alternar(+b.dataset.i); if (navigator.vibrate) navigator.vibrate(25); };
+    b.addEventListener('touchstart', e => { largo = false; const p = e.touches[0]; x0 = p.clientX; y0 = p.clientY; clearTimeout(t); t = setTimeout(marcar, 420); }, {passive: true});
+    b.addEventListener('touchmove', e => { const p = e.touches[0]; if (Math.abs(p.clientX - x0) > 12 || Math.abs(p.clientY - y0) > 12) clearTimeout(t); }, {passive: true});
+    b.addEventListener('touchend', () => clearTimeout(t));
+    b.addEventListener('touchcancel', () => clearTimeout(t));
+    b.addEventListener('mousedown', () => { largo = false; clearTimeout(t); t = setTimeout(marcar, 450); });
+    b.addEventListener('mouseup', () => clearTimeout(t));
+    b.addEventListener('contextmenu', e => { e.preventDefault(); marcar(); });
+    b.addEventListener('click', e => {
+      if (largo || Date.now() - ultLargo < 500) { largo = false; return; } /* el «clic» que llega al soltar tras una pulsación larga no cuenta */
+      if (sel.size || e.target.closest('.mini,.chk')) alternar(+b.dataset.i); else tocar(items[+b.dataset.i]);
+    });
   });
 }
 function alternar(i) { const it = items[i]; if (!it) return; if (sel.has(it.r)) sel.delete(it.r); else sel.add(it.r); pintarSel(); }
@@ -448,11 +458,13 @@ $('#bMenu').onclick = () => {
   hoja(`<h3>Opciones</h3>
     <button class="op" data-h="vista"><span>${CFG.vista === 'lista' ? '🔲' : '📃'}</span>Ver en ${CFG.vista === 'lista' ? 'cuadrícula' : 'lista'}</button>
     <button class="op" data-h="ocultos"><span>${CFG.ocultos ? '🙈' : '👁️'}</span>${CFG.ocultos ? 'Esconder' : 'Enseñar'} archivos ocultos</button>
+    ${items.length && V.vista !== 'inicio' ? '<button class="op" data-h="selec"><span>☑️</span>Seleccionar archivos</button>' : ''}
     ${V.vista === 'carpeta' ? '<button class="op" data-h="nueva"><span>📁</span>Nueva carpeta aquí</button><button class="op" data-h="buscarAqui"><span>🔍</span>Buscar en esta carpeta</button>' : ''}
     <h2>Ordenar por</h2>${O('nombre', 'Nombre')}${O('fecha', 'Fecha')}${O('tam', 'Tamaño')}${O('tipo', 'Tipo')}
     <button class="btn sec" data-cerrar style="margin-top:8px">Cerrar</button>`, {
     vista: () => { CFG.vista = CFG.vista === 'lista' ? 'rejilla' : 'lista'; guardarCfg(); cerrarHoja(); pintar(); },
     ocultos: () => { CFG.ocultos = !CFG.ocultos; guardarCfg(); cerrarHoja(); pintar(); },
+    selec: () => { cerrarHoja(); if (items[0]) { sel.add(items[0].r); pintarSel(); toast('Toca los archivos que quieras elegir'); } },
     nueva: () => nuevaCarpeta(), buscarAqui: () => { cerrarHoja(); ir({vista: 'buscar', dentro: V.ruta}); },
     o_nombre: () => ord('nombre'), o_fecha: () => ord('fecha'), o_tam: () => ord('tam'), o_tipo: () => ord('tipo')});
 };
