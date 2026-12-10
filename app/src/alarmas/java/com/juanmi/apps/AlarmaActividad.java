@@ -84,7 +84,8 @@ public class AlarmaActividad extends Activity {
         Button ba = boton("⏹ Mantén pulsado para apagar", Color.rgb(251, 191, 36), Color.rgb(31, 21, 0));
         ba.setTextSize(18);
         ba.setTypeface(Typeface.DEFAULT_BOLD);
-        ((LinearLayout.LayoutParams) ba.getLayoutParams()).setMargins(0, 0, 0, 0);
+        { int alto = getResources().getDisplayMetrics().heightPixels; float dp = getResources().getDisplayMetrics().density;
+          ((LinearLayout.LayoutParams) ba.getLayoutParams()).setMargins(0, Math.max((int) (140 * dp), alto / 8), 0, 0); }
         ba.setOnClickListener(v -> { ba.setText("👆 Déjalo pulsado un momento"); h.postDelayed(() -> ba.setText("⏹ Mantén pulsado para apagar"), 2500); });
         ba.setOnLongClickListener(v -> { AlarmaServicio.enviar(this, AlarmaServicio.ACC_APAGAR, null); return true; });
         l.addView(ba);
