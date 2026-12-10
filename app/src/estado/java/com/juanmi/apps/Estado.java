@@ -30,7 +30,6 @@ import android.text.Layout;
 import android.text.StaticLayout;
 import android.text.TextPaint;
 import android.util.Base64;
-import android.view.Surface;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
@@ -90,6 +89,7 @@ public class Estado {
 
     /** Lo llama MainActivity */
     public boolean resultado(int req, int res, Intent data) {
+        if (req == REQ_BORRAR) { evento(res == Activity.RESULT_OK ? "borrado" : "noborrado", ""); return true; }
         if (req != REQ_FOTOS && req != REQ_MUSICA) return false;
         if (res != Activity.RESULT_OK || data == null) return true;
         if (req == REQ_FOTOS) {
@@ -197,6 +197,79 @@ public class Estado {
     @JavascriptInterface
     public void cancelar() { cancelar = true; }
 
+    /** Vista previa: cada foto ya colocada (pequeña) para que la página la anime igual que el vídeo */
+    @JavascriptInterface
+    public void vistaPrevia(String modo) {
+        new Thread(() -> {
+            JSONArray a = new JSONArray();
+            for (Uri u : new ArrayList<>(fotos)) {
+                try { Bitmap[] b = preparar(u, modo, 360, 640); a.put(dataUrl(b[0])); b[0].recycle(); } catch (Throwable t) { a.put(""); }
+            }
+            try { js("window.esEvento&&esEvento(" + new JSONObject().put("tipo", "previa").put("fotos", a) + ")"); } catch (Throwable ignored) { }
+        }).start();
+    }
+
+    /* ======================= mis vídeos (los hechos con la app) ======================= */
+
+    @JavascriptInterface
+    public void misVideos() {
+        new Thread(() -> {
+            JSONArray a = new JSONArray();
+            try {
+                Uri col = MediaStore.Video.Media.EXTERNAL_CONTENT_URI;
+                String[] cs = {MediaStore.Video.Media._ID, MediaStore.Video.Media.DISPLAY_NAME, MediaStore.Video.Media.SIZE, MediaStore.Video.Media.DATE_ADDED, MediaStore.Video.Media.DURATION};
+                String sel = Build.VERSION.SDK_INT >= 29 ? MediaStore.Video.Media.RELATIVE_PATH + " LIKE ?" : MediaStore.Video.Media.DATA + " LIKE ?";
+                String arg = Build.VERSION.SDK_INT >= 29 ? "%Mi Estado%" : "%/Mi Estado/%";
+                try (Cursor c = act.getContentResolver().query(col, cs, sel, new String[]{arg}, MediaStore.Video.Media.DATE_ADDED + " DESC")) {
+                    while (c != null && c.moveToNext()) {
+                        long id = c.getLong(0);
+                        Uri u = android.content.ContentUris.withAppendedId(col, id);
+                        String mini = "";
+                        try {
+                            Bitmap b = Build.VERSION.SDK_INT >= 29 ? act.getContentResolver().loadThumbnail(u, new android.util.Size(180, 320), null)
+                                    : MediaStore.Video.Thumbnails.getThumbnail(act.getContentResolver(), id, MediaStore.Video.Thumbnails.MINI_KIND, null);
+                            if (b != null) mini = dataUrl(b);
+                        } catch (Throwable ignored) { }
+                        a.put(new JSONObject().put("uri", u.toString()).put("nombre", c.getString(1)).put("tam", c.getLong(2)).put("fecha", c.getLong(3) * 1000).put("dur", c.getLong(4)).put("mini", mini));
+                    }
+                }
+            } catch (Throwable ignored) { }
+            try { js("window.esEvento&&esEvento(" + new JSONObject().put("tipo", "videos").put("lista", a) + ")"); } catch (Throwable ignored) { }
+        }).start();
+    }
+
+    @JavascriptInterface
+    public void verVideo(String uri) {
+        try { act.startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(uri), "video/mp4").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK)); }
+        catch (Throwable t) { evento("error", "No hay ninguna app para ver vídeos"); }
+    }
+
+    @JavascriptInterface
+    public void elegirVideo(String uri) { ultimo = uri; }
+
+    private static final int REQ_BORRAR = 7403;
+
+    /** Borra un vídeo hecho con la app (si Android pide confirmación, sale su ventana) */
+    @JavascriptInterface
+    public void borrarVideo(String uri) {
+        act.runOnUiThread(() -> {
+            Uri u = Uri.parse(uri);
+            try {
+                int n = act.getContentResolver().delete(u, null, null);
+                evento(n > 0 ? "borrado" : "error", n > 0 ? "" : "No se ha podido borrar");
+            } catch (SecurityException e) {
+                try {
+                    if (Build.VERSION.SDK_INT >= 30) {
+                        android.app.PendingIntent pi = MediaStore.createDeleteRequest(act.getContentResolver(), java.util.Collections.singletonList(u));
+                        act.startIntentSenderForResult(pi.getIntentSender(), REQ_BORRAR, null, 0, 0, 0);
+                    } else if (Build.VERSION.SDK_INT == 29 && e instanceof android.app.RecoverableSecurityException) {
+                        act.startIntentSenderForResult(((android.app.RecoverableSecurityException) e).getUserAction().getActionIntent().getIntentSender(), REQ_BORRAR, null, 0, 0, 0);
+                    } else evento("error", "Bórralo desde la galería");
+                } catch (Throwable t) { evento("error", "Bórralo desde la galería"); }
+            } catch (Throwable t) { evento("error", "No se ha podido borrar"); }
+        });
+    }
+
     private void hacerVideo(File salida, JSONObject cfg, long desdeUs, long durUs) throws Exception {
         MediaMuxer mux = new MediaMuxer(salida.getPath(), MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
         // 1) audio: se codifica entero primero (cabe en memoria: 60 s de AAC son ~1 MB)
@@ -212,37 +285,53 @@ public class Estado {
         List<Bitmap[]> imgs = new ArrayList<>();
         for (int k = 0; k < fotos.size(); k++) {
             progreso("Preparando las fotos", 100.0 * k / fotos.size());
-            imgs.add(preparar(fotos.get(k), modo));
+            imgs.add(preparar(fotos.get(k), modo, W, H));
             if (cancelar) { mux.release(); return; }
         }
-        // 3) vídeo
+        // 3) vídeo: cada fotograma se dibuja y se entrega al codificador con su tiempo exacto
+        //    (así no se pierde ninguno y el vídeo dura lo mismo que la música)
         MediaFormat vf = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, W, H);
-        vf.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface);
+        vf.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible);
         vf.setInteger(MediaFormat.KEY_BIT_RATE, 5_000_000);
         vf.setInteger(MediaFormat.KEY_FRAME_RATE, FPS);
         vf.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1);
         MediaCodec enc = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC);
         enc.configure(vf, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
-        Surface sup = enc.createInputSurface();
         enc.start();
         int pistaV = -1, pistaA = -1; boolean empezado = false;
         MediaCodec.BufferInfo bi = new MediaCodec.BufferInfo();
-        int total = (int) (durUs * FPS / 1_000_000L), salidos = 0;
+        int total = (int) (durUs * FPS / 1_000_000L);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         String texto = cfg.optString("texto", "").trim();
         int colorTexto = Color.WHITE; try { colorTexto = Color.parseColor(cfg.optString("colorTexto", "#ffffff")); } catch (Throwable ignored) { }
+        Bitmap cuadro = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+        Canvas cc = new Canvas(cuadro);
+        int[] px = new int[W * H];
+        byte[] yRow = new byte[W];
+        int f = 0; boolean finPedido = false, finSalida = false;
         try {
-            for (int f = 0; f <= total && !cancelar; f++) {
-                boolean ultimo = f == total;
-                if (!ultimo) {
-                    Canvas c = Build.VERSION.SDK_INT >= 23 ? sup.lockHardwareCanvas() : sup.lockCanvas(null);
-                    try { dibujar(c, p, imgs, f / (double) FPS, durUs / 1e6, trans, texto, colorTexto); }
-                    finally { sup.unlockCanvasAndPost(c); }
-                } else enc.signalEndOfInputStream();
-                // sacar lo que ya esté codificado
+            while (!finSalida && !cancelar) {
+                // a) meter el siguiente fotograma (o el final)
+                if (!finPedido) {
+                    int k = enc.dequeueInputBuffer(10000);
+                    if (k >= 0) {
+                        long pts = (long) f * 1_000_000L / FPS;
+                        if (f >= total) { enc.queueInputBuffer(k, 0, 0, pts, MediaCodec.BUFFER_FLAG_END_OF_STREAM); finPedido = true; }
+                        else {
+                            dibujar(cc, p, imgs, f / (double) FPS, durUs / 1e6, trans, texto, colorTexto);
+                            cuadro.getPixels(px, 0, W, 0, 0, W, H);
+                            android.media.Image img = enc.getInputImage(k);
+                            int tam = aYuv(px, img, yRow);
+                            enc.queueInputBuffer(k, 0, tam, pts, 0);
+                            f++;
+                            if (f % 15 == 0) progreso("Haciendo el vídeo", 100.0 * f / total);
+                        }
+                    }
+                }
+                // b) sacar lo ya codificado
                 while (true) {
-                    int k = enc.dequeueOutputBuffer(bi, ultimo ? 10000 : 0);
-                    if (k == MediaCodec.INFO_TRY_AGAIN_LATER) { if (!ultimo) break; else continue; }
+                    int k = enc.dequeueOutputBuffer(bi, finPedido ? 10000 : 0);
+                    if (k == MediaCodec.INFO_TRY_AGAIN_LATER) break;
                     if (k == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
                         pistaV = mux.addTrack(enc.getOutputFormat());
                         if (audFmt != null) pistaA = mux.addTrack(audFmt);
@@ -256,24 +345,49 @@ public class Estado {
                     ByteBuffer ob = enc.getOutputBuffer(k);
                     if ((bi.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0) bi.size = 0;
                     if (bi.size > 0 && empezado && ob != null) {
-                        // tiempos propios: el de la pantalla es el del reloj del móvil, no el del vídeo
-                        bi.presentationTimeUs = salidos * 1_000_000L / FPS;
-                        salidos++;
                         ob.position(bi.offset); ob.limit(bi.offset + bi.size);
                         mux.writeSampleData(pistaV, ob, bi);
                     }
                     enc.releaseOutputBuffer(k, false);
-                    if ((bi.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) break;
+                    if ((bi.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) { finSalida = true; break; }
                 }
-                if (f % 15 == 0) progreso("Haciendo el vídeo", 100.0 * f / total);
             }
         } finally {
             try { enc.stop(); } catch (Throwable ignored) { }
-            enc.release(); sup.release();
+            enc.release();
             try { if (empezado) mux.stop(); } catch (Throwable ignored) { }
             mux.release();
+            cuadro.recycle();
             for (Bitmap[] b : imgs) for (Bitmap x : b) if (x != null) x.recycle();
         }
+    }
+
+    /** Pasa los colores (ARGB) al formato que entiende el codificador (YUV 4:2:0), respetando cómo lo organiza cada móvil */
+    private static int aYuv(int[] px, android.media.Image img, byte[] yRow) {
+        android.media.Image.Plane[] pl = img.getPlanes();
+        ByteBuffer yb = pl[0].getBuffer(), ub = pl[1].getBuffer(), vb = pl[2].getBuffer();
+        int yRs = pl[0].getRowStride(), yPs = pl[0].getPixelStride();
+        int uRs = pl[1].getRowStride(), uPs = pl[1].getPixelStride(), vRs = pl[2].getRowStride(), vPs = pl[2].getPixelStride();
+        int w = img.getWidth(), h = img.getHeight();
+        for (int y = 0; y < h; y++) {
+            int o = y * W;
+            if (yPs == 1) {
+                for (int x = 0; x < w; x++) { int c = px[o + x]; int r = (c >> 16) & 0xff, g = (c >> 8) & 0xff, b = c & 0xff; yRow[x] = (byte) (((66 * r + 129 * g + 25 * b + 128) >> 8) + 16); }
+                yb.position(y * yRs); yb.put(yRow, 0, w);
+            } else {
+                for (int x = 0; x < w; x++) { int c = px[o + x]; int r = (c >> 16) & 0xff, g = (c >> 8) & 0xff, b = c & 0xff; yb.put(y * yRs + x * yPs, (byte) (((66 * r + 129 * g + 25 * b + 128) >> 8) + 16)); }
+            }
+            if ((y & 1) == 0) {
+                int fy = y >> 1;
+                for (int x = 0; x < w; x += 2) {
+                    int c = px[o + x]; int r = (c >> 16) & 0xff, g = (c >> 8) & 0xff, b = c & 0xff;
+                    int fx = x >> 1;
+                    ub.put(fy * uRs + fx * uPs, (byte) (((-38 * r - 74 * g + 112 * b + 128) >> 8) + 128));
+                    vb.put(fy * vRs + fx * vPs, (byte) (((112 * r - 94 * g - 18 * b + 128) >> 8) + 128));
+                }
+            }
+        }
+        return w * h * 3 / 2;
     }
 
     /* --------- dibujo de cada fotograma --------- */
@@ -321,8 +435,8 @@ public class Estado {
     }
 
     /** Foto lista para el vídeo: «relleno» la recorta para llenar la pantalla; «entera» la pone completa con un fondo difuminado */
-    private Bitmap[] preparar(Uri u, String modo) throws Exception {
-        Bitmap org = cargar(u, 1600);
+    private Bitmap[] preparar(Uri u, String modo, int W, int H) throws Exception {
+        Bitmap org = cargar(u, Math.max(W, H) + 300);
         if (org == null) throw new Exception("No se ha podido abrir una de las fotos");
         Bitmap out = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(out);

@@ -47,8 +47,14 @@ label.f{display:block;font-size:13px;color:var(--mut);margin:12px 0 6px}
 .barra{height:12px;border-radius:99px;background:var(--card2);overflow:hidden;margin:14px 0 6px}.barra i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--pri),var(--rosa));transition:width .3s}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#111;padding:10px 16px;border-radius:12px;z-index:90;font-size:14px;font-weight:600;max-width:90vw;text-align:center}
 .vacio{color:var(--mut);font-size:14px;text-align:center;padding:6px 0 12px}
+.lienzo{width:min(78vw,46vh*0.5625,330px);aspect-ratio:9/16;border-radius:16px;background:#000;display:block;margin:0 auto}
+.vid{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line);text-align:left}
+.vid .mi{width:54px;height:96px;border-radius:10px;background:var(--card2) center/cover;flex:none;display:grid;place-items:center;font-size:24px}
+.vid .tx{flex:1}.vid small{color:var(--mut);display:block;font-size:12.5px}
+.vid .bs{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.vid .bs button{background:var(--card2);border-radius:10px;padding:6px 10px;font-size:13px;font-weight:700}
+.caja.ancha{max-height:88vh;overflow:auto}
 </style></head><body>
-<header><h1>🎬 Mi Estado</h1><p>Tus fotos con tu música, listas para el estado de WhatsApp</p></header>
+<header style="display:flex;align-items:flex-start;gap:10px"><div style="flex:1"><h1>🎬 Mi Estado</h1><p>Tus fotos con tu música, listas para el estado de WhatsApp</p></div><button class="btn sec" id="bVideos" style="width:auto;padding:9px 12px;font-size:14px;margin-top:4px">📁 Mis vídeos</button></header>
 <main id="main"></main>
 <div id="velo" class="velo" hidden><div class="caja" id="caja"></div></div>
 <script>
@@ -97,6 +103,7 @@ function pintar() {
     <input class="in" id="iTexto" maxlength="80" placeholder="Ej.: ¡Feliz cumple, mamá! 🎉" value="${esc(CFG.texto)}">
     <div class="colores">${['#ffffff', '#fde047', '#f472b6', '#4ade80', '#60a5fa', '#000000'].map(c => `<button data-color="${c}" class="${CFG.colorTexto === c ? 'on' : ''}" style="background:${c}" aria-label="Color"></button>`).join('')}</div></div>
 
+  <button class="btn sec" id="bPrevia" ${S.fotos.length ? '' : 'disabled'} style="margin-bottom:10px">👁 Ver cómo queda</button>
   <button class="btn" id="bCrear" ${S.fotos.length ? '' : 'disabled'} style="padding:17px;font-size:18px">🎬 Crear el vídeo</button>
   ${S.fotos.length ? '' : '<p class="vacio">Elige primero alguna foto.</p>'}`;
   enlazar(); pintarTrozo();
@@ -114,6 +121,7 @@ function enlazar() {
   on('#bMusica', () => { parar(); E.elegirMusica(); });
   on('#bEsc', () => { if (S.sonando) parar(); else escuchar(); });
   on('#bCrear', crear);
+  on('#bPrevia', previa);
   document.querySelectorAll('[data-quitar]').forEach(b => b.onclick = () => { const i = +b.dataset.quitar; E.quitarFoto(i); S.fotos.splice(i, 1); pintar(); });
   document.querySelectorAll('[data-mover]').forEach(b => b.onclick = () => { const [i, d] = b.dataset.mover.split('|').map(Number), j = i + d; E.moverFoto(i, j); const f = S.fotos.splice(i, 1)[0]; S.fotos.splice(j, 0, f); pintar(); });
   document.querySelectorAll('[data-dur]').forEach(b => b.onclick = () => { CFG.dur = +b.dataset.dur; if (S.musica) S.desde = Math.min(S.desde, Math.max(0, S.musica.dur - CFG.dur)); guardarCfg(); pintar(); });
@@ -147,8 +155,67 @@ function crear() {
   $('#pCanc').onclick = () => E.cancelar();
   E.crear(JSON.stringify({desde: S.musica ? S.desde : 0, dur, transicion: CFG.transicion, modo: CFG.modo, texto: CFG.texto, colorTexto: CFG.colorTexto}));
 }
+/* ---------- vista previa: se anima aquí igual que saldrá el vídeo ---------- */
+let PV = null;
+function previa() {
+  parar();
+  caja(`<canvas class="lienzo" id="cv" width="360" height="640"></canvas><p class="nota" id="pvTxt" style="text-align:center">Preparando la vista previa…</p>
+    <div style="display:flex;gap:8px;margin-top:10px"><button class="btn sec" id="pvOtra">↻ Otra vez</button><button class="btn" id="pvCerrar">Cerrar</button></div>`);
+  $('#pvCerrar').onclick = pararPrevia; $('#pvOtra').onclick = () => { if (PV && PV.imgs) empezarPrevia(); };
+  PV = {imgs: null};
+  E.vistaPrevia(CFG.modo);
+}
+function arrancarPrevia(urls) {
+  if (!PV) return;
+  let quedan = urls.length; const imgs = urls.map(u => { const im = new Image(); im.onload = im.onerror = () => { if (--quedan === 0) { PV.imgs = imgs; empezarPrevia(); } }; im.src = u || 'data:,'; return im; });
+}
+function empezarPrevia() {
+  cancelAnimationFrame(PV.raf); if (E) E.parar();
+  const dur = (S.musica ? Math.min(CFG.dur, S.musica.dur - S.desde) : CFG.dur) / 1000;
+  if (S.musica) E.escuchar(S.desde, dur * 1000);
+  PV.t0 = performance.now(); PV.dur = dur;
+  $('#pvTxt').textContent = Math.round(dur) + ' s · cada foto ' + (dur / PV.imgs.length).toFixed(1).replace('.', ',') + ' s';
+  const cv = $('#cv'), c = cv.getContext('2d'), W = 360, H = 640, n = PV.imgs.length, slot = dur / n, tr = Math.min(0.9, slot * 0.35), trans = CFG.transicion;
+  const foto = (im, z, alfa, dx) => { if (!im || !im.width) return; c.save(); c.globalAlpha = alfa; c.translate(W / 2 + dx, H / 2); c.scale(z, z); c.drawImage(im, -W / 2, -H / 2, W, H); c.restore(); };
+  const paso = () => {
+    const t = (performance.now() - PV.t0) / 1000;
+    if (t > dur) { $('#pvTxt').textContent = 'Fin · pulsa «Otra vez» para repetir'; return; }
+    c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
+    const i = Math.min(n - 1, Math.floor(t / slot)), en = t - i * slot;
+    const enTr = i < n - 1 && en > slot - tr && trans !== 'nada';
+    let a = enTr ? (en - (slot - tr)) / tr : 0; a = a * a * (3 - 2 * a);
+    const kb = 1 + 0.08 * Math.min(1, en / slot);
+    if (enTr && trans === 'deslizar') { foto(PV.imgs[i], kb, 1, -a * W); foto(PV.imgs[i + 1], 1, 1, (1 - a) * W); }
+    else { foto(PV.imgs[i], kb, 1, 0); if (enTr) foto(PV.imgs[i + 1], trans === 'zoom' ? 1.35 - 0.35 * a : 1, a, 0); }
+    const finN = Math.min(1, t / 0.5, (dur - t) / 0.8);
+    if (finN < 1) { c.fillStyle = `rgba(0,0,0,${1 - Math.max(0, finN)})`; c.fillRect(0, 0, W, H); }
+    if (CFG.texto.trim()) {
+      c.save(); c.font = 'bold 29px system-ui,sans-serif'; c.fillStyle = CFG.colorTexto; c.textAlign = 'center'; c.shadowColor = 'rgba(0,0,0,.8)'; c.shadowBlur = 6; c.shadowOffsetY = 2;
+      const palabras = CFG.texto.trim().split(/\s+/), lineas = []; let l = '';
+      for (const w of palabras) { const p = l ? l + ' ' + w : w; if (c.measureText(p).width > W - 50 && l) { lineas.push(l); l = w; } else l = p; } if (l) lineas.push(l);
+      lineas.forEach((ln, k) => c.fillText(ln, W / 2, H - 110 - (lineas.length - 1 - k) * 32));
+      c.restore();
+    }
+    PV.raf = requestAnimationFrame(paso);
+  };
+  paso();
+}
+function pararPrevia() { if (PV) cancelAnimationFrame(PV.raf); PV = null; if (E) E.parar(); cerrarCaja(); }
+
+/* ---------- mis vídeos: dónde están y borrarlos ---------- */
+$('#bVideos').onclick = () => { if (!E) return; caja(`<h2 style="margin:0 0 6px">📁 Mis vídeos</h2><p class="nota" style="margin:0 0 10px">Se guardan en la galería, en la carpeta <b>Movies › Mi Estado</b>.</p><div id="lv"><p class="nota">Cargando…</p></div><button class="btn sec" id="lvC" style="margin-top:12px">Cerrar</button>`); $('#caja').classList.add('ancha'); $('#lvC').onclick = () => { $('#caja').classList.remove('ancha'); cerrarCaja(); }; E.misVideos(); };
+function pintarVideos(L) {
+  const d = $('#lv'); if (!d) return;
+  const tamTxt = b => b > 1048576 ? (b / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.round(b / 1024) + ' KB';
+  d.innerHTML = L.length ? L.map((v, i) => `<div class="vid"><span class="mi" style="${v.mini ? `background-image:url('${v.mini}')` : ''}">${v.mini ? '' : '🎬'}</span><span class="tx"><b style="font-size:14px">${new Date(v.fecha).toLocaleString('es-ES', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})}</b><small>${mmss(v.dur)} · ${tamTxt(v.tam)}</small><small>${esc(v.nombre)}</small>
+    <div class="bs"><button data-v="${i}">▶ Ver</button><button data-w="${i}">📲 WhatsApp</button><button data-b="${i}" style="color:#f87171">🗑 Borrar</button></div></span></div>`).join('') : '<p class="nota">Aún no has hecho ningún vídeo.</p>';
+  d.querySelectorAll('[data-v]').forEach(b => b.onclick = () => E.verVideo(L[+b.dataset.v].uri));
+  d.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { E.elegirVideo(L[+b.dataset.w].uri); E.whatsapp(); });
+  d.querySelectorAll('[data-b]').forEach(b => b.onclick = () => { if (confirm('¿Borrar este vídeo?')) E.borrarVideo(L[+b.dataset.b].uri); });
+}
+
 function caja(h) { $('#caja').innerHTML = h; $('#velo').hidden = false; }
-function cerrarCaja() { $('#velo').hidden = true; }
+function cerrarCaja() { $('#velo').hidden = true; $('#caja').classList.remove('ancha'); }
 
 window.esEvento = ev => {
   if (ev.tipo === 'fotos') { ev.nuevas.forEach(n => S.fotos.push({mini: n.mini})); if (S.fotos.length >= 30) toast('Máximo 30 fotos'); pintar(); }
@@ -165,10 +232,14 @@ window.esEvento = ev => {
     $('#hOtro').onclick = () => { cerrarCaja(); };
   }
   else if (ev.tipo === 'cancelado') { cerrarCaja(); toast('Cancelado'); }
+  else if (ev.tipo === 'previa') arrancarPrevia(ev.fotos);
+  else if (ev.tipo === 'videos') pintarVideos(ev.lista);
+  else if (ev.tipo === 'borrado') { toast('🗑 Vídeo borrado'); E.misVideos(); }
+  else if (ev.tipo === 'noborrado') toast('No se ha borrado');
   else if (ev.tipo === 'error') { cerrarCaja(); toast('⚠️ ' + ev.texto, 5000); }
 };
 
-window.atrasApp = () => { if (!$('#velo').hidden) { if ($('#pCanc')) { E.cancelar(); return true; } cerrarCaja(); return true; } if (S.sonando) { parar(); return true; } return false; };
+window.atrasApp = () => { if (!$('#velo').hidden) { if (PV) { pararPrevia(); return true; } if ($('#pCanc')) { E.cancelar(); return true; } cerrarCaja(); return true; } if (S.sonando) { parar(); return true; } return false; };
 document.addEventListener('visibilitychange', () => { if (document.hidden && S.sonando) parar(); });
 pintar();
 </script>
