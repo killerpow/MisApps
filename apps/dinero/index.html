@@ -132,6 +132,7 @@ if(!S||!Array.isArray(S.tx))S=nuevo();
 const CFG0={tema:'auto',mon:'EUR',recordar:false,hora:'21:00'};
 S.cfg=Object.assign({},CFG0,S.cfg||{});
 for(const k of ['cart','cat','tx','pres','metas','deudas','rec'])if(!Array.isArray(S[k]))S[k]=[];
+if(!S.cat.some(c=>c.id==='mat_cob'))S.cat.push({id:'mat_cob',ico:'🔧',nom:'Material cobrado',t:'i'});
 if(!S.cat.some(c=>c.id==='trabajo'))S.cat.splice(Math.max(0,S.cat.findIndex(c=>c.id==='otro_g')),0,{id:'trabajo',ico:'🔧',nom:'Material de trabajo',t:'g'});
 if(!S.cat.some(c=>c.id==='compras'))S.cat.splice(Math.max(0,S.cat.findIndex(c=>c.id==='suscr')+1),0,{id:'compras',ico:'🛍️',nom:'Compras online',t:'g'});
 let tSA;function save(){clearTimeout(tSA);tSA=setTimeout(()=>{try{syncAvisos()}catch(e){}},1500);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('No queda espacio: quita alguna foto adjunta')}syncAvisos()}
@@ -763,7 +764,7 @@ function galeria3d(alElegir){
   return cerrar;
 }
 /* Poner los iconos 3D a las categorías y carteras que no tienen imagen propia */
-const MAP3D={trabajo:'wrench',varios:'receipt',super:'shopping_cart',rest:'fork_and_knife_with_plate',cafe:'hot_beverage',trans:'bus',gas:'fuel_pump',casa:'house',sumin:'light_bulb',tel:'mobile_phone',salud:'pill',ropa:'t_shirt',ocio:'clapper_board',viajes:'airplane',regalo:'wrapped_gift',edu:'books',masc:'paw_prints',hijos:'teddy_bear',seguro:'shield',hogar:'couch_and_lamp',deporte:'running_shoe',suscr:'television',compras:'shopping_bags',comis:'bank',impuesto:'ledger',deu_g:'money_with_wings',otro_g:'package',
+const MAP3D={trabajo:'wrench',mat_cob:'wrench',varios:'receipt',super:'shopping_cart',rest:'fork_and_knife_with_plate',cafe:'hot_beverage',trans:'bus',gas:'fuel_pump',casa:'house',sumin:'light_bulb',tel:'mobile_phone',salud:'pill',ropa:'t_shirt',ocio:'clapper_board',viajes:'airplane',regalo:'wrapped_gift',edu:'books',masc:'paw_prints',hijos:'teddy_bear',seguro:'shield',hogar:'couch_and_lamp',deporte:'running_shoe',suscr:'television',compras:'shopping_bags',comis:'bank',impuesto:'ledger',deu_g:'money_with_wings',otro_g:'package',
   nomina:'briefcase',extra:'money_bag',ventas:'receipt',invers:'chart_increasing',regalo_i:'wrapped_gift',devol:'repeat_button',deu_i:'euro_banknote',otro_i:'sparkles',efectivo:'purse',banco:'bank'};
 function slug3d(o){if(MAP3D[o.id])return MAP3D[o.id];
   const n=String(o.nom||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');

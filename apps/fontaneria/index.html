@@ -250,6 +250,11 @@
     <input id="coExtra" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0,00">
     <label for="coPagar">A pagar (material, ayudante…) (€)</label>
     <input id="coPagar" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0,00">
+    <div id="coMatCobW" hidden style="background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;padding:8px 10px;margin-top:10px">
+      <label for="coMatCob" style="margin-top:0">💶 ¿Has cobrado el material? ¿Cuánto? (€)</label>
+      <input id="coMatCob" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0,00">
+      <div style="font-size:12px;color:var(--gris);margin-top:4px">Pon 0 si aún no lo has cobrado. Lo cobrado se aparta a la cartera «<span class="coMatCart"></span>» de Mi Dinero.</div>
+    </div>
     <label style="display:flex;gap:10px;align-items:center;margin-top:10px;font-weight:600;font-size:15px"><input type="checkbox" id="coMatPag" style="width:22px;height:22px"> 🧾 Material ya pagado</label>
     <label style="display:flex;gap:10px;align-items:center;margin-top:10px;font-weight:600;font-size:15px"><input type="checkbox" id="coSolo" style="width:22px;height:22px"> 👤 Lo he cobrado yo solo (no se reparte)</label>
     <div id="coTot" style="margin-top:10px;font-weight:700;text-align:center"></div>
@@ -481,11 +486,12 @@
     const A=window.AndroidApp;if(A&&A.programarAviso){try{if(L.length){const d=new Date();d.setDate(d.getDate()+(d.getHours()>=19?1:0));d.setHours(19,0,0,0);
       A.programarAviso('material',d.getTime(),'🧾 Tienes material sin pagar',euros(L.reduce((s,t)=>s+matRest(t),0))+' en '+L.length+' trabajo'+(L.length>1?'s':'')+'. Cuando lo pagues, márcalo en Mis Trabajos.')}else A.cancelarAviso('material')}catch(e){}}}
   function abrirMaterial(){const L=matPend();
-    $('#maLista').innerHTML=L.length?L.map(t=>`<div class="cu-tr" style="align-items:center"><span>${esc(t.cliente||'Sin nombre')}${t.motivo?' – '+esc(String(t.motivo).slice(0,40)):''}</span><span style="white-space:nowrap"><b style="color:var(--rojo)">${euros(matRest(t))}</b>${Number(t.matPagado)>0?`<br><small style="color:var(--gris)">de ${euros(t.pagar)} · ya pagado ${euros(t.matPagado)}</small>`:''} <button class="btn btn-sec btn-peq" data-mp="${t.id}">✔ Pagar</button></span></div><div class="ma-pago" id="mp_${t.id}" hidden style="background:var(--fondo,#f4f4f5);border-radius:12px;padding:10px;margin:-2px 0 8px">
+    $('#maLista').innerHTML=L.length?L.map(t=>`<div class="cu-tr" style="align-items:center"><span>${esc(t.cliente||'Sin nombre')}${t.motivo?' – '+esc(String(t.motivo).slice(0,40)):''}</span><span style="white-space:nowrap"><b style="color:${matCob(t)>=Number(t.pagar)-0.004?'#d97706':'var(--rojo)'}">${euros(matRest(t))}</b>${Number(t.matPagado)>0?`<br><small style="color:var(--gris)">de ${euros(t.pagar)} · ya pagado ${euros(t.matPagado)}</small>`:''}<br><small style="color:${matCob(t)>0?'var(--verde)':'var(--gris)'}">${matCob(t)>=Number(t.pagar)-0.004?'💶 Cobrado al cliente · falta pagar la tienda':matCob(t)>0?'💶 Cobrado '+euros(matCob(t))+' al cliente':'Aún sin cobrar al cliente'}</small> <button class="btn btn-sec btn-peq" data-mp="${t.id}">✔ Pagar</button></span></div><div class="ma-pago" id="mp_${t.id}" hidden style="background:var(--fondo,#f4f4f5);border-radius:12px;padding:10px;margin:-2px 0 8px">
       <div style="font-weight:700;margin-bottom:8px">¿Cuánto has pagado en la tienda?</div>
       <button class="btn btn-prim" data-mptodo="${t.id}" style="width:100%;background:var(--verde);margin-bottom:8px">Todo (${euros(matRest(t))})</button>
       <div style="display:flex;gap:8px;align-items:center"><input type="number" inputmode="decimal" step="0.01" min="0" placeholder="Solo una parte, 0,00 €" id="mpImp_${t.id}" style="flex:1;margin:0"><button class="btn btn-sec" data-mpparte="${t.id}">Pagar esto</button></div></div>`).join(''):'<div class="vacio">Todo el material está pagado. 👍</div>';
-    {const PP=matPorPasar();if(PP.length)$('#maLista').insertAdjacentHTML('beforeend',`<div style="margin-top:14px;padding:12px;border:1px dashed var(--linea);border-radius:12px"><div style="font-weight:700">💸 Pagado y sin pasar a Mi Dinero</div>${PP.map(t=>`<div class="cu-tr"><span>${esc(t.cliente||'Sin nombre')}</span><b>${euros(matSinMD(t))}</b></div>`).join('')}<button class="btn btn-prim" id="mdMatPasar" style="width:100%;margin-top:8px;background:var(--verde)">Pasar ${euros(PP.reduce((s,t)=>s+matSinMD(t),0))} a Mi Dinero (${esc(mdCartera())})</button></div>`)}
+    {const PP=matPorPasar();if(PP.length)$('#maLista').insertAdjacentHTML('beforeend',`<div style="margin-top:14px;padding:12px;border:1px dashed var(--linea);border-radius:12px"><div style="font-weight:700">💸 Pagado y sin pasar a Mi Dinero</div>${PP.map(t=>`<div class="cu-tr"><span>${esc(t.cliente||'Sin nombre')}</span><b>${euros(matSinMD(t))}</b></div>`).join('')}<button class="btn btn-prim" id="mdMatPasar" style="width:100%;margin-top:8px;background:var(--verde)">Pasar ${euros(PP.reduce((s,t)=>s+matSinMD(t),0))} a Mi Dinero (${esc(mdCarteraMat())})</button></div>`)}
+    $('#maLista').insertAdjacentHTML('beforeend',`<div style="margin-top:12px;font-size:13px;color:var(--gris);text-align:center">Cartera del material en Mi Dinero: <b>${esc(mdCarteraMat())}</b> · <button type="button" id="mdMatCart" style="background:none;border:0;color:var(--naranja,#ea580c);font-weight:700;padding:0">cambiar</button></div>`);
     $('#capaMaterial').classList.add('ver')}
   $('#btnMaterial').onclick=abrirMaterial;
   $('#maCerrar').onclick=()=>$('#capaMaterial').classList.remove('ver');
@@ -499,7 +505,8 @@
       if(n>=resto){await guardar({...t,materialPagado:true,matPagado:Number(t.pagar)||0,materialPagadoEl:Date.now()});toast('🧾 Material pagado del todo')}
       else{await guardar({...t,matPagado:Math.round(((Number(t.matPagado)||0)+n)*100)/100,materialPagadoEl:Date.now()});toast('🧾 Pagado '+euros(n)+' · faltan '+euros(resto-n))}
       matAMiDinero([t.id]);setTimeout(abrirMaterial,250)}
-    if(e.target.closest('#mdMatPasar'))matAMiDinero(matPorPasar().map(t=>t.id));};
+    if(e.target.closest('#mdMatPasar'))matAMiDinero(matPorPasar().map(t=>t.id));
+    if(e.target.closest('#mdMatCart')){const n=prompt('Nombre de la cartera de Mi Dinero donde va el material (igual que en Mi Dinero):',mdCarteraMat());if(n&&n.trim()){localStorage.setItem('misTrabajos_mdCartMat',n.trim());toast('Cartera del material: '+n.trim());setTimeout(abrirMaterial,100)}}};
   $('#maTodo').onclick=async()=>{const L=matPend();if(!L.length||!confirm('¿Marcar como pagado el material de '+L.length+' trabajo(s)?'))return;const ids=L.map(t=>t.id);for(const t of L)await guardar({...t,materialPagado:true,matPagado:Number(t.pagar)||0,materialPagadoEl:Date.now()});toast('🧾 Todo el material pagado');matAMiDinero(ids);setTimeout(abrirMaterial,250)};
   /* Material pagado → gasto en Mi Dinero (misma cartera que los repartos). Lo ya pasado se guarda en el propio trabajo (matMD),
      así viaja al sincronizar con la otra app y no se apunta dos veces. Mi Dinero además descarta un gasto repetido (ref). */
@@ -508,14 +515,26 @@
   const matSinMD=t=>Math.max(0,mdR(matPagadoDe(t)-(Number(t.matMD)||0)));
   const MAT_MD_DESDE=Date.now()-30*864e5; /* lo pagado en los últimos 30 días que aún no esté en Mi Dinero */
   const matPorPasar=()=>trabajos.filter(t=>matSinMD(t)>0.004&&(t.materialPagadoEl||0)>=MAT_MD_DESDE);
+  /* cartera de Mi Dinero donde se aparta el material (lo cobrado entra, lo pagado a la tienda sale) */
+  const mdCarteraMat=()=>localStorage.getItem('misTrabajos_mdCartMat')||'Material trabajos';
+  const matCob=t=>Number(t.matCobrado)||0;
+  async function matCobAMiDinero(id){
+    const t=trabajos.find(x=>x.id===id);if(!t)return;
+    const dif=mdR(matCob(t)-(Number(t.matCobMD)||0));if(dif<=0.004)return;
+    const d=new Date(),f=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    const nota=('Material cobrado – '+(t.cliente||'trabajo')+(t.motivo?' – '+String(t.motivo).split('\n')[0]:'')).slice(0,120);
+    const url='midinero://ingreso?imp='+dif.toFixed(2)+'&fecha='+f+'&nota='+encodeURIComponent(nota)+'&ref='+encodeURIComponent('matcob-'+t.id+'-'+Math.round(matCob(t)*100))+'&cat=mat_cob&de='+encodeURIComponent('Mis Trabajos')+'&directo=1&cart='+encodeURIComponent(mdCarteraMat());
+    await guardar({...t,matCobMD:matCob(t)});
+    toast('💶 '+euros(dif)+' de material cobrado → «'+mdCarteraMat()+'» en Mi Dinero…');
+    setTimeout(()=>{const A=window.AndroidApp;if(A&&A.openExternal)A.openExternal(url);else location.href='../dinero/index.html#enlace='+encodeURIComponent(url)},700)}
   async function matAMiDinero(ids){
     const L=ids.map(id=>trabajos.find(t=>t.id===id)).filter(t=>t&&matSinMD(t)>0.004);if(!L.length)return;
     const imp=mdR(L.reduce((s,t)=>s+matSinMD(t),0)),d=new Date(),f=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
     const nota=('Material '+(L.length===1?(L[0].cliente||'trabajo')+(L[0].motivo?' – '+String(L[0].motivo).split('\n')[0]:''):L.length+' trabajos: '+L.map(t=>t.cliente||'?').join(', '))).slice(0,120);
     let h=0;const clave=L.map(t=>t.id+':'+Math.round((Number(t.matMD)||0)*100)+'>'+Math.round(matPagadoDe(t)*100)).sort().join(',');for(let i=0;i<clave.length;i++)h=(h*31+clave.charCodeAt(i))|0;
-    const url='midinero://gasto?imp='+imp.toFixed(2)+'&fecha='+f+'&nota='+encodeURIComponent(nota)+'&ref='+encodeURIComponent('mat-'+(h>>>0).toString(36))+'&cat=trabajo&de='+encodeURIComponent('Mis Trabajos')+'&directo=1&cart='+encodeURIComponent(mdCartera());
+    const url='midinero://gasto?imp='+imp.toFixed(2)+'&fecha='+f+'&nota='+encodeURIComponent(nota)+'&ref='+encodeURIComponent('mat-'+(h>>>0).toString(36))+'&cat=trabajo&de='+encodeURIComponent('Mis Trabajos')+'&directo=1&cart='+encodeURIComponent(mdCarteraMat());
     for(const t of L)await guardar({...t,matMD:mdR(matPagadoDe(t))});
-    toast('💸 Pasando '+euros(imp)+' de material a Mi Dinero ('+mdCartera()+')…');
+    toast('💸 Pasando '+euros(imp)+' de material a Mi Dinero ('+mdCarteraMat()+')…');
     setTimeout(()=>{const A=window.AndroidApp;if(A&&A.openExternal)A.openExternal(url);else location.href='../dinero/index.html#enlace='+encodeURIComponent(url)},700);
   }
 
@@ -558,7 +577,7 @@
             ${t.dir?`<div class="tel">📍 ${esc(t.dir)}</div>`:''}
           </div>
           <div class="derecha">
-            <div class="precio">${euros(t.precio)}</div>${Number(t.extra)>0?`<div style="font-size:12px;color:var(--verde);font-weight:600;text-align:right">+ ${euros(t.extra)} propina</div>`:''}${Number(t.pagar)>0?`<div style="font-size:12px;color:var(--rojo);font-weight:600;text-align:right">− ${euros(t.pagar)} a pagar${!matRest(t)?' ✔':Number(t.matPagado)>0?' ⏳ faltan '+euros(matRest(t)):' ⏳'}</div>`:''}${t.solo?`<div style="font-size:12px;color:var(--gris);text-align:right">👤 solo mío</div>`:''}
+            <div class="precio">${euros(t.precio)}</div>${Number(t.extra)>0?`<div style="font-size:12px;color:var(--verde);font-weight:600;text-align:right">+ ${euros(t.extra)} propina</div>`:''}${Number(t.pagar)>0?`<div style="font-size:12px;color:var(--rojo);font-weight:600;text-align:right">− ${euros(t.pagar)} a pagar${!matRest(t)?' ✔':Number(t.matPagado)>0?' ⏳ faltan '+euros(matRest(t)):' ⏳'}</div>${matRest(t)&&t.cobro==='cobrado'?`<div style="font-size:11px;text-align:right;color:${matCob(t)>0?'var(--verde)':'var(--gris)'}">${matCob(t)>=Number(t.pagar)-0.004?'💶 material cobrado':matCob(t)>0?'💶 cobrado '+euros(matCob(t)):'material sin cobrar'}</div>`:''}`:''}${t.solo?`<div style="font-size:12px;color:var(--gris);text-align:right">👤 solo mío</div>`:''}
             <div class="mover" ${enHist?'style="display:none"':''}>
               <button data-a="subir" data-id="${t.id}" aria-label="Subir" ${puedeSubir?'':'disabled'}>▲</button>
               <button data-a="bajar" data-id="${t.id}" aria-label="Bajar" ${puedeBajar?'':'disabled'}>▼</button>
@@ -754,6 +773,7 @@
     cobrando={t,terminar};
     $('#coCli').textContent=(t.cliente||'Sin nombre')+(t.motivo?' – '+String(t.motivo).slice(0,50):'');
     $('#coImp').value=t.precio||''; $('#coExtra').value=t.extra||''; $('#coPagar').value=t.pagar||''; $('#coMatPag').checked=!!t.materialPagado; $('#coSolo').checked=!!t.solo;
+    $('#coMatCob').value=t.matCobrado!=null&&t.matCobrado!==''?t.matCobrado:(Number(t.pagar)>0?t.pagar:'');coMatVer();
     $('#coSi').textContent=terminar?'✅ Hecho y cobrado':'Confirmar cobro';
     coTotal(); $('#capaCobrar').classList.add('ver');
   }
@@ -764,12 +784,16 @@
   $('#scSi').onclick=()=>{ const t=scT; scT=null; $('#capaSeCobro').classList.remove('ver'); if(!t) return;
     const c={...t, completado:true, completadoEl:Date.now()}; guardar(c); abrirCobro(c,false); };
   ['#coImp','#coExtra'].forEach(id=>$(id).addEventListener('input',coTotal));
+  /* material cobrado al cliente: se pregunta solo si el trabajo lleva material */
+  function coMatVer(){const p=numV('#coPagar');$('#coMatCobW').hidden=!(p>0);document.querySelectorAll('.coMatCart').forEach(x=>x.textContent=mdCarteraMat())}
+  $('#coPagar').addEventListener('input',()=>{const p=numV('#coPagar');if(p>0&&($('#coMatCob').value===''||numV('#coMatCob')>p))$('#coMatCob').value=p;coMatVer()});
   $('#coNo').onclick=()=>{ $('#capaCobrar').classList.remove('ver'); cobrando=null; };
   $('#coSi').onclick=()=>{
     if(!cobrando) return; const {t,terminar}=cobrando;
-    let n={...t, precio:numV('#coImp'), extra:numV('#coExtra'), pagar:numV('#coPagar'), materialPagado:$('#coMatPag').checked, solo:$('#coSolo').checked, cobro:'cobrado'};
+    const pg=numV('#coPagar');
+    let n={...t, precio:numV('#coImp'), extra:numV('#coExtra'), pagar:pg, matCobrado:pg>0?Math.min(pg,Math.max(0,numV('#coMatCob'))):0, materialPagado:$('#coMatPag').checked, solo:$('#coSolo').checked, cobro:'cobrado'};
     if(terminar) n={...n, completado:true, completadoEl:t.completadoEl||Date.now(), archivado:true, archivadoEl:Date.now()};
-    guardar(n); $('#capaCobrar').classList.remove('ver'); cobrando=null;
+    guardar(n); $('#capaCobrar').classList.remove('ver'); cobrando=null; setTimeout(()=>matCobAMiDinero(n.id),300);
     toast(terminar?'✅ Hecho y cobrado: pasado al historial':'💶 Cobrado: '+euros(n.precio+n.extra));
   };
 
