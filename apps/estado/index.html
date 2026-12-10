@@ -77,7 +77,8 @@ function pintar() {
   $('#main').innerHTML = `
   <div class="card"><h2><span class="num">1</span>Tus fotos</h2>
     <div class="fotos">${S.fotos.map((f, i) => `<div class="foto" style="background-image:url('${f.mini}')"><span class="n">${i + 1}</span><button class="x" data-quitar="${i}" aria-label="Quitar">✕</button><div class="mv"><button data-mover="${i}|-1" ${i ? '' : 'hidden'} aria-label="Antes">◀</button><button data-mover="${i}|1" ${i < S.fotos.length - 1 ? '' : 'hidden'} aria-label="Después">▶</button></div></div>`).join('')}
-      <button class="mas" id="bFotos"><span>＋</span>${S.fotos.length ? 'Más fotos' : 'Elegir fotos'}</button></div>
+      <button class="mas" id="bFotos"><span>🖼️</span>${S.fotos.length ? 'Más de la galería' : 'Elegir de la galería'}</button></div>
+    <button class="btn sec" id="bFotosArch" style="margin-top:8px;padding:10px;font-size:14px">📁 Buscar en carpetas</button>
     ${S.fotos.length ? `<p class="nota">${S.fotos.length} foto${S.fotos.length === 1 ? '' : 's'} · cada una sale unos ${porFoto.toFixed(1).replace('.', ',')} s. Usa ◀ ▶ para cambiar el orden.</p>` : '<p class="nota">Puedes elegir una o muchas (hasta 30).</p>'}</div>
 
   <div class="card"><h2><span class="num">2</span>La música</h2>
@@ -117,7 +118,8 @@ function pintarTrozo() {
 
 function enlazar() {
   const on = (id, f) => { const b = $(id); if (b) b.onclick = f; };
-  on('#bFotos', () => E.elegirFotos());
+  on('#bFotos', () => E.elegirFotos('galeria'));
+  on('#bFotosArch', () => E.elegirFotos('archivos'));
   on('#bMusica', () => { parar(); E.elegirMusica(); });
   on('#bEsc', () => { if (S.sonando) parar(); else escuchar(); });
   on('#bCrear', crear);

@@ -70,11 +70,27 @@ public class Estado {
 
     /* ======================= elegir fotos y música ======================= */
 
+    /** desde: "galeria" (fotos del móvil por álbumes) o "archivos" (carpetas) */
     @JavascriptInterface
-    public void elegirFotos() {
+    public void elegirFotos(String desde) {
         act.runOnUiThread(() -> {
-            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*")
-                    .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+            if (!"archivos".equals(desde)) {
+                // 1) el selector de fotos de Android (como la galería, con álbumes)
+                try {
+                    boolean hay = Build.VERSION.SDK_INT >= 33 || (Build.VERSION.SDK_INT >= 30 && android.os.ext.SdkExtensions.getExtensionVersion(Build.VERSION_CODES.R) >= 2);
+                    if (hay) {
+                        int max = 30; try { max = Math.min(30, MediaStore.getPickImagesMaxLimit()); } catch (Throwable ignored) { }
+                        act.startActivityForResult(new Intent(MediaStore.ACTION_PICK_IMAGES).setType("image/*").putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, max), REQ_FOTOS);
+                        return;
+                    }
+                } catch (Throwable ignored) { }
+                // 2) la app de galería del móvil
+                try {
+                    act.startActivityForResult(Intent.createChooser(new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), "Elige las fotos"), REQ_FOTOS);
+                    return;
+                } catch (Throwable ignored) { }
+            }
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
             try { act.startActivityForResult(i, REQ_FOTOS); } catch (Throwable t) { evento("error", "No se ha podido abrir la galería"); }
         });
     }

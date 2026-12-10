@@ -382,7 +382,7 @@ window.arEvento = ev => {
   } else if (ev.tipo === 'fin') {
     enTarea = false; $('#prog').hidden = true;
     toast((ev.estado === 'error' ? '⚠️ ' : ev.estado === 'cancelado' ? '⏹ ' : '✅ ') + (ev.texto || ''), ev.estado === 'error' ? 7000 : 3200);
-    resumenCats = {}; clip && ev.estado === 'hecho' && (clip = clip);
+    resumenCats = {};
     /* lo que había guardado de antes (categorías, búsquedas…) ya no vale: se vuelve a leer */
     const viejo = v => { if (v && v.vista !== 'carpeta' && v.vista !== 'inicio' && v.vista !== 'papelera') { v.cargado = false; v.lista = null; v.grupos = null; } };
     pila.forEach(viejo); viejo(V);
