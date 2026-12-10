@@ -89,7 +89,7 @@ sincSesion();
 if(S.tok)save();
 const ANDROID=!!(window.AndroidApp&&AndroidApp.http);
 const REDIR=ANDROID?'mimusica://callback':'https://killerpow.github.io/MisApps/musica/';
-const SCOPES='playlist-read-private playlist-read-collaborative user-library-read user-read-playback-state user-modify-playback-state user-read-currently-playing';
+const SCOPES='playlist-read-private playlist-read-collaborative playlist-modify-private playlist-modify-public user-library-read user-read-playback-state user-modify-playback-state user-read-currently-playing';
 function toast(t,ms){document.querySelectorAll('.toast').forEach(x=>x.remove());const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),ms||2800)}
 const mmss=ms=>{const s=Math.max(0,Math.round((ms||0)/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const img=(arr,min)=>{if(!arr||!arr.length)return '';const a=arr.slice().sort((x,y)=>(x.width||0)-(y.width||0));return (a.find(i=>(i.width||300)>=(min||200))||a[a.length-1]).url||''};
@@ -118,12 +118,15 @@ function sha256(ascii){/* SHA-256 pequeño, por si el navegador no trae crypto.s
     h[0]=(h[0]+a)|0;h[1]=(h[1]+b)|0;h[2]=(h[2]+c)|0;h[3]=(h[3]+d)|0;h[4]=(h[4]+e)|0;h[5]=(h[5]+f)|0;h[6]=(h[6]+g)|0;h[7]=(h[7]+hh)|0}
   const out=new Uint8Array(32);h.forEach((v,i)=>{out[i*4]=v>>>24;out[i*4+1]=(v>>>16)&255;out[i*4+2]=(v>>>8)&255;out[i*4+3]=v&255});return out}
 const b64u=u8=>btoa(String.fromCharCode(...u8)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-async function conectar(){
+async function conectar(origen){
   if(!S.cid){toast('Primero pega tu Client ID');return}
+  origen=origen===true;
   const rnd=new Uint8Array(48);crypto.getRandomValues(rnd);const ver=b64u(rnd),est=b64u(crypto.getRandomValues(new Uint8Array(12)));
   let dig;try{dig=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ver)))}catch(e){dig=sha256(ver)}
-  localStorage.setItem(KEY+'_pkce',JSON.stringify({ver,est,redir:REDIR}));
-  const u='https://accounts.spotify.com/authorize?'+new URLSearchParams({response_type:'code',client_id:S.cid,scope:SCOPES,redirect_uri:REDIR,code_challenge_method:'S256',code_challenge:b64u(dig),state:est});
+  localStorage.setItem(KEY+'_pkce',JSON.stringify({ver,est,redir:REDIR,origen}));
+  const prm={response_type:'code',client_id:S.cid,scope:origen?'playlist-read-private playlist-read-collaborative user-library-read':SCOPES,redirect_uri:REDIR,code_challenge_method:'S256',code_challenge:b64u(dig),state:est};
+  if(origen)prm.show_dialog='true';
+  const u='https://accounts.spotify.com/authorize?'+new URLSearchParams(prm);
   if(ANDROID&&AndroidApp.openExternal)AndroidApp.openExternal(u);else location.href=u}
 async function tokenPost(params){const r=await http('POST','https://accounts.spotify.com/api/token',{'Content-Type':'application/x-www-form-urlencoded'},new URLSearchParams(params).toString());
   let j={};try{j=JSON.parse(r.txt)}catch(e){}return {code:r.code,j}}
@@ -136,21 +139,33 @@ async function recibirCodigo(qs){
   const {code:c,j}=await tokenPost({grant_type:'authorization_code',code,redirect_uri:pk.redir,client_id:S.cid,code_verifier:pk.ver});
   localStorage.removeItem(KEY+'_pkce');
   if(c!==200||!j.access_token){toast('No se pudo conectar ('+(j.error_description||j.error||c)+')',4500);render();return}
-  S.tok={a:j.access_token,r:j.refresh_token,exp:Date.now()+(j.expires_in-60)*1000};save();
+  if(pk.origen){/* segunda cuenta (la gratuita) solo para leer sus listas */
+    S.tokO={a:j.access_token,r:j.refresh_token,exp:Date.now()+(j.expires_in-60)*1000};save();
+    const yo=await api('GET','/me',null,false,true);
+    if(!yo||!yo.id){S.tokO=null;save();render();toast(ultErr&&ultErr.code===403?'Spotify no deja usar esa cuenta: añádela en «User Management» de tu app de Spotify (mira la ayuda)':'No se pudo leer esa cuenta',6000);copiarListas();return}
+    if(S.yo&&yo.id===S.yo.id){S.tokO=null;save();render();toast('Has entrado con la misma cuenta. Pulsa «¿No eres tú?» en Spotify y entra con la otra',6000);copiarListas();return}
+    S.yoO={id:yo.id,nom:yo.display_name||yo.id};save();render();toast('✅ Cuenta '+S.yoO.nom+' conectada para copiar');copiarListas();return}
+  S.tok={a:j.access_token,r:j.refresh_token,exp:Date.now()+(j.expires_in-60)*1000,sc:j.scope||''};save();
   const yo=await api('GET','/me');if(yo&&yo.id){S.yo={id:yo.id,nom:yo.display_name||yo.id};save()}
   toast('✅ Conectado a Spotify');V.tab='listas';cache={};render();refrescarAhora()}
-let refrescando=null;
+let refrescando=null,refrescandoO=null;
+async function tokenO(){
+  if(!S.tokO)return null;if(Date.now()<S.tokO.exp)return S.tokO.a;
+  if(!refrescandoO)refrescandoO=(async()=>{const {code,j}=await tokenPost({grant_type:'refresh_token',refresh_token:S.tokO.r,client_id:S.cid});
+    if(code===200&&j.access_token){S.tokO={a:j.access_token,r:j.refresh_token||S.tokO.r,exp:Date.now()+(j.expires_in-60)*1000};save();return S.tokO.a}
+    if(code===400||code===401){S.tokO=null;S.yoO=null;save();toast('La otra cuenta se ha desconectado: vuelve a conectarla',4000)}return null})().finally(()=>{refrescandoO=null});
+  return refrescandoO}
 async function token(){
   if(!S.tok)return null;if(Date.now()<S.tok.exp)return S.tok.a;
   if(!refrescando)refrescando=(async()=>{const {code,j}=await tokenPost({grant_type:'refresh_token',refresh_token:S.tok.r,client_id:S.cid});
-    if(code===200&&j.access_token){S.tok={a:j.access_token,r:j.refresh_token||S.tok.r,exp:Date.now()+(j.expires_in-60)*1000};save();return S.tok.a}
+    if(code===200&&j.access_token){S.tok={a:j.access_token,r:j.refresh_token||S.tok.r,exp:Date.now()+(j.expires_in-60)*1000,sc:j.scope||S.tok.sc||''};save();return S.tok.a}
     if(code===400||code===401){S.tok=null;save();toast('Spotify ha cerrado la sesión: vuelve a conectar',4000);render()}return null})().finally(()=>{refrescando=null});
   return refrescando}
 let ultErr=null;
-async function api(met,path,body,reint){
-  const t=await token();if(!t)return null;
+async function api(met,path,body,reint,otra){
+  const t=await (otra?tokenO():token());if(!t)return null;
   const r=await http(met,path.startsWith('http')?path:'https://api.spotify.com/v1'+path,{'Authorization':'Bearer '+t,'Content-Type':'application/json'},body?JSON.stringify(body):'');
-  if(r.code===401&&!reint){S.tok.exp=0;return api(met,path,body,true)}
+  if(r.code===401&&!reint){if(otra)S.tokO.exp=0;else S.tok.exp=0;return api(met,path,body,true,otra)}
   if(r.code===204||(r.code>=200&&r.code<300&&!r.txt))return {};
   let j=null;try{j=JSON.parse(r.txt)}catch(e){}
   if(r.code>=200&&r.code<300)return j||{};
@@ -383,12 +398,75 @@ function vBienvenida(){
 function ajustes(){abrir(`<h2>Ajustes<button class="x" data-cerrar>✕</button></h2>
   ${S.tok?`<div class="card"><p style="margin:0">Conectado como <b>${esc(S.yo?S.yo.nom:'tu cuenta')}</b></p></div>`:''}
   <div class="card"><h3>Client ID</h3><p class="code" style="margin:0">${esc(S.cid||'—')}</p></div>
-  ${S.tok?'<button class="btn sec full" id="ajOut" style="margin-bottom:10px">Cerrar sesión</button>':''}
+  ${S.tok?'<button class="btn full" id="ajCopiar" style="margin-bottom:10px">📋 Copiar listas de otra cuenta</button><button class="btn sec full" id="ajOut" style="margin-bottom:10px">Cerrar sesión</button>':''}
   <button class="btn sec full" id="ajReset">Cambiar Client ID</button>
   <p style="color:var(--mut);font-size:13px;margin-top:14px">La música suena en Spotify: esta app solo la controla. Las listas que no son tuyas se pueden reproducir, pero Spotify no deja ver sus canciones.</p>`);
+  if($('#ajCopiar'))$('#ajCopiar').onclick=copiarListas;
   if($('#ajOut'))$('#ajOut').onclick=()=>{S.tok=null;S.yo=null;cache={};A=null;save();cerrar();render();pintaMini()};
   $('#ajReset').onclick=()=>{S.tok=null;S.yo=null;S.cid='';cache={};A=null;save();cerrar();render();pintaMini()}}
 $('#bAj').onclick=ajustes;
+
+/* ---------- Copiar listas de otra cuenta (p. ej. la gratuita) a la tuya ---------- */
+let CL={listas:null,marcadas:{},gusta:false,copiando:false,log:''};
+async function copiarListas(){
+  if(!S.tok){toast('Conecta primero tu cuenta');return}
+  if(!S.tokO){
+    abrir(`<h2>Copiar listas de otra cuenta<button class="x" data-cerrar>✕</button></h2>
+      <div class="card"><p style="margin-top:0">Copia listas de tu otra cuenta (la gratuita) a <b>${esc(S.yo?S.yo.nom:'esta cuenta')}</b>. Las listas pasan a ser tuyas, como si las hubieras hecho aquí.</p>
+      <h3>Antes, una sola vez</h3><ol style="padding-left:18px;margin:6px 0">
+      <li>Abre <b>developer.spotify.com/dashboard</b> con tu cuenta Premium y entra en tu app «Mi Música».</li>
+      <li>Ve a <b>Settings › User Management</b> y añade el <b>correo de la cuenta gratuita</b> (Spotify solo deja usar la app a las cuentas de esa lista).</li></ol>
+      <button class="btn sec full" id="clDash" style="margin:6px 0 4px">Abrir la web de Spotify</button></div>
+      <div class="card"><h3>Conectar la otra cuenta</h3><p style="margin:4px 0 10px;font-size:14px">Se abrirá Spotify: si sale tu cuenta Premium, toca <b>«¿No eres tú?»</b> y entra con la gratuita. Solo se leen sus listas; no se toca nada de ella.</p>
+      <button class="btn full" id="clCon">Conectar cuenta gratuita</button></div>`);
+    $('#clDash').onclick=()=>{const u='https://developer.spotify.com/dashboard';if(ANDROID&&AndroidApp.openExternal)AndroidApp.openExternal(u);else window.open(u,'_blank')};
+    $('#clCon').onclick=()=>{cerrar();conectar(true)};
+    return}
+  if(!/playlist-modify/.test(S.tok.sc||'')){
+    abrir(`<h2>Falta un permiso<button class="x" data-cerrar>✕</button></h2><div class="card"><p style="margin-top:0">Para crear listas en <b>${esc(S.yo?S.yo.nom:'tu cuenta')}</b> hay que dar un permiso nuevo a la app. Vuelve a conectar tu cuenta Premium (es un momento).</p>
+      <button class="btn full" id="clRe">Volver a conectar mi cuenta Premium</button></div>`);
+    $('#clRe').onclick=()=>{cerrar();conectar()};return}
+  abrir(`<h2>Copiar listas<button class="x" data-cerrar>✕</button></h2><div class="vacio"><span class="spin"></span><p>Leyendo las listas de ${esc(S.yoO.nom)}…</p></div>`);
+  if(!CL.listas){let out=[],url='/me/playlists?limit=50';
+    for(let i=0;i<20&&url;i++){const r=await api('GET',url,null,false,true);if(!r){break}out=out.concat(r.items||[]);url=r.next}
+    CL.listas=out.filter(p=>p&&p.id&&p.owner&&p.owner.id===S.yoO.id)}
+  pintarCopiar()}
+function pintarCopiar(){
+  const L=CL.listas||[],n=L.filter(p=>CL.marcadas[p.id]).length+(CL.gusta?1:0);
+  abrir(`<h2>Copiar listas<button class="x" data-cerrar>✕</button></h2>
+    <div class="card"><p style="margin:0;font-size:14px">De <b>${esc(S.yoO.nom)}</b> ➜ a <b>${esc(S.yo?S.yo.nom:'tu cuenta')}</b></p></div>
+    ${CL.copiando?`<div class="card"><p style="margin:0"><span class="spin" style="width:16px;height:16px;vertical-align:middle"></span> ${esc(CL.log)}</p></div>`:''}
+    <div class="card"><label style="display:flex;gap:10px;align-items:center;padding:6px 0"><input type="checkbox" id="clGusta" ${CL.gusta?'checked':''} ${CL.copiando?'disabled':''}><span style="flex:1"><b>💚 Canciones que te gustan</b><br><small style="color:var(--mut)">Se copian a una lista nueva</small></span></label>
+    ${L.map(p=>`<label style="display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)"><input type="checkbox" data-cl="${p.id}" ${CL.marcadas[p.id]?'checked':''} ${CL.copiando?'disabled':''}><span style="flex:1"><b>${esc(p.name)}</b><br><small style="color:var(--mut)">${((p.items||p.tracks)||{}).total||0} canciones${p.public?'':' · privada'}</small></span>${p.hecha?'<span>✅</span>':''}</label>`).join('')||'<p style="color:var(--mut)">Esa cuenta no tiene listas suyas.</p>'}</div>
+    <button class="btn full" id="clGo" ${n&&!CL.copiando?'':'disabled'}>📋 Copiar ${n} lista${n===1?'':'s'}</button>
+    <button class="btn sec full" id="clTodas" style="margin-top:8px" ${CL.copiando?'disabled':''}>Marcar todas</button>
+    <button class="btn sec full" id="clOut" style="margin-top:8px" ${CL.copiando?'disabled':''}>Desconectar ${esc(S.yoO.nom)}</button>
+    <p style="color:var(--mut);font-size:13px">Solo salen las listas creadas por esa cuenta (las que sigue de otros no se pueden leer). Las canciones que no estén disponibles se saltan.</p>`);
+  const P=$('#panel');
+  P.querySelectorAll('[data-cl]').forEach(c=>c.onchange=()=>{CL.marcadas[c.dataset.cl]=c.checked;pintarCopiar()});
+  $('#clGusta').onchange=e=>{CL.gusta=e.target.checked;pintarCopiar()};
+  $('#clTodas').onclick=()=>{L.forEach(p=>CL.marcadas[p.id]=true);CL.gusta=true;pintarCopiar()};
+  $('#clOut').onclick=()=>{S.tokO=null;S.yoO=null;CL={listas:null,marcadas:{},gusta:false,copiando:false,log:''};save();cerrar();toast('Cuenta desconectada')};
+  $('#clGo').onclick=hacerCopia}
+async function leerUris(path){let uris=[],url=path;
+  for(let i=0;i<200&&url;i++){const r=await api('GET',url,null,false,true);if(!r)return uris.length?uris:null;
+    for(const it of r.items||[]){const t=it&&(it.item||it.track);if(t&&t.uri&&/^spotify:(track|episode):/.test(t.uri))uris.push(t.uri)}url=r.next}
+  return uris}
+async function hacerCopia(){
+  const L=(CL.listas||[]).filter(p=>CL.marcadas[p.id]),tareas=[];
+  if(CL.gusta)tareas.push({nom:'Me gusta de '+S.yoO.nom,desc:'Copiada de la cuenta '+S.yoO.nom+' con Mi Música',path:'/me/tracks?limit=50'});
+  L.forEach(p=>tareas.push({p,nom:p.name,desc:p.description||'',path:'/playlists/'+p.id+'/items?limit=100'}));
+  CL.copiando=true;let hechas=0,canciones=0,fallos=[];
+  for(const t of tareas){
+    CL.log='Copiando «'+t.nom+'» ('+(hechas+1)+' de '+tareas.length+')…';pintarCopiar();
+    const uris=await leerUris(t.path);
+    if(uris===null){fallos.push(t.nom);continue}
+    const nueva=await api('POST','/me/playlists',{name:t.nom,description:(t.desc||'').replace(/<[^>]*>/g,'').slice(0,280),public:false});
+    if(!nueva||!nueva.id){fallos.push(t.nom);if(ultErr&&ultErr.code===403){CL.copiando=false;pintarCopiar();toast('Spotify no deja crear listas: vuelve a conectar tu cuenta Premium',5000);S.tok.sc='';save();return}continue}
+    let ok=true;for(let i=0;i<uris.length;i+=100){const r=await api('POST','/playlists/'+nueva.id+'/items',{uris:uris.slice(i,i+100)});if(!r){ok=false;break}}
+    if(!ok)fallos.push(t.nom);else{hechas++;canciones+=uris.length;if(t.p){t.p.hecha=true;CL.marcadas[t.p.id]=false}else CL.gusta=false}}
+  CL.copiando=false;cache={};pintarCopiar();
+  toast(hechas?'✅ '+hechas+' lista'+(hechas===1?'':'s')+' copiada'+(hechas===1?'':'s')+' ('+canciones+' canciones)'+(fallos.length?' · fallaron: '+fallos.join(', '):''):'No se pudo copiar ninguna lista'+(ultErr&&ultErr.msg?' ('+ultErr.msg+')':''),6000)}
 
 function render(){
   const con=!!S.tok;$('#nav').hidden=!con;$('#bDev').hidden=!con;pintaTim();
