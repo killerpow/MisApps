@@ -74,7 +74,24 @@ public class Escaner {
         return true;
     }
 
+    /** Miniatura JPEG del último boleto escaneado, para guardarla junto al número */
+    private static String ultimaFoto = "";
+
+    @JavascriptInterface
+    public String foto() { return ultimaFoto; }
+
+    private static void guardarMiniatura(Bitmap bm) {
+        try {
+            float k = 480f / Math.max(bm.getWidth(), bm.getHeight());
+            Bitmap m = k < 1f ? Bitmap.createScaledBitmap(bm, Math.round(bm.getWidth() * k), Math.round(bm.getHeight() * k), true) : bm;
+            java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+            m.compress(Bitmap.CompressFormat.JPEG, 70, o);
+            ultimaFoto = "data:image/jpeg;base64," + Base64.encodeToString(o.toByteArray(), Base64.NO_WRAP);
+        } catch (Throwable ignored) { ultimaFoto = ""; }
+    }
+
     private void leer(Bitmap bm) {
+        guardarMiniatura(bm);
         InputImage img = InputImage.fromBitmap(bm, 0);
         TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS).process(img)
                 .addOnSuccessListener(t -> {

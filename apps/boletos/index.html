@@ -19,6 +19,7 @@ main{padding:14px 14px calc(30px + env(safe-area-inset-bottom))}
 h2{font-size:14px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin:18px 4px 8px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
 .fila{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.mini-foto{width:56px;height:56px;object-fit:cover;border-radius:10px;flex:none;margin-right:10px;background:#1c1c28;cursor:zoom-in}
 .num{font-size:24px;font-weight:700;letter-spacing:.04em;font-variant-numeric:tabular-nums}
 .prod{font-size:14px;color:var(--mut)}
 .estado{margin-top:8px;font-size:14px;padding:8px 10px;border-radius:10px;background:#eef6f2}
@@ -121,7 +122,7 @@ function tarjeta(b) {
     : (ganado(b) && !b.cobrado ? `<button class="pri" data-acc="cobrar" data-id="${b.id}">Marcar cobrado</button>` : '') +
       `<button data-acc="rehacer" data-id="${b.id}">Volver a pendiente</button>`;
   return `<div class="card">
-    <div class="fila"><div><div class="num">${esc(b.num)}${b.serie ? ' <span class="prod">serie ' + esc(b.serie) + '</span>' : ''}</div><div class="prod">${esc(b.prod)} · ${fmtFecha(b.fecha)} · ${euros(b.importe)} · ${b.tipo === 'preimpreso' ? 'preimpreso' : 'de máquina'}</div></div></div>
+    <div class="fila">${b.foto ? `<img class="mini-foto" src="${b.foto}" alt="Boleto" onclick="verFoto('${b.id}')">` : ''}<div><div class="num">${esc(b.num)}${b.serie ? ' <span class="prod">serie ' + esc(b.serie) + '</span>' : ''}</div><div class="prod">${esc(b.prod)} · ${fmtFecha(b.fecha)} · ${euros(b.importe)} · ${b.tipo === 'preimpreso' ? 'preimpreso' : 'de máquina'}</div></div></div>
     ${estado}
     <div class="botones">${botones}<button class="peligro" data-acc="borrar" data-id="${b.id}">🗑</button></div>
   </div>`;
@@ -197,6 +198,7 @@ window.__ticketError = m => { alert('No se ha podido leer el boleto: ' + m); con
 window.__ticket = res => {
   if (!res) { const n = $('#leyendoTxt'); if (n) n.textContent = ''; return; }
   escaneado = leerBoleto(res);
+  try { escaneado.foto = (window.Escaner && window.Escaner.foto && window.Escaner.foto()) || ''; } catch (e) { escaneado.foto = ''; }
   formularioAdd();
   if (escaneado.num) $('#fNum').value = escaneado.num;
   if (escaneado.serie) $('#fSer').value = escaneado.serie;
@@ -209,6 +211,8 @@ window.__ticket = res => {
     : 'No he visto el número. Escríbelo a mano; la foto no se guarda.';
 };
 
+window.verFoto = id => { const b = B.find(x => x.id === id); if (b && b.foto) abrirHoja(`<img src="${b.foto}" alt="Boleto" style="width:100%;border-radius:12px">`); };
+
 function guardarNuevo() {
   const num = $('#fNum').value.replace(/\D/g, '');
   const fecha = $('#fFecha').value;
@@ -217,7 +221,9 @@ function guardarNuevo() {
   if (!fecha) { alert('Elige la fecha del sorteo.'); return; }
   const ser = $('#fSer').value.replace(/\D/g, '');
   B.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), prod: $('#fProd').value, num, serie: ser, fecha,
-    importe: isNaN(imp) ? 0 : imp, tipo: tipoNuevo, premio: null, resultado: '', cobrado: false, revisar: false, nota: ''});
+    importe: isNaN(imp) ? 0 : imp, tipo: tipoNuevo, premio: null, resultado: '', cobrado: false, revisar: false, nota: '',
+    foto: (escaneado && escaneado.foto && escaneado.num === num) ? escaneado.foto : ''});
+  escaneado = null;
   guardar(); cerrarHoja(); pintar();
 }
 
