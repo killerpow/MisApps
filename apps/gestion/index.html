@@ -677,7 +677,7 @@
     const dif=mdR(matCob(t)-(Number(t.matCobMD)||0));if(dif<=0.004)return;
     const d=new Date(),f=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
     const nota=('Material cobrado – '+(t.cliente||'trabajo')+(t.motivo?' – '+String(t.motivo).split('\n')[0]:'')).slice(0,120);
-    const url='midinero://ingreso?imp='+dif.toFixed(2)+'&fecha='+f+'&nota='+encodeURIComponent(nota)+'&ref='+encodeURIComponent('matcob-'+t.id+'-c'+(Number(t.ciclo)||0)+'-'+Math.round(matCob(t)*100))+'&cat=mat_cob&de='+encodeURIComponent('Gestión Fontanería')+'&directo=1&cart='+encodeURIComponent(mdCarteraMat());
+    const url='midinero://ingreso?imp='+dif.toFixed(2)+'&fecha='+f+'&nota='+encodeURIComponent(nota)+'&ref='+encodeURIComponent('matcob-'+t.id+'-'+Math.round(matCob(t)*100))+'&cat=mat_cob&de='+encodeURIComponent('Gestión Fontanería')+'&directo=1&cart='+encodeURIComponent(mdCarteraMat());
     await guardar({...t,matCobMD:matCob(t)});
     toast('💶 '+euros(dif)+' de material cobrado → «'+mdCarteraMat()+'» en Mi Dinero…');
     setTimeout(()=>{const A=window.AndroidApp;if(A&&A.openExternal)A.openExternal(url);else location.href='../dinero/index.html#enlace='+encodeURIComponent(url)},700)}
@@ -686,7 +686,7 @@
     const L=ids.map(id=>trabajos.find(t=>t.id===id)).filter(t=>t&&matSinMD(t)>0.004);if(!L.length)return;
     const imp=mdR(L.reduce((s,t)=>s+matSinMD(t),0)),d=new Date(),f=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
     const nota=('Material '+(L.length===1?(L[0].cliente||'trabajo')+(L[0].motivo?' – '+String(L[0].motivo).split('\n')[0]:''):L.length+' trabajos: '+L.map(t=>t.cliente||'?').join(', '))).slice(0,120);
-    let h=0;const clave=L.map(t=>t.id+':c'+(Number(t.ciclo)||0)+':'+Math.round((Number(t.matMD)||0)*100)+'>'+Math.round(matPagadoDe(t)*100)).sort().join(',');for(let i=0;i<clave.length;i++)h=(h*31+clave.charCodeAt(i))|0;
+    let h=0;const clave=L.map(t=>t.id+':'+Math.round((Number(t.matMD)||0)*100)+'>'+Math.round(matPagadoDe(t)*100)).sort().join(',');for(let i=0;i<clave.length;i++)h=(h*31+clave.charCodeAt(i))|0;
     const url='midinero://gasto?imp='+imp.toFixed(2)+'&fecha='+f+'&nota='+encodeURIComponent(nota)+'&ref='+encodeURIComponent('mat-'+(h>>>0).toString(36))+'&cat=trabajo&de='+encodeURIComponent('Gestión Fontanería')+'&directo=1&cart='+encodeURIComponent(mdCarteraMat());
     /* Se guarda como «envío sin confirmar» hasta que tú digas que ya está en Mi Dinero (si falla, se puede reenviar o deshacer) */
     const prev=L.map(t=>({id:t.id,m:Number(t.matMD)||0}));
@@ -1303,7 +1303,7 @@
     if(yaMD&&!confirm('Este reparto ya se pasó a Mi Dinero (desde aquí o desde Mis Trabajos). ¿Pasarlo otra vez?'))return;
     trabajos.filter(t=>repartosDe(t).some(x=>x.ts===ts&&!x.md)).forEach(t=>guardar({...t,repartos:repartosDe(t).map(x=>x.ts===ts?{...x,md:1}:x)}));
     const d=new Date(ts),f=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-    const url='midinero://ingreso?imp='+imp.toFixed(2)+'&fecha='+f+'&nota='+encodeURIComponent('Reparto trabajos '+d.toLocaleDateString('es-ES'))+'&ref='+encodeURIComponent('trab-'+ts)+'&cat=nomina&directo=1&cart='+encodeURIComponent(mdCartera());
+    const url='midinero://ingreso?imp='+imp.toFixed(2)+'&fecha='+f+'&nota='+encodeURIComponent('Beneficio '+d.toLocaleDateString('es-ES')+' – '+(trabajos.filter(t=>repartosDe(t).some(x=>x.ts===ts)).map(t=>t.cliente||'Sin nombre').join(', ')||'trabajos'))+'&ref='+encodeURIComponent('trab-'+trabajos.filter(t=>repartosDe(t).some(x=>x.ts===ts)).map(t=>t.id).sort().join('.')+'-'+Math.round(imp*100))+'&cat=nomina&directo=1&cart='+encodeURIComponent(mdCartera());
     S_md[ts]=1;try{localStorage.setItem('gestion_md',JSON.stringify(S_md))}catch(e){}
     const A=window.AndroidApp;if(A&&A.openExternal)A.openExternal(url);else location.href='../dinero/index.html#enlace='+encodeURIComponent(url);
   }
