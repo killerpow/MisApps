@@ -47,7 +47,7 @@ h1 span{color:var(--gold)}
 /* Fondo según la nota: azul clarito si tiene nota, verde clarito si es una participación */
 :root{--nota:#e3f0fc;--part:#e3f6e6}
 @media(prefers-color-scheme:dark){:root{--nota:#173252;--part:#173d26}}
-.dec.nota{background:var(--nota)}.dec.part{background:var(--part)}
+.cmp{font-weight:700;color:var(--ink)}.dec.nota{background:var(--nota)}.dec.part{background:var(--part)}
 .dec.win.nota{background:linear-gradient(90deg,#d7263d1f,var(--nota) 60%)}.dec.win.part{background:linear-gradient(90deg,#d7263d1f,var(--part) 60%)}
 .thumb{width:56px;height:56px;border-radius:10px;background:var(--bg) center/cover no-repeat;display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--mut)}
 .num{font-size:28px;font-weight:800;letter-spacing:2px;font-variant-numeric:tabular-nums;font-family:ui-monospace,"Roboto Mono",monospace;line-height:1.1}
@@ -338,7 +338,7 @@ function fotoBorrar(id){if(!db||!id)return;tx('readwrite',st=>st.delete(id)).cat
 const fotoUrl=id=>id&&URLS[id]||'';
 
 /* ================= Décimos ================= */
-function nuevoDecimo(o){return {id:uid(),num:pad(o.num),sorteo:o.sorteo,sorteoNum:o.sorteoNum||'',importe:+o.importe||PRECIO,recargo:num2(o.recargo),serie:o.serie||'',frac:o.frac||'',codigo:o.codigo||'',foto:o.foto||null,nota:o.nota||'',premio:null,det:null};}
+function nuevoDecimo(o){return {id:uid(),num:pad(o.num),sorteo:o.sorteo,sorteoNum:o.sorteoNum||'',importe:+o.importe||PRECIO,recargo:num2(o.recargo),serie:o.serie||'',frac:o.frac||'',codigo:o.codigo||'',foto:o.foto||null,nota:o.nota||'',comprado:o.comprado||'',premio:null,det:null};}
 /* ¿Este décimo ya lo tengo? Mismo código de barras, o mismo número y sorteo con serie y fracción compatibles */
 function buscarIgual(v,sid,codigo){
   if(codigo){const k=D.decimos.find(d=>d.codigo===codigo);if(k)return k;}
@@ -502,7 +502,7 @@ function render(){
     const notas=g.map(x=>(x.nota||'').trim()).filter(Boolean),sinAcento=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
     if(notas.some(t=>sinAcento(t).includes('participacion')))cls+=' part';else if(notas.length)cls+=' nota';
     return hdr+'<div class="dec'+cls+'" data-k="'+esc(d.num+'|'+d.sorteo)+'"><div class="thumb"'+(f?' style="background-image:url('+fotoUrl(f.foto)+')"':' style="overflow:hidden"')+'>'+(f?'':decimoSVG(d))+'</div>'+
-      '<div><div class="num">'+(term?d.num.slice(0,4)+'<span class="u">'+u+'</span>':d.num)+diaTag(s)+'</div><div class="meta">'+esc(s.nombre)+(series?' · '+esc(series):'')+'<br>'+st+'</div></div>'+
+      '<div><div class="num">'+(term?d.num.slice(0,4)+'<span class="u">'+u+'</span>':d.num)+diaTag(s)+'</div><div class="meta">'+esc(s.nombre)+(series?' · '+esc(series):'')+'<br>'+st+(d.comprado?' <span class="cmp">· '+esc(d.comprado)+'</span>':'')+'</div></div>'+
       '<div class="cnt">×'+g.length+'</div></div>';
   }).join('');
   renderRes();renderCodes();
@@ -535,6 +535,7 @@ function abrirVisor(k){
       '<div><label>Fracción</label><input data-c="frac" inputmode="numeric" value="'+esc(d.frac)+'"></div></div>'+
       '<div class="f2"><div><label>Premio de este décimo € (si lo sabes)</label><input data-pm inputmode="decimal" placeholder="Sin comprobar" value="'+(d.premio==null?'':String(Math.round(gan(d)*100)/100).replace('.',','))+'"></div><div></div></div>'+
       (gan(d)>0?'<label style="display:flex;align-items:center;gap:8px;font-size:15px;color:var(--ink)"><input type="checkbox" data-cob '+(d.cobrado?'checked':'')+' style="width:22px;height:22px"> Ya he cobrado este premio ('+eur(gan(d))+')</label>':'')+
+      '<div><label>Comprado en / a</label><input type="text" data-c="comprado" placeholder="Ej: Estanco de la plaza, Juan" value="'+esc(d.comprado||'')+'"></div>'+
       '<div class="f3"><div><label>Nota (quién, dónde…)</label><input type="text" data-c="nota" value="'+esc(d.nota)+'"></div><div><label>Importe €</label><input data-c="importe" inputmode="decimal" value="'+imp(d)+'"></div><div><label>Recargo €</label><input data-c="recargo" inputmode="decimal" placeholder="0" value="'+(rec(d)||'')+'"></div></div>'+
       (d.codigo?'<p class="small mono">Código: '+esc(d.codigo)+'</p>':'')+
       '<div class="row">'+(u?'<button class="x" data-addf="'+d.id+'">Cambiar foto</button>':'')+'<button class="x" data-del="'+d.id+'">Eliminar este décimo</button></div></div>';
@@ -552,7 +553,7 @@ function guardarVisor(){
   const ns=sel.value==='__otro'?null:sel.value;
   $('verSheet').querySelectorAll('.piece').forEach(p=>{
     const d=D.decimos.find(x=>x.id===p.dataset.id);if(!d)return;
-    p.querySelectorAll('[data-c]').forEach(i=>{const c=i.dataset.c;d[c]=c==='nota'?i.value.trim():c==='importe'?(num2(i.value)||PRECIO):c==='recargo'?num2(i.value):i.value.replace(/\D/g,'');});
+    p.querySelectorAll('[data-c]').forEach(i=>{const c=i.dataset.c;d[c]=(c==='nota'||c==='comprado')?i.value.trim():c==='importe'?(num2(i.value)||PRECIO):c==='recargo'?num2(i.value):i.value.replace(/\D/g,'');});
     const cb=p.querySelector('[data-cob]');if(cb)d.cobrado=cb.checked;
     const pm=p.querySelector('[data-pm]');
     if(pm){const v=pm.value.trim();const antes=d.premio==null?'':String(Math.round(gan(d)*100)/100).replace('.',',');
