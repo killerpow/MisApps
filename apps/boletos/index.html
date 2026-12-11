@@ -133,6 +133,7 @@ function cerrarHoja() { $('#velo').hidden = true; $('#hoja').innerHTML = ''; }
 function formularioAdd() {
   tipoNuevo = 'maquina';
   abrirHoja(`<h3>Nuevo boleto</h3>
+    ${window.Escaner ? '<button type="button" class="botones" id="bEscan" style="width:100%;margin:0 0 6px;background:#eef6f2;border-radius:12px;padding:12px;font-weight:600">📷 Escanear el boleto</button><p class="nota" id="leyendoTxt"></p>' : ''}
     <label>Producto</label>
     <select id="fProd">${PRODUCTOS.map(p => `<option>${esc(p)}</option>`).join('')}</select>
     <label>Número del boleto</label>
@@ -147,6 +148,56 @@ function formularioAdd() {
     <div class="chips"><button data-tipo="maquina" class="on">🖨️ De máquina</button><button data-tipo="preimpreso">🧾 Preimpreso</button></div>
     <div class="acc"><button id="cancelar">Cancelar</button><button class="pri" id="guardarAdd">Guardar</button></div>`);
 }
+
+/* ---------- escaneo del boleto (el móvil lee el texto; tú confirmas los datos) ---------- */
+const MES3 = {ENE: 1, FEB: 2, MAR: 3, ABR: 4, MAY: 5, JUN: 6, JUL: 7, AGO: 8, SEP: 9, OCT: 10, NOV: 11, DIC: 12};
+let escaneado = null;
+
+/* Saca número, serie, fecha y producto de las líneas que lee el móvil */
+function leerBoleto(res) {
+  const L = (res.lineas || []).map(l => ({t: String(l.t || ''), y0: l.y0 || 0, y1: l.y1 || 0}));
+  const alto = l => (l.y1 - l.y0) || 0;
+  const sin = s => s.replace(/(?<=\d)\s+(?=\d)/g, ''); // «4 3 9 0 6» → «43906»
+  const c5 = [], c3 = [];
+  L.forEach(l => {
+    const t = sin(l.t);
+    (t.match(/(?<!\d)\d{5}(?!\d)/g) || []).forEach(v => c5.push({v, h: alto(l)}));
+    (t.match(/(?<!\d)\d{3}(?!\d)/g) || []).forEach(v => c3.push({v, l}));
+  });
+  const num = c5.length ? c5.sort((a, b) => b.h - a.h)[0].v : null;
+  // la serie es el número de tres cifras más cercano a la palabra SERIE
+  const etiqueta = L.find(l => /SERIE/i.test(l.t));
+  let serie = null;
+  if (etiqueta && c3.length) {
+    const yE = etiqueta.y0;
+    serie = c3.slice().sort((a, b) => Math.abs(a.l.y0 - yE) - Math.abs(b.l.y0 - yE))[0].v;
+  }
+  // fecha del sorteo, p. ej. «11 DIC. 26»
+  let fecha = '';
+  const texto = L.map(l => l.t).join(' ').toUpperCase();
+  const f = texto.match(/(\d{1,2})\s*(ENE|FEB|MAR|ABR|MAY|JUN|JUL|AGO|SEP|OCT|NOV|DIC)[A-Z]*\.?\s*(\d{2})(?!\d)/);
+  if (f) fecha = '20' + f[3] + '-' + String(MES3[f[2]]).padStart(2, '0') + '-' + String(f[1]).padStart(2, '0');
+  let producto = null;
+  if (/CUPONAZO/.test(texto)) producto = 'Cuponazo (viernes)';
+  else if (/CUP[OÓ]N\s*DIARIO/.test(texto)) producto = 'Cupón diario';
+  return {num, serie, fecha, producto};
+}
+
+window.__ticketLeyendo = () => { const n = $('#leyendoTxt'); if (n) n.textContent = 'Leyendo el boleto…'; };
+window.__ticketError = m => { alert('No se ha podido leer el boleto: ' + m); const n = $('#leyendoTxt'); if (n) n.textContent = ''; };
+window.__ticket = res => {
+  if (!res) { const n = $('#leyendoTxt'); if (n) n.textContent = ''; return; }
+  escaneado = leerBoleto(res);
+  formularioAdd();
+  if (escaneado.num) $('#fNum').value = escaneado.num;
+  if (escaneado.serie) $('#fSer').value = escaneado.serie;
+  if (escaneado.fecha) $('#fFecha').value = escaneado.fecha;
+  if (escaneado.producto) $('#fProd').value = escaneado.producto;
+  const n = $('#leyendoTxt');
+  if (n) n.textContent = escaneado.num
+    ? 'Revisa los datos leídos antes de guardar.'
+    : 'No he visto el número. Escríbelo a mano; la foto no se guarda.';
+};
 
 function guardarNuevo() {
   const num = $('#fNum').value.replace(/\D/g, '');
@@ -186,6 +237,7 @@ function guardarComprobacion(id) {
 /* ---------- eventos ---------- */
 document.addEventListener('click', e => {
   if (e.target.id === 'bAdd') return formularioAdd();
+  if (e.target.id === 'bEscan' || e.target.closest && e.target.closest('#bEscan')) { if (window.Escaner) window.Escaner.escanearTicket(); return; }
   if (e.target.id === 'cancelar' || e.target === $('#velo')) return cerrarHoja();
   if (e.target.id === 'guardarAdd') return guardarNuevo();
   const tipo = e.target.closest('[data-tipo]');
