@@ -1572,18 +1572,17 @@
     if(viejo)Object.assign(viejo,d);else G.doc.push(d);
     gGuardar();pintar();cerrarCapa('#capaDoc');gVerDoc(d.id);toast(d.tipo==='F'?'🧾 Factura guardada':'📝 Presupuesto guardado')}
   function gNuevoDoc(tipo,cliId,lin,trab){gEditarDoc({id:gid(),tipo,num:'',cli:cliId||'',fecha:isoD(new Date()),iva:num(G.emp.iva===''?21:G.emp.iva),est:tipo==='F'?'pendiente':'borrador',lin:lin||[],notas:'',desc:{},trab:trab||'',ivaModo:G.emp.modoIva||'incluido',pago:G.emp.pago==null?'Transferencia bancaria':G.emp.pago,irpf:num(G.emp.irpf),vence:'',conDto:false,ivaLinea:false})}
-  /* Desde un trabajo: el precio del trabajo se toma con IVA incluido; los materiales, con su precio del almacén (sin IVA), o «incluido» si no tienen precio */
+  /* Desde un trabajo: el precio del trabajo se toma con IVA incluido y los materiales salen como «incluido» */
   function gLineasDe(t){const iva=num(G.emp.iva===''?21:G.emp.iva),precio=Number(t.precio)||0;
     const sumar=(G.emp.modoIva||'incluido')==='sumar';
     const L=[{c:String(t.motivo||'Trabajo de fontanería').replace(/\s+/g,' ').trim(),q:1,p:precio?(sumar?precio:gBase(precio,iva)):'',bruto:precio||''}];
-    /* el material sale con el precio al cliente sin IVA que tengas en el almacén (orientativo: se puede cambiar) */
-    (t.materiales||[]).filter(m=>m.nombre).forEach(m=>{const i=G.inv.find(x=>normN(x.nom)===normN(m.nombre));const pvp=i&&i.pvp!==''&&i.pvp!=null?num(i.pvp):0;L.push({c:m.nombre,q:num(m.cant)||1,p:pvp,inv:i?i.id:''})});return L}
+    (t.materiales||[]).filter(m=>m.nombre).forEach(m=>{const i=G.inv.find(x=>normN(x.nom)===normN(m.nombre));L.push({c:m.nombre,q:num(m.cant)||1,p:0,inv:i?i.id:''})});return L}
   const gBase=(bruto,iva)=>Math.round(num(bruto)/(1+num(iva)/100)*1e6)/1e6;
   function gDocDesdeTrabajo(t){const D=gDocsDe(t.id);
     $('#elegirHoja').innerHTML=`<h2>🧾 Presupuesto / factura</h2><div class="hoy">${esc(t.cliente||'Sin nombre')}${t.motivo?' – '+esc(String(t.motivo).replace(/\s+/g,' ').slice(0,50)):''}</div>
       ${D.length?`<div class="etiqueta">Ya hechos de este trabajo</div>${D.map(gFilaDoc).join('')}`:''}
       <div class="botones" style="margin-top:14px"><button type="button" class="btn btn-prim" data-g="docDeTrab" data-id="${t.id}|P" style="flex:1">📝 Nuevo presupuesto</button><button type="button" class="btn btn-prim" data-g="docDeTrab" data-id="${t.id}|F" style="flex:1;background:var(--verde)">🧾 Nueva factura</button></div>
-      <div class="tel" style="margin-top:10px">Se rellena solo con el motivo, el precio y los materiales del trabajo (con su precio del almacén, si lo tienen). Luego puedes cambiarlo. Al hacerla eliges si el precio del trabajo ya lleva el IVA o si se lo sumas aparte.</div>
+      <div class="tel" style="margin-top:10px">Se rellena solo con el motivo, el precio y los materiales del trabajo. Al hacerla eliges si el precio del trabajo ya lleva el IVA o si se lo sumas aparte.</div>
       <div class="pie"><button type="button" class="btn btn-sec" data-g="cerrar" data-id="#capaElegir">Cerrar</button></div>`;
     abrirCapa('#capaElegir')}
   const gClaro=(h,k)=>{const m=/^#([0-9a-f]{6})$/i.exec(h||'');if(!m)return '#fdf0e5';const n=parseInt(m[1],16);return '#'+[n>>16,(n>>8)&255,n&255].map(v=>Math.round(v+(255-v)*k).toString(16).padStart(2,'0')).join('')};
