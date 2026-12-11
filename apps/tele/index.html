@@ -111,7 +111,7 @@ main{padding:6px 18px 40px;max-width:1500px;margin:0 auto}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#2a2a3a;color:#fff;padding:12px 18px;border-radius:12px;z-index:50;font-size:15px;max-width:90vw;box-shadow:0 8px 24px rgba(0,0,0,.5)}
 .bienv{max-width:620px;margin:40px auto}
 .bienv h1{font-size:32px;margin:0 0 6px}.bienv .big{font-size:64px}
-@media (max-width:760px){.tv{grid-template-columns:1fr}.tv{gap:10px}.cats{position:sticky;top:0;z-index:4;flex-direction:row;flex-wrap:nowrap;gap:8px;overflow-x:auto;overflow-y:hidden;max-height:none;margin:0 -12px;padding:10px 12px;background:linear-gradient(var(--bg) 85%,transparent);scroll-snap-type:x proximity;scrollbar-width:none}.cats::-webkit-scrollbar{display:none}.cat{flex:none;white-space:nowrap;scroll-snap-align:start;padding:8px 15px;border-radius:99px;background:var(--card2);color:#d4d4de;font-size:14px}.cat.on{background:var(--pri);color:#fff}.cat span{margin-left:6px}.ch{padding:9px 10px;gap:12px}.ch .lg{width:56px;height:40px}.ch .n{width:26px}.ficha .in{grid-template-columns:1fr}.ficha .cv{width:170px}.ep{grid-template-columns:130px 1fr}.po{width:120px}.po.ancho{width:210px}.logo{font-size:18px;margin-right:4px}main{padding:6px 12px 40px}.ficha{margin:-6px -12px 0}}
+@media (max-width:760px){.tv{grid-template-columns:1fr}.tv{gap:10px}.cats{position:sticky;top:0;z-index:4;flex-direction:row;flex-wrap:nowrap;gap:8px;overflow-x:auto;overflow-y:hidden;max-height:none;margin:0 -12px;padding:10px 12px;background:linear-gradient(var(--bg) 85%,transparent);scroll-snap-type:x proximity;scrollbar-width:none}.cats::-webkit-scrollbar{display:none}.cat{flex:none;white-space:nowrap;scroll-snap-align:start;padding:8px 15px;border-radius:99px;background:var(--card2);color:#d4d4de;font-size:14px}.cat.on{background:var(--pri);color:#fff}.cat span{margin-left:6px}.ch{padding:9px 10px;gap:12px;position:relative;overflow:hidden;padding-bottom:12px}.ch .lg{width:56px;height:40px}.ch .n{width:26px}.ch::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:var(--p,0%);background:#3b82f6}.cat.on{background:#fff;color:var(--pri)}.cat.on span{color:var(--pri)}.ficha .in{grid-template-columns:1fr}.ficha .cv{width:170px}.ep{grid-template-columns:130px 1fr}.po{width:120px}.po.ancho{width:210px}.logo{font-size:18px;margin-right:4px}main{padding:6px 12px 40px}.ficha{margin:-6px -12px 0}}
 </style></head><body>
 <header><div class="logo">Mi <b>Tele</b></div><nav id="nav"></nav></header>
 <main id="main"></main>
@@ -340,7 +340,7 @@ async function vLive(){carga('Cargando canales…');
     /* guía: ahora / después de los canales que se ven */
     const io=new IntersectionObserver(es=>es.forEach(async en=>{if(!en.isIntersecting)return;io.unobserve(en.target);const sp=en.target.querySelector('[data-epg]');if(!sp)return;
       const g=await epgCorta(sp.dataset.epg);if(!g.length){sp.textContent='';return}const a=g[0],b=g[1],p=Math.max(0,Math.min(100,(Date.now()-a.ini)/(a.fin-a.ini)*100));
-      sp.innerHTML=`<em>Ahora</em> ${esc(a.t)} · ${hhmm(a.ini)}–${hhmm(a.fin)}${b?` · <em>Después</em> ${esc(b.t)}`:''}`;sp.parentElement.style.setProperty('--p',p)}),{rootMargin:'200px'});
+      sp.innerHTML=`<em>Ahora</em> ${esc(a.t)} · ${hhmm(a.ini)}–${hhmm(a.fin)}${b?` · <em>Después</em> ${esc(b.t)}`:''}`;sp.closest('.ch').style.setProperty('--p',p+'%')}),{rootMargin:'200px'});
     document.querySelectorAll('#chs .ch').forEach(x=>io.observe(x));
     enfocar()}catch(e){fallo(e)}}
 
