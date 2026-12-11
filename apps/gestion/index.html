@@ -957,6 +957,7 @@
     let n={...t, precio:numV('#coImp'), extra:numV('#coExtra'), pagar:pg, matCobrado:pg>0?Math.min(pg,Math.max(0,numV('#coMatCob'))):0, materialPagado:$('#coMatPag').checked, solo:$('#coSolo').checked, cobro:'cobrado'};
     if(terminar) n={...n, completado:true, completadoEl:t.completadoEl||Date.now(), archivado:true, archivadoEl:Date.now()};
     guardar(n); $('#capaCobrar').classList.remove('ver'); cobrando=null; setTimeout(()=>matCobAMiDinero(n.id),300);
+    if(n.materialPagado)setTimeout(()=>matAMiDinero([n.id]),6000); /* pago a la tienda = gasto en la misma cartera de material, después del ingreso */
     toast(terminar?'✅ Hecho y cobrado: pasado al historial':'💶 Cobrado: '+euros(n.precio+n.extra));
   };
 
