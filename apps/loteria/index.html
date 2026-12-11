@@ -502,7 +502,7 @@ function render(){
     const notas=g.map(x=>(x.nota||'').trim()).filter(Boolean),sinAcento=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
     if(notas.some(t=>sinAcento(t).includes('participacion')))cls+=' part';else if(notas.length)cls+=' nota';
     return hdr+'<div class="dec'+cls+'" data-k="'+esc(d.num+'|'+d.sorteo)+'"><div class="thumb"'+(f?' style="background-image:url('+fotoUrl(f.foto)+')"':' style="overflow:hidden"')+'>'+(f?'':decimoSVG(d))+'</div>'+
-      '<div><div class="num">'+(term?d.num.slice(0,4)+'<span class="u">'+u+'</span>':d.num)+diaTag(s)+'</div><div class="meta">'+esc(s.nombre)+(series?' · '+esc(series):'')+'<br>'+st+(d.comprado?' <span class="cmp">· '+esc(d.comprado)+'</span>':'')+'</div></div>'+
+      '<div><div class="num">'+(term?d.num.slice(0,4)+'<span class="u">'+u+'</span>':d.num)+diaTag(s)+(d.nota&&d.nota.trim()?' <span class="cmp">· '+esc(d.nota.trim())+'</span>':'')+'</div><div class="meta">'+esc(s.nombre)+(series?' · '+esc(series):'')+'<br>'+st+(d.comprado?' <span class="cmp">· '+esc(d.comprado)+'</span>':'')+'</div></div>'+
       '<div class="cnt">×'+g.length+'</div></div>';
   }).join('');
   renderRes();renderCodes();
