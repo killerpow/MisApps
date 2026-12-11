@@ -47,6 +47,11 @@ main{padding:6px 18px 40px;max-width:1500px;margin:0 auto}
 .hprev .lead{color:#d4d4de;font-size:17px;margin:0 0 18px;max-width:640px}
 .hprev .strip{padding-bottom:4px}
 .mini{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.lnom{display:inline-flex;align-items:center;padding:8px 12px;border-radius:12px;background:#1c1c28;color:#d4d4de;font-weight:700;font-size:14px;margin-right:6px;white-space:nowrap}
+.listas{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 16px}
+.lista{padding:10px 16px;border-radius:14px;background:#1c1c28;color:#d4d4de;border:1px solid rgba(255,255,255,.14);font-weight:700;font-size:15px}
+.lista.on{background:linear-gradient(90deg,rgba(255,77,79,.95),rgba(255,122,69,.85));color:#fff;border-color:transparent}
+.lista.add{border-style:dashed}
 .mini .ch{width:auto;min-width:230px;flex:1 1 230px;max-width:340px;margin:0;background:rgba(18,18,27,.85)}
 .stat{display:flex;gap:26px;flex-wrap:wrap;margin:0 0 18px}.stat div{font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;font-weight:700}.stat b{display:block;font-size:30px;color:var(--ink);letter-spacing:0}
 @media (max-width:760px){.home{grid-template-columns:1fr;gap:14px;min-height:0}.hmenu{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -141,9 +146,16 @@ const ADULTO=/adult|xxx|\+ ?18|porn|erotic|hot\b/i;
 const verAdultos=()=>S.cfg.adultos||!S.cfg.pin;
 const filtraCats=L=>L.filter(c=>verAdultos()||!ADULTO.test(c.name));
 /* M3U sin API: se lee la lista entera una vez */
-async function m3u(acc){if(M.m3u)return M.m3u;const r=await http(acc.url);if(r.code<200||r.code>=300||!/#EXTM3U/i.test(r.txt.slice(0,200)))throw new Error('No se pudo leer la lista M3U');
-  const out={live:[],vod:[],series:[]},lin=r.txt.split(/\r?\n/);let cur=null,n=0;
-  for(const l of lin){if(l.startsWith('#EXTINF')){const a=k=>{const m=l.match(new RegExp(k+'="([^"]*)"'));return m?m[1]:''};cur={name:l.slice(l.lastIndexOf(',')+1).trim(),img:a('tvg-logo'),cat:a('group-title')||'Sin grupo',epg:a('tvg-id')}}
+/* Un trozo de lo que devuelve el servidor, para saber qué pasa si no es una lista */
+const resumen=t=>String(t||'').replace(/\s+/g,' ').trim().slice(0,160);
+/* Acepta listas con cabecera #EXTM3U o, si falta, con entradas #EXTINF; ignora la marca BOM y los espacios */
+const esM3u=t=>{const s=String(t||'').replace(/^\uFEFF/,'').replace(/^\s+/,'');return /^#EXTM3U/i.test(s)||/#EXTINF/i.test(s.slice(0,8000))};
+async function m3u(acc){if(M.m3u)return M.m3u;const r=await http(acc.url);
+  if(!r.code)throw new Error('Sin conexión con el servidor'+(r.txt?' ('+resumen(r.txt)+')':' (se ha agotado el tiempo de espera)')+'. Revisa la dirección y tu conexión.');
+  if(r.code<200||r.code>=300)throw new Error('El servidor respondió '+r.code+(r.txt?': '+resumen(r.txt):''));
+  if(!esM3u(r.txt))throw new Error('El servidor no devuelve una lista M3U. Responde: '+(resumen(r.txt)||'(respuesta vacía)'));
+  const out={live:[],vod:[],series:[]},lin=String(r.txt).replace(/^\uFEFF/,'').split(/\r?\n/);let cur=null,n=0;
+  for(const l0 of lin){const l=l0.trim();if(l.startsWith('#EXTINF')){const a=k=>{const m=l.match(new RegExp(k+'="([^"]*)"'));return m?m[1]:''};cur={name:l.slice(l.lastIndexOf(',')+1).trim(),img:a('tvg-logo'),cat:a('group-title')||'Sin grupo',epg:a('tvg-id')}}
     else if(cur&&l&&!l.startsWith('#')){const u=l.trim(),k=/\/movie\//.test(u)?'vod':/\/series\//.test(u)?'series':'live';cur.u=u;cur.id=k[0]+(++n);cur.kind=k;out[k].push(cur);cur=null}}
   return M.m3u=out}
 async function cats(kind){const acc=C();const k='c'+kind;if(M[k])return M[k];
@@ -234,7 +246,7 @@ const enfocar=()=>setTimeout(()=>{const f=document.querySelector('main .f');if(f
 let V={vista:'inicio',pila:[],catLive:null,catVod:null,catSer:null,q:''};
 const TABS=[['inicio','Inicio'],['live','TV en directo'],['vod','Películas'],['series','Series'],['fav','Mi lista'],['buscar','🔍 Buscar'],['ajustes','⚙️']];
 function pintaNav(){const ini=C()&&V.vista==='inicio'&&!V.pila.length;
-  $('#nav').innerHTML=C()&&!ini?TABS.map(([k,t])=>`<button class="f${V.vista===k&&!V.pila.length?' on':''}" data-tab="${k}">${t}</button>`).join(''):'';
+  $('#nav').innerHTML=C()&&!ini?`<span class="lnom">📡 ${esc(C().nom)}</span>`+TABS.map(([k,t])=>`<button class="f${V.vista===k&&!V.pila.length?' on':''}" data-tab="${k}">${t}</button>`).join(''):'';
   let r=$('#reloj');if(ini&&!r){r=document.createElement('div');r.id='reloj';r.className='reloj';$('header').appendChild(r)}if(r)r.hidden=!ini;pintaReloj();
   const hb=$('.hbg');if(hb&&!ini)hb.style.backgroundImage=''}
 function pintaReloj(){const r=$('#reloj');if(!r||r.hidden)return;const d=new Date();r.innerHTML=`<b>${d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}</b><span>${d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})}</span>`}
@@ -255,14 +267,18 @@ const ICOS={};
 function icoApp(p){if(!LZ)return '';if(!(p in ICOS)){try{ICOS[p]=LZ.icono(p)||''}catch(e){ICOS[p]=''}}return ICOS[p]}
 let SECC=SECC0;
 let hSel='live',hTimer;
+/* Fila con todas tus listas: tocas una para usarla y la última para añadir otra */
+const listasRow=()=>`<div class="listas">${S.cuentas.map(c=>`<button class="lista f${c.id===S.act?' on':''}" data-usar="${esc(c.id)}">${c.id===S.act?'✓ ':''}${esc(c.nom)}</button>`).join('')}<button class="lista f add" data-addlista>＋ Añadir lista</button></div>`;
 async function vInicio(){
   SECC=SECC0.slice(0,5).concat(otrasInst().map(([p,n])=>['app:'+p,icoApp(p)||'canal',n]),[SECC0[5]]);
   if(!$('.hbg')){const d=document.createElement('div');d.className='hbg';document.body.prepend(d)}
   const seguir=Object.entries(S.hist).filter(([k,h])=>k!=='ult_canal'&&h.dur).sort((a,b)=>b[1].t-a[1].t).slice(0,20);
-  $('#main').innerHTML=`<section class="home"><div class="hmenu">${SECC.map(([k,ic,t])=>`<button class="hm f${k===hSel?' on':''}" data-sec="${k}"><img src="${ic.startsWith('data:')?ic:'iconos/'+ic+'.webp'}" alt=""><span><b>${t}</b><small data-cnt="${k}">&nbsp;</small></span></button>`).join('')}</div><div class="hprev" id="hprev"></div></section>
+  $('#main').innerHTML=`${listasRow()}<section class="home"><div class="hmenu">${SECC.map(([k,ic,t])=>`<button class="hm f${k===hSel?' on':''}" data-sec="${k}"><img src="${ic.startsWith('data:')?ic:'iconos/'+ic+'.webp'}" alt=""><span><b>${t}</b><small data-cnt="${k}">&nbsp;</small></span></button>`).join('')}</div><div class="hprev" id="hprev"></div></section>
     ${seguir.length?`<div class="row"><h2>⏯ Seguir viendo</h2><div class="strip">${seguir.map(([k,x])=>poster({kind:x.kind,id:x.kind==='series'?x.sid:x.id,name:x.name,img:x.img},{key:k,ancho:true,sub:'Quedan '+mmss(x.dur-x.pos),extra:` data-seguir="${esc(k)}"`})).join('')}</div></div>`:''}
     <div id="hmovil"></div>`;
   const m=$('#main');
+  m.querySelectorAll('.listas [data-usar]').forEach(b=>b.onclick=()=>{S.act=b.dataset.usar;M={};V={vista:'inicio',pila:[]};save();render()});
+  const add=m.querySelector('[data-addlista]');if(add)add.onclick=()=>{V.vista='nueva';render()};
   m.querySelectorAll('.hm').forEach(b=>{b.addEventListener('focus',()=>{if(hSel===b.dataset.sec)return;hSel=b.dataset.sec;m.querySelectorAll('.hm').forEach(x=>x.classList.toggle('on',x===b));clearTimeout(hTimer);hTimer=setTimeout(previa,180)});
     b.onclick=()=>{const k=b.dataset.sec;if(k.startsWith('app:')){let ok=false;try{ok=NAT.abrirApp(k.slice(4))}catch(e){}if(!ok)toast('No se pudo abrir esa app');return}V.vista=k;V.pila=[];render();scrollTo(0,0)}});
   m.onclick=e=>{const s=e.target.closest('[data-seguir]');if(s){const x=S.hist[s.dataset.seguir];if(x.kind==='vod')verPeli({kind:'vod',id:x.id,name:x.name,img:x.img,ext:x.ext,cat:x.cat});else{V.pila.push({t:'serie',it:{kind:'series',id:x.sid,name:x.name.split(' · ')[0],img:x.img}});render()}return}
