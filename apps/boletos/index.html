@@ -77,7 +77,9 @@ function programarAvisos() {
 const hoy = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const fmtFecha = f => { if (!f) return ''; const [y, m, d] = f.split('-'); return d + '/' + m + '/' + y; };
 const euros = n => (+n || 0).toFixed(2).replace('.', ',') + ' €';
-const celebrado = b => b.fecha <= hoy();
+const horaAhora = () => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+/* Un sorteo cuenta como celebrado desde el día siguiente, o el mismo día a partir de las 21:45 */
+const celebrado = b => b.fecha < hoy() || (b.fecha === hoy() && horaAhora() >= '21:45');
 const ganado = b => b.premio != null && b.premio > 0;
 
 /* ¿Cuántas cifras finales coinciden con el resultado? (solo como pista; el premio lo pones tú) */
@@ -110,9 +112,9 @@ function tarjeta(b) {
   } else if (b.revisar) {
     estado = `<div class="estado aviso">Coincide el número: revísalo en la web oficial y confirma el premio</div>`;
   } else if (!celebrado(b)) {
-    estado = `<div class="estado">⏳ Sorteo: ${fmtFecha(b.fecha)}</div>`;
+    estado = `<div class="estado">⏳ Sorteo: ${b.fecha === hoy() ? 'hoy por la noche' : fmtFecha(b.fecha)}</div>`;
   } else {
-    estado = `<div class="estado aviso">Sorteo celebrado · falta comprobarlo</div>`;
+    estado = `<div class="estado aviso">Sorteo celebrado · se comprueba sola al abrir la app</div>`;
   }
   const botones = b.premio == null
     ? (celebrado(b) ? `<button class="pri" data-acc="comprobar" data-id="${b.id}">Comprobar</button>` : '')
@@ -180,7 +182,14 @@ function leerBoleto(res) {
   let producto = null;
   if (/CUPONAZO/.test(texto)) producto = 'Cuponazo (viernes)';
   else if (/CUP[OÓ]N\s*DIARIO/.test(texto)) producto = 'Cupón diario';
-  return {num, serie, fecha, producto};
+  // importe: el número pequeño seguido de € (el premio de 6.000.000 € no cuenta)
+  let importe = null;
+  L.forEach(l => {
+    if (importe !== null) return;
+    const m = l.t.match(/(?:^|\s)(\d{1,2}(?:[.,]\d{1,2})?)\s*€/);
+    if (m) { const v = parseFloat(m[1].replace(',', '.')); if (v > 0 && v <= 50) importe = v; }
+  });
+  return {num, serie, fecha, producto, importe};
 }
 
 window.__ticketLeyendo = () => { const n = $('#leyendoTxt'); if (n) n.textContent = 'Leyendo el boleto…'; };
@@ -193,6 +202,7 @@ window.__ticket = res => {
   if (escaneado.serie) $('#fSer').value = escaneado.serie;
   if (escaneado.fecha) $('#fFecha').value = escaneado.fecha;
   if (escaneado.producto) $('#fProd').value = escaneado.producto;
+  if (escaneado.importe != null) $('#fImp').value = String(escaneado.importe).replace('.', ',');
   const n = $('#leyendoTxt');
   if (n) n.textContent = escaneado.num
     ? 'Revisa los datos leídos antes de guardar.'
