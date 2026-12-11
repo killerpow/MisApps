@@ -47,10 +47,6 @@ main{padding:6px 18px 40px;max-width:1500px;margin:0 auto}
 .hprev .lead{color:#d4d4de;font-size:17px;margin:0 0 18px;max-width:640px}
 .hprev .strip{padding-bottom:4px}
 .mini{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
-.listas{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 16px}
-.lista{padding:10px 16px;border-radius:14px;background:#1c1c28;color:#d4d4de;border:1px solid rgba(255,255,255,.14);font-weight:700;font-size:15px}
-.lista.on{background:linear-gradient(90deg,rgba(255,77,79,.95),rgba(255,122,69,.85));color:#fff;border-color:transparent}
-.lista.add{border-style:dashed}
 .mini .ch{width:auto;min-width:230px;flex:1 1 230px;max-width:340px;margin:0;background:rgba(18,18,27,.85)}
 .stat{display:flex;gap:26px;flex-wrap:wrap;margin:0 0 18px}.stat div{font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;font-weight:700}.stat b{display:block;font-size:30px;color:var(--ink);letter-spacing:0}
 @media (max-width:760px){.home{grid-template-columns:1fr;gap:14px;min-height:0}.hmenu{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -266,18 +262,14 @@ const ICOS={};
 function icoApp(p){if(!LZ)return '';if(!(p in ICOS)){try{ICOS[p]=LZ.icono(p)||''}catch(e){ICOS[p]=''}}return ICOS[p]}
 let SECC=SECC0;
 let hSel='live',hTimer;
-/* Fila con todas tus listas: tocas una para usarla y la última para añadir otra */
-const listasRow=()=>`<div class="listas">${S.cuentas.map(c=>`<button class="lista f${c.id===S.act?' on':''}" data-usar="${esc(c.id)}">${c.id===S.act?'✓ ':''}${esc(c.nom)}</button>`).join('')}<button class="lista f add" data-addlista>＋ Añadir lista</button></div>`;
 async function vInicio(){
   SECC=SECC0.slice(0,5).concat(otrasInst().map(([p,n])=>['app:'+p,icoApp(p)||'canal',n]),[SECC0[5]]);
   if(!$('.hbg')){const d=document.createElement('div');d.className='hbg';document.body.prepend(d)}
   const seguir=Object.entries(S.hist).filter(([k,h])=>k!=='ult_canal'&&h.dur).sort((a,b)=>b[1].t-a[1].t).slice(0,20);
-  $('#main').innerHTML=`${listasRow()}<section class="home"><div class="hmenu">${SECC.map(([k,ic,t])=>`<button class="hm f${k===hSel?' on':''}" data-sec="${k}"><img src="${ic.startsWith('data:')?ic:'iconos/'+ic+'.webp'}" alt=""><span><b>${t}</b><small data-cnt="${k}">&nbsp;</small></span></button>`).join('')}</div><div class="hprev" id="hprev"></div></section>
+  $('#main').innerHTML=`<section class="home"><div class="hmenu">${SECC.map(([k,ic,t])=>`<button class="hm f${k===hSel?' on':''}" data-sec="${k}"><img src="${ic.startsWith('data:')?ic:'iconos/'+ic+'.webp'}" alt=""><span><b>${t}</b><small data-cnt="${k}">&nbsp;</small></span></button>`).join('')}</div><div class="hprev" id="hprev"></div></section>
     ${seguir.length?`<div class="row"><h2>⏯ Seguir viendo</h2><div class="strip">${seguir.map(([k,x])=>poster({kind:x.kind,id:x.kind==='series'?x.sid:x.id,name:x.name,img:x.img},{key:k,ancho:true,sub:'Quedan '+mmss(x.dur-x.pos),extra:` data-seguir="${esc(k)}"`})).join('')}</div></div>`:''}
     <div id="hmovil"></div>`;
   const m=$('#main');
-  m.querySelectorAll('.listas [data-usar]').forEach(b=>b.onclick=()=>{S.act=b.dataset.usar;M={};V={vista:'inicio',pila:[]};save();render()});
-  const add=m.querySelector('[data-addlista]');if(add)add.onclick=()=>{V.vista='nueva';render()};
   m.querySelectorAll('.hm').forEach(b=>{b.addEventListener('focus',()=>{if(hSel===b.dataset.sec)return;hSel=b.dataset.sec;m.querySelectorAll('.hm').forEach(x=>x.classList.toggle('on',x===b));clearTimeout(hTimer);hTimer=setTimeout(previa,180)});
     b.onclick=()=>{const k=b.dataset.sec;if(k.startsWith('app:')){let ok=false;try{ok=NAT.abrirApp(k.slice(4))}catch(e){}if(!ok)toast('No se pudo abrir esa app');return}V.vista=k;V.pila=[];render();scrollTo(0,0)}});
   m.onclick=e=>{const s=e.target.closest('[data-seguir]');if(s){const x=S.hist[s.dataset.seguir];if(x.kind==='vod')verPeli({kind:'vod',id:x.id,name:x.name,img:x.img,ext:x.ext,cat:x.cat});else{V.pila.push({t:'serie',it:{kind:'series',id:x.sid,name:x.name.split(' · ')[0],img:x.img}});render()}return}
