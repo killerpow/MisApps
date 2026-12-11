@@ -731,7 +731,7 @@
           </div>
         </div>
         ${t.motivo?`<div class="etiqueta">Motivo</div><div class="motivo">${esc(t.motivo)}</div>`:''}
-        ${mats.length?`<div class="etiqueta">Materiales</div><ul class="mats">${mats.map(m=>`<li>${m.cant?esc(m.cant)+' × ':''}${esc(m.nombre)}${t.completado?'':gHayTxt(m)}</li>`).join('')}</ul>`:''}
+        ${mats.length?`<div class="etiqueta">Materiales</div><ul class="mats">${mats.map(m=>`<li>${m.cant?esc(m.cant)+' × ':''}${esc(m.nombre)}${t.completado?'':gHayTxt(m)}</li>`).join('')}</ul>${gSumaMatsHtml(t)}`:''}
         ${(t.fotos||[]).length?`<div class="etiqueta">Fotos</div><div class="fotos">${t.fotos.map(f=>`<button type="button" class="ft" data-foto="${esc(f)}" data-tid="${t.id}"><img data-fid="${esc(f)}" alt="Foto"></button>`).join('')}</div>`:''}
         ${t.volver&&t.volver.nota&&!t.completado?`<div class="etiqueta">Queda pendiente</div><div class="volver">${esc(t.volver.nota)}</div>`:''}
         ${t.volver&&t.volver.mat&&!t.completado?`<div class="etiqueta">🧰 Material para la vuelta</div><ul class="mats">${gMatsDe(t).filter(m=>m.volver).map(m=>`<li>${m.cant?esc(String(m.cant).replace('.',','))+' × ':''}${esc(m.nombre)}${gHayTxt(m)}</li>`).join('')}</ul>`:''}
@@ -1676,6 +1676,14 @@
   const gIgn=()=>{try{return JSON.parse(localStorage.getItem(G_IGN))||[]}catch(e){return []}};
   /* materiales de un trabajo: los apuntados y, si hay que volver, cada línea de «Material que necesito» (ej. «2 x Kit 005»).
      Lo que queda pendiente (la tarea) ya no cuenta como material. */
+  /* Suma de los materiales del trabajo con el precio del almacén (sin IVA). Orientativo: luego se puede cambiar en el presupuesto */
+  function gSumaMatsHtml(t){
+    const M=(t.materiales||[]).filter(m=>m&&m.nombre);
+    if(!M.length)return '';
+    let total=0,sinP=0;
+    M.forEach(m=>{const i=G.inv.find(x=>normN(x.nom)===normN(m.nombre));
+      if(i&&i.pvp!==''&&i.pvp!=null)total+=num(i.pvp)*(num(m.cant)||1);else sinP++});
+    return `<div class="tel" style="margin-top:6px">🧰 Materiales: <b>${euros(total)}</b> sin IVA${sinP?' · '+sinP+' sin precio en el almacén':''}</div>`}
   function gMatsDe(t){const L=(t.materiales||[]).filter(m=>m&&m.nombre).map(m=>({cant:m.cant,nombre:String(m.nombre).trim()}));
     if(t.volver&&t.volver.mat&&!t.completado)String(t.volver.mat).split(/\n+/).map(x=>x.replace(/^[\s•\-*·]+/,'').trim()).filter(x=>x.length>1).forEach(x=>{
       const m=x.match(/^(\d+(?:[.,]\d+)?)\s*(?:x|×|uds?\.?|unidades?)?\s+(.+)$/i);L.push(m?{cant:m[1].replace(',','.'),nombre:m[2].trim(),volver:1}:{cant:'',nombre:x,volver:1})});
