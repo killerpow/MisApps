@@ -134,9 +134,16 @@ const ADULTO=/adult|xxx|\+ ?18|porn|erotic|hot\b/i;
 const verAdultos=()=>S.cfg.adultos||!S.cfg.pin;
 const filtraCats=L=>L.filter(c=>verAdultos()||!ADULTO.test(c.name));
 /* M3U sin API: se lee la lista entera una vez */
-async function m3u(acc){if(M.m3u)return M.m3u;const r=await http(acc.url);if(r.code<200||r.code>=300||!/#EXTM3U/i.test(r.txt.slice(0,200)))throw new Error('No se pudo leer la lista M3U');
-  const out={live:[],vod:[],series:[]},lin=r.txt.split(/\r?\n/);let cur=null,n=0;
-  for(const l of lin){if(l.startsWith('#EXTINF')){const a=k=>{const m=l.match(new RegExp(k+'="([^"]*)"'));return m?m[1]:''};cur={name:l.slice(l.lastIndexOf(',')+1).trim(),img:a('tvg-logo'),cat:a('group-title')||'Sin grupo',epg:a('tvg-id')}}
+/* Un trozo de lo que devuelve el servidor, para saber qué pasa si no es una lista */
+const resumen=t=>String(t||'').replace(/\s+/g,' ').trim().slice(0,160);
+/* Acepta listas con cabecera #EXTM3U o, si falta, con entradas #EXTINF; ignora la marca BOM y los espacios */
+const esM3u=t=>{const s=String(t||'').replace(/^\uFEFF/,'').trimStart();return /^#EXTM3U/i.test(s)||/#EXTINF/i.test(s.slice(0,8000))};
+async function m3u(acc){if(M.m3u)return M.m3u;const r=await http(acc.url);
+  if(!r.code)throw new Error('Sin conexión con el servidor. Revisa la dirección y tu conexión.');
+  if(r.code<200||r.code>=300)throw new Error('El servidor respondió '+r.code+(r.txt?': '+resumen(r.txt):''));
+  if(!esM3u(r.txt))throw new Error('El servidor no devuelve una lista M3U. Responde: '+(resumen(r.txt)||'(respuesta vacía)'));
+  const out={live:[],vod:[],series:[]},lin=String(r.txt).replace(/^\uFEFF/,'').split(/\r?\n/);let cur=null,n=0;
+  for(const l0 of lin){const l=l0.trim();if(l.startsWith('#EXTINF')){const a=k=>{const m=l.match(new RegExp(k+'="([^"]*)"'));return m?m[1]:''};cur={name:l.slice(l.lastIndexOf(',')+1).trim(),img:a('tvg-logo'),cat:a('group-title')||'Sin grupo',epg:a('tvg-id')}}
     else if(cur&&l&&!l.startsWith('#')){const u=l.trim(),k=/\/movie\//.test(u)?'vod':/\/series\//.test(u)?'series':'live';cur.u=u;cur.id=k[0]+(++n);cur.kind=k;out[k].push(cur);cur=null}}
   return M.m3u=out}
 async function cats(kind){const acc=C();const k='c'+kind;if(M[k])return M[k];
