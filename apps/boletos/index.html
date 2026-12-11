@@ -208,7 +208,7 @@ window.__ticket = res => {
   const n = $('#leyendoTxt');
   if (n) n.textContent = escaneado.num
     ? 'Revisa los datos leídos antes de guardar.'
-    : 'No he visto el número. Escríbelo a mano; la foto no se guarda.';
+    : 'No he visto el número. Escríbelo a mano; la foto del boleto sí se guarda.';
 };
 
 window.verFoto = id => { const b = B.find(x => x.id === id); if (b && b.foto) abrirHoja(`<img src="${b.foto}" alt="Boleto" style="width:100%;border-radius:12px">`); };
@@ -222,7 +222,7 @@ function guardarNuevo() {
   const ser = $('#fSer').value.replace(/\D/g, '');
   B.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), prod: $('#fProd').value, num, serie: ser, fecha,
     importe: isNaN(imp) ? 0 : imp, tipo: tipoNuevo, premio: null, resultado: '', cobrado: false, revisar: false, nota: '',
-    foto: (escaneado && escaneado.foto && escaneado.num === num) ? escaneado.foto : ''});
+    foto: (escaneado && escaneado.foto) ? escaneado.foto : ''});
   escaneado = null;
   guardar(); cerrarHoja(); pintar();
 }
