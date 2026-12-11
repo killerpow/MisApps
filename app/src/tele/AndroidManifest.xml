@@ -10,6 +10,10 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
         </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:mimeType="video/*" />
+        </intent>
         <package android:name="com.adguard.vpn" />
         <package android:name="com.psiphon3" />
         <package android:name="com.psiphon3.subscription" />

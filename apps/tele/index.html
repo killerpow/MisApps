@@ -213,7 +213,7 @@ function reproducir(lista,i,tipo,pos,meta,sinMirar){
   if(!NAT){toast('Para ver la tele instala la app en el móvil o en la tele Android',3500);return}
   if(!sinMirar&&S.cfg.vpnAviso!==false&&vpnOn()===false){vpnHoja(()=>reproducir(lista,i,tipo,pos,meta,true));return}
   reproduciendo={lista,tipo,meta};
-  NAT.reproducir(JSON.stringify({tipo,i,pos:pos||0,lista:lista.map(x=>({id:x.id,n:x.n,u:x.u,sub:x.sub||''}))}))}
+  NAT.reproducir(JSON.stringify({tipo,i,pos:pos||0,ext:S.cfg.reproductor||'',lista:lista.map(x=>({id:x.id,n:x.n,u:x.u,sub:x.sub||''}))}))}
 window.__teleFin=r=>{const R=reproduciendo;reproduciendo=null;if(!R||!r||R.tipo!=='vod')return;const m=R.meta||{};
   const k=m.key;if(!k)return;
   if(r.fin||(r.dur&&r.pos>r.dur*0.95))delete S.hist[k];else if(r.pos>60000)S.hist[k]=Object.assign({},m,{pos:r.pos,dur:r.dur,t:Date.now()});
@@ -428,11 +428,16 @@ async function buscar(){const q=V.q.trim().toLowerCase(),res=$('#res');if(!res)r
       (b.length?`<div class="row"><h2>🎬 Películas</h2><div class="grid">${b.map(x=>poster(x,{key:'v'+x.id})).join('')}</div></div>`:'')+(c.length?`<div class="row"><h2>📺 Series</h2><div class="grid">${c.map(x=>poster(x)).join('')}</div></div>`:'')||'<div class="vacio">No he encontrado nada.</div>';
     res.onclick=e=>{const l=e.target.closest('[data-sl]');if(l){verCanal(a,+l.dataset.sl);return}clicPoster(e)}}catch(e){res.innerHTML=`<div class="vacio">${esc(e.message)}</div>`}}
 
+function reproCard(){let L=[];try{L=JSON.parse(NAT&&NAT.reproductores?NAT.reproductores():'[]')}catch(e){}
+  const sel=S.cfg.reproductor||'';
+  return `<div class="card"><h3>🎬 Reproductor</h3><p>Por defecto se ve dentro de Mi Tele. Si prefieres otra app de vídeo instalada (por ejemplo VLC), elígela aquí.</p><select id="repSel" class="selcat" style="max-width:none">${['<option value="">Dentro de Mi Tele</option>',...L.map(r=>`<option value="${esc(r.pkg)}"${sel===r.pkg?' selected':''}>${esc(r.nombre)}</option>`)].join('')}</select></div>`}
 function vAjustes(){const acc=C();
+  setTimeout(()=>{const s=$('#repSel');if(s)s.onchange=e=>{S.cfg.reproductor=e.target.value;save()}},0);
   $('#main').innerHTML=`<div style="max-width:720px;margin:10px auto">
    <div class="card"><h3>📡 Tus listas</h3>${S.cuentas.map(c=>`<div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)"><span style="flex:1"><b>${esc(c.nom)}</b>${c.id===S.act?' <span style="color:var(--ok)">· en uso</span>':''}<br><span style="color:var(--mut);font-size:13px">${c.tipo==='xt'?'Xtream · '+esc(c.srv):c.tipo==='demo'?'Demostración':'Lista M3U'}${c.caduca?' · caduca '+esc(c.caduca):''}</span></span>${c.id!==S.act?`<button class="btn sec f" data-usar="${c.id}" style="min-height:40px;padding:8px 12px">Usar</button>`:''}<button class="btn sec f" data-borrar="${c.id}" style="min-height:40px;padding:8px 12px">🗑</button></div>`).join('')}
      <button class="btn f" id="aAdd" style="margin-top:12px">＋ Añadir lista (Xtream o M3U)</button></div>
    ${acc&&acc.tipo==='xt'?`<div class="card"><h3>ℹ️ Tu cuenta</h3><p id="aInfo">Comprobando…</p></div>`:''}
+   ${reproCard()}
    <div class="card"><h3>📲 Otras apps de IPTV</h3><p>Salen en el menú de inicio y se abren con un toque. Si una deja de funcionar o pones otra nueva, cámbiala aquí.</p>
      ${otrasLista().map(([p,n],i)=>{const ic=icoApp(p),ok=!NAT||!NAT.instalada||(()=>{try{return NAT.instalada(p)}catch(e){return false}})();return `<div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)">${ic?`<img src="${ic}" alt="" style="width:40px;height:40px;border-radius:10px">`:'<span style="font-size:28px">📺</span>'}<span style="flex:1"><b>${esc(n)}</b>${ok?'':'<br><span style="color:var(--pri2);font-size:13px">No está instalada</span>'}</span><button class="btn sec f" data-otracambiar="${i}" style="min-height:40px;padding:8px 12px">Cambiar</button><button class="btn sec f" data-otraquitar="${i}" style="min-height:40px;padding:8px 12px">🗑</button></div>`}).join('')||'<p style="color:var(--mut)">No tienes ninguna puesta.</p>'}
      <button class="btn f" id="aOtra" style="margin-top:12px">＋ Añadir otra app</button></div>
