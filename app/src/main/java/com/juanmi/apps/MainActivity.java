@@ -155,6 +155,11 @@ public class MainActivity extends Activity {
             Class<?> k = Class.forName("com.juanmi.apps.Musica");
             web.addJavascriptInterface(k.getConstructor(android.app.Activity.class, WebView.class).newInstance(this, web), "Musica");
         } catch (Throwable ignored) {}
+        // Resultados de la ONCE para comprobar los boletos (solo en Mis Boletos)
+        try {
+            Class<?> k = Class.forName("com.juanmi.apps.Resultados");
+            web.addJavascriptInterface(k.getConstructor(android.app.Activity.class, WebView.class).newInstance(this, web), "Resultados");
+        } catch (Throwable ignored) { }
         // Vídeos para el estado de WhatsApp (solo en Mi Estado)
         try {
             Class<?> k = Class.forName("com.juanmi.apps.Estado");
