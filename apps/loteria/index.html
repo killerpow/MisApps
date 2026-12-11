@@ -47,7 +47,7 @@ h1 span{color:var(--gold)}
 /* Fondo según la nota: azul clarito si tiene nota, verde clarito si es una participación */
 :root{--nota:#e3f0fc;--part:#e3f6e6}
 @media(prefers-color-scheme:dark){:root{--nota:#173252;--part:#173d26}}
-.cmp{font-weight:700;color:var(--ink)}.dec.nota{background:var(--nota)}.dec.part{background:var(--part)}
+.cmp{font-weight:700;color:var(--ink)}.cmp-top{font-size:13px;vertical-align:middle;display:inline-block;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dec.nota{background:var(--nota)}.dec.part{background:var(--part)}
 .dec.win.nota{background:linear-gradient(90deg,#d7263d1f,var(--nota) 60%)}.dec.win.part{background:linear-gradient(90deg,#d7263d1f,var(--part) 60%)}
 .thumb{width:56px;height:56px;border-radius:10px;background:var(--bg) center/cover no-repeat;display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--mut)}
 .num{font-size:28px;font-weight:800;letter-spacing:2px;font-variant-numeric:tabular-nums;font-family:ui-monospace,"Roboto Mono",monospace;line-height:1.1}
@@ -502,7 +502,7 @@ function render(){
     const notas=g.map(x=>(x.nota||'').trim()).filter(Boolean),sinAcento=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
     if(notas.some(t=>sinAcento(t).includes('participacion')))cls+=' part';else if(notas.length)cls+=' nota';
     return hdr+'<div class="dec'+cls+'" data-k="'+esc(d.num+'|'+d.sorteo)+'"><div class="thumb"'+(f?' style="background-image:url('+fotoUrl(f.foto)+')"':' style="overflow:hidden"')+'>'+(f?'':decimoSVG(d))+'</div>'+
-      '<div><div class="num">'+(term?d.num.slice(0,4)+'<span class="u">'+u+'</span>':d.num)+diaTag(s)+(d.nota&&d.nota.trim()?' <span class="cmp">· '+esc(d.nota.trim())+'</span>':'')+'</div><div class="meta">'+esc(s.nombre)+(series?' · '+esc(series):'')+'<br>'+st+(d.comprado?' <span class="cmp">· '+esc(d.comprado)+'</span>':'')+'</div></div>'+
+      '<div><div class="num">'+(term?d.num.slice(0,4)+'<span class="u">'+u+'</span>':d.num)+diaTag(s)+(d.nota&&d.nota.trim()?' <span class="cmp cmp-top">· '+esc(d.nota.trim())+'</span>':'')+'</div><div class="meta">'+esc(s.nombre)+(series?' · '+esc(series):'')+'<br>'+st+(d.comprado?' <span class="cmp">· '+esc(d.comprado)+'</span>':'')+'</div></div>'+
       '<div class="cnt">×'+g.length+'</div></div>';
   }).join('');
   renderRes();renderCodes();
