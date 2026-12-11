@@ -791,13 +791,16 @@ function botonesImagen(actual){
   const nota=document.createElement('p');nota.className='sm mut';nota.style.margin='8px 0 0';nota.textContent='Se usa la imagen si la hay; si no, las letras; si no, el emoji.';caja.after(nota);
   return ()=>img;
 }
+/* ¿Es una cuenta de banco? Las carteras antiguas se deducen por el nombre o el icono; luego se marca a mano */
+const BANCO_RE=/caixa|cajamar|evo\b|bbva|santander|sabadell|unicaja|\bing\b|openbank|bankinter|kutxa|ibercaja|abanca|banco|bank/i;
+const esBanco=c=>!!c&&(typeof c.banco==='boolean'?c.banco:(c.ico==='🏦'||BANCO_RE.test(c.nom||'')));
 function editCart(c){
   let dameImg=()=>c?c.img||'':'';
-  form(c?'Cartera':'Nueva cartera',[{k:'nom',l:'Nombre',req:1,ph:'CaixaBank, Cajamar, Efectivo…'},...F_ICO,{k:'ini',l:'Saldo inicial',t:'number',def:0},{k:'oculta',l:'No sumar en el saldo total',t:'chk'}],c||{ico:'🏦'},
+  form(c?'Cartera':'Nueva cartera',[{k:'nom',l:'Nombre',req:1,ph:'CaixaBank, Cajamar, Efectivo…'},...F_ICO,{k:'ini',l:'Saldo inicial',t:'number',def:0},{k:'oculta',l:'No sumar en el saldo total',t:'chk'},{k:'banco',l:'Es una cuenta de banco (permite importar sus movimientos)',t:'chk'}],c?{...c,banco:esBanco(c)}:{ico:'🏦'},
    o=>{if(o.ini==='')o.ini=0;o.ins=String(o.ins||'').toUpperCase().slice(0,3);o.img=dameImg();if(!o.ico&&!o.ins&&!o.img)o.ico='👛';if(c)Object.assign(c,o);else S.cart.push(Object.assign({id:uid()},o))},
    c&&S.cart.length>1?()=>{S.tx=S.tx.filter(t=>t.cart!==c.id&&t.dest!==c.id);S.rec=S.rec.filter(t=>t.cart!==c.id&&t.dest!==c.id);S.cart=S.cart.filter(x=>x!==c);if(S.cfg.widCart===c.id)S.cfg.widCart=''}:null);
   dameImg=botonesImagen(c&&c.img);
-  if(c){const w=document.createElement('div');w.className='brow';w.style.marginTop='10px';
+  if(c&&esBanco(c)){const w=document.createElement('div');w.className='brow';w.style.marginTop='10px';
     const b1=document.createElement('button');b1.type='button';b1.className='btn sec';b1.textContent='🏦 Importar movimientos del banco';b1.onclick=()=>importarBanco(c.id);
     const b2=document.createElement('button');b2.type='button';b2.className='btn sec';b2.textContent='⚖️ Ajustar saldo';b2.onclick=()=>ajustar(c);
     w.append(b1,b2);$('#frm').after(w)}
