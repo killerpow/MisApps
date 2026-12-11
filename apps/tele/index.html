@@ -61,8 +61,15 @@ main{padding:6px 18px 40px;max-width:1500px;margin:0 auto}
 .po b{display:block;font-size:14px;margin-top:7px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .po span{font-size:12.5px;color:var(--mut)}
 .po.ancho{width:260px}.po.ancho .im{aspect-ratio:16/9}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:16px 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:22px 18px}
 .grid .po{width:auto}
+.grid .po b{font-size:15px;margin-top:9px;line-height:1.3}
+.grid .po span{font-size:13px}
+.cab{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:4px 2px 12px}
+.cab h2{margin:0;font-size:28px;letter-spacing:-.01em}.cab .cnt{color:var(--mut);font-size:15px;font-weight:600}
+.filtros{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:22px}
+.selcat{flex:1 1 240px;max-width:460px;padding:13px 16px;border-radius:14px;background:#1c1c28;color:#fff;border:1px solid rgba(255,255,255,.14);font-size:16px}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
 /* directo */
 .tv{display:grid;grid-template-columns:260px 1fr;gap:16px;align-items:start}
 .cats{display:flex;flex-direction:column;gap:4px;position:sticky;top:76px;max-height:calc(100vh - 96px);overflow:auto;padding:4px;scrollbar-width:thin}
@@ -334,12 +341,14 @@ async function vCatalogo(kind){carga(kind==='vod'?'Cargando películas…':'Carg
     const L0=await items(kind,V[key]),orden=S.cfg['ord'+kind]||'nuevo';
     const L=L0.slice().sort(orden==='az'?(a,b)=>a.name.localeCompare(b.name):orden==='nota'?(a,b)=>(b.rating||0)-(a.rating||0):(a,b)=>(b.added||0)-(a.added||0)||0);
     let lim=60;
-    $('#main').innerHTML=`<div class="chips">${cs.map(c=>`<button class="chip f${c.id===V[key]?' on':''}" data-cat="${esc(c.id)}">${esc(c.name)}</button>`).join('')}</div>
-      <div class="chips" style="padding-top:0">${[['nuevo','Recientes'],['nota','Mejor valoradas'],['az','A–Z']].map(([k,t])=>`<button class="chip f${orden===k?' on':''}" data-ord="${k}" style="font-size:13px">${t}</button>`).join('')}<span style="color:var(--mut);align-self:center;font-size:13px;white-space:nowrap">${L.length} títulos</span></div>
+    $('#main').innerHTML=`<div class="cab"><h2>${kind==='vod'?'🎬 Películas':'📺 Series'}</h2><span class="cnt">${L.length} títulos</span></div>
+      <div class="filtros"><select id="selCat" class="selcat f" aria-label="Categoría">${cs.map(c=>`<option value="${esc(c.id)}"${c.id===V[key]?' selected':''}>${esc(c.name)}</option>`).join('')}</select>
+        <div class="seg">${[['nuevo','Recientes'],['nota','Mejor valoradas'],['az','A–Z']].map(([k,t])=>`<button class="chip f${orden===k?' on':''}" data-ord="${k}">${t}</button>`).join('')}</div></div>
       <div class="grid" id="gr"></div><div style="text-align:center;margin-top:18px"><button class="btn sec f" id="mas" hidden>Ver más</button></div>`;
     const pinta=()=>{$('#gr').innerHTML=L.slice(0,lim).map(x=>poster(x,{key:'v'+x.id,sub:x.year||''})).join('');$('#mas').hidden=L.length<=lim};pinta();
     $('#mas').onclick=()=>{lim+=60;pinta()};
-    $('#main').onclick=e=>{const c=e.target.closest('[data-cat]');if(c){V[key]=c.dataset.cat;vCatalogo(kind);return}const o=e.target.closest('[data-ord]');if(o){S.cfg['ord'+kind]=o.dataset.ord;save();vCatalogo(kind);return}clicPoster(e)};
+    $('#selCat').onchange=e=>{V[key]=e.target.value;vCatalogo(kind)};
+    $('#main').onclick=e=>{if(e.target.closest('#selCat'))return;const c=e.target.closest('[data-cat]');if(c){V[key]=c.dataset.cat;vCatalogo(kind);return}const o=e.target.closest('[data-ord]');if(o){S.cfg['ord'+kind]=o.dataset.ord;save();vCatalogo(kind);return}clicPoster(e)};
     enfocar()}catch(e){fallo(e)}}
 
 /* ---------- Fichas con sinopsis, reparto y tráiler ---------- */
