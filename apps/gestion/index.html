@@ -1678,12 +1678,13 @@
      Lo que queda pendiente (la tarea) ya no cuenta como material. */
   /* Suma de los materiales del trabajo con el precio del almacén (sin IVA). Orientativo: luego se puede cambiar en el presupuesto */
   function gSumaMatsHtml(t){
-    const M=(t.materiales||[]).filter(m=>m&&m.nombre);
+    /* incluye los materiales de la vuelta (gMatsDe los añade si el trabajo tiene «Material para la vuelta») */
+    const M=gMatsDe(t);
     if(!M.length)return '';
-    let total=0,sinP=0;
+    let total=0,sinP=0,vuelta=0;
     M.forEach(m=>{const i=G.inv.find(x=>normN(x.nom)===normN(m.nombre));
-      if(i&&i.pvp!==''&&i.pvp!=null)total+=num(i.pvp)*(num(m.cant)||1);else sinP++});
-    return `<div class="tel" style="margin-top:6px">🧰 Materiales: <b>${euros(total)}</b> sin IVA${sinP?' · '+sinP+' sin precio en el almacén':''}</div>`}
+      if(i&&i.pvp!==''&&i.pvp!=null){const c=num(i.pvp)*(num(m.cant)||1);total+=c;if(m.volver)vuelta+=c}else sinP++});
+    return `<div class="tel" style="margin-top:6px">🧰 Materiales: <b>${euros(total)}</b> sin IVA${vuelta?' (incluye '+euros(vuelta)+' de la vuelta)':''}${sinP?' · '+sinP+' sin precio en el almacén':''}</div>`}
   function gMatsDe(t){const L=(t.materiales||[]).filter(m=>m&&m.nombre).map(m=>({cant:m.cant,nombre:String(m.nombre).trim()}));
     if(t.volver&&t.volver.mat&&!t.completado)String(t.volver.mat).split(/\n+/).map(x=>x.replace(/^[\s•\-*·]+/,'').trim()).filter(x=>x.length>1).forEach(x=>{
       const m=x.match(/^(\d+(?:[.,]\d+)?)\s*(?:x|×|uds?\.?|unidades?)?\s+(.+)$/i);L.push(m?{cant:m[1].replace(',','.'),nombre:m[2].trim(),volver:1}:{cant:'',nombre:x,volver:1})});
