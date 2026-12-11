@@ -1,12 +1,21 @@
 package com.juanmi.apps;
 
 import android.app.Activity;
+import android.app.AlarmManager;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
+
+import java.util.Calendar;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -19,6 +28,33 @@ public class Resultados {
     private final WebView web;
 
     public Resultados(Activity a, WebView w) { act = a; web = w; }
+
+    /** Avisa a las 21:30 de cada día con sorteo pendiente (json: lista de fechas «aaaa-mm-dd») */
+    @JavascriptInterface
+    public void programar(final String json) {
+        act.runOnUiThread(new Runnable() {
+            @Override public void run() {
+                try {
+                    if (Build.VERSION.SDK_INT >= 33 && act.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                        act.requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 4321);
+                    }
+                    AlarmManager am = (AlarmManager) act.getSystemService(Context.ALARM_SERVICE);
+                    JSONArray fechas = new JSONArray(json);
+                    for (int i = 0; i < fechas.length(); i++) {
+                        String[] p = fechas.getString(i).split("-");
+                        Calendar c = Calendar.getInstance();
+                        c.set(Integer.parseInt(p[0]), Integer.parseInt(p[1]) - 1, Integer.parseInt(p[2]), 21, 30, 0);
+                        c.set(Calendar.MILLISECOND, 0);
+                        if (c.getTimeInMillis() < System.currentTimeMillis()) continue;
+                        Intent it = new Intent(act, AvisoSorteo.class);
+                        PendingIntent pi = PendingIntent.getBroadcast(act, fechas.getString(i).hashCode() & 0x7fffffff, it,
+                                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, c.getTimeInMillis(), pi);
+                    }
+                } catch (Throwable ignored) { }
+            }
+        });
+    }
 
     @JavascriptInterface
     public void bajar(final String url) {

@@ -64,7 +64,16 @@ let B = [];
 try { B = JSON.parse(localStorage.getItem(CLAVE) || '[]'); } catch (e) { B = []; }
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(B)); } catch (e) {} };
+const guardar = () => {
+  try { localStorage.setItem(CLAVE, JSON.stringify(B)); } catch (e) {}
+  programarAvisos();
+};
+/* Pide a Android el aviso del día de cada sorteo que aún no se ha comprobado */
+function programarAvisos() {
+  if (!window.Resultados || !window.Resultados.programar) return;
+  const fechas = [...new Set(B.filter(b => b.premio == null && !b.revisar && FUENTES[b.prod]).map(b => b.fecha))];
+  try { window.Resultados.programar(JSON.stringify(fechas)); } catch (e) {}
+}
 const hoy = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const fmtFecha = f => { if (!f) return ''; const [y, m, d] = f.split('-'); return d + '/' + m + '/' + y; };
 const euros = n => (+n || 0).toFixed(2).replace('.', ',') + ' €';
@@ -260,5 +269,6 @@ window.widgetDatos = () => {
 };
 pintar();
 comprobarSolo();
+programarAvisos();
 </script>
 </body></html>
