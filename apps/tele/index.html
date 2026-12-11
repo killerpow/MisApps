@@ -47,7 +47,7 @@ main{padding:6px 18px 40px;max-width:1500px;margin:0 auto}
 .hprev .lead{color:#d4d4de;font-size:17px;margin:0 0 18px;max-width:640px}
 .hprev .strip{padding-bottom:4px}
 .mini{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
-.lnom{display:inline-flex;align-items:center;padding:8px 12px;border-radius:12px;background:#1c1c28;color:#d4d4de;font-weight:700;font-size:14px;margin-right:6px;white-space:nowrap}
+.lnom{display:inline-flex;flex:none;align-items:center;padding:8px 12px;border-radius:12px;background:#1c1c28;color:#d4d4de;font-weight:700;font-size:14px;margin-right:6px;white-space:nowrap}
 .listas{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 16px}
 .lista{padding:10px 16px;border-radius:14px;background:#1c1c28;color:#d4d4de;border:1px solid rgba(255,255,255,.14);font-weight:700;font-size:15px}
 .lista.on{background:linear-gradient(90deg,rgba(255,77,79,.95),rgba(255,122,69,.85));color:#fff;border-color:transparent}
@@ -111,7 +111,7 @@ main{padding:6px 18px 40px;max-width:1500px;margin:0 auto}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#2a2a3a;color:#fff;padding:12px 18px;border-radius:12px;z-index:50;font-size:15px;max-width:90vw;box-shadow:0 8px 24px rgba(0,0,0,.5)}
 .bienv{max-width:620px;margin:40px auto}
 .bienv h1{font-size:32px;margin:0 0 6px}.bienv .big{font-size:64px}
-@media (max-width:760px){.tv{grid-template-columns:1fr}.cats{position:static;flex-direction:row;overflow-x:auto;max-height:none}.cat{white-space:nowrap}.ficha .in{grid-template-columns:1fr}.ficha .cv{width:170px}.ep{grid-template-columns:130px 1fr}.po{width:120px}.po.ancho{width:210px}.logo{font-size:18px;margin-right:4px}main{padding:6px 12px 40px}.ficha{margin:-6px -12px 0}}
+@media (max-width:760px){.tv{grid-template-columns:1fr}.tv{gap:10px}.cats{position:sticky;top:0;z-index:4;flex-direction:row;flex-wrap:nowrap;gap:8px;overflow-x:auto;overflow-y:hidden;max-height:none;margin:0 -12px;padding:10px 12px;background:linear-gradient(var(--bg) 85%,transparent);scroll-snap-type:x proximity;scrollbar-width:none}.cats::-webkit-scrollbar{display:none}.cat{flex:none;white-space:nowrap;scroll-snap-align:start;padding:8px 15px;border-radius:99px;background:var(--card2);color:#d4d4de;font-size:14px}.cat.on{background:var(--pri);color:#fff}.cat span{margin-left:6px}.ch{padding:9px 10px;gap:12px}.ch .lg{width:56px;height:40px}.ch .n{width:26px}.ficha .in{grid-template-columns:1fr}.ficha .cv{width:170px}.ep{grid-template-columns:130px 1fr}.po{width:120px}.po.ancho{width:210px}.logo{font-size:18px;margin-right:4px}main{padding:6px 12px 40px}.ficha{margin:-6px -12px 0}}
 </style></head><body>
 <header><div class="logo">Mi <b>Tele</b></div><nav id="nav"></nav></header>
 <main id="main"></main>
