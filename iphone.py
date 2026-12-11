@@ -119,6 +119,7 @@ DESC = {
     'streaming': 'Netflix, Prime, Disney+ y todas tus apps de series y pelis a un toque',
     'estado': 'Vídeos con tus fotos y un trozo de canción para el estado de WhatsApp (solo Android)',
     'archivos': 'Explorador de archivos del móvil: carpetas, fotos, copiar, mover, ZIP, papelera y limpieza (solo Android)',
+    'boletos': 'Apunta tus cupones de la ONCE y mira si han tocado, con el resultado y el premio',
     'tiendas': 'Todas tus apps de tiendas a un toque: ¿qué te apetece comprar hoy?',
     'cd': 'Pasa tus CDs al móvil en FLAC o MP3 con un lector USB (solo Android)',
     'entreno': 'Temporizador de rutinas HIIT con avisos de voz, cronómetro y temporizador con alarma',

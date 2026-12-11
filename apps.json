@@ -262,5 +262,13 @@
     "letra": "E",
     "emoji": "🎬",
     "color2": "#0b141a"
+  },
+  {
+    "id": "boletos",
+    "name": "Mis Boletos",
+    "color": "#0b7a55",
+    "letra": "B",
+    "emoji": "🎟️",
+    "color2": "#0b3d2e"
   }
 ]

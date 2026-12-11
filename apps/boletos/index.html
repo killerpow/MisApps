@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b3d2e">
+<title>Mis Boletos ONCE</title>
+<style>
+/* VOICE: sencilla y clara. IDEA: apunta tus cupones de la ONCE y mira si han tocado.
+   COLOUR verde bosque con dorado. LAYOUT cabecera con resumen, botón para añadir y lista de boletos. */
+:root{--bg:#f3f8f5;--card:#fff;--ink:#0f2d22;--mut:#5d7a6e;--line:#d8e8df;--pri:#0b7a55;--oro:#e0a526;--ok:#15803d;--bad:#b91c1c}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}[hidden]{display:none!important}
+header{padding:calc(20px + env(safe-area-inset-top)) 18px 18px;background:linear-gradient(135deg,#0b3d2e,var(--pri));color:#fff;border-radius:0 0 26px 26px}
+h1{margin:2px 0 6px;font-size:26px}
+.resumen{font-size:14px;opacity:.92}
+.resumen b{font-size:20px;color:var(--oro)}
+.bAdd{margin-top:14px;width:100%;background:var(--oro);color:#2b1d00;border-radius:14px;padding:13px;font-weight:700;font-size:16px}
+main{padding:14px 14px calc(30px + env(safe-area-inset-bottom))}
+h2{font-size:14px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin:18px 4px 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
+.fila{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.num{font-size:24px;font-weight:700;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+.prod{font-size:14px;color:var(--mut)}
+.estado{margin-top:8px;font-size:14px;padding:8px 10px;border-radius:10px;background:#eef6f2}
+.estado.ok{background:#e7f8ee;color:var(--ok);font-weight:600}
+.estado.bad{background:#fdecec;color:var(--bad)}
+.estado.aviso{background:#fff6dd;color:#7a5600}
+.botones{display:flex;gap:8px;margin-top:10px}
+.botones button{flex:1;border-radius:12px;padding:10px;background:#eef6f2;font-weight:600}
+.botones .pri{background:var(--pri);color:#fff}
+.botones .peligro{background:#fdecec;color:var(--bad);flex:0 0 auto;padding:10px 14px}
+.vacio{text-align:center;color:var(--mut);padding:30px 10px}
+/* ventana sencilla */
+.velo{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.hoja{background:var(--card);width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+.hoja h3{margin:0 0 12px;font-size:20px}
+label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}
+input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:16px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chips button{padding:9px 12px;border-radius:999px;border:1px solid var(--line);background:#fff}
+.chips button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.acc{display:flex;gap:8px;margin-top:16px}
+.acc button{flex:1;padding:13px;border-radius:14px;background:#eef6f2;font-weight:600}
+.acc .pri{background:var(--pri);color:#fff}
+.nota{font-size:13px;color:var(--mut);margin:6px 0 0}
+</style></head>
+<body>
+<header>
+  <h1>🎟️ Mis Boletos ONCE</h1>
+  <div class="resumen" id="resumen"></div>
+  <button class="bAdd" id="bAdd">＋ Añadir boleto</button>
+</header>
+<main>
+  <div id="pendientes"></div>
+  <div id="comprobados"></div>
+</main>
+
+<div class="velo" id="velo" hidden><div class="hoja" id="hoja"></div></div>
+
+<script>
+const CLAVE = 'boletos_v1';
+const PRODUCTOS = ['Cupón diario', 'Cuponazo (viernes)', 'Cupón extraordinario', 'Otro'];
+let B = [];
+try { B = JSON.parse(localStorage.getItem(CLAVE) || '[]'); } catch (e) { B = []; }
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(B)); } catch (e) {} };
+const hoy = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const fmtFecha = f => { if (!f) return ''; const [y, m, d] = f.split('-'); return d + '/' + m + '/' + y; };
+const euros = n => (+n || 0).toFixed(2).replace('.', ',') + ' €';
+const celebrado = b => b.fecha <= hoy();
+const ganado = b => b.premio != null && b.premio > 0;
+
+/* ¿Cuántas cifras finales coinciden con el resultado? (solo como pista; el premio lo pones tú) */
+function cifrasIguales(a, b) {
+  const x = String(a || '').replace(/\D/g, ''), y = String(b || '').replace(/\D/g, '');
+  let n = 0; while (n < x.length && n < y.length && x[x.length - 1 - n] === y[y.length - 1 - n]) n++;
+  return n;
+}
+
+function pintar() {
+  const comprados = B.reduce((s, b) => s + (+b.importe || 0), 0);
+  const premios = B.reduce((s, b) => s + (b.premio > 0 ? b.premio : 0), 0);
+  const nPend = B.filter(b => b.premio == null).length;
+  $('#resumen').innerHTML = B.length
+    ? `${B.length} boleto${B.length === 1 ? '' : 's'} · gastado <b>${euros(comprados)}</b> · premios <b>${euros(premios)}</b>${nPend ? '<br>' + nPend + ' por comprobar' : ''}`
+    : 'Apunta aquí tus cupones y te digo si han tocado.';
+
+  const pend = B.filter(b => b.premio == null).sort((a, b) => a.fecha.localeCompare(b.fecha));
+  const comp = B.filter(b => b.premio != null).sort((a, b) => b.fecha.localeCompare(a.fecha));
+  $('#pendientes').innerHTML = pend.length ? '<h2>Pendientes</h2>' + pend.map(tarjeta).join('') : '';
+  $('#comprobados').innerHTML = comp.length ? '<h2>Comprobados</h2>' + comp.map(tarjeta).join('') : (B.length ? '' : '<div class="vacio">Aún no tienes boletos.<br>Pulsa «Añadir boleto».</div>');
+}
+
+function tarjeta(b) {
+  let estado;
+  if (b.premio != null) {
+    estado = b.premio > 0
+      ? `<div class="estado ok">🎉 Premio de ${euros(b.premio)}${b.cobrado ? ' · cobrado' : ' · sin cobrar'}</div>`
+      : `<div class="estado">Sin premio${b.resultado ? ' · resultado ' + esc(b.resultado) : ''}</div>`;
+  } else if (!celebrado(b)) {
+    estado = `<div class="estado">⏳ Sorteo: ${fmtFecha(b.fecha)}</div>`;
+  } else {
+    estado = `<div class="estado aviso">Sorteo celebrado · falta comprobarlo</div>`;
+  }
+  const botones = b.premio == null
+    ? (celebrado(b) ? `<button class="pri" data-acc="comprobar" data-id="${b.id}">Comprobar</button>` : '')
+    : (ganado(b) && !b.cobrado ? `<button class="pri" data-acc="cobrar" data-id="${b.id}">Marcar cobrado</button>` : '') +
+      `<button data-acc="rehacer" data-id="${b.id}">Volver a pendiente</button>`;
+  return `<div class="card">
+    <div class="fila"><div><div class="num">${esc(b.num)}</div><div class="prod">${esc(b.prod)} · ${fmtFecha(b.fecha)} · ${euros(b.importe)} · ${b.tipo === 'preimpreso' ? 'preimpreso' : 'de máquina'}</div></div></div>
+    ${estado}
+    <div class="botones">${botones}<button class="peligro" data-acc="borrar" data-id="${b.id}">🗑</button></div>
+  </div>`;
+}
+
+/* ---------- ventana de añadir y comprobar ---------- */
+let tipoNuevo = 'maquina';
+function abrirHoja(html) { $('#hoja').innerHTML = html; $('#velo').hidden = false; }
+function cerrarHoja() { $('#velo').hidden = true; $('#hoja').innerHTML = ''; }
+
+function formularioAdd() {
+  tipoNuevo = 'maquina';
+  abrirHoja(`<h3>Nuevo boleto</h3>
+    <label>Producto</label>
+    <select id="fProd">${PRODUCTOS.map(p => `<option>${esc(p)}</option>`).join('')}</select>
+    <label>Número del boleto</label>
+    <input id="fNum" inputmode="numeric" placeholder="Solo cifras">
+    <label>Fecha del sorteo</label>
+    <input id="fFecha" type="date" value="${hoy()}">
+    <label>Importe (€)</label>
+    <input id="fImp" inputmode="decimal" value="${''}" placeholder="p. ej. 3">
+    <label>Tipo</label>
+    <div class="chips"><button data-tipo="maquina" class="on">🖨️ De máquina</button><button data-tipo="preimpreso">🧾 Preimpreso</button></div>
+    <div class="acc"><button id="cancelar">Cancelar</button><button class="pri" id="guardarAdd">Guardar</button></div>`);
+}
+
+function guardarNuevo() {
+  const num = $('#fNum').value.replace(/\D/g, '');
+  const fecha = $('#fFecha').value;
+  const imp = parseFloat(($('#fImp').value || '').replace(',', '.'));
+  if (!num) { alert('Escribe el número del boleto.'); return; }
+  if (!fecha) { alert('Elige la fecha del sorteo.'); return; }
+  B.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), prod: $('#fProd').value, num, fecha,
+    importe: isNaN(imp) ? 0 : imp, tipo: tipoNuevo, premio: null, resultado: '', cobrado: false});
+  guardar(); cerrarHoja(); pintar();
+}
+
+function formularioComprobar(b) {
+  abrirHoja(`<h3>Comprobar ${esc(b.num)}</h3>
+    <p class="nota">Mira el resultado en la web oficial de la ONCE o en tu administración y escríbelo aquí.</p>
+    <label>Número ganador del sorteo</label>
+    <input id="fRes" inputmode="numeric" placeholder="Solo cifras">
+    <label>Premio que te toca (€, 0 si no ha tocado)</label>
+    <input id="fPre" inputmode="decimal" placeholder="0">
+    <div class="acc"><button id="cancelar">Cancelar</button><button class="pri" data-guardar-comp="${b.id}">Guardar</button></div>`);
+  $('#fRes').oninput = () => {
+    const c = cifrasIguales($('#fRes').value, b.num);
+    $('#fRes').dataset.pista = c ? (String(b.num) === $('#fRes').value.replace(/\D/g, '') ? '¡Coincide exacto!' : c + ' cifras finales iguales') : '';
+  };
+}
+
+function guardarComprobacion(id) {
+  const b = B.find(x => x.id === id); if (!b) return;
+  const res = $('#fRes').value.replace(/\D/g, '');
+  const pre = parseFloat(($('#fPre').value || '0').replace(',', '.'));
+  if (isNaN(pre) || pre < 0) { alert('Escribe el premio (0 si no ha tocado).'); return; }
+  b.resultado = res; b.premio = pre; b.cobrado = pre === 0;
+  guardar(); cerrarHoja(); pintar();
+}
+
+/* ---------- eventos ---------- */
+document.addEventListener('click', e => {
+  if (e.target.id === 'bAdd') return formularioAdd();
+  if (e.target.id === 'cancelar' || e.target === $('#velo')) return cerrarHoja();
+  if (e.target.id === 'guardarAdd') return guardarNuevo();
+  const tipo = e.target.closest('[data-tipo]');
+  if (tipo) { tipoNuevo = tipo.dataset.tipo; document.querySelectorAll('[data-tipo]').forEach(x => x.classList.toggle('on', x === tipo)); return; }
+  const gc = e.target.closest('[data-guardar-comp]');
+  if (gc) return guardarComprobacion(gc.dataset.guardarComp);
+  const bt = e.target.closest('[data-acc]');
+  if (!bt) return;
+  const b = B.find(x => x.id === bt.dataset.id); if (!b) return;
+  const a = bt.dataset.acc;
+  if (a === 'comprobar') return formularioComprobar(b);
+  if (a === 'cobrar') { b.cobrado = true; }
+  if (a === 'rehacer') { b.premio = null; b.resultado = ''; b.cobrado = false; }
+  if (a === 'borrar') { if (!confirm('¿Quitar este boleto?')) return; B = B.filter(x => x !== b); }
+  guardar(); pintar();
+});
+
+window.atrasApp = () => {
+  if (!$('#velo').hidden) { cerrarHoja(); return true; }
+  return false;
+};
+window.widgetDatos = () => {
+  const pend = B.filter(b => b.premio == null && celebrado(b)).length;
+  const prox = B.filter(b => b.premio == null && !celebrado(b)).sort((a, b) => a.fecha.localeCompare(b.fecha))[0];
+  if (!B.length) return {g: 'Sin boletos', gs: 'Añade tus cupones para comprobarlos'};
+  return {g: pend ? pend + ' por comprobar' : 'Todo comprobado', gs: prox ? 'Próximo sorteo ' + fmtFecha(prox.fecha) : ''};
+};
+pintar();
+</script>
+</body></html>
