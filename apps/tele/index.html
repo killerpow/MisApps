@@ -139,7 +139,7 @@ const resumen=t=>String(t||'').replace(/\s+/g,' ').trim().slice(0,160);
 /* Acepta listas con cabecera #EXTM3U o, si falta, con entradas #EXTINF; ignora la marca BOM y los espacios */
 const esM3u=t=>{const s=String(t||'').replace(/^\uFEFF/,'').trimStart();return /^#EXTM3U/i.test(s)||/#EXTINF/i.test(s.slice(0,8000))};
 async function m3u(acc){if(M.m3u)return M.m3u;const r=await http(acc.url);
-  if(!r.code)throw new Error('Sin conexión con el servidor. Revisa la dirección y tu conexión.');
+  if(!r.code)throw new Error('Sin conexión con el servidor'+(r.txt?' ('+resumen(r.txt)+')':' (se ha agotado el tiempo de espera)')+'. Revisa la dirección y tu conexión.');
   if(r.code<200||r.code>=300)throw new Error('El servidor respondió '+r.code+(r.txt?': '+resumen(r.txt):''));
   if(!esM3u(r.txt))throw new Error('El servidor no devuelve una lista M3U. Responde: '+(resumen(r.txt)||'(respuesta vacía)'));
   const out={live:[],vod:[],series:[]},lin=String(r.txt).replace(/^\uFEFF/,'').split(/\r?\n/);let cur=null,n=0;
