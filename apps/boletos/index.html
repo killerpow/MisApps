@@ -281,26 +281,26 @@ document.addEventListener('click', e => {
 
 /* ---------- comprobación automática con la web oficial ---------- */
 const FUENTES = {
-  'Cupón diario': {url: 'https://www.juegosonce.es/resultados-cupon-diario', premioMayor: 500000},
-  'Cuponazo (viernes)': {url: 'https://www.juegosonce.es/cuponazo', premioMayor: 6000000, calc: (n, s, r, rs) => cuponazoPremio(n, s, r, rs)}
+  'Cupón diario': {url: 'https://www.juegosonce.es/resultados-cupon-diario', premioMayor: 500000, calc: (n, s, r, rs) => premioSorteo(TABLA_CUPON_DIARIO, n, s, r, rs)},
+  'Cuponazo (viernes)': {url: 'https://www.juegosonce.es/cuponazo', premioMayor: 6000000, calc: (n, s, r, rs) => premioSorteo(TABLA_CUPONAZO, n, s, r, rs)}
 };
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 let pidiendo = {};
 
-/* Premios del Cuponazo según la web oficial: se cobra solo la categoría más alta. -1 = hace falta mirar la serie */
-function cuponazoPremio(num, serie, res, rs) {
+/* Premios según la tabla oficial de cada sorteo: se cobra solo la categoría más alta. -1 = hace falta mirar la serie */
+const TABLA_CUPONAZO = {serie: 6000000, cinco: 40000, cats: [[4, 500], [3, 50], [2, 6], [1, 3]]};
+const TABLA_CUPON_DIARIO = {serie: 500000, cinco: 35000, cats: [[4, 250], [3, 25], [2, 6], [1, 2]]};
+function premioSorteo(tabla, num, serie, res, rs) {
   const n = String(num || '').padStart(5, '0'), r = String(res || '').padStart(5, '0');
   const s = serie ? String(serie).padStart(3, '0') : '', rsS = rs ? String(rs).padStart(3, '0') : '';
   if (n === r) {
     if (!s) return -1;
-    if (s === rsS) return 6000000;
-    return 40000;
+    return s === rsS ? tabla.serie : tabla.cinco;
   }
   const c = [];
-  if (n.slice(0, 4) === r.slice(0, 4) || n.slice(-4) === r.slice(-4)) c.push(500);
-  if (n.slice(0, 3) === r.slice(0, 3) || n.slice(-3) === r.slice(-3)) c.push(50);
-  if (n.slice(0, 2) === r.slice(0, 2) || n.slice(-2) === r.slice(-2)) c.push(6);
-  if (n[0] === r[0] || n.slice(-1) === r.slice(-1)) c.push(3);
+  for (const [k, importe] of tabla.cats) {
+    if (n.slice(0, k) === r.slice(0, k) || n.slice(-k) === r.slice(-k)) c.push(importe);
+  }
   return c.length ? Math.max(...c) : 0;
 }
 
