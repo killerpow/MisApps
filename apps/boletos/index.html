@@ -185,10 +185,17 @@ function leerBoleto(res) {
   const texto = L.map(l => l.t).join(' ').toUpperCase();
   const f = texto.match(/(\d{1,2})\s*(ENE|FEB|MAR|ABR|MAY|JUN|JUL|AGO|SEP|OCT|NOV|DIC)[A-Z]*\.?\s*(\d{2})(?!\d)/);
   if (f) fecha = '20' + f[3] + '-' + String(MES3[f[2]]).padStart(2, '0') + '-' + String(f[1]).padStart(2, '0');
+  // si el OCR no lee el año («11 DIC.»), se supone el año en curso
+  if (!fecha) {
+    const g = texto.match(/(\d{1,2})\s*(ENE|FEB|MAR|ABR|MAY|JUN|JUL|AGO|SEP|OCT|NOV|DIC)[A-Z]*/);
+    if (g) fecha = new Date().getFullYear() + '-' + String(MES3[g[2]]).padStart(2, '0') + '-' + String(g[1]).padStart(2, '0');
+  }
   let producto = null;
   // el OCR a veces parte la palabra («CUPON AZO») o solo lee «AZO» y «6.000.000»
   if (/CUP[OÓ]N\s*A?\s*Z\s*O|(?<![A-Z])AZO(?![A-Z])|6[.\s]?000[.\s]?000/.test(texto)) producto = 'Cuponazo (viernes)';
   else if (/CUP[OÓ]N\s*DIARIO/.test(texto)) producto = 'Cupón diario';
+  // el Cuponazo sale los viernes; si el boleto no dice el nombre y es viernes, es Cuponazo
+  if (!producto && fecha && new Date(fecha + 'T12:00:00').getDay() === 5) producto = 'Cuponazo (viernes)';
   // importe: el número pequeño seguido de € (el premio de 6.000.000 € no cuenta)
   let importe = null;
   L.forEach(l => {
