@@ -122,7 +122,7 @@ function tarjeta(b) {
     : (ganado(b) && !b.cobrado ? `<button class="pri" data-acc="cobrar" data-id="${b.id}">Marcar cobrado</button>` : '') +
       `<button data-acc="rehacer" data-id="${b.id}">Volver a pendiente</button>`;
   return `<div class="card">
-    <div class="fila">${b.foto ? `<img class="mini-foto" src="${b.foto}" alt="Boleto" onclick="verFoto('${b.id}')">` : ''}<div><div class="num">${esc(b.num)}${b.serie ? ' <span class="prod">serie ' + esc(b.serie) + '</span>' : ''}</div><div class="prod">${esc(b.prod)} · ${fmtFecha(b.fecha)} · ${euros(b.importe)} · ${b.tipo === 'preimpreso' ? 'preimpreso' : 'de máquina'}</div></div></div>
+    <div class="fila">${b.foto ? `<img class="mini-foto" src="${b.foto}" alt="Boleto" onclick="verFoto('${b.id}')">` : ''}<div><div class="num">${esc(b.num)}${b.serie ? ' <span class="prod">serie ' + esc(b.serie) + '</span>' : ''}</div><div class="prod">${esc(b.prod)} · ${fmtFecha(b.fecha)} · ${euros(b.importe)} · ${b.tipo === 'preimpreso' ? 'cupón' : 'máquina'}</div></div></div>
     ${estado}
     <div class="botones">${botones}<button class="peligro" data-acc="borrar" data-id="${b.id}">🗑</button></div>
   </div>`;
@@ -148,7 +148,7 @@ function formularioAdd() {
     <label>Importe (€)</label>
     <input id="fImp" inputmode="decimal" value="${''}" placeholder="p. ej. 3">
     <label>Tipo</label>
-    <div class="chips"><button data-tipo="maquina" class="on">🖨️ De máquina</button><button data-tipo="preimpreso">🧾 Preimpreso</button></div>
+    <div class="chips"><button data-tipo="maquina" class="on">🖨️ Máquina</button><button data-tipo="preimpreso">🧾 Cupón</button></div>
     <div class="acc"><button id="cancelar">Cancelar</button><button class="pri" id="guardarAdd">Guardar</button></div>`);
 }
 
@@ -203,7 +203,9 @@ function leerBoleto(res) {
     const m = l.t.match(/(?:^|\s)(\d{1,2}(?:[.,]\d{1,2})?)\s*€/);
     if (m) { const v = parseFloat(m[1].replace(',', '.')); if (v > 0 && v <= 50) importe = v; }
   });
-  return {num, serie, fecha, producto, importe};
+  // las máquinas imprimen la hora de compra (p. ej. «10:44»); los preimpresos no
+  const tipo = /(?<!\d)\d{1,2}:\d{2}(?!\d)/.test(texto) ? 'maquina' : 'preimpreso';
+  return {num, serie, fecha, producto, importe, tipo};
 }
 
 window.__ticketLeyendo = () => { const n = $('#leyendoTxt'); if (n) n.textContent = 'Leyendo el boleto…'; };
@@ -217,6 +219,7 @@ window.__ticket = res => {
   if (escaneado.serie) $('#fSer').value = escaneado.serie;
   if (escaneado.fecha) $('#fFecha').value = escaneado.fecha;
   if (escaneado.producto) $('#fProd').value = escaneado.producto;
+  if (escaneado.tipo) { tipoNuevo = escaneado.tipo; document.querySelectorAll('[data-tipo]').forEach(x => x.classList.toggle('on', x.dataset.tipo === tipoNuevo)); }
   if (escaneado.importe != null) $('#fImp').value = String(escaneado.importe).replace('.', ',');
   const n = $('#leyendoTxt');
   if (n) n.textContent = escaneado.num
