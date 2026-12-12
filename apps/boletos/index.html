@@ -167,7 +167,7 @@ function leerBoleto(res) {
     (t.match(/(?<!\d)\d{5}(?!\d)/g) || []).forEach(v => c5.push({v, h: alto(l)}));
     (t.match(/(?<!\d)\d{3}(?!\d)/g) || []).forEach(v => c3.push({v, l}));
   });
-  const num = c5.length ? c5.sort((a, b) => b.h - a.h)[0].v : null;
+  let num = c5.length ? c5.sort((a, b) => b.h - a.h)[0].v : null;
   // la serie es el número de tres cifras más cercano a la palabra SERIE
   const etiqueta = L.find(l => /SERIE/i.test(l.t));
   let serie = null;
@@ -175,6 +175,11 @@ function leerBoleto(res) {
     const yE = etiqueta.y0;
     serie = c3.slice().sort((a, b) => Math.abs(a.l.y0 - yE) - Math.abs(b.l.y0 - yE))[0].v;
   }
+  // código impreso bajo las barras: 905901… + número (5 cifras) + serie (3 cifras)
+  L.forEach(l => {
+    const m = sin(l.t).match(/(?<!\d)(\d{20,26})(?!\d)/);
+    if (m && m[1].startsWith('905901')) { num = m[1].slice(-8, -3); serie = m[1].slice(-3); }
+  });
   // fecha del sorteo, p. ej. «11 DIC. 26»
   let fecha = '';
   const texto = L.map(l => l.t).join(' ').toUpperCase();
