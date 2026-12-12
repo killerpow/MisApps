@@ -282,10 +282,27 @@ document.addEventListener('click', e => {
 /* ---------- comprobación automática con la web oficial ---------- */
 const FUENTES = {
   'Cupón diario': {url: 'https://www.juegosonce.es/resultados-cupon-diario', premioMayor: 500000},
-  'Cuponazo (viernes)': {url: 'https://www.juegosonce.es/cuponazo', premioMayor: 6000000}
+  'Cuponazo (viernes)': {url: 'https://www.juegosonce.es/cuponazo', premioMayor: 6000000, calc: (n, s, r, rs) => cuponazoPremio(n, s, r, rs)}
 };
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 let pidiendo = {};
+
+/* Premios del Cuponazo según la web oficial: se cobra solo la categoría más alta. -1 = hace falta mirar la serie */
+function cuponazoPremio(num, serie, res, rs) {
+  const n = String(num || '').padStart(5, '0'), r = String(res || '').padStart(5, '0');
+  const s = serie ? String(serie).padStart(3, '0') : '', rsS = rs ? String(rs).padStart(3, '0') : '';
+  if (n === r) {
+    if (!s) return -1;
+    if (s === rsS) return 6000000;
+    return 40000;
+  }
+  const c = [];
+  if (n.slice(0, 4) === r.slice(0, 4) || n.slice(-4) === r.slice(-4)) c.push(500);
+  if (n.slice(0, 3) === r.slice(0, 3) || n.slice(-3) === r.slice(-3)) c.push(50);
+  if (n.slice(0, 2) === r.slice(0, 2) || n.slice(-2) === r.slice(-2)) c.push(6);
+  if (n[0] === r[0] || n.slice(-1) === r.slice(-1)) c.push(3);
+  return c.length ? Math.max(...c) : 0;
+}
 
 /* Saca de la página el número, la serie y la fecha del sorteo que muestra */
 function leerResultado(html) {
@@ -320,6 +337,13 @@ window.bolEvento = ev => {
    .forEach(b => {
     cambios = true;
     b.resultado = r.numero + (r.serie ? ' · serie ' + r.serie : '');
+    const fuente = FUENTES[b.prod];
+    if (fuente.calc) {
+      const p = fuente.calc(b.num, b.serie, r.numero, r.serie);
+      if (p < 0) { b.revisar = true; return; }
+      b.premio = p; b.cobrado = p === 0; b.nota = p > 0 ? 'Premio por cifras, según las reglas oficiales del Cuponazo.' : '';
+      return;
+    }
     if (b.num === r.numero && b.serie && r.serie && b.serie === r.serie) {
       b.premio = FUENTES[b.prod].premioMayor; b.cobrado = false; b.nota = '';
     } else if (b.num === r.numero) {
