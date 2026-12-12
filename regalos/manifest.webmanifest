@@ -1,0 +1,1 @@
+{"name": "Regalos Clientes", "short_name": "Regalos Clientes", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#ffffff", "theme_color": "#ea580c", "icons": [{"src": "icono-ios.png", "sizes": "192x192", "type": "image/png", "purpose": "any"}]}

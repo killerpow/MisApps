@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="es"><head>
+<link rel="apple-touch-icon" href="icono-ios.png"><link rel="icon" href="icono-ios.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Mis Archivos"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#2563eb">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4f6fb">
+<title>Mis Archivos</title>
+<style>
+/* VOICE: claro y tranquilo, como ordenar un cajón. IDEA: todo el móvil a mano, con iconos grandes y de colores.
+   COLOUR: fondo gris azulado claro, tarjetas blancas, azul intenso de acento; cada tipo de archivo con su color. LAYOUT: portada con espacio y categorías; carpetas en lista o cuadrícula; barra de acciones abajo al seleccionar. */
+:root{--bg:#f4f6fb;--card:#fff;--card2:#eef1f8;--ink:#172033;--mut:#6b778c;--line:#e2e7f0;--pri:#2563eb;--pri2:#1d4ed8;--rojo:#dc2626;--ok:#16a34a}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}[hidden]{display:none!important}
+header{position:sticky;top:0;z-index:20;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 12px 6px;display:flex;align-items:center;gap:8px}
+header h1{flex:1;margin:0;font-size:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:20px;flex:none}
+.ib:active{background:var(--card2)}
+main{padding:2px 12px calc(110px + env(safe-area-inset-bottom));max-width:760px;margin:0 auto}
+.card{background:var(--card);border-radius:18px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(20,30,60,.05)}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);margin:18px 4px 8px}
+.vol{display:flex;gap:12px;align-items:center;width:100%;text-align:left}
+.vol .ic{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-size:26px;background:#dbeafe;flex:none}
+.vol .tx{flex:1}.vol b{display:block}.vol small{color:var(--mut)}
+.barra{height:8px;border-radius:99px;background:var(--card2);overflow:hidden;margin-top:6px}.barra i{display:block;height:100%;background:linear-gradient(90deg,var(--pri),#7c3aed);border-radius:99px}
+.cats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.cat{background:var(--card);border-radius:18px;padding:12px 6px;display:flex;flex-direction:column;align-items:center;gap:6px;box-shadow:0 1px 2px rgba(20,30,60,.05)}
+.cat:active{transform:scale(.96)}
+.cat .ic{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:28px}
+.cat b{font-size:14px}.cat small{font-size:12px;color:var(--mut);min-height:1.2em}
+.accesos{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.accesos button{flex:none;background:var(--card);border-radius:14px;padding:9px 13px;display:flex;align-items:center;gap:6px;font-weight:600;font-size:14px;box-shadow:0 1px 2px rgba(20,30,60,.05)}
+.herr{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.herr button{background:var(--card);border-radius:16px;padding:14px;text-align:left;display:flex;gap:10px;align-items:center;box-shadow:0 1px 2px rgba(20,30,60,.05)}
+.herr span.e{font-size:26px}.herr b{display:block;font-size:15px}.herr small{color:var(--mut);font-size:12px}
+/* ruta */
+.ruta{display:flex;gap:4px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none;align-items:center}
+.ruta button{flex:none;padding:6px 10px;border-radius:10px;background:var(--card);font-size:14px;font-weight:600;color:var(--mut)}
+.ruta button:last-child{color:var(--pri);background:#dbeafe}
+.ruta span{color:var(--mut);flex:none}
+/* lista */
+.lista{background:var(--card);border-radius:18px;overflow:hidden;box-shadow:0 1px 2px rgba(20,30,60,.05)}
+.it{display:flex;align-items:center;gap:12px;padding:9px 12px;width:100%;text-align:left;border-bottom:1px solid var(--line);position:relative;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.it:last-child{border-bottom:0}
+.it:active{background:var(--card2)}
+.it.sel{background:#dbeafe}
+.mini{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font-size:24px;flex:none;background-size:cover;background-position:center;position:relative}
+.it .tx{flex:1;min-width:0}.it b{display:block;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it small{color:var(--mut);font-size:12.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chk{width:28px;height:28px;border-radius:50%;border:2px solid #c3cbdb;flex:none;display:grid;place-items:center;font-size:15px;font-weight:800;color:#fff;position:relative}
+.lista .chk::before{content:"";position:absolute;inset:-12px}
+.sel .chk{background:var(--pri);border-color:var(--pri)}
+.rejilla{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.rejilla .it{flex-direction:column;border:0;border-radius:16px;background:var(--card);padding:8px 6px 10px;gap:6px;text-align:center;box-shadow:0 1px 2px rgba(20,30,60,.05)}
+.rejilla .mini{width:100%;height:auto;aspect-ratio:1;font-size:40px;border-radius:12px}
+.rejilla .it b{font-size:12.5px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.2}
+.rejilla .it small{font-size:11px}
+.rejilla .chk{position:absolute;top:10px;left:10px;background:rgba(255,255,255,.85)}
+.rejilla .sel .chk{background:var(--pri)}
+.vacio{text-align:center;color:var(--mut);padding:40px 16px}.vacio .e{font-size:48px}
+.cargando{text-align:center;color:var(--mut);padding:36px}
+.spin{display:inline-block;width:26px;height:26px;border:3px solid var(--line);border-top-color:var(--pri);border-radius:50%;animation:g .8s linear infinite;vertical-align:middle}@keyframes g{to{transform:rotate(360deg)}}
+/* barras de abajo */
+.abajo{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:rgba(255,255,255,.97);border-top:1px solid var(--line);display:flex;gap:4px;backdrop-filter:blur(8px)}
+.abajo button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:12px;font-size:12px;font-weight:600;color:var(--ink)}
+.abajo button span{font-size:22px;line-height:1}
+.abajo button:active{background:var(--card2)}
+.abajo button.peligro{color:var(--rojo)}
+.pegar{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:29;background:var(--ink);color:#fff;border-radius:16px;padding:10px 12px;display:flex;gap:8px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.pegar .tx{flex:1;font-size:14px}
+.pegar button{background:#fff;color:var(--ink);border-radius:10px;padding:8px 12px;font-weight:700}
+.pegar button.no{background:transparent;color:#cbd5e1}
+.fab{position:fixed;right:18px;bottom:calc(22px + env(safe-area-inset-bottom));z-index:28;width:58px;height:58px;border-radius:18px;background:var(--pri);color:#fff;font-size:30px;box-shadow:0 8px 20px rgba(37,99,235,.35)}
+/* hojas */
+.velo{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:60;display:flex;align-items:flex-end;justify-content:center}
+.hoja{background:var(--bg);width:100%;max-width:640px;max-height:90vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 14px calc(18px + env(safe-area-inset-bottom))}
+.hoja h3{margin:0 0 10px;font-size:19px;word-break:break-word}
+.op{display:flex;align-items:center;gap:12px;width:100%;padding:12px 10px;border-radius:12px;text-align:left;font-size:16px}
+.op:active{background:var(--card2)}.op span{font-size:22px;width:28px;text-align:center}
+.op.peligro{color:var(--rojo)}
+.in{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.btn{display:block;width:100%;background:var(--pri);color:#fff;border-radius:14px;padding:13px;font-weight:700;text-align:center}
+.btn.sec{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn.rojo{background:var(--rojo)}
+.fila{display:flex;gap:8px;margin-top:10px}.fila>*{flex:1}
+.dato{display:flex;justify-content:space-between;gap:12px;padding:8px 2px;border-bottom:1px solid var(--line);font-size:14px}.dato span{color:var(--mut)}.dato b{text-align:right;word-break:break-all;font-weight:600}
+.prog{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:70;background:var(--card);border-radius:16px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+.prog .barra{height:10px}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;z-index:90;font-size:14px;max-width:90vw;text-align:center}
+.buscador{display:flex;gap:8px;margin-bottom:10px}
+.chips{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;scrollbar-width:none}
+.chips button{flex:none;background:var(--card);border-radius:99px;padding:7px 12px;font-size:14px;font-weight:600}
+.chips button.on{background:var(--ink);color:#fff}
+.grupo{margin-bottom:12px}
+.perm{text-align:center;padding:30px 10px}.perm .e{font-size:64px}
+</style></head><body>
+<header><button class="ib" id="bAtras" hidden aria-label="Atrás">←</button><h1 id="tit">Mis Archivos</h1><button class="ib" id="bSel" aria-label="Seleccionar" hidden>☑️</button><button class="ib" id="bBuscar" aria-label="Buscar">🔍</button><button class="ib" id="bMenu" aria-label="Opciones">⋮</button></header>
+<main id="main"></main>
+<div id="abajo" class="abajo" hidden></div>
+<div id="pegar" class="pegar" hidden></div>
+<button id="fab" class="fab" hidden aria-label="Nueva carpeta">＋</button>
+<div id="prog" class="prog" hidden></div>
+<div id="velo" class="velo" hidden><div class="hoja" id="hoja"></div></div>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const X = window.Explorador || null;
+const RAIZ = '/storage/emulated/0';
+function toast(t, ms) { document.querySelectorAll('.toast').forEach(x => x.remove()); const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), ms || 2600); }
+const tam = b => { b = +b || 0; if (b < 1024) return b + ' B'; const u = ['KB', 'MB', 'GB', 'TB']; let i = -1; do { b /= 1024; i++; } while (b >= 1024 && i < 3); return (b >= 100 ? Math.round(b) : b.toFixed(1)).toString().replace('.', ',') + ' ' + u[i]; };
+const fecha = m => { if (!m) return ''; const d = new Date(+m), h = new Date(); const mismo = d.toDateString() === h.toDateString(); return mismo ? 'Hoy ' + d.toLocaleTimeString('es-ES', {hour: '2-digit', minute: '2-digit'}) : d.toLocaleDateString('es-ES', {day: 'numeric', month: 'short', year: d.getFullYear() === h.getFullYear() ? undefined : 'numeric'}); };
+const ext = n => { const k = n.lastIndexOf('.'); return k > 0 ? n.slice(k + 1).toLowerCase() : ''; };
+
+/* tipos de archivo: icono y color */
+const TIPOS = [
+  [['jpg','jpeg','png','webp','gif','bmp','heic','heif'], '🖼️', '#fce7f3', 'img'],
+  [['mp4','mkv','3gp','webm','mov','avi'], '🎬', '#ede9fe', 'vid'],
+  [['mp3','m4a','flac','ogg','opus','wav','aac','amr'], '🎵', '#dcfce7', 'aud'],
+  [['pdf'], '📕', '#fee2e2'], [['doc','docx','odt','rtf'], '📘', '#dbeafe'], [['xls','xlsx','ods','csv'], '📗', '#dcfce7'],
+  [['ppt','pptx','odp'], '📙', '#ffedd5'], [['zip','rar','7z','tar','gz'], '🗜️', '#fef3c7', 'zip'], [['apk','apks','xapk'], '🤖', '#dcfce7', 'apk'],
+  [['txt','md','log','json','xml','html'], '📄', '#f1f5f9'], [['epub','mobi'], '📚', '#fef3c7'], [['vcf'], '👤', '#e0f2fe']
+];
+function tipo(n, dir) {
+  if (dir) return {e: '📁', c: '#fef3c7', k: 'dir'};
+  const x = ext(n);
+  for (const [l, e, c, k] of TIPOS) if (l.includes(x)) return {e, c, k: k || 'doc'};
+  return {e: '📄', c: '#f1f5f9', k: 'otro'};
+}
+const conMini = it => !it.d && ['img', 'vid', 'aud', 'apk'].includes(tipo(it.n, false).k);
+
+/* ajustes */
+let CFG = {vista: 'lista', orden: 'nombre', inv: false, ocultos: false, favs: []};
+try { Object.assign(CFG, JSON.parse(localStorage.getItem('archivos_cfg') || '{}')); } catch (e) {}
+const guardarCfg = () => { try { localStorage.setItem('archivos_cfg', JSON.stringify(CFG)); } catch (e) {} };
+
+/* estado */
+let V = {vista: 'inicio'}; // inicio | carpeta{ruta} | cat{tipo} | buscar | papelera | grandes | repetidos
+const pila = [];
+let items = [], sel = new Set(), clip = null, resumenCats = {}, volumenes = [], eventoId = 0;
+
+/* ---------- navegación ---------- */
+function ir(v, sinPila) { if (!sinPila) pila.push(V); V = v; sel.clear(); pintar(); scrollTo(0, 0); }
+function atras() {
+  if (!$('#velo').hidden) { cerrarHoja(); return true; }
+  if (sel.size) { sel.clear(); pintarSel(); return true; }
+  if (V.vista === 'carpeta' && V.ruta !== V.base) { const p = V.ruta.slice(0, V.ruta.lastIndexOf('/')); V = {...V, ruta: p}; pintar(); return true; }
+  if (pila.length) { V = pila.pop(); pintar(); return true; }
+  if (V.vista !== 'inicio') { V = {vista: 'inicio'}; pintar(); return true; }
+  return false;
+}
+window.atrasApp = atras;
+$('#bAtras').onclick = atras;
+
+/* ---------- pintar ---------- */
+function pintar() {
+  const enInicio = V.vista === 'inicio';
+  $('#bAtras').hidden = enInicio;
+  $('#fab').hidden = V.vista !== 'carpeta' || !!sel.size;
+  $('#bSel').hidden = enInicio;
+  if (!X) { $('#tit').textContent = 'Mis Archivos'; $('#main').innerHTML = `<div class="perm"><div class="e">📱</div><h3>Esta app es para Android</h3><p style="color:var(--mut)">El explorador necesita la app de Android para ver los archivos del móvil.</p></div>`; return; }
+  if (!X.permiso()) return vPermiso();
+  if (enInicio) return vInicio();
+  if (V.vista === 'carpeta') return vCarpeta();
+  if (V.vista === 'cat') return vCat();
+  if (V.vista === 'buscar') return vBuscar();
+  if (V.vista === 'papelera') return vPapelera();
+  if (V.vista === 'grandes') return vGrandes();
+  if (V.vista === 'repetidos') return vRepetidos();
+}
+
+function vPermiso() {
+  $('#tit').textContent = 'Mis Archivos';
+  $('#main').innerHTML = `<div class="perm"><div class="e">📂</div><h3>Falta un permiso</h3>
+    <p style="color:var(--mut)">Para ver y ordenar los archivos de todo el móvil, Android pide activar <b>«Permitir acceso para gestionar todos los archivos»</b> para Mis Archivos.</p>
+    <button class="btn" id="bPerm" style="margin-top:16px">Dar permiso</button>
+    <p style="color:var(--mut);font-size:13px;margin-top:14px">Se abrirá Ajustes: activa el interruptor y vuelve aquí.</p></div>`;
+  $('#bPerm').onclick = () => X.pedirPermiso();
+}
+
+const CATS = [
+  ['fotos', 'Fotos', '🖼️', '#fce7f3'], ['videos', 'Vídeos', '🎬', '#ede9fe'], ['musica', 'Música', '🎵', '#dcfce7'],
+  ['documentos', 'Documentos', '📑', '#dbeafe'], ['descargas', 'Descargas', '⬇️', '#e0f2fe'], ['apks', 'APKs', '🤖', '#d1fae5'],
+  ['whatsapp', 'WhatsApp', '💬', '#dcfce7'], ['comprimidos', 'Comprimidos', '🗜️', '#fef3c7'], ['recientes', 'Recientes', '🕘', '#f1f5f9']
+];
+const ACCESOS = [['DCIM', '📷 Cámara'], ['Download', '⬇️ Descargas'], ['Documents', '📑 Documentos'], ['Pictures', '🖼️ Imágenes'], ['Music', '🎵 Música'], ['Movies', '🎬 Películas']];
+
+function vInicio() {
+  $('#tit').textContent = 'Mis Archivos';
+  try { volumenes = JSON.parse(X.raices() || '[]'); } catch (e) { volumenes = []; }
+  const R = resumenCats;
+  $('#main').innerHTML = `
+    ${volumenes.map(v => { const usado = v.total - v.libre, pct = v.total ? Math.round(100 * usado / v.total) : 0;
+      return `<div class="card"><button class="vol" data-vol="${esc(v.ruta)}"><span class="ic">${v.tipo === 'interna' ? '📱' : v.tipo === 'sd' ? '💾' : '🔌'}</span><span class="tx"><b>${esc(v.nom)}</b><small>${tam(usado)} usados de ${tam(v.total)} · libres ${tam(v.libre)}</small><div class="barra"><i style="width:${pct}%"></i></div></span><span style="color:var(--mut)">›</span></button></div>`; }).join('')}
+    <div class="cats">${CATS.map(([k, n, e, c]) => `<button class="cat" data-cat="${k}"><span class="ic" style="background:${c}">${e}</span><b>${n}</b><small>${R[k] ? R[k].n + ' · ' + tam(R[k].t) : ''}</small></button>`).join('')}</div>
+    <h2>Accesos rápidos</h2>
+    <div class="accesos">${ACCESOS.map(([d, n]) => `<button data-ir="${RAIZ}/${d}">${n}</button>`).join('')}${CFG.favs.map(f => `<button data-ir="${esc(f)}">⭐ ${esc(f.split('/').pop())}</button>`).join('')}</div>
+    <h2>Herramientas</h2>
+    <div class="herr"><button data-herr="grandes"><span class="e">🐘</span><span><b>Archivos grandes</b><small>Lo que más ocupa</small></span></button>
+      <button data-herr="repetidos"><span class="e">👯</span><span><b>Repetidos</b><small>Copias iguales</small></span></button>
+      <button data-herr="papelera"><span class="e">🗑️</span><span><b>Papelera</b><small>Recuperar lo borrado</small></span></button>
+      <button data-herr="buscar"><span class="e">🔍</span><span><b>Buscar</b><small>En todo el móvil</small></span></button></div>`;
+  if (!Object.keys(R).length) X.resumen();
+}
+
+/* carpeta */
+function ordenar(L) {
+  const f = {nombre: (a, b) => a.n.localeCompare(b.n, 'es', {numeric: true, sensitivity: 'base'}), fecha: (a, b) => (b.m || 0) - (a.m || 0), tam: (a, b) => (b.t || 0) - (a.t || 0), tipo: (a, b) => ext(a.n).localeCompare(ext(b.n)) || a.n.localeCompare(b.n, 'es')}[CFG.orden];
+  const r = L.slice().sort((a, b) => (b.d - a.d) || f(a, b));
+  return CFG.inv ? r.filter(x => x.d).reverse().concat(r.filter(x => !x.d).reverse()) : r;
+}
+function vCarpeta() {
+  if (!volumenes.length) { try { volumenes = JSON.parse(X.raices() || '[]'); } catch (e) {} }
+  const r = V.ruta, base = V.base || RAIZ;
+  const vol = volumenes.find(v => r.startsWith(v.ruta)) || {nom: 'Memoria interna', ruta: RAIZ};
+  const partes = r.slice(vol.ruta.length).split('/').filter(Boolean);
+  $('#tit').textContent = partes.length ? partes[partes.length - 1] : vol.nom;
+  let res = {}; try { res = JSON.parse(X.listar(r, CFG.ocultos)); } catch (e) {}
+  if (res.error) { $('#main').innerHTML = rutaHtml(vol, partes) + `<div class="vacio"><div class="e">🔒</div><p>${esc(res.error)}</p>${/Android\/(data|obb)/.test(r) ? '<p style="font-size:13px">Android no deja a ninguna app (sin root) entrar en las carpetas internas de otras apps.</p>' : ''}</div>`; enlazarRuta(vol, partes); return; }
+  items = ordenar(res.items || []);
+  $('#main').innerHTML = rutaHtml(vol, partes) + (items.length ? listaHtml(items) : `<div class="vacio"><div class="e">📂</div><p>Carpeta vacía</p></div>`);
+  enlazarRuta(vol, partes); enlazarLista();
+  pintarPegar();
+}
+function rutaHtml(vol, partes) {
+  return `<div class="ruta"><button data-r="${esc(vol.ruta)}">${vol.ruta === RAIZ ? '📱' : '💾'} ${esc(vol.nom)}</button>${partes.map((p, i) => `<span>›</span><button data-r="${esc(vol.ruta + '/' + partes.slice(0, i + 1).join('/'))}">${esc(p)}</button>`).join('')}</div>`;
+}
+function enlazarRuta() { document.querySelectorAll('.ruta [data-r]').forEach(b => b.onclick = () => { V = {...V, ruta: b.dataset.r}; sel.clear(); pintar(); }); setTimeout(() => { const r = $('.ruta'); if (r) r.scrollLeft = r.scrollWidth; }, 0); }
+
+function sub(it) {
+  if (it.d) return (it.c >= 0 ? it.c + (it.c === 1 ? ' elemento' : ' elementos') : '') + (it.m ? ' · ' + fecha(it.m) : '');
+  return tam(it.t) + (it.m ? ' · ' + fecha(it.m) : '') + (V.vista !== 'carpeta' && it.r ? ' · ' + it.r.slice(0, it.r.lastIndexOf('/')).replace(RAIZ, '').replace(/^\//, '') : '');
+}
+function listaHtml(L, vista) {
+  const rej = (vista || CFG.vista) === 'rejilla';
+  return `<div class="${rej ? 'rejilla' : 'lista'}">${L.map((it, i) => { const tp = tipo(it.n, it.d), s = sel.has(it.r);
+    return `<button class="it${s ? ' sel' : ''}" data-i="${i}">${rej ? '<span class="chk">' + (s ? '✓' : '') + '</span>' : ''}<span class="mini" style="background-color:${tp.c}"${conMini(it) ? ` data-mini="${esc(it.r)}"` : ''}>${MINIS[it.r] ? '' : tp.e}</span><span class="tx"><b>${esc(it.n)}</b><small>${esc(sub(it))}</small></span>${rej ? '' : '<span class="chk" role="checkbox" aria-label="Seleccionar">' + (s ? '✓' : '') + '</span>'}</button>`; }).join('')}</div>`;
+}
+
+/* miniaturas: se piden al verse en pantalla */
+let ultLargo = 0;
+const MINIS = {}; let obs = null, nMini = 0; const pendMini = {};
+window.arMini = (id, url) => { const r = pendMini[id]; delete pendMini[id]; if (!r) return; MINIS[r] = url || 'no'; document.querySelectorAll('[data-mini]').forEach(el => { if (el.dataset.mini === r) ponerMini(el, MINIS[r]); }); };
+function ponerMini(el, url) { if (url && url !== 'no') { el.style.backgroundImage = `url("${url}")`; el.textContent = ''; } }
+function enlazarLista() {
+  if (obs) obs.disconnect();
+  obs = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return; const el = e.target, r = el.dataset.mini; obs.unobserve(el);
+    if (MINIS[r]) return ponerMini(el, MINIS[r]);
+    const id = 'm' + (++nMini); pendMini[id] = r; X.miniatura(r, id, CFG.vista === 'rejilla' || V.tipo === 'fotos' ? 240 : 120);
+  }), {rootMargin: '300px'});
+  document.querySelectorAll('[data-mini]').forEach(el => { if (MINIS[el.dataset.mini]) ponerMini(el, MINIS[el.dataset.mini]); else obs.observe(el); });
+  // toque y pulsación larga
+  /* pulsación larga: con el dedo (touch), con el «menú contextual» que lanza Android al mantener pulsado, o tocando el icono */
+  document.querySelectorAll('.it[data-i]').forEach(b => {
+    let t = null, largo = false, x0 = 0, y0 = 0;
+    const marcar = () => { if (largo) return; largo = true; clearTimeout(t); ultLargo = Date.now(); alternar(+b.dataset.i); if (navigator.vibrate) navigator.vibrate(25); };
+    b.addEventListener('touchstart', e => { largo = false; const p = e.touches[0]; x0 = p.clientX; y0 = p.clientY; clearTimeout(t); t = setTimeout(marcar, 420); }, {passive: true});
+    b.addEventListener('touchmove', e => { const p = e.touches[0]; if (Math.abs(p.clientX - x0) > 12 || Math.abs(p.clientY - y0) > 12) clearTimeout(t); }, {passive: true});
+    b.addEventListener('touchend', () => clearTimeout(t));
+    b.addEventListener('touchcancel', () => clearTimeout(t));
+    b.addEventListener('mousedown', () => { largo = false; clearTimeout(t); t = setTimeout(marcar, 450); });
+    b.addEventListener('mouseup', () => clearTimeout(t));
+    b.addEventListener('contextmenu', e => { e.preventDefault(); marcar(); });
+    b.addEventListener('click', e => {
+      if (largo || Date.now() - ultLargo < 500) { largo = false; return; } /* el «clic» que llega al soltar tras una pulsación larga no cuenta */
+      if (sel.size || e.target.closest('.mini,.chk')) alternar(+b.dataset.i); else tocar(items[+b.dataset.i]);
+    });
+  });
+}
+function alternar(i) { const it = items[i]; if (!it) return; if (sel.has(it.r)) sel.delete(it.r); else sel.add(it.r); pintarSel(); }
+function pintarSel() {
+  // repinta solo la lista (sin recargar la carpeta)
+  const cont = $('.lista,.rejilla');
+  if (cont) { const h = document.createElement('div'); h.innerHTML = listaHtml(items); cont.replaceWith(h.firstElementChild); enlazarLista(); }
+  $('#fab').hidden = V.vista !== 'carpeta' || !!sel.size;
+  $('#tit').textContent = sel.size ? sel.size + ' seleccionado' + (sel.size === 1 ? '' : 's') : $('#tit').dataset.t || $('#tit').textContent;
+  barraAcciones(); pintarPegar();
+}
+function tocar(it) {
+  if (!it) return;
+  if (it.d) { if (V.vista === 'carpeta') { V = {...V, ruta: it.r}; pintar(); scrollTo(0, 0); } else ir({vista: 'carpeta', ruta: it.r, base: RAIZ}); return; }
+  if (tipo(it.n).k === 'zip' && ext(it.n) === 'zip') return hojaZip(it);
+  if (V.vista === 'papelera') return hojaPapelera(it);
+  const err = X.abrir(it.r); if (err) toast(err);
+}
+
+/* barra de acciones al seleccionar */
+function barraAcciones() {
+  const b = $('#abajo');
+  if (!sel.size) { b.hidden = true; if (V.vista === 'carpeta') $('#tit').textContent = (V.ruta.split('/').pop() || 'Memoria interna'); return; }
+  b.hidden = false;
+  if (V.vista === 'papelera') {
+    b.innerHTML = `<button data-ac="restaurar"><span>♻️</span>Recuperar</button><button data-ac="todo"><span>☑️</span>Todo</button><button class="peligro" data-ac="borrarYa"><span>🗑️</span>Borrar ya</button>`;
+  } else {
+    b.innerHTML = `<button data-ac="copiar"><span>📋</span>Copiar</button><button data-ac="mover"><span>✂️</span>Mover</button><button data-ac="compartir"><span>📤</span>Compartir</button><button class="peligro" data-ac="borrar"><span>🗑️</span>Borrar</button><button data-ac="mas"><span>⋯</span>Más</button>`;
+  }
+  b.querySelectorAll('[data-ac]').forEach(x => x.onclick = () => accion(x.dataset.ac));
+}
+const selL = () => [...sel];
+function accion(a) {
+  const L = selL();
+  if (a === 'todo') { items.forEach(i => sel.add(i.r)); return pintarSel(); }
+  if (a === 'copiar' || a === 'mover') { clip = {modo: a, rutas: L}; sel.clear(); toast(a === 'copiar' ? '📋 Ve a la carpeta de destino y pulsa «Pegar aquí»' : '✂️ Ve a la carpeta de destino y pulsa «Mover aquí»', 3500); if (V.vista !== 'carpeta') ir({vista: 'carpeta', ruta: RAIZ, base: RAIZ}); else pintarSel(); return; }
+  if (a === 'compartir') { const e = X.compartir(JSON.stringify(L)); if (e) toast(e); return; }
+  if (a === 'borrar') return hoja(`<h3>¿Borrar ${L.length === 1 ? '«' + esc(L[0].split('/').pop()) + '»' : L.length + ' elementos'}?</h3>
+      <button class="op" data-h="pap"><span>🗑️</span>Mover a la papelera (se puede recuperar)</button><button class="op peligro" data-h="ya"><span>⚠️</span>Borrar para siempre</button><button class="btn sec" data-cerrar style="margin-top:8px">Cancelar</button>`,
+      {pap: () => { cerrarHoja(); tarea(() => X.borrar(JSON.stringify(L), true)); }, ya: () => { if (confirm('No se podrá recuperar. ¿Seguro?')) { cerrarHoja(); tarea(() => X.borrar(JSON.stringify(L), false)); } }});
+  if (a === 'restaurar') return tarea(() => X.papeleraRestaurar(JSON.stringify(L)));
+  if (a === 'borrarYa') { if (confirm('¿Borrar para siempre ' + L.length + ' elemento(s)?')) tarea(() => X.borrar(JSON.stringify(L), false)); return; }
+  if (a === 'mas') {
+    const uno = L.length === 1 ? items.find(i => i.r === L[0]) : null;
+    const dirUno = uno && uno.d;
+    hoja(`<h3>${L.length === 1 ? esc(L[0].split('/').pop()) : L.length + ' elementos'}</h3>
+      ${uno ? '<button class="op" data-h="ren"><span>✏️</span>Renombrar</button>' : ''}
+      <button class="op" data-h="zip"><span>🗜️</span>Comprimir en ZIP</button>
+      ${uno && !uno.d ? '<button class="op" data-h="abrir"><span>↗️</span>Abrir con…</button>' : ''}
+      ${dirUno ? `<button class="op" data-h="fav"><span>⭐</span>${CFG.favs.includes(uno.r) ? 'Quitar de favoritos' : 'Añadir a favoritos'}</button>` : ''}
+      ${V.vista !== 'carpeta' && uno ? '<button class="op" data-h="ver"><span>📂</span>Ver en su carpeta</button>' : ''}
+      <button class="op" data-h="info"><span>ℹ️</span>Detalles</button>
+      <button class="op" data-h="todo"><span>☑️</span>Seleccionar todo</button>
+      <button class="btn sec" data-cerrar style="margin-top:8px">Cerrar</button>`, {
+      ren: () => renombrar(uno), zip: () => comprimir(L), abrir: () => { cerrarHoja(); const e = X.abrir(uno.r); if (e) toast(e); },
+      fav: () => { const k = CFG.favs.indexOf(uno.r); if (k >= 0) CFG.favs.splice(k, 1); else CFG.favs.push(uno.r); guardarCfg(); cerrarHoja(); toast(k >= 0 ? 'Quitado de favoritos' : '⭐ En favoritos (salen en la portada)'); },
+      ver: () => { cerrarHoja(); const p = uno.r.slice(0, uno.r.lastIndexOf('/')); ir({vista: 'carpeta', ruta: p, base: RAIZ}); },
+      info: () => detalles(L), todo: () => { cerrarHoja(); accion('todo'); }});
+  }
+}
+function renombrar(it) {
+  hoja(`<h3>Renombrar</h3><input class="in" id="hRen" value="${esc(it.n)}"><div class="fila"><button class="btn sec" data-cerrar>Cancelar</button><button class="btn" data-h="ok">Guardar</button></div>`, {ok: () => {
+    const n = $('#hRen').value.trim(); if (!n || n === it.n) return cerrarHoja();
+    const e = X.renombrar(it.r, n); if (e) return toast(e);
+    cerrarHoja(); sel.clear(); toast('✏️ Renombrado'); pintar(); }});
+  const i = $('#hRen'); i.focus(); const k = it.d ? it.n.length : (it.n.lastIndexOf('.') > 0 ? it.n.lastIndexOf('.') : it.n.length); i.setSelectionRange(0, k);
+}
+function comprimir(L) {
+  const dentro = V.vista === 'carpeta' ? V.ruta : L[0].slice(0, L[0].lastIndexOf('/'));
+  const def = (L.length === 1 ? L[0].split('/').pop().replace(/\.[^.]+$/, '') : 'Archivos') + '.zip';
+  hoja(`<h3>Comprimir en ZIP</h3><input class="in" id="hZip" value="${esc(def)}"><p style="color:var(--mut);font-size:13px">Se guarda en ${esc(dentro.replace(RAIZ, 'Memoria interna'))}</p><div class="fila"><button class="btn sec" data-cerrar>Cancelar</button><button class="btn" data-h="ok">Comprimir</button></div>`, {ok: () => {
+    let n = $('#hZip').value.trim() || def; if (!/\.zip$/i.test(n)) n += '.zip';
+    cerrarHoja(); tarea(() => X.comprimir(JSON.stringify(L), dentro + '/' + n)); }});
+}
+function hojaZip(it) {
+  const dentro = it.r.slice(0, it.r.lastIndexOf('/')), nom = it.n.replace(/\.zip$/i, '');
+  hoja(`<h3>🗜️ ${esc(it.n)}</h3><p style="color:var(--mut);margin-top:0">${tam(it.t)}</p>
+    <button class="op" data-h="aqui"><span>📂</span>Descomprimir en «${esc(nom)}»</button><button class="op" data-h="abrir"><span>↗️</span>Abrir con otra app</button><button class="btn sec" data-cerrar style="margin-top:8px">Cancelar</button>`,
+    {aqui: () => { cerrarHoja(); tarea(() => X.descomprimir(it.r, dentro + '/' + nom)); }, abrir: () => { cerrarHoja(); const e = X.abrir(it.r); if (e) toast(e); }});
+}
+let tamId = 0;
+function detalles(L) {
+  const uno = L.length === 1 ? (items.find(i => i.r === L[0]) || {r: L[0], n: L[0].split('/').pop()}) : null;
+  const id = 't' + (++tamId);
+  hoja(`<h3>ℹ️ Detalles</h3>${uno ? `<div class="dato"><span>Nombre</span><b>${esc(uno.n)}</b></div><div class="dato"><span>Dónde</span><b>${esc(uno.r.slice(0, uno.r.lastIndexOf('/')).replace(RAIZ, 'Memoria interna'))}</b></div>${uno.m ? `<div class="dato"><span>Modificado</span><b>${new Date(+uno.m).toLocaleString('es-ES')}</b></div>` : ''}` : `<div class="dato"><span>Elementos</span><b>${L.length}</b></div>`}
+    <div class="dato"><span>Tamaño</span><b id="dTam">${uno && !uno.d ? tam(uno.t) : '<span class="spin" style="width:16px;height:16px"></span> calculando…'}</b></div><button class="btn sec" data-cerrar style="margin-top:12px">Cerrar</button>`);
+  if (!uno || uno.d) {
+    let tot = [0, 0, 0], quedan = L.length;
+    window.arTam = (i, b, f, c) => { if (!i.startsWith(id)) return; tot[0] += b; tot[1] += f; tot[2] += c; if (--quedan === 0 && $('#dTam')) $('#dTam').textContent = tam(tot[0]) + ' · ' + tot[1] + ' archivos' + (tot[2] > 1 ? ' · ' + (tot[2] - (uno ? 1 : 0)) + ' carpetas' : ''); };
+    L.forEach((r, k) => X.tamCarpeta(r, id + '_' + k));
+  }
+}
+
+/* pegar (copiar/mover) */
+function pintarPegar() {
+  const p = $('#pegar');
+  if (!clip || V.vista !== 'carpeta' || sel.size) { p.hidden = true; return; }
+  p.hidden = false; $('#fab').hidden = true;
+  p.innerHTML = `<span class="tx">${clip.modo === 'copiar' ? '📋 Copiar' : '✂️ Mover'} ${clip.rutas.length} elemento${clip.rutas.length === 1 ? '' : 's'}</span><button class="no" id="pNo">Cancelar</button><button id="pSi">${clip.modo === 'copiar' ? 'Pegar aquí' : 'Mover aquí'}</button>`;
+  $('#pNo').onclick = () => { clip = null; pintarPegar(); $('#fab').hidden = V.vista !== 'carpeta'; };
+  $('#pSi').onclick = () => { const c = clip; clip = null; pintarPegar(); tarea(() => X.copiar(JSON.stringify(c.rutas), V.ruta, c.modo === 'mover')); };
+}
+
+/* tareas largas con barra de progreso */
+let enTarea = false;
+function tarea(f) { enTarea = true; sel.clear(); barraAcciones(); const p = $('#prog'); p.hidden = false; p.innerHTML = `<b>Un momento…</b><div class="barra"><i style="width:2%"></i></div>`; f(); }
+window.arEvento = ev => {
+  if (ev.tipo === 'progreso') {
+    const p = $('#prog'); if (!enTarea && ev.que !== 'Buscando repetidos') return;
+    if (ev.que === 'Buscando repetidos') { const c = $('#repProg'); if (c) c.textContent = 'Comparando… ' + Math.floor(100 * ev.hecho / Math.max(1, ev.total)) + ' %'; return; }
+    p.hidden = false; const pct = ev.total ? Math.min(100, 100 * ev.hecho / ev.total) : 0;
+    const esBytes = ev.que !== 'Borrando';
+    p.innerHTML = `<div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(ev.que)}…</b><span style="color:var(--mut);font-size:13px">${esBytes ? tam(ev.hecho) + ' de ' + tam(ev.total) : ev.hecho + ' de ' + ev.total}</span></div>
+      <div style="font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(ev.nombre)}</div><div class="barra"><i style="width:${pct}%"></i></div><button class="btn sec" id="pCanc" style="margin-top:8px;padding:8px">Cancelar</button>`;
+    $('#pCanc').onclick = () => X.cancelar();
+  } else if (ev.tipo === 'fin') {
+    enTarea = false; $('#prog').hidden = true;
+    toast((ev.estado === 'error' ? '⚠️ ' : ev.estado === 'cancelado' ? '⏹ ' : '✅ ') + (ev.texto || ''), ev.estado === 'error' ? 7000 : 3200);
+    resumenCats = {};
+    /* lo que había guardado de antes (categorías, búsquedas…) ya no vale: se vuelve a leer */
+    const viejo = v => { if (v && v.vista !== 'carpeta' && v.vista !== 'inicio' && v.vista !== 'papelera') { v.cargado = false; v.lista = null; v.grupos = null; } };
+    pila.forEach(viejo); viejo(V);
+    for (const k in MINIS) if (MINIS[k] === 'no') delete MINIS[k];
+    pintar();
+  } else if (ev.tipo === 'resumen') { delete ev.tipo; resumenCats = ev; if (V.vista === 'inicio') vInicio(); }
+  else if ((ev.tipo === 'categoria' || ev.tipo === 'busqueda') && ev.id === 'e' + eventoId) {
+    items = ev.tipo === 'categoria' ? ev.items : ordenar(ev.items); V.cargado = true; V.lista = items; pintarResultados();
+  } else if (ev.tipo === 'grandes' && V.vista === 'grandes') { items = ev.items; V.cargado = true; V.lista = items; pintarResultados(); }
+  else if (ev.tipo === 'duplicados' && V.vista === 'repetidos') { V.grupos = ev.grupos; V.cargado = true; vRepetidos(); }
+};
+
+/* categorías, búsqueda, grandes */
+let filtroCat = '';
+function vCat() {
+  const c = CATS.find(x => x[0] === V.tipo) || ['', 'Archivos'];
+  $('#tit').textContent = c[1];
+  if (!V.cargado) { $('#main').innerHTML = `<div class="cargando"><span class="spin"></span><p>Buscando ${c[1].toLowerCase()}…</p></div>`; eventoId++; X.categoria(V.tipo, 'e' + eventoId); return; }
+  items = V.lista; pintarResultados();
+}
+function pintarResultados() {
+  const L = items;
+  let h = '';
+  if (V.vista === 'grandes') h += `<div class="chips">${[10, 50, 100, 500].map(m => `<button data-mb="${m}" class="${(V.mb || 50) === m ? 'on' : ''}">+${m} MB</button>`).join('')}</div>${L.length ? `<p style="color:var(--mut);font-size:14px;margin:0 4px 10px">${L.length} archivos · ${tam(L.reduce((s, x) => s + (x.t || 0), 0))}. Mantén pulsado para elegir y borrar.</p>` : ''}`;
+  if (V.vista === 'buscar') h = `<div class="buscador"><input class="in" id="qB" type="search" placeholder="Nombre del archivo o carpeta…" value="${esc(V.q || '')}"><button class="btn" id="qGo" style="width:auto;padding:0 18px">Buscar</button></div>` + (V.q && V.cargado ? `<p style="color:var(--mut);font-size:14px;margin:0 4px 10px">${L.length >= 500 ? 'Más de 500' : L.length} resultado${L.length === 1 ? '' : 's'}</p>` : '');
+  const vista = V.vista === 'cat' && ['fotos', 'videos'].includes(V.tipo) ? 'rejilla' : null;
+  h += L.length ? listaHtml(L, vista) : (V.vista === 'buscar' && !V.q ? '' : `<div class="vacio"><div class="e">🔎</div><p>No hay nada aquí.</p></div>`);
+  $('#main').innerHTML = h; enlazarLista();
+  document.querySelectorAll('[data-mb]').forEach(b => b.onclick = () => { V.mb = +b.dataset.mb; V.cargado = false; vGrandes(); });
+  if ($('#qGo')) { const go = () => { V.q = $('#qB').value.trim(); if (!V.q) return; V.cargado = false; vBuscar(); }; $('#qGo').onclick = go; $('#qB').onkeydown = e => { if (e.key === 'Enter') go(); }; if (!V.q) $('#qB').focus(); }
+}
+function vBuscar() {
+  $('#tit').textContent = 'Buscar';
+  if (V.q && !V.cargado) { $('#main').innerHTML = `<div class="buscador"><input class="in" id="qB" type="search" value="${esc(V.q)}"><button class="btn" id="qGo" style="width:auto;padding:0 18px">Buscar</button></div><div class="cargando"><span class="spin"></span><p>Buscando «${esc(V.q)}» en todo el móvil…</p></div>`; eventoId++; X.buscar(V.dentro || RAIZ, V.q, 'e' + eventoId); return; }
+  items = V.lista || []; pintarResultados();
+}
+function vGrandes() {
+  $('#tit').textContent = 'Archivos grandes';
+  if (!V.cargado) { $('#main'). innerHTML = `<div class="cargando"><span class="spin"></span><p>Mirando qué ocupa más (puede tardar un poco)…</p></div>`; X.grandes(V.mb || 50); return; }
+  items = V.lista; pintarResultados();
+}
+function vRepetidos() {
+  $('#tit').textContent = 'Repetidos';
+  if (!V.cargado) { $('#main').innerHTML = `<div class="cargando"><span class="spin"></span><p>Comparando archivos (puede tardar un par de minutos)…</p><p id="repProg" style="font-size:13px"></p></div>`; X.duplicados(); return; }
+  const G = V.grupos || [];
+  const sobra = G.reduce((s, g) => s + g.t * (g.items.length - 1), 0);
+  items = G.flatMap(g => g.items);
+  $('#main').innerHTML = G.length ? `<p style="color:var(--mut);font-size:14px;margin:0 4px 10px">${G.length} grupos de archivos iguales. Podrías liberar ${tam(sobra)}. Mantén pulsada la copia que sobra y bórrala.</p>` +
+    G.map(g => `<div class="grupo">${listaHtml(g.items)}</div>`).join('') : `<div class="vacio"><div class="e">👍</div><p>No hay archivos repetidos.</p></div>`;
+  // los índices de cada grupo apuntan a «items» (en orden)
+  let k = 0; document.querySelectorAll('.it[data-i]').forEach(b => b.dataset.i = k++);
+  enlazarLista();
+}
+function vPapelera() {
+  $('#tit').textContent = 'Papelera';
+  try { items = JSON.parse(X.papeleraLista() || '[]').sort((a, b) => b.borrado - a.borrado); } catch (e) { items = []; }
+  $('#main').innerHTML = items.length ? `<div style="display:flex;gap:8px;align-items:center;margin:0 4px 10px"><p style="flex:1;color:var(--mut);font-size:14px;margin:0">${items.length} elemento${items.length === 1 ? '' : 's'} · ${tam(items.reduce((s, x) => s + (x.t || 0), 0))}. Toca para recuperar.</p><button class="btn sec" id="pVac" style="width:auto;padding:8px 12px;color:var(--rojo)">Vaciar</button></div>` + listaHtml(items)
+    : `<div class="vacio"><div class="e">🗑️</div><p>La papelera está vacía.</p></div>`;
+  enlazarLista();
+  if ($('#pVac')) $('#pVac').onclick = () => { if (confirm('¿Vaciar la papelera? No se podrá recuperar nada.')) tarea(() => X.papeleraVaciar()); };
+}
+function hojaPapelera(it) {
+  hoja(`<h3>${esc(it.n)}</h3><p style="color:var(--mut);margin-top:0">Estaba en ${esc((it.origen || '').slice(0, (it.origen || '').lastIndexOf('/')).replace(RAIZ, 'Memoria interna') || '—')}<br>Borrado ${fecha(it.borrado)}</p>
+    <button class="op" data-h="rec"><span>♻️</span>Recuperar a su sitio</button><button class="op peligro" data-h="ya"><span>⚠️</span>Borrar para siempre</button><button class="btn sec" data-cerrar style="margin-top:8px">Cerrar</button>`,
+    {rec: () => { cerrarHoja(); tarea(() => X.papeleraRestaurar(JSON.stringify([it.r]))); }, ya: () => { if (confirm('¿Borrar para siempre?')) { cerrarHoja(); tarea(() => X.borrar(JSON.stringify([it.r]), false)); } }});
+}
+
+/* hojas */
+function hoja(html, acc) {
+  $('#hoja').innerHTML = html; $('#velo').hidden = false;
+  $('#hoja').querySelectorAll('[data-h]').forEach(b => b.onclick = () => acc[b.dataset.h] && acc[b.dataset.h]());
+  $('#hoja').querySelectorAll('[data-cerrar]').forEach(b => b.onclick = cerrarHoja);
+}
+function cerrarHoja() { $('#velo').hidden = true; }
+$('#velo').addEventListener('click', e => { if (e.target.id === 'velo') cerrarHoja(); });
+
+/* menú ⋮ */
+$('#bMenu').onclick = () => {
+  const O = (k, t) => `<button class="op" data-h="o_${k}"><span>${CFG.orden === k ? (CFG.inv ? '⬆️' : '⬇️') : '・'}</span>${t}</button>`;
+  hoja(`<h3>Opciones</h3>
+    <button class="op" data-h="vista"><span>${CFG.vista === 'lista' ? '🔲' : '📃'}</span>Ver en ${CFG.vista === 'lista' ? 'cuadrícula' : 'lista'}</button>
+    <button class="op" data-h="ocultos"><span>${CFG.ocultos ? '🙈' : '👁️'}</span>${CFG.ocultos ? 'Esconder' : 'Enseñar'} archivos ocultos</button>
+    ${items.length && V.vista !== 'inicio' ? '<button class="op" data-h="selec"><span>☑️</span>Seleccionar archivos</button>' : ''}
+    ${V.vista === 'carpeta' ? '<button class="op" data-h="nueva"><span>📁</span>Nueva carpeta aquí</button><button class="op" data-h="buscarAqui"><span>🔍</span>Buscar en esta carpeta</button>' : ''}
+    <h2>Ordenar por</h2>${O('nombre', 'Nombre')}${O('fecha', 'Fecha')}${O('tam', 'Tamaño')}${O('tipo', 'Tipo')}
+    <button class="btn sec" data-cerrar style="margin-top:8px">Cerrar</button>`, {
+    vista: () => { CFG.vista = CFG.vista === 'lista' ? 'rejilla' : 'lista'; guardarCfg(); cerrarHoja(); pintar(); },
+    ocultos: () => { CFG.ocultos = !CFG.ocultos; guardarCfg(); cerrarHoja(); pintar(); },
+    selec: () => { cerrarHoja(); if (items[0]) { sel.add(items[0].r); pintarSel(); toast('Toca los archivos que quieras elegir'); } },
+    nueva: () => nuevaCarpeta(), buscarAqui: () => { cerrarHoja(); ir({vista: 'buscar', dentro: V.ruta}); },
+    o_nombre: () => ord('nombre'), o_fecha: () => ord('fecha'), o_tam: () => ord('tam'), o_tipo: () => ord('tipo')});
+};
+function ord(k) { if (CFG.orden === k) CFG.inv = !CFG.inv; else { CFG.orden = k; CFG.inv = false; } guardarCfg(); cerrarHoja(); if (V.vista === 'carpeta') pintar(); else { items = ordenar(items); pintarResultados(); } }
+function nuevaCarpeta() {
+  hoja(`<h3>📁 Nueva carpeta</h3><input class="in" id="hNC" placeholder="Nombre"><div class="fila"><button class="btn sec" data-cerrar>Cancelar</button><button class="btn" data-h="ok">Crear</button></div>`, {ok: () => {
+    const n = $('#hNC').value.trim(); if (!n) return; const e = X.crearCarpeta(V.ruta, n); if (e) return toast(e); cerrarHoja(); toast('📁 Carpeta creada'); pintar(); }});
+  $('#hNC').focus();
+}
+$('#fab').onclick = nuevaCarpeta;
+$('#bSel').onclick = () => { if (sel.size) { sel.clear(); pintarSel(); return; } if (!items.length) return; sel.add(items[0].r); pintarSel(); toast('Toca los círculos de los que quieras elegir'); };
+$('#bBuscar').onclick = () => ir({vista: 'buscar', dentro: V.vista === 'carpeta' ? V.ruta : RAIZ});
+
+/* portada: clics */
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-vol],[data-cat],[data-ir],[data-herr]'); if (!b || V.vista !== 'inicio') return;
+  if (b.dataset.vol) ir({vista: 'carpeta', ruta: b.dataset.vol, base: b.dataset.vol});
+  else if (b.dataset.cat) ir({vista: 'cat', tipo: b.dataset.cat});
+  else if (b.dataset.ir) { if (X.existe(b.dataset.ir)) ir({vista: 'carpeta', ruta: b.dataset.ir, base: RAIZ}); else toast('Esa carpeta no existe'); }
+  else if (b.dataset.herr === 'grandes') ir({vista: 'grandes', mb: 50});
+  else if (b.dataset.herr === 'repetidos') ir({vista: 'repetidos'});
+  else if (b.dataset.herr === 'papelera') ir({vista: 'papelera'});
+  else if (b.dataset.herr === 'buscar') ir({vista: 'buscar', dentro: RAIZ});
+});
+
+/* al volver de Ajustes (permiso) o de otra app, refrescar */
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !enTarea && !sel.size && $('#velo').hidden) { if (V.vista === 'carpeta' || V.vista === 'inicio' || V.vista === 'papelera') pintar(); } });
+pintar();
+</script>
+</body></html>

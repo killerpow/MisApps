@@ -1,0 +1,1 @@
+{"name": "Mi Tele", "short_name": "Mi Tele", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#ffffff", "theme_color": "#07070c", "icons": [{"src": "icono-ios.png", "sizes": "192x192", "type": "image/png", "purpose": "any"}]}

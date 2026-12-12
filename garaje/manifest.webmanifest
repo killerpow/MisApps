@@ -1,0 +1,1 @@
+{"name": "Mi Garaje", "short_name": "Mi Garaje", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#ffffff", "theme_color": "#1e3a8a", "icons": [{"src": "icono-ios.png", "sizes": "192x192", "type": "image/png", "purpose": "any"}]}

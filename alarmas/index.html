@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="es"><head>
+<link rel="apple-touch-icon" href="icono-ios.png"><link rel="icon" href="icono-ios.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Mi Despertador"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#0b1220">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mi Despertador</title>
+<style>
+/* VOICE tranquilo, de mesilla de noche. IDEA: la hora grande, como un radiodespertador. PICTURE: cifras enormes en ámbar sobre azul noche.
+   COLOUR azul noche + ámbar. TYPE system-ui, cifras tabulares. LAYOUT lista de alarmas con interruptor, botón + abajo. */
+:root{--bg:#0b1220;--card:#131c2e;--card2:#1a2540;--ink:#e8eefc;--mut:#8b98b8;--line:#24304d;--amb:#fbbf24;--amb2:#3a2f12;--ok:#34d399;--bad:#f87171;color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}[hidden]{display:none!important}
+header{padding:calc(18px + env(safe-area-inset-top)) 18px 6px;max-width:680px;margin:0 auto}
+header h1{margin:0;font-size:15px;font-weight:700;color:var(--mut);letter-spacing:.06em;text-transform:uppercase}
+.prox{font-size:22px;font-weight:700;margin-top:4px}.prox small{display:block;font-size:14px;color:var(--mut);font-weight:500}
+main{max-width:680px;margin:0 auto;padding:8px 12px 20px}
+.al{background:var(--card);border-radius:22px;padding:14px 16px;margin-bottom:10px;display:flex;align-items:center;gap:12px;cursor:pointer;border:1px solid var(--line)}
+.al.off{opacity:.5}
+.al .h{font-size:46px;font-weight:300;font-variant-numeric:tabular-nums;line-height:1;letter-spacing:-1px}
+.al .tx{flex:1}.al .tx b{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.al .tx small{color:var(--mut);font-size:13px;display:block}
+.al .d{display:flex;gap:3px;margin-top:5px}.al .d i{font-style:normal;font-size:11px;font-weight:700;width:18px;text-align:center;color:var(--line)}.al .d i.on{color:var(--amb)}
+.tg{width:54px;height:32px;border-radius:99px;background:var(--line);border:0;position:relative;flex:none}
+.tg::after{content:'';position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#cbd5e1;transition:.2s}
+.tg.on{background:var(--amb)}.tg.on::after{left:25px;background:#1f1500}
+.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(22px + env(safe-area-inset-bottom));width:66px;height:66px;border-radius:50%;border:0;background:var(--amb);color:#1f1500;font-size:36px;box-shadow:0 8px 24px rgba(251,191,36,.3);z-index:5}
+.aviso{background:#3b1d1d;border:1px solid #7f1d1d;border-radius:16px;padding:12px 14px;margin-bottom:12px;font-size:14px}
+.aviso b{display:block;margin-bottom:6px}.aviso button{margin:6px 6px 0 0}
+.btn{background:var(--amb);color:#1f1500;border:0;border-radius:14px;padding:11px 16px;font-weight:700;min-height:44px}
+.btn.sec{background:var(--card2);color:var(--ink)}.btn.bad{background:#3b1d1d;color:var(--bad)}.btn.full{width:100%}.btn.peq{min-height:36px;padding:6px 12px;font-size:14px}
+.empty{text-align:center;color:var(--mut);padding:50px 20px}.empty b{display:block;font-size:60px}
+/* editor */
+.ov{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
+.sh{background:var(--card);width:100%;max-width:640px;max-height:94vh;overflow:auto;border-radius:24px 24px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
+.sh h2{margin:0 0 6px;font-size:20px}
+.hora{display:flex;justify-content:center;margin:6px 0 10px}
+.hora input{background:var(--bg);border:1px solid var(--line);border-radius:18px;font-size:56px;font-weight:300;padding:4px 14px;text-align:center;font-variant-numeric:tabular-nums;color-scheme:dark;width:auto}
+.dias{display:flex;gap:6px;justify-content:space-between;margin-bottom:8px}
+.dias button{flex:1;aspect-ratio:1;max-width:46px;border-radius:50%;border:1px solid var(--line);background:var(--bg);font-weight:700}
+.dias button.on{background:var(--amb);color:#1f1500;border-color:var(--amb)}
+.rap{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.rap button{border:1px solid var(--line);background:none;border-radius:99px;padding:5px 11px;font-size:13px;color:var(--mut)}
+.f{margin-bottom:12px}.f label,.lb{display:block;font-size:13px;font-weight:700;color:var(--mut);margin-bottom:5px}
+.f input,.f select{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:11px 12px;font-size:16px}
+.tipos{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}
+.tipos button{border:1px solid var(--line);background:var(--bg);border-radius:14px;padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;font-weight:600}
+.tipos button b{font-size:24px;line-height:1}.tipos button.on{border-color:var(--amb);background:var(--amb2);color:var(--amb)}
+.caja{background:var(--bg);border-radius:14px;padding:12px;margin-bottom:12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0}
+.row+.row{border-top:1px solid var(--line)}
+input[type=range]{width:100%;accent-color:var(--amb)}
+.lst{max-height:320px;overflow:auto;margin-top:8px;overscroll-behavior:contain}
+.lst button{display:flex;width:100%;align-items:center;gap:10px;background:none;border:0;border-bottom:1px solid var(--line);padding:9px 4px;text-align:left}
+.lst button img{width:28px;height:28px;border-radius:6px;object-fit:cover;background:#fff}
+.lst button.on{color:var(--amb);font-weight:700}
+.sel{display:flex;align-items:center;gap:8px;background:var(--amb2);color:var(--amb);border-radius:12px;padding:9px 12px;font-weight:600;font-size:14px;margin-top:8px}
+.favs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.fav{display:inline-flex;align-items:center;background:var(--card2);border-radius:99px;overflow:hidden}
+.fav button{background:none;border:0;padding:8px 4px 8px 12px;font-size:14px;font-weight:600;max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fav button.x{padding:8px 10px 8px 4px;color:var(--mut);font-size:12px}
+.note{font-size:13px;color:var(--mut);margin:6px 2px}
+.toast{position:fixed;left:50%;bottom:calc(110px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#f8fafc;color:#0b1220;padding:10px 16px;border-radius:12px;z-index:40;font-size:14px;font-weight:600;max-width:90vw;text-align:center}
+</style></head><body>
+<header><h1>⏰ Mi Despertador</h1><div class="prox" id="prox"></div></header>
+<main id="main"></main>
+<button class="fab" id="fab" aria-label="Nueva alarma">+</button>
+<script>
+(()=>{
+const $=s=>document.querySelector(s),main=$('#main'),K='midespertador';
+const D=window.Despertador||null,A=window.AndroidApp||null;
+let S;try{S=JSON.parse(localStorage.getItem(K))||{}}catch(e){S={}}
+S.al=S.al||[];S.radios=S.radios||[];
+/* Favoritas: lo que más usas (emisoras, apps y enlaces de Spotify), ordenado por usos */
+S.fav=S.fav||{radio:S.radios.map(r=>({nom:r.nom,url:r.url,n:1})),app:[],spotify:[]};
+function usar(tipo,obj,clave){const L=S.fav[tipo]=S.fav[tipo]||[];const x=L.find(o=>o[clave]===obj[clave]);if(x){x.n=(x.n||0)+1;Object.assign(x,obj,{n:x.n})}else L.push(Object.assign({n:1},obj));L.sort((a,b)=>(b.fijo?1:0)-(a.fijo?1:0)||b.n-a.n);S.fav[tipo]=L.slice(0,10)}
+function favHtml(tipo,ico){const L=S.fav[tipo]||[];if(!L.length)return '';return `<div class="lb" style="margin-top:2px">⭐ Las que más usas</div><div class="favs">${L.map((o,i)=>`<span class="fav"><button data-a="usarFav" data-t="${tipo}" data-i="${i}">${ico} ${esc(o.nom)}</button><button class="x" data-a="quitarFav" data-t="${tipo}" data-i="${i}" aria-label="Quitar">✕</button></span>`).join('')}</div>`}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const pad=n=>String(n).padStart(2,'0');
+const DN=['L','M','X','J','V','S','D'];
+function toast(t){document.querySelectorAll('.toast').forEach(x=>x.remove());const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
+
+/* ---------- Sincronía con Android (que es quien hace sonar las alarmas) ---------- */
+let prox={};
+function aAndroid(){if(D)try{D.guardar(JSON.stringify(S.al))}catch(e){}S.al.forEach(a=>delete a.editada);save();leerProx()}
+function deAndroid(){if(!D)return;try{const n=JSON.parse(D.leer());n.forEach(x=>{const a=S.al.find(y=>y.id===x.id);if(a){a.activa=x.activa!==false;a.pospuesta=x.pospuesta||0}});save()}catch(e){}leerProx()}
+function leerProx(){if(!D){prox={};return}try{prox=JSON.parse(D.proximas())}catch(e){prox={}}}
+/* cálculo propio para la versión web o si Android no responde */
+function siguiente(a){if(!a.activa)return 0;const now=new Date();for(let i=0;i<8;i++){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+i,a.h,a.m);if(d<=now)continue;const dw=(d.getDay()+6)%7+1;if(!a.dias.length||a.dias.includes(dw))return d.getTime()}return 0}
+const cuando=a=>{const p=prox[a.id];return p!==undefined?p:siguiente(a)};
+function falta(ms){const m=Math.round((ms-Date.now())/6e4);if(m<1)return 'en menos de 1 min';const h=Math.floor(m/60),mm=m%60;if(h>=24){const d=Math.floor(h/24),hh=h%24;return 'dentro de '+d+(d===1?' día':' días')+(hh?' y '+hh+' h':'')}return 'dentro de '+(h?h+' h'+(mm?' '+mm+' min':''):mm+' min')}
+function diasTxt(a){const d=[...a.dias].sort();if(!d.length)return 'Una vez';if(d.length===7)return 'Todos los días';if(d.join()==='1,2,3,4,5')return 'De lunes a viernes';if(d.join()==='6,7')return 'Fines de semana';return d.map(x=>['lun','mar','mié','jue','vie','sáb','dom'][x-1]).join(', ')}
+const TIPOS={tono:['🔔','Tono'],radio:['📻','Radio'],spotify:['🎵','Spotify'],app:['📱','Otra app']};
+function accionTxt(a){return a.tipo==='radio'?'📻 '+(a.radioNom||'Radio'):a.tipo==='spotify'?'🎵 Spotify'+(a.spotNom?' · '+a.spotNom:''):a.tipo==='app'?'📱 '+(a.appNom||'App'):'🔔 '+(a.tonoNom||'Tono de alarma')}
+
+/* ---------- Lista ---------- */
+function render(){
+  const act=S.al.map(a=>[a,cuando(a)]).filter(x=>x[1]>0).sort((x,y)=>x[1]-y[1]);
+  $('#prox').innerHTML=act.length?`Sonará ${falta(act[0][1])}<small>${new Date(act[0][1]).toLocaleDateString('es-ES',{weekday:'long'})} a las ${new Date(act[0][1]).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}${act[0][0].nombre?' · '+esc(act[0][0].nombre):''}</small>`:'Sin alarmas activas';
+  let h='';
+  if(D){let p={};try{p=JSON.parse(D.permisos())}catch(e){}
+    const mal=[['avisos','Permitir notificaciones','Sin esto la alarma puede no verse.'],['exactas','Permitir alarmas exactas','Para que suene a la hora en punto.'],['pantalla','Permitir pantalla completa','Para que la alarma salga con el móvil bloqueado.'],['bateria','Quitar el ahorro de batería','Para que Android no la duerma.'],['encima','Permitir mostrar sobre otras apps','Para que se abra la pantalla de la alarma y Spotify aunque estés usando el móvil.']].filter(([k])=>p[k]===false);
+    if(mal.length)h+=`<div class="aviso"><b>⚠️ Para que suene siempre, falta:</b>${mal.map(([k,t,d])=>`<div style="margin-top:6px">${d}<br><button class="btn peq" data-a="arreglar" data-k="${k}">${t}</button></div>`).join('')}</div>`;}
+  else h+=`<div class="aviso"><b>Solo funciona en la app de Android</b>Las alarmas necesitan la app instalada en el móvil; en el navegador no pueden sonar.</div>`;
+  if(!S.al.length)h+=`<div class="empty"><b>⏰</b>Pulsa <b style="display:inline;font-size:inherit">+</b> para crear tu primera alarma</div>`;
+  S.al.slice().sort((x,y)=>(x.h*60+x.m)-(y.h*60+y.m)).forEach(a=>{const c=cuando(a);
+    h+=`<div class="al ${a.activa?'':'off'}" data-a="editar" data-id="${a.id}"><div><div class="h">${pad(a.h)}:${pad(a.m)}</div><div class="d">${DN.map((n,i)=>`<i class="${!a.dias.length||a.dias.includes(i+1)?'on':''}">${n}</i>`).join('')}</div></div>
+      <div class="tx"><b>${esc(a.nombre||diasTxt(a))}</b><small>${esc(accionTxt(a))}</small><small>${a.activa&&c?(a.pospuesta&&a.pospuesta>Date.now()?'😴 Pospuesta · ':'')+falta(c):a.nombre?diasTxt(a):''}</small></div>
+      <button class="tg ${a.activa?'on':''}" data-a="tg" data-id="${a.id}" aria-label="Activar"></button></div>`});
+  main.innerHTML=h;
+}
+
+/* ---------- Editor ---------- */
+let hoja=null,ed=null;
+function cerrar(){if(hoja){hoja.remove();hoja=null;const au=$('#prev');if(au)au.pause()}}
+function editar(id){
+  const v=id?S.al.find(x=>x.id===id):null;
+  ed=v?JSON.parse(JSON.stringify(v)):{id:uid(),h:7,m:30,dias:[1,2,3,4,5],nombre:'',activa:true,tipo:'tono',vol:80,suave:true,vibrar:true,pos:10,dura:10,play:false};
+  if(!v&&S.ultTipo){ed.tipo=S.ultTipo;const f=(S.fav[S.ultTipo]||[])[0];if(f){if(ed.tipo==='radio'){ed.url=f.url;ed.radioNom=f.nom}if(ed.tipo==='app'){ed.pkg=f.pkg;ed.appNom=f.nom;ed.play=!!f.play}if(ed.tipo==='spotify'){ed.spotUrl=f.url;ed.spotify=spotUri(f.url);ed.spotTit=/^Spotify · /.test(f.nom)?'':f.nom}}}
+  cerrar();hoja=document.createElement('div');hoja.className='ov';hoja.onclick=e=>{if(e.target===hoja)cerrar()};
+  hoja.innerHTML=`<div class="sh"><h2>${v?'Editar alarma':'Nueva alarma'}</h2>
+   <div class="hora"><input type="time" id="eH" value="${pad(ed.h)}:${pad(ed.m)}"></div>
+   <div class="dias" id="eD"></div>
+   <div class="rap"><button data-r="1,2,3,4,5">Laborables</button><button data-r="6,7">Fin de semana</button><button data-r="1,2,3,4,5,6,7">Todos</button><button data-r="">Una vez</button></div>
+   <div class="f"><label>Nombre (opcional)</label><input id="eN" value="${esc(ed.nombre)}" placeholder="Trabajo, gimnasio…"></div>
+   <span class="lb">Al sonar…</span>
+   <div class="tipos" id="eT">${Object.entries(TIPOS).map(([k,[i,n]])=>`<button data-t="${k}"><b>${i}</b>${n}</button>`).join('')}</div>
+   <div id="eA"></div>
+   <div class="caja">
+    <div class="row" style="display:block"><span class="lb">Volumen: <span id="eVv">${ed.vol}</span>%</span><input type="range" id="eV" min="10" max="100" step="5" value="${ed.vol}"></div>
+    <div class="row"><span>Subir el volumen poco a poco</span><button class="tg ${ed.suave?'on':''}" data-k="suave"></button></div>
+    <div class="row"><span>Vibrar</span><button class="tg ${ed.vibrar?'on':''}" data-k="vibrar"></button></div>
+    <div class="row"><span>Posponer</span><select id="eP" style="background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px">${[5,10,15,20,30].map(n=>`<option ${ed.pos==n?'selected':''} value="${n}">${n} min</option>`).join('')}</select></div>
+    <div class="row"><span>Se apaga sola a los</span><select id="eDu" style="background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px">${[5,10,15,30,60].map(n=>`<option ${ed.dura==n?'selected':''} value="${n}">${n} min</option>`).join('')}</select></div>
+   </div>
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+    <button class="btn sec" data-a="probar">▶️ Probar</button><button class="btn" data-a="guardar">Guardar</button>
+    ${v?`<button class="btn bad" data-a="borrar" style="grid-column:1/-1">Borrar alarma</button>`:''}
+   </div></div>`;
+  document.body.appendChild(hoja);
+  pintaDias();pintaTipo();
+  hoja.querySelector('#eV').oninput=e=>{ed.vol=+e.target.value;$('#eVv').textContent=ed.vol};
+  hoja.querySelector('#eP').onchange=e=>ed.pos=+e.target.value;
+  hoja.querySelector('#eDu').onchange=e=>ed.dura=+e.target.value;
+  hoja.querySelector('#eD').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;const d=+b.dataset.d;ed.dias=ed.dias.includes(d)?ed.dias.filter(x=>x!==d):[...ed.dias,d];pintaDias()};
+  hoja.querySelectorAll('.rap button').forEach(b=>b.onclick=()=>{ed.dias=b.dataset.r?b.dataset.r.split(',').map(Number):[];pintaDias()});
+  hoja.querySelector('#eT').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;ed.tipo=b.dataset.t;pintaTipo()};
+  hoja.querySelectorAll('.caja .tg[data-k]').forEach(b=>b.onclick=()=>{ed[b.dataset.k]=!ed[b.dataset.k];b.classList.toggle('on',ed[b.dataset.k])});
+}
+function pintaDias(){$('#eD').innerHTML=DN.map((n,i)=>`<button data-d="${i+1}" class="${ed.dias.includes(i+1)?'on':''}">${n}</button>`).join('')}
+function pintaTipo(){
+  hoja.querySelectorAll('#eT button').forEach(b=>b.classList.toggle('on',b.dataset.t===ed.tipo));
+  const t=ed.tipo,box=$('#eA');let h='';
+  if(t==='tono'){h=`<div class="caja"><div class="row"><span>🔔 ${esc(ed.tonoNom||(D&&D.nombreTono(ed.tono||''))||'Tono de alarma del móvil')}</span><button class="btn sec peq" data-a="tono">Cambiar</button></div></div>`}
+  if(t==='radio'){h=`<div class="caja">${favHtml('radio','📻')}${ed.url?`<div class="sel">📻 ${esc(ed.radioNom||ed.url)}</div>`:'<div class="note">Busca tu emisora y tócala para elegirla.</div>'}
+     <div style="display:flex;gap:8px;margin-top:10px"><input id="rQ" placeholder="Cadena SER, COPE, Los 40, Kiss FM…" style="flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px"><button class="btn peq" data-a="buscarRadio">Buscar</button></div>
+     <div class="lst" id="rL"></div>
+     ${ed.url?`<div style="display:flex;gap:8px;margin-top:8px"><button class="btn sec peq" data-a="oir">🔊 Escuchar</button><button class="btn sec peq" data-a="callar">⏹ Parar</button></div>`:''}
+     <details style="margin-top:8px"><summary class="note">Poner la dirección de la emisora a mano</summary><input id="rU" placeholder="https://…" value="${esc(ed.url||'')}" style="width:100%;margin-top:6px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px"><button class="btn sec peq" data-a="radioUrl" style="margin-top:6px">Usar esta dirección</button></details>
+     <audio id="prev" preload="none"></audio>
+     <div class="note">Si a los 20 segundos la radio no suena (sin internet…), salta el tono de alarma.</div></div>`}
+  if(t==='spotify'){h=`<div class="caja">${favHtml('spotify','🎵')}<div class="f"><label>Enlace de la lista, álbum o canción (opcional)</label><input id="sU" value="${esc(ed.spotUrl||'')}" placeholder="Pega aquí el enlace de Spotify"></div>
+     <div class="f"><label>Nombre para recordarla</label><input id="sN" value="${esc(ed.spotTit||'')}" placeholder="Mi lista para despertar"></div>
+     <div class="note">En Spotify: ⋯ › Compartir › Copiar enlace, y pégalo aquí. Si lo dejas vacío, Spotify sigue con lo último que escuchaste.</div>
+     ${D&&!D.instalada('com.spotify.music')?'<div class="note" style="color:var(--bad)">No encuentro Spotify instalado en este móvil.</div>':''}
+     <div class="note">Al sonar, abre Spotify y le da a reproducir. Si a los 25 segundos no suena música, salta el tono de alarma.</div></div>`}
+  if(t==='app'){h=`<div class="caja">${favHtml('app','📱')}${ed.pkg?`<div class="sel">📱 ${esc(ed.appNom)}</div>`:'<div class="note">Elige la app que se abrirá al sonar (por ejemplo, tu app de radio o de música).</div>'}
+     <input id="aQ" placeholder="Buscar app…" style="width:100%;margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px"><div class="lst" id="aL"></div>
+     <div class="row" style="margin-top:6px"><span>Darle a reproducir al abrirla<br><small style="color:var(--mut)">Solo si es una app de música o radio</small></span><button class="tg ${ed.play?'on':''}" id="aP"></button></div>
+     <div class="note">Si a los 25 segundos no suena nada, salta el tono de alarma.</div></div>`}
+  box.innerHTML=h;
+  if(t==='app'){pintaApps('');$('#aQ').oninput=e=>pintaApps(e.target.value);$('#aP').onclick=e=>{ed.play=!ed.play;e.target.classList.toggle('on',ed.play)}}
+  if(t==='radio'){$('#rQ').onkeydown=e=>{if(e.key==='Enter')buscarRadio()}}
+}
+let apps=null;
+function pintaApps(q){if(!D){$('#aL').innerHTML='<div class="note">Solo en la app de Android.</div>';return}
+  if(!apps)try{apps=JSON.parse(D.apps())}catch(e){apps=[]}
+  const n=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');q=n(q||'');
+  $('#aL').innerHTML=apps.filter(a=>!q||n(a.nom).includes(q)).map(a=>`<button data-a="app" data-p="${esc(a.pkg)}" class="${a.pkg===ed.pkg?'on':''}">📱 ${esc(a.nom)}</button>`).join('')||'<div class="note">No hay apps con ese nombre.</div>'}
+
+/* Buscador de emisoras (radio-browser.info, directorio abierto de radios por internet) */
+let radios=[];
+function httpGet(url){if(A&&A.http)return new Promise((ok,ko)=>{const id='r'+Date.now(),prev=window.__httpFin;
+    window.__httpFin=function(i,c,t){if(i!==id)return prev&&prev.apply(this,arguments);window.__httpFin=prev;c&&c<400?ok(t):ko(new Error('Error '+c))};A.http(id,'GET',url,'{"User-Agent":"MiDespertador/1.0"}','')});
+  return fetch(url).then(r=>{if(!r.ok)throw new Error('Error '+r.status);return r.text()})}
+async function buscarRadio(){const q=($('#rQ').value||'').trim();if(!q)return;$('#rL').innerHTML='<div class="note">Buscando…</div>';
+  const u='https://de1.api.radio-browser.info/json/stations/search?name='+encodeURIComponent(q)+'&hidebroken=true&order=clickcount&reverse=true&limit=40';
+  try{let r=JSON.parse(await httpGet(u+'&countrycode=ES'));if(!r.length)r=JSON.parse(await httpGet(u));
+    radios=r.filter(x=>x.url_resolved).map(x=>({nom:x.name.trim(),url:x.url_resolved,ico:x.favicon,pais:x.countrycode,cod:x.codec}));
+    $('#rL').innerHTML=radios.length?radios.map((x,i)=>`<button data-a="radio" data-i="${i}">${x.ico?`<img src="${esc(x.ico)}" alt="" onerror="this.remove()">`:'📻'} <span style="flex:1">${esc(x.nom)}<small style="display:block;color:var(--mut)">${esc(x.pais||'')} ${esc(x.cod||'')}</small></span></button>`).join(''):'<div class="note">No encuentro emisoras con ese nombre.</div>'}
+  catch(e){$('#rL').innerHTML='<div class="note">No se pudo buscar (¿hay internet?).</div>'}}
+
+/* ---------- Acciones ---------- */
+const ACT={
+  editar:d=>editar(d.id),
+  tg:(d,el,e)=>{e.stopPropagation();const a=S.al.find(x=>x.id===d.id);if(!a)return;a.activa=!a.activa;a.editada=1;delete a.pospuesta;aAndroid();render();if(a.activa){const c=cuando(a);if(c)toast('Sonará '+falta(c))}},
+  arreglar:d=>{try{D.arreglar(d.k)}catch(e){}},
+  tono:()=>{if(!D){toast('Solo en la app de Android');return}window.__tono=(u,n)=>{ed.tono=u;ed.tonoNom=n;pintaTipo()};D.elegirTono(ed.tono||'')},
+  buscarRadio,
+  usarFav:d=>{const o=(S.fav[d.t]||[])[+d.i];if(!o)return;
+    if(d.t==='radio'){ed.url=o.url;ed.radioNom=o.nom;pintaTipo();oir()}
+    if(d.t==='app'){ed.pkg=o.pkg;ed.appNom=o.nom;if(o.play!==undefined)ed.play=o.play;pintaTipo()}
+    if(d.t==='spotify'){ed.spotUrl=o.url;ed.spotTit=/^Spotify · /.test(o.nom)?'':o.nom;pintaTipo()}
+    toast('⭐ '+o.nom)},
+  quitarFav:d=>{const L=S.fav[d.t]||[];const o=L[+d.i];if(!o||!confirm('¿Quitar «'+o.nom+'» de las que más usas?'))return;L.splice(+d.i,1);save();pintaTipo()},
+  radio:d=>{const r=radios[+d.i];if(!r)return;ed.url=r.url;ed.radioNom=r.nom;pintaTipo();oir()},
+  radioUrl:()=>{const u=($('#rU').value||'').trim();if(!/^https?:\/\//.test(u)){toast('Pon una dirección que empiece por http');return}ed.url=u;ed.radioNom=ed.radioNom||'Mi emisora';pintaTipo()},
+  oir:()=>oir(),callar:()=>{const au=$('#prev');if(au)au.pause()},
+  app:d=>{const a=(apps||[]).find(x=>x.pkg===d.p);if(!a)return;ed.pkg=a.pkg;ed.appNom=a.nom;pintaTipo()},
+  probar:()=>{leerEditor();if(!valida())return;if(!D){toast('Solo en la app de Android');return}const au=$('#prev');if(au)au.pause();D.probar(JSON.stringify(Object.assign({},ed,{nombre:(ed.nombre||'Prueba')})))},
+  guardar:()=>{leerEditor();if(!valida())return;
+    if(ed.tipo==='radio'&&ed.url)usar('radio',{nom:ed.radioNom||'Emisora',url:ed.url},'url');
+    if(ed.tipo==='app'&&ed.pkg)usar('app',{nom:ed.appNom,pkg:ed.pkg,play:!!ed.play},'pkg');
+    if(ed.tipo==='spotify'&&ed.spotUrl)usar('spotify',{nom:ed.spotTit||('Spotify · '+(ed.spotNom||'enlace')),url:ed.spotUrl},'url');
+    S.ultTipo=ed.tipo;    ed.activa=true;ed.editada=1;delete ed.pospuesta;delete ed.sonada;const i=S.al.findIndex(x=>x.id===ed.id);if(i>=0)S.al[i]=ed;else S.al.push(ed);
+    aAndroid();cerrar();render();const c=cuando(ed);toast(c?'⏰ Sonará '+falta(c):'Guardada')},
+  borrar:()=>{if(!confirm('¿Borrar esta alarma?'))return;S.al=S.al.filter(x=>x.id!==ed.id);aAndroid();cerrar();render()}
+};
+function oir(){const au=$('#prev');if(!au||!ed.url)return;au.src=ed.url;au.play().then(()=>toast('🔊 Sonando: '+(ed.radioNom||''))).catch(()=>toast('Esta emisora no se puede escuchar'))}
+function leerEditor(){const [h,m]=($('#eH').value||'07:30').split(':').map(Number);ed.h=h;ed.m=m;ed.nombre=$('#eN').value.trim();
+  if(ed.tipo==='spotify'){const u=($('#sU').value||'').trim();ed.spotUrl=u;ed.spotify=spotUri(u);ed.spotTit=($('#sN').value||'').trim();ed.spotNom=u?(/playlist/.test(u)?'lista':/album/.test(u)?'álbum':/track/.test(u)?'canción':/artist/.test(u)?'artista':/show|episode/.test(u)?'podcast':''):'';if(ed.spotTit)ed.spotNom=ed.spotTit}}
+function spotUri(u){if(!u)return '';if(/^spotify:/.test(u))return u;const m=u.match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?(playlist|album|track|artist|show|episode)\/([A-Za-z0-9]+)/);return m?'spotify:'+m[1]+':'+m[2]:u}
+function valida(){if(ed.tipo==='radio'&&!ed.url){toast('Elige una emisora');return false}if(ed.tipo==='app'&&!ed.pkg){toast('Elige una app');return false}return true}
+document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const f=ACT[el.dataset.a];if(f){e.preventDefault();f(el.dataset,el,e)}});
+$('#fab').onclick=()=>editar(null);
+window.atrasApp=()=>{if(hoja){cerrar();return true}return false};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){deAndroid();render()}});
+setInterval(()=>{if(!document.hidden&&!hoja)render()},30000);
+/* primera vez: si Android tiene alarmas y aquí no (p. ej. tras borrar datos), recuperarlas */
+if(D&&!S.al.length){try{const n=JSON.parse(D.leer());if(n.length){S.al=n;save()}}catch(e){}}
+if(D)aAndroid();deAndroid();render();
+})();
+</script>
+</body></html>

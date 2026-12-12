@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<link rel="apple-touch-icon" href="icono-ios.png"><link rel="icon" href="icono-ios.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Agenda 2027"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#0284c7">
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Agenda 2027</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --cover:#0f6b6e; --cover-2:#0b5558; --accent:#e2372f;
+  --paper:#fdfcf8; --green:#22a45d; --line:#e3e1d9; --ink:#2b2b2b; --muted:#8b8a85; --bg:#efede6;
+}
+body.menta{ --cover:#5cbfa2; --cover-2:#44a487; }
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+
+/* Top bar (cover) */
+.cover{position:sticky;top:0;z-index:10;background:var(--cover);color:#fff;
+  padding:10px 12px 10px;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.cover-row{display:flex;align-items:center;gap:6px}
+.brand{font-family:Montserrat,sans-serif;font-weight:800;font-size:20px;letter-spacing:.5px;flex:1;
+  background:linear-gradient(180deg,#fff,#cfd8d8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ib{background:rgba(255,255,255,.14);border:0;border-radius:10px;height:38px;min-width:38px;
+  display:inline-flex;align-items:center;justify-content:center;padding:0 10px;font-size:14px;font-weight:600}
+.ib:active{background:rgba(255,255,255,.28)}
+.ib svg{width:20px;height:20px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.status{font-size:11px;opacity:.8;margin-top:4px;min-height:14px}
+
+/* Page */
+main{max-width:640px;margin:0 auto;padding:12px 10px 40px}
+.page{background:var(--paper);border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.08),0 8px 24px rgba(0,0,0,.06);
+  padding:14px 14px 18px;position:relative;overflow:hidden}
+.page::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:linear-gradient(90deg,rgba(0,0,0,.06),transparent)}
+.anim-l{animation:inL .22s ease-out}.anim-r{animation:inR .22s ease-out}
+@keyframes inL{from{transform:translateX(30px);opacity:.3}to{transform:none;opacity:1}}
+@keyframes inR{from{transform:translateX(-30px);opacity:.3}to{transform:none;opacity:1}}
+
+.day + .day{margin-top:22px;padding-top:16px;border-top:2px solid var(--line)}
+.dhead{display:flex;align-items:flex-end;gap:10px;padding-bottom:8px;border-bottom:1.5px solid var(--ink)}
+.big{font-family:Montserrat,sans-serif;font-weight:800;font-size:44px;line-height:.9;letter-spacing:-1px}
+.sun .big{color:var(--accent)}
+.hol .big{background:var(--accent);color:#fff;border-radius:50%;width:64px;height:64px;display:flex;align-items:center;justify-content:center;font-size:34px;letter-spacing:-1px;flex:none}
+.mw{line-height:1.15}
+.mon{font-family:Montserrat,sans-serif;font-weight:700;font-size:11px;letter-spacing:1.5px;color:var(--accent)}
+.wd{font-family:Montserrat,sans-serif;font-weight:700;font-size:17px}
+.meta{margin-left:auto;text-align:right;font-size:11px;color:var(--muted);line-height:1.4}
+.meta .santo{color:var(--ink);font-style:italic;font-size:12px}
+.meta .fest{color:var(--accent);font-weight:600;font-size:12px}
+.today-tag{display:inline-block;background:var(--accent);color:#fff;border-radius:4px;padding:1px 6px;font-size:10px;font-weight:700;letter-spacing:.5px;margin-bottom:3px}
+
+.hours{margin-top:2px}
+.row{display:flex;align-items:flex-start;border-bottom:1px solid var(--line);min-height:38px}
+.hr{width:30px;flex:none;font-size:11px;color:var(--muted);padding-top:11px;font-weight:600}
+textarea{flex:1;border:0;background:transparent;resize:none;font:15.5px/22px Inter,system-ui,sans-serif;color:var(--ink);
+  padding:8px 2px;min-height:37px;outline:none;overflow:hidden;width:100%}
+textarea:focus{background:rgba(92,191,162,.08)}
+.row.now .hr{color:var(--accent)}
+.chk{flex:none;display:none;width:26px;height:26px;margin:6px 6px 0 0;border-radius:50%;border:2px solid #c9c7bf;background:#fff;padding:0;color:#fff;font-size:15px;font-weight:800;line-height:22px;text-align:center}
+.row.has .chk{display:block}
+.row.done .chk{background:var(--green);border-color:var(--green)}
+.row.done textarea{text-decoration:line-through;text-decoration-thickness:2px;color:#9a9890}
+.notes.done textarea{text-decoration:line-through;text-decoration-thickness:2px;color:#9a9890}
+.nchk{border:1.5px solid var(--accent);background:#fff;color:var(--accent);border-radius:12px;font-size:11px;font-weight:700;padding:1px 8px;margin-left:8px;cursor:pointer}
+.notes.done .nchk{background:var(--green);border-color:var(--green);color:#fff}
+.clr{flex:none;display:none;border:0;background:none;width:32px;height:37px;font-size:17px;color:#b0aea6;padding:0;cursor:pointer}
+.row.has .clr{display:block}
+.notes{position:relative}
+.notes .clr{position:absolute;right:4px;top:0;height:26px}
+.notes.has .clr{display:block}
+.bell{flex:none;border:0;background:none;width:34px;height:37px;font-size:16px;opacity:.28;filter:grayscale(1);padding:0}
+.bell.on{opacity:1;filter:none}
+.rembtn{display:block;width:100%;margin-top:12px;border:1.5px dashed var(--cover);background:transparent;color:var(--cover);border-radius:10px;padding:11px;font-weight:600;font-size:15px}
+.remlist button{display:flex;width:100%;text-align:left;gap:10px;align-items:center;border:1px solid var(--line);background:#fff;border-radius:10px;padding:11px;margin-bottom:8px;font-size:15px}
+.remlist .hh{flex:none;width:44px;font-weight:700;color:var(--cover);font-family:Montserrat,sans-serif;font-size:13px}
+.remlist .tx{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.remlist .st{flex:none;font-size:12px;color:var(--green);font-weight:600}
+.remcard{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+.remcard b{font-family:Montserrat,sans-serif}
+a.rbtn{display:block;text-decoration:none;text-align:center;background:var(--cover);color:#fff;border-radius:12px;padding:13px;font-weight:600;margin:8px 0;font-size:15px}
+a.rbtn.done{background:var(--green)}
+.alarm{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;display:none;align-items:center;justify-content:center;padding:20px}
+.alarm.open{display:flex}
+.alarm .box{background:var(--paper);border-radius:16px;padding:20px;max-width:360px;width:100%;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.alarm .ic{font-size:44px;animation:ring 1s ease-in-out infinite}
+@keyframes ring{0%,100%{transform:rotate(0)}25%{transform:rotate(-15deg)}75%{transform:rotate(15deg)}}
+.alarm h3{font-family:Montserrat,sans-serif;margin:8px 0 4px}
+.alarm p{margin:4px 0 14px;font-size:16px}
+.notes{margin-top:14px;border:1.5px solid var(--accent);border-radius:4px;padding:4px 8px 2px}
+.notes label{font-family:Montserrat,sans-serif;font-size:11px;font-weight:700;color:var(--accent);letter-spacing:.5px}
+.notes textarea{min-height:66px;background:repeating-linear-gradient(transparent 0 21px,var(--line) 21px 22px);background-position:0 8px;padding-top:8px}
+
+.minis{display:flex;gap:14px;margin-top:16px;justify-content:center}
+.mini{font-size:10px;width:150px}
+.mini h4{margin:0 0 4px;font-family:Montserrat,sans-serif;font-size:10px;letter-spacing:1px;color:var(--accent);text-align:center}
+.mini .g{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;text-align:center}
+.mini .g span{display:flex;align-items:center;justify-content:center;height:20px;width:20px;margin:1px auto;border-radius:50%;font-size:10px}
+.mini .g .h{font-weight:700;color:var(--muted)}
+.mini .g .d{cursor:pointer}
+.mini .g .d.red{color:var(--accent)}
+.mini .g .d.tdy{background:#fff1b8;font-weight:700}
+.mini .g .d.cur{font-weight:800;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:2px}
+.mini .g .d.has{box-shadow:inset 0 0 0 2px var(--green)}
+.mini .g .d.fest{background:var(--accent);color:#fff;font-weight:700}
+.mini .g .d.fest.has{box-shadow:0 0 0 2px var(--green)}
+.leg{display:flex;gap:14px;justify-content:center;font-size:11px;color:var(--muted);margin-top:8px;flex-wrap:wrap}
+.leg i{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-2px;margin-right:4px}
+
+/* Sheets */
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:20;display:none}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--paper);border-radius:16px 16px 0 0;
+  max-height:86vh;overflow:auto;padding:14px 14px 24px;display:none;max-width:640px;margin:0 auto}
+.sheet.open,.sheet-bg.open{display:block}
+.sheet h3{font-family:Montserrat,sans-serif;margin:4px 0 12px;font-size:17px;display:flex;align-items:center}
+.sheet h3 .x{margin-left:auto;border:0;background:var(--bg);border-radius:8px;width:32px;height:32px;font-size:18px}
+.months{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
+.months button{flex:none;border:1px solid var(--line);background:#fff;border-radius:18px;padding:6px 12px;font-size:13px}
+.months button.on{background:var(--cover);color:#fff;border-color:var(--cover)}
+.bigcal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px}
+.bigcal .h{text-align:center;font-size:11px;font-weight:700;color:var(--muted);padding:4px 0}
+.bigcal .c{aspect-ratio:1;border-radius:8px;background:#fff;border:1px solid var(--line);display:flex;flex-direction:column;
+  align-items:center;justify-content:center;font-weight:600;font-size:15px;position:relative}
+.bigcal .c.red{color:var(--accent)}
+.bigcal .c.fest{background:var(--accent);color:#fff;border-color:var(--accent);border-radius:50%}
+.bigcal .c.has{box-shadow:inset 0 0 0 3px var(--green)}
+.bigcal .c.fest.has{box-shadow:0 0 0 3px var(--green)}
+.flist{margin-top:14px}
+.flist h4{font-family:Montserrat,sans-serif;font-size:13px;margin:0 0 6px}
+.flist div{display:flex;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px;align-items:center}
+.flist .n{background:var(--accent);color:#fff;border-radius:50%;width:28px;height:28px;flex:none;display:flex;align-items:center;justify-content:center;font-weight:700}
+.flist small{color:var(--muted);display:block}
+.bigcal .c.tdy{background:#fff1b8}
+.bigcal .c.out{opacity:.3;pointer-events:none}
+.legend{font-size:12px;color:var(--muted);margin-top:10px}
+.search{width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.res{margin-top:10px}
+.res button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:10px 4px}
+.res b{font-family:Montserrat,sans-serif;font-size:13px}
+.res small{display:block;color:var(--muted);font-size:13px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+mark{background:#ffe08a}
+.opt{margin:14px 0}
+.opt label{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;font-size:14px}
+.seg button.on{border-color:var(--cover);box-shadow:inset 0 0 0 1px var(--cover);font-weight:600}
+.sw{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px}
+select{font-size:16px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:#fff}
+.btn{border:0;background:var(--cover);color:#fff;border-radius:10px;padding:10px 14px;font-weight:600;font-size:14px}
+.btn.ghost{background:var(--bg);color:var(--ink)}
+.small{font-size:12px;color:var(--muted);line-height:1.5}
+#imp{width:100%;min-height:80px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:13px;padding:8px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#222;color:#fff;padding:9px 14px;border-radius:10px;font-size:13px;z-index:40;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header class="cover">
+  <div class="cover-row">
+    <div class="brand" id="brand">2027</div>
+    <button class="ib" id="bPrev" aria-label="Anterior"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <button class="ib" id="bToday">Hoy</button>
+    <button class="ib" id="bNext" aria-label="Siguiente"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
+    <button class="ib" id="bCal" aria-label="Calendario"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button>
+    <button class="ib" id="bSearch" aria-label="Buscar"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
+    <button class="ib" id="bSet" aria-label="Ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </div>
+  <div class="status" id="status">Cargando…</div>
+</header>
+
+<main><div class="page" id="page"></div></main>
+
+<div class="sheet-bg" id="bg"></div>
+
+<div class="sheet" id="shCal">
+  <h3>Ir a un día <button class="x" data-close>×</button></h3>
+  <div class="months" id="monthTabs"></div>
+  <div class="bigcal" id="bigcal"></div>
+  <div class="leg"><span><i style="background:var(--accent)"></i>Festivo</span><span><i style="box-shadow:inset 0 0 0 2px var(--green)"></i>Con cosas escritas</span><span><i style="background:#fff1b8"></i>Hoy</span></div>
+  <div class="flist" id="flist"></div>
+  <div style="margin-top:12px"><button class="btn ghost" id="bLab">Ver el calendario laboral completo</button></div>
+  <div class="flist" id="flall" style="display:none"></div>
+  <div class="small" style="margin-top:10px">Calendario laboral de Andalucía (Decreto 84/2026, BOJA) y fiestas locales de Almería capital.</div>
+</div>
+
+<div class="sheet" id="shSearch">
+  <h3>Buscar en la agenda <button class="x" data-close>×</button></h3>
+  <input class="search" id="q" placeholder="Escribe una palabra…" autocomplete="off">
+  <div class="res" id="res"></div>
+</div>
+
+<div class="sheet" id="shSet">
+  <h3>Ajustes <button class="x" data-close>×</button></h3>
+  <div class="opt"><label>Color de la tapa</label>
+    <div class="seg" id="segTheme">
+      <button data-t="petroleo"><span class="sw" style="background:#0f6b6e"></span>Petróleo</button>
+      <button data-t="menta"><span class="sw" style="background:#5cbfa2"></span>Menta</button>
+    </div></div>
+  <div class="opt"><label>Horario de cada página</label>
+    de <select id="hFrom"></select> a <select id="hTo"></select>
+  </div>
+  <div class="opt"><label>Copia de seguridad</label>
+    <div class="small" style="margin-bottom:8px">Tus notas se guardan solas en este móvil. Si desinstalas la app o borras sus datos, se pierden: haz una copia de vez en cuando y guárdala en Drive o envíatela por WhatsApp. Para recuperarla, elige ese archivo abajo.</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="bDl" style="display:none">Guardar copia en el móvil</button>
+    <button class="btn ghost" id="bCopy">Copiar como texto</button></div>
+    <textarea id="bkTxt" readonly style="display:none;width:100%;min-height:70px;margin-top:8px;border:1px solid var(--line);border-radius:8px;font-size:12px;padding:8px;background:#fff"></textarea>
+    <div class="small" id="bkHelp" style="display:none;margin-top:6px">Ya está copiada. Abre WhatsApp (por ejemplo, un chat contigo mismo) o una nota, mantén pulsado y elige <b>Pegar</b>. Para recuperarla, pega ese texto en "Restaurar una copia".</div>
+  </div>
+  <div class="opt"><label>Restaurar una copia</label>
+    <div style="margin-bottom:8px"><label class="btn ghost" style="display:inline-block">Elegir archivo de copia…<input type="file" id="fImp" accept=".json,application/json,text/plain" style="display:none"></label></div>
+    <textarea id="imp" placeholder="…o pega aquí el texto de la copia"></textarea>
+    <div style="margin-top:8px"><button class="btn ghost" id="bImp">Restaurar</button></div>
+  </div>
+</div>
+
+<div class="sheet" id="shRem">
+  <h3>Poner un recordatorio <button class="x" data-close>×</button></h3>
+  <div id="remPick"><div class="small" id="remDay" style="margin-bottom:10px"></div><div class="remlist" id="remList"></div></div>
+  <div id="remDetail" style="display:none">
+  <button class="btn ghost" id="remBack" style="margin-bottom:10px">← Elegir otra nota</button>
+  <div class="remcard" id="remInfo"></div>
+  <a class="rbtn" id="rb1" href="#" target="_blank" rel="noopener">🌙 Avisarme la víspera a las 20:00</a>
+  <a class="rbtn" id="rb2" href="#" target="_blank" rel="noopener">☀️ Avisarme ese día a las 07:00</a>
+  <div class="small" id="remHelp" style="margin-top:8px">Cada botón abre Google Calendar con el aviso ya rellenado: solo tienes que pulsar <b>Guardar</b> y volver a la agenda para el segundo. Calendar te avisará aunque la agenda esté cerrada.<br><br>
+  <b>Solo la primera vez:</b> en Google Calendar → Ajustes → (tu cuenta) → Notificaciones de eventos, pon <b>"En el momento del evento"</b>, para que suene justo a las 20:00 y a las 07:00.<br><br>
+  Además, si tienes la agenda abierta a esas horas, te saldrá un aviso en pantalla.</div>
+  <div id="remCustom"></div>
+  <div style="margin-top:12px"><button class="btn ghost" id="rbOff">Quitar este recordatorio</button></div>
+  </div>
+</div>
+<div class="alarm" id="alarm"><div class="box"><div class="ic">🔔</div><h3 id="alT"></h3><p id="alM"></p><button class="btn" id="alOk">Entendido</button></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+"use strict";
+// ---------- Calendar basics ----------
+const START = new Date(2026,10,1), END = new Date(2027,11,31);
+const MESES=["ENERO","FEBRERO","MARZO","ABRIL","MAYO","JUNIO","JULIO","AGOSTO","SEPTIEMBRE","OCTUBRE","NOVIEMBRE","DICIEMBRE"];
+const MESES_c=["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+const DIAS=["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"];
+const pad=n=>String(n).padStart(2,"0");
+const iso=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const fromIso=s=>{const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)};
+const addDays=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const mkey=s=>s.slice(0,7);
+
+function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),
+  h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),
+  mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return new Date(y,mo-1,da)}
+function lastSunday(y,m){let d=new Date(y,m+1,0);while(d.getDay()!==0)d=addDays(d,-1);return d}
+// Calendario laboral: Andalucía + Almería capital (BOJA). Días festivos = círculo rojo relleno
+const FEST={}, FTYPE={}, INFO={};
+[["2026-12-07","Día de la Constitución (trasladado del domingo 6)","nacional"],
+ ["2026-12-08","Inmaculada Concepción","nacional"],
+ ["2026-12-25","Natividad del Señor","nacional"],
+ ["2027-01-01","Año Nuevo","nacional"],
+ ["2027-01-06","Epifanía del Señor","nacional"],
+ ["2027-03-01","Día de Andalucía (trasladado del domingo 28 feb)","Andalucía"],
+ ["2027-03-25","Jueves Santo","Andalucía"],
+ ["2027-03-26","Viernes Santo","nacional"],
+ ["2027-05-01","Fiesta del Trabajo","nacional"],
+ ["2027-06-24","San Juan","local Almería"],
+ ["2027-08-16","Asunción de la Virgen (trasladada del domingo 15)","nacional"],
+ ["2027-08-28","Virgen del Mar, patrona de Almería","local Almería"],
+ ["2027-10-12","Fiesta Nacional de España","nacional"],
+ ["2027-11-01","Todos los Santos","nacional"],
+ ["2027-12-06","Día de la Constitución","nacional"],
+ ["2027-12-08","Inmaculada Concepción","nacional"],
+ ["2027-12-25","Natividad del Señor","nacional"]
+].forEach(([d,n,t])=>{FEST[d]=n;FTYPE[d]=t});
+(function(){const e=easter(2027);
+  const add=(d,n)=>INFO[d]=(INFO[d]?INFO[d]+" · ":"")+n;
+  add("2026-12-06","Día de la Constitución (en Andalucía se libra el lunes 7)");
+  add("2027-02-28","Día de Andalucía (se libra el lunes 1 de marzo)");
+  add("2027-08-15","Asunción (se libra el lunes 16)");
+  add(iso(addDays(e,-7)),"Domingo de Ramos"); add(iso(e),"Domingo de Pascua");
+  [["2026-12-24","Nochebuena"],["2026-12-31","Nochevieja"],["2027-01-05","Noche de Reyes"],["2027-02-14","San Valentín"],
+   ["2027-12-24","Nochebuena"],["2027-12-31","Nochevieja"]].forEach(([d,n])=>add(d,n));
+  add(iso(lastSunday(2027,2)),"Cambio de hora: +1 h"); add(iso(lastSunday(2027,9)),"Cambio de hora: −1 h");
+})();
+function isoWeek(d){const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const day=t.getUTCDay()||7;
+  t.setUTCDate(t.getUTCDate()+4-day);const y0=new Date(Date.UTC(t.getUTCFullYear(),0,1));return Math.ceil(((t-y0)/864e5+1)/7)}
+function dayOfYear(d){return Math.round((d-new Date(d.getFullYear(),0,1))/864e5)+1}
+function daysInYear(y){return (y%4===0&&y%100!==0)||y%400===0?366:365}
+
+const SANTOS={"01-01": "Jesús", "01-02": "Basilio", "01-03": "Genoveva", "01-04": "Aquilino", "01-05": "Telesforo", "01-06": "Reyes", "01-07": "Raimundo", "01-08": "Luciano", "01-09": "Eulogio", "01-10": "Agatón", "01-11": "Higinio", "01-12": "Nazario", "01-13": "Hilario", "01-14": "Benita", "01-15": "Macario", "01-16": "Fulgencio", "01-17": "Antonio", "01-18": "Beatriz", "01-19": "Mario", "01-20": "Sebastián", "01-21": "Inés", "01-22": "Anastasio", "01-23": "Ildefonso", "01-24": "Francisco", "01-25": "Elvira", "01-26": "Paula", "01-27": "Ángela", "01-28": "Julián", "01-29": "Valero", "01-30": "Martina", "01-31": "Marcela", "02-01": "Cecilio", "02-02": "Candelaria", "02-03": "Blas", "02-04": "Donato", "02-05": "Águeda", "02-06": "Dorotea", "02-07": "Moisés", "02-08": "Teodoro", "02-09": "Apolonia", "02-10": "Sotera", "02-11": "Lourdes", "02-12": "Eulalia", "02-13": "Gilberto", "02-14": "Valentín", "02-15": "Severo", "02-16": "Onésimo", "02-17": "Alejo", "02-18": "Simeón", "02-19": "Gabino", "02-20": "Eleuterio", "02-21": "Damián", "02-22": "Leonor", "02-23": "Marta", "02-24": "Sergio", "02-25": "Cesáreo", "02-26": "Néstor", "02-27": "Honorio", "02-28": "Rufino", "03-01": "León", "03-02": "Heraclio", "03-03": "Marino", "03-04": "Cirilo", "03-05": "Adrián", "03-06": "Olegario", "03-07": "Felicidad", "03-08": "Juan de Dios", "03-09": "Francisca", "03-10": "Cayo", "03-11": "Eutimio", "03-12": "Maximiliano", "03-13": "Rodrigo", "03-14": "Matilde", "03-15": "Luisa", "03-16": "Agapito", "03-17": "Patricio", "03-18": "Salvador", "03-19": "José", "03-20": "Eufemia", "03-21": "Filemón", "03-22": "Deogracias", "03-23": "Toribio", "03-24": "Berta", "03-25": "Dimas", "03-26": "Dolores", "03-27": "Lázaro", "03-28": "Doroteo", "03-29": "Jonás", "03-30": "Quirino", "03-31": "Amadeo", "04-01": "Celso", "04-02": "Ricardo", "04-03": "Pancracio", "04-04": "Platón", "04-05": "Vicente", "04-06": "Timoteo", "04-07": "Epifanio", "04-08": "Jenaro", "04-09": "Demetrio", "04-10": "Ezequiel", "04-11": "Rocío", "04-12": "Víctor", "04-13": "Hermenegildo", "04-14": "Tiburcio", "04-15": "Anastasia", "04-16": "Calixto", "04-17": "Isidoro", "04-18": "Apolonio", "04-19": "Timón", "04-20": "Antonino", "04-21": "Anselmo", "04-22": "Lucio", "04-23": "Jorge", "04-24": "Fidel", "04-25": "Marcos", "04-26": "Engracia", "04-27": "Montserrat", "04-28": "Prudencio", "04-29": "Catalina", "04-30": "Pío", "05-01": "Amador", "05-02": "Araceli", "05-03": "Alejandro", "05-04": "Paulino", "05-05": "Agustín", "05-06": "Heliodoro", "05-07": "Flavio", "05-08": "Benedicto", "05-09": "Pacomio", "05-10": "Félix", "05-11": "Florencio", "05-12": "Nereo", "05-13": "Fátima", "05-14": "Matías", "05-15": "Isidro", "05-16": "Ascensión", "05-17": "Pascual", "05-18": "Gema", "05-19": "Ivo", "05-20": "Bernardino", "05-21": "Secundino", "05-22": "Rita", "05-23": "Desiderio", "05-24": "Susana", "05-25": "Ester", "05-26": "Felipe", "05-27": "Julio", "05-28": "Germán", "05-29": "Justo", "05-30": "Juana · Fernando", "05-31": "Visitación", "06-01": "Laura", "06-02": "Amelia", "06-03": "Claudio", "06-04": "Nicanor", "06-05": "Bonifacio", "06-06": "Norberto", "06-07": "Roberto", "06-08": "Guillermo", "06-09": "Efrén", "06-10": "Rosa", "06-11": "Bernabé", "06-12": "Magín", "06-13": "Antonio de Padua", "06-14": "Eliseo", "06-15": "Óscar", "06-16": "Iván", "06-17": "Serena", "06-18": "Ismael", "06-19": "Melisa", "06-20": "Eugenia", "06-21": "Luis", "06-22": "Ángel", "06-23": "Feli", "06-24": "Juan", "06-25": "Eva", "06-26": "Cristina", "06-27": "Socorro", "06-28": "Alicia", "06-29": "Pedro · Pablo", "06-30": "Pablo", "07-01": "María", "07-02": "Humberto", "07-03": "Carlota · Tomás", "07-04": "Anabel", "07-05": "Begoña", "07-06": "Isaías", "07-07": "Fermín", "07-08": "Edgar", "07-09": "Gerardo", "07-10": "Cristóbal", "07-11": "Nuria · Benito", "07-12": "Sofía", "07-13": "Sara", "07-14": "Camilo", "07-15": "Buenaventura", "07-16": "Carmen", "07-17": "Raquel", "07-18": "Federico", "07-19": "Gerardo", "07-20": "Irene", "07-21": "Lara", "07-22": "Magdalena", "07-23": "Brígida", "07-24": "Cristina", "07-25": "Santiago", "07-26": "Ana · Joaquín", "07-27": "Alberto", "07-28": "Nazario", "07-29": "Marta", "07-30": "Álvaro", "07-31": "Ignacio", "08-01": "Alfonso", "08-02": "Eusebio", "08-03": "Lydia", "08-04": "Juan María Vianney", "08-05": "Osvaldo", "08-06": "Abel", "08-07": "Cayetano", "08-08": "Domingo", "08-09": "Justo", "08-10": "Lorenzo", "08-11": "Clara", "08-12": "Laura", "08-13": "Víctor", "08-14": "Alfredo", "08-15": "Asunción · María", "08-16": "Roque", "08-17": "Jacinto", "08-18": "Elena", "08-19": "Mariano", "08-20": "Bernardo", "08-21": "Pío X", "08-22": "Filiberto", "08-23": "Rosa de Lima", "08-24": "Bartolomé", "08-25": "Luis · José de Calasanz", "08-26": "César", "08-27": "Mónica", "08-28": "Agustín", "08-29": "Sabina", "08-30": "Rosa", "08-31": "Ramón", "09-01": "Arturo", "09-02": "Moisés", "09-03": "Gregorio", "09-04": "Irma", "09-05": "Victorino", "09-06": "Eva", "09-07": "Ángeles", "09-08": "Natividad de María", "09-09": "Pedro Claver", "09-10": "Rosalía", "09-11": "Eugenia", "09-12": "Leoncio", "09-13": "Juan Crisóstomo", "09-14": "Cruz", "09-15": "Dolores", "09-16": "Cornelio", "09-17": "Ariadna", "09-18": "Sofía", "09-19": "Jenaro", "09-20": "Amelia", "09-21": "Mateo", "09-22": "Jonás", "09-23": "Pío de Pietrelcina", "09-24": "Mercedes", "09-25": "Eugenio", "09-26": "Cosme · Damián", "09-27": "Vicente de Paúl", "09-28": "Lorenzo", "09-29": "Miguel · Gabriel · Rafael", "09-30": "Jerónimo", "10-01": "Teresa del Niño Jesús", "10-02": "Ángeles Custodios", "10-03": "Gerardo", "10-04": "Francisco de Asís", "10-05": "Flora", "10-06": "Bruno", "10-07": "Rosario", "10-08": "Brígida", "10-09": "Dionisio", "10-10": "Francisco de Borja", "10-11": "Soledad", "10-12": "Pilar", "10-13": "Eduardo", "10-14": "Calixto", "10-15": "Teresa", "10-16": "Florentino", "10-17": "Ignacio de Antioquía", "10-18": "Lucas", "10-19": "Laura", "10-20": "Irene", "10-21": "Úrsula", "10-22": "Juan Pablo II", "10-23": "Juan de Capistrano", "10-24": "Rafael", "10-25": "Florencio", "10-26": "Evaristo", "10-27": "Gustavo", "10-28": "Simón · Judas", "10-29": "Narciso", "10-30": "Marcelo", "10-31": "Alonso", "11-01": "Todos los Santos", "11-02": "Fieles Difuntos", "11-03": "Martín de Porres", "11-04": "Carlos", "11-05": "Isabel", "11-06": "Leonardo", "11-07": "Ernesto", "11-08": "Deodato", "11-09": "Almudena", "11-10": "León Magno", "11-11": "Martín", "11-12": "Aurelio", "11-13": "Leandro", "11-14": "Serapión", "11-15": "Alberto Magno", "11-16": "Margarita", "11-17": "Isabel de Hungría", "11-18": "Román", "11-19": "Crispín", "11-20": "Gregorio", "11-21": "Presentación de María", "11-22": "Cecilia", "11-23": "Clemente", "11-24": "Flora", "11-25": "Catalina", "11-26": "Milagros", "11-27": "Virgilio", "11-28": "Honesto", "11-29": "Saturnino", "11-30": "Andrés", "12-01": "Eloy", "12-02": "Eusebio", "12-03": "Francisco Javier", "12-04": "Bárbara", "12-05": "Dalmacio", "12-06": "Nicolás", "12-07": "Ambrosio", "12-08": "Inmaculada", "12-09": "Leocadia", "12-10": "Loreto · Eulalia", "12-11": "Dámaso · Daniel", "12-12": "Guadalupe", "12-13": "Lucía", "12-14": "Juan de la Cruz", "12-15": "Fortunato", "12-16": "Adelaida", "12-17": "Yolanda", "12-18": "Esperanza", "12-19": "Darío", "12-20": "Domingo de Silos", "12-21": "Tomás", "12-22": "Honorato", "12-23": "Victoria", "12-24": "Belén", "12-25": "Natividad", "12-26": "Esteban", "12-27": "Juan Evangelista", "12-28": "Santos Inocentes", "12-29": "David", "12-30": "Sagrada Familia", "12-31": "Silvestre"};
+// Pages: Mon–Fri one page each, Sat+Sun share a page
+const PAGES=[]; const PAGE_OF={};
+for(let d=new Date(START); d<=END; d=addDays(d,1)){
+  const w=d.getDay();
+  if(w===0 && PAGES.length && PAGES[PAGES.length-1].length===1 && fromIso(PAGES[PAGES.length-1][0]).getDay()===6){
+    PAGES[PAGES.length-1].push(iso(d));
+  } else PAGES.push([iso(d)]);
+  PAGE_OF[iso(d)]=PAGES.length-1;
+}
+
+// ---------- State ----------
+const LS="agenda2027_v1";
+let S={days:{},ts:{},theme:"petroleo",hFrom:8,hTo:21};
+try{const raw=localStorage.getItem(LS); if(raw){const o=JSON.parse(raw); S=Object.assign(S,o);}}catch(e){}
+function saveLocal(){if(typeof syncLuego==="function")syncLuego();try{localStorage.setItem(LS,JSON.stringify(S));if(window.__noLS){window.__noLS=false}}catch(e){window.__noLS=true;var st=document.getElementById("status");if(st)st.textContent="⚠️ No se puede guardar en el móvil"}}
+function todayIso(){return iso(new Date())}
+function clampIso(s){if(s<iso(START))return iso(START);if(s>iso(END))return iso(END);return s}
+let cur = PAGE_OF[clampIso(todayIso())];
+
+const $=id=>document.getElementById(id);
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function hasContent(d){const o=S.days[d];if(!o)return false;if(o.n&&o.n.trim())return true;for(const k in(o.h||{}))if(o.h[k]&&o.h[k].trim())return true;return false}
+
+// ---------- Render ----------
+function miniCal(y,m,sel){
+  const first=new Date(y,m,1), off=(first.getDay()+6)%7, n=new Date(y,m+1,0).getDate(), t=todayIso();
+  let h=`<div class="mini"><h4>${MESES[m]} ${y}</h4><div class="g">`;
+  "LMXJVSD".split("").forEach(c=>h+=`<span class="h">${c}</span>`);
+  for(let i=0;i<off;i++)h+="<span></span>";
+  for(let d=1;d<=n;d++){const dt=new Date(y,m,d),s=iso(dt),inR=dt>=START&&dt<=END;
+    const cls=["d"];if(dt.getDay()===0)cls.push("red");if(s===t)cls.push("tdy");if(sel.includes(s))cls.push("cur");if(hasContent(s))cls.push("has");if(FEST[s])cls.push("fest");
+    h+=`<span class="${cls.join(" ")}" ${inR?`data-go="${s}"`:""}>${d}</span>`}
+  return h+"</div></div>";
+}
+function dayBlock(s){
+  const d=fromIso(s), w=d.getDay(), t=todayIso(), data=S.days[s]||{h:{},n:""};
+  const fest=FEST[s], info=INFO[s], y=d.getFullYear(), doy=dayOfYear(d);
+  const cls=["day"]; if(w===0)cls.push("sun"); if(fest)cls.push("hol");
+  let h=`<section class="${cls.join(" ")}"><div class="dhead"><div class="big">${pad(d.getDate())}</div>
+   <div class="mw"><div class="mon">${MESES[d.getMonth()]} ${y}</div><div class="wd">${DIAS[w]}</div></div>
+   <div class="meta">${SANTOS[s.slice(5)]?`<span class="santo">${esc(SANTOS[s.slice(5)])}</span><br>`:""}${s===t?'<span class="today-tag">HOY</span><br>':""}${fest?`<span class="fest">● Festivo ${esc(FTYPE[s])}: ${esc(fest)}</span><br>`:""}${info?esc(info)+"<br>":""}Semana ${isoWeek(d)} · día ${doy} · quedan ${daysInYear(y)-doy}</div></div><div class="hours">`;
+  const nowH=new Date().getHours();
+  for(let hr=S.hFrom; hr<=S.hTo; hr++){
+    const txt=(data.h||{})[hr]||"", dn=!!(data.d||{})[hr];
+    h+=`<div class="row${s===t&&hr===nowH?" now":""}${txt.trim()?" has":""}${dn&&txt.trim()?" done":""}"><span class="hr">${hr}</span><button class="chk" data-done="${s}|${hr}" aria-label="Hecho">${dn?"✓":""}</button><textarea rows="1" data-d="${s}" data-h="${hr}" aria-label="${hr}:00">${esc((data.h||{})[hr]||"")}</textarea><button class="clr" data-clr="${s}|${hr}" aria-label="Borrar">✕</button>${(data.r||{})[hr]?`<button class="bell on" data-bell="${s}|${hr}" aria-label="Recordatorio">🔔</button>`:""}</div>`;
+  }
+  h+=`</div><div class="notes${(data.d||{}).n&&(data.n||"").trim()?" done":""}${(data.n||"").trim()?" has":""}"><button class="clr" data-clr="${s}|n" aria-label="Borrar">✕</button><label>Notas${(data.n||"").trim()?`<button class="nchk" data-done="${s}|n">${(data.d||{}).n?"✓ Hecho":"Marcar hecho"}</button>`:""}${(data.r||{}).n?' <span data-bell="'+s+'|n" style="cursor:pointer">🔔</span>':""}</label><textarea data-d="${s}" data-n="1" aria-label="Notas">${esc(data.n||"")}</textarea></div>
+  <button class="rembtn" data-remday="${s}">🔔 Poner un recordatorio</button></section>`;
+  return h;
+}
+function render(dir){
+  const pg=PAGES[cur], el=$("page");
+  const d0=fromIso(pg[0]); const y=d0.getFullYear(), m=d0.getMonth();
+  const ny=m===11?y+1:y, nm=(m+1)%12;
+  el.innerHTML=pg.map(dayBlock).join("")+`<div class="minis">${miniCal(y,m,pg)}${miniCal(ny,nm,pg)}</div><div class="leg"><span><i style="background:var(--accent)"></i>Festivo</span><span><i style="box-shadow:inset 0 0 0 2px var(--green)"></i>Con cosas escritas</span><span><i style="background:#fff1b8"></i>Hoy</span></div>`;
+  el.classList.remove("anim-l","anim-r"); if(dir){void el.offsetWidth; el.classList.add(dir>0?"anim-l":"anim-r");}
+  $("brand").textContent=y;
+  el.querySelectorAll("textarea").forEach(autosize);
+  $("bPrev").disabled=cur===0; $("bNext").disabled=cur===PAGES.length-1;
+}
+function autosize(t){t.style.height="auto";t.style.height=t.scrollHeight+"px"}
+function go(i,dir){i=Math.max(0,Math.min(PAGES.length-1,i)); if(i===cur&&!dir)return; const d=dir||(i>cur?1:-1); cur=i; render(d); window.scrollTo({top:0})}
+function goDate(s){cur=PAGE_OF[clampIso(s)];render(0);window.scrollTo({top:0})}
+
+// ---------- Editing ----------
+function cloneDay(prev){prev=prev||{};const o={h:Object.assign({},prev.h||{}),n:prev.n||""};
+  if(prev.r&&Object.keys(prev.r).length)o.r=Object.assign({},prev.r);
+  if(prev.d&&Object.keys(prev.d).length)o.d=Object.assign({},prev.d);
+  if(prev.rc&&Object.keys(prev.rc).length){o.rc={};for(const k in prev.rc)o.rc[k]=prev.rc[k].slice();}return o}
+$("page").addEventListener("input",e=>{
+  const t=e.target; if(t.tagName!=="TEXTAREA")return; autosize(t);
+  const s=t.dataset.d;
+  const o=S.days[s]=cloneDay(S.days[s]); // always a fresh, editable copy
+  if(t.dataset.n) o.n=t.value; else { if(t.value) o.h[t.dataset.h]=t.value; else delete o.h[t.dataset.h]; }
+  if(!hasContent(s)) delete S.days[s];
+  const mk=mkey(s); S.ts[mk]=Date.now(); saveLocal(); queueSave(mk);
+  if(t.dataset.n){const nb=t.closest(".notes"),lab=nb.querySelector("label");let k=lab.querySelector(".nchk");
+    if(t.value.trim()&&!k){k=document.createElement("button");k.className="nchk";k.dataset.done=s+"|n";k.textContent=(o.d||{}).n?"✓ Hecho":"Marcar hecho";lab.insertBefore(k,lab.childNodes[1]||null)}
+    if(!t.value.trim()&&k){k.remove();nb.classList.remove("done")}nb.classList.toggle("has",!!t.value.trim())}
+  if(!t.dataset.n){const row=t.closest(".row");if(row){row.classList.toggle("has",!!t.value.trim());if(!t.value.trim())row.classList.remove("done")}}
+  const cell=$("page").querySelector('.mini [data-go="'+s+'"]'); if(cell) cell.classList.toggle("has",hasContent(s));
+});
+$("page").addEventListener("click",e=>{const g=e.target.closest("[data-go]"); if(g) goDate(g.dataset.go)});
+$("page").addEventListener("click",e=>{const b=e.target.closest("[data-clr]");if(!b)return;e.preventDefault();e.stopPropagation();
+  const [d,h]=b.dataset.clr.split("|");const txt=remText(d,h);if(!txt)return;
+  if(!confirm("¿Borrar esto?\n\n"+txt.slice(0,80)))return;
+  const o=S.days[d]=cloneDay(S.days[d]);
+  if(h==="n")o.n="";else delete o.h[h];
+  ["r","d","rc"].forEach(k=>{if(o[k]){delete o[k][h];if(!Object.keys(o[k]).length)delete o[k]}});
+  if(!hasContent(d)&&!o.r&&!o.rc)delete S.days[d];
+  const mk=mkey(d);S.ts[mk]=Date.now();saveLocal();queueSave(mk);
+  const y=window.scrollY;render(0);window.scrollTo(0,y);toast("Borrado")},true);
+$("bPrev").onclick=()=>go(cur-1,-1); $("bNext").onclick=()=>go(cur+1,1);
+$("bToday").onclick=()=>goDate(todayIso());
+
+// swipe
+let sx=0,sy=0,st=0;
+$("page").addEventListener("touchstart",e=>{const p=e.touches[0];sx=p.clientX;sy=p.clientY;st=Date.now()},{passive:true});
+$("page").addEventListener("touchend",e=>{const p=e.changedTouches[0],dx=p.clientX-sx,dy=p.clientY-sy;
+  if(Date.now()-st<600&&Math.abs(dx)>70&&Math.abs(dy)<60){ if(document.activeElement&&document.activeElement.blur)document.activeElement.blur(); go(cur+(dx<0?1:-1),dx<0?1:-1);} },{passive:true});
+
+// ---------- Avisos ----------
+const fmtCal=d=>d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+"T"+pad(d.getHours())+pad(d.getMinutes())+"00";
+function gcal(title,details,dt){const end=new Date(dt.getTime()+15*60000);
+  return "https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(title)+"&dates="+fmtCal(dt)+"/"+fmtCal(end)+"&details="+encodeURIComponent(details)+"&ctz=Europe/Madrid"}
+function remTimes(d,h){const day=fromIso(d);return[new Date(day.getFullYear(),day.getMonth(),day.getDate()-1,20,0),new Date(day.getFullYear(),day.getMonth(),day.getDate(),7,0)]}
+let remCur=null;
+function setRem(d,h,on){const o=S.days[d]=cloneDay(S.days[d]);
+  const r=Object.assign({},o.r||{});if(on)r[h]=1;else delete r[h];if(Object.keys(r).length)o.r=r;else delete o.r;
+  if(!hasContent(d)&&!o.r)delete S.days[d];
+  const mk=mkey(d);S.ts[mk]=Date.now();saveLocal();queueSave(mk);
+  const y=window.scrollY;render(0);window.scrollTo(0,y)}
+function remText(d,h){const o=S.days[d]||{};return (h==="n"?(o.n||""):((o.h||{})[h]||"")).replace(/\s+/g," ").trim()}
+function fechaLarga(d){const dd=fromIso(d);return DIAS[dd.getDay()].toLowerCase()+" "+dd.getDate()+" de "+MESES_c[dd.getMonth()].toLowerCase()}
+function openRemDay(d){
+  const o=S.days[d]||{},items=[];
+  Object.keys(o.h||{}).sort((a,b)=>a-b).forEach(h=>{if(remText(d,h))items.push(h)});
+  if(remText(d,"n"))items.push("n");
+  $("remDay").textContent="Elige qué quieres que te recuerde del "+fechaLarga(d)+":";
+  $("remList").innerHTML=items.length?items.map(h=>`<button data-pick="${d}|${h}"><span class="hh">${h==="n"?"Notas":h+":00"}</span><span class="tx">${esc(remText(d,h))}</span>${(o.d||{})[h]?'<span class="st">✓ hecho</span>':""}${(o.r||{})[h]||((o.rc||{})[h]||[]).length?'<span class="st">🔔 puesto</span>':""}</button>`).join("")
+    :'<div class="small">Este día todavía no tienes nada apuntado. Escribe algo primero y luego vuelve a pulsar el botón.</div>';
+  $("remPick").style.display="";$("remDetail").style.display="none";openSheet("shRem")}
+$("remList").onclick=e=>{const b=e.target.closest("[data-pick]");if(!b)return;const [d,h]=b.dataset.pick.split("|");openRem(d,h,true)};
+$("remBack").onclick=()=>{if(remCur)openRemDay(remCur[0])};
+function openRem(d,h,fromList){
+  const t=remText(d,h);
+  if(!t){toast("Escribe primero algo");return}
+  remCur=[d,h];const [a,b]=remTimes(d,h);
+  const cuando=fechaLarga(d)+(h==="n"?"":" a las "+h+":00");
+  $("remBack").style.display=fromList?"":"none";$("remPick").style.display="none";$("remDetail").style.display="";
+  $("remInfo").innerHTML=`<b>${esc(t)}</b><div class="small">${esc(cuando)}</div>`;
+  const hs=h==="n"?"":" ("+h+":00)";
+  $("rb1").href=gcal("🔔 Mañana: "+t+hs,"Recordatorio de tu agenda: "+t+" — "+cuando,a);
+  $("rb2").href=gcal("🔔 Hoy: "+t+hs,"Recordatorio de tu agenda: "+t+" — "+cuando,b);
+  $("rb1").classList.remove("done");$("rb2").classList.remove("done");
+  if(NATIVO){const on=!!((S.days[d]||{}).r||{})[h];
+    $("rb1").removeAttribute("href");$("rb1").removeAttribute("target");
+    $("rb1").textContent=on?"✓ Aviso activado en el móvil":"🔔 Avisarme en el móvil";$("rb1").classList.toggle("done",on);
+    $("rb2").style.display="none";$("rbOff").style.display=(on||(((S.days[d]||{}).rc||{})[h]||[]).length)?"":"none";
+    renderCustom(d,h);
+    $("remHelp").innerHTML="Te llegará una <b>notificación</b> la víspera a las <b>20:00</b> y ese mismo día a las <b>07:00</b>, aunque la agenda esté cerrada o hayas reiniciado el móvil. No hace falta Google Calendar.";}
+  openSheet("shRem")}
+function toggleDone(d,h){const o=S.days[d]=cloneDay(S.days[d]);const dd=Object.assign({},o.d||{});
+  const on=!dd[h];if(on)dd[h]=1;else delete dd[h];if(Object.keys(dd).length)o.d=dd;else delete o.d;
+  const mk=mkey(d);S.ts[mk]=Date.now();saveLocal();queueSave(mk);
+  const btn=$("page").querySelector('[data-done="'+d+'|'+h+'"]');
+  if(h==="n"){btn.closest(".notes").classList.toggle("done",on);btn.textContent=on?"✓ Hecho":"Marcar hecho"}
+  else{btn.closest(".row").classList.toggle("done",on);btn.textContent=on?"✓":""}
+  if(on)try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}}
+$("page").addEventListener("click",e=>{const k=e.target.closest("[data-done]");if(k){e.preventDefault();const [d,h]=k.dataset.done.split("|");toggleDone(d,h);return}
+  const r=e.target.closest("[data-remday]");if(r){openRemDay(r.dataset.remday);return}
+  const b=e.target.closest("[data-bell]");if(!b)return;const [d,h]=b.dataset.bell.split("|");openRem(d,h,false)});
+["rb1","rb2"].forEach(id=>$(id).addEventListener("click",e=>{
+  if(NATIVO){e.preventDefault();if(remCur){setRem(remCur[0],remCur[1],true);syncAvisos();}closeSheets();toast("Aviso puesto ✓ Te llegará una notificación");return}
+  if(remCur)setRem(remCur[0],remCur[1],true);$(id).classList.add("done")}));
+$("rbOff").onclick=()=>{if(remCur){const o=S.days[remCur[0]];if(o&&o.rc){delete o.rc[remCur[1]];if(!Object.keys(o.rc).length)delete o.rc;}setRem(remCur[0],remCur[1],false);}syncAvisos();closeSheets();toast(NATIVO?"Aviso quitado":"Recordatorio quitado (si lo guardaste en Calendar, bórralo allí)")};
+// aviso en pantalla mientras la agenda está abierta
+let shown={};try{shown=JSON.parse(localStorage.getItem("agenda_avisos_vistos")||"{}")}catch(e){}
+let actx=null;document.addEventListener("pointerdown",()=>{try{if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume()}catch(e){}},{passive:true});
+function beep(){try{if(!actx)return;[0,0.35,0.7].forEach(t=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;o.connect(g);g.connect(actx.destination);
+  g.gain.setValueAtTime(0.0001,actx.currentTime+t);g.gain.exponentialRampToValueAtTime(0.3,actx.currentTime+t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,actx.currentTime+t+0.3);o.start(actx.currentTime+t);o.stop(actx.currentTime+t+0.32)})}catch(e){}}
+function checkAlarms(){const now=Date.now();
+  for(const d in S.days){const o=S.days[d];if(!o||!o.r)continue;
+    for(const h in o.r){const [a,b]=remTimes(d,h);
+      [[a,"Mañana"],[b,"Hoy"]].forEach(([t,lab],i)=>{const key=d+"|"+h+"|"+i;
+        if(!shown[key]&&now>=t.getTime()&&now-t.getTime()<6*3600e3){shown[key]=1;try{localStorage.setItem("agenda_avisos_vistos",JSON.stringify(shown))}catch(e){}
+          $("alT").textContent=h==="n"?lab:lab+" a las "+h+":00";$("alM").textContent=remText(d,h);$("alarm").classList.add("open");
+          beep();try{navigator.vibrate&&navigator.vibrate([400,200,400,200,400])}catch(e){}
+          $("alOk").onclick=()=>{$("alarm").classList.remove("open")}}})}}}
+setInterval(checkAlarms,30000);setTimeout(checkAlarms,1500);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkAlarms()});
+
+// ---------- Notificaciones del móvil (sin Google Calendar) ----------
+const NATIVO=!!(window.AndroidApp&&window.AndroidApp.programarAviso);
+function syncAvisos(){
+  if(!NATIVO)return;
+  const A=window.AndroidApp, now=Date.now(), want={};
+  for(const d in S.days){const o=S.days[d];if(!o)continue;
+    for(const h in (o.r||{})){const t=remText(d,h);if(!t)continue;const [a,b]=remTimes(d,h);
+      const cuando=fechaLarga(d)+(h==="n"?"":" a las "+h+":00");
+      if(a.getTime()>now)want["ag|"+d+"|"+h+"|0"]=[a.getTime(),"🔔 Mañana"+(h==="n"?"":" a las "+h+":00"),t+" — "+cuando];
+      if(b.getTime()>now)want["ag|"+d+"|"+h+"|1"]=[b.getTime(),"🔔 Hoy"+(h==="n"?"":" a las "+h+":00"),t+" — "+cuando];}
+    for(const h in (o.rc||{})){const t=remText(d,h);if(!t)continue;const cuando=fechaLarga(d)+(h==="n"?"":" a las "+h+":00");
+      o.rc[h].forEach(x=>{const ms=new Date(x).getTime();if(ms>now)want["agc|"+d+"|"+h+"|"+x]=[ms,"🔔 Recordatorio",t+" — "+cuando];});}}
+  let prev=[];try{prev=JSON.parse(localStorage.getItem("agenda_avisos_prog")||"[]")}catch(e){}
+  prev.forEach(id=>{if(!want[id])A.cancelarAviso(id)});
+  for(const id in want)A.programarAviso(id,want[id][0],want[id][1],want[id][2]);
+  try{localStorage.setItem("agenda_avisos_prog",JSON.stringify(Object.keys(want)))}catch(e){}
+}
+function pad2(n){return String(n).padStart(2,"0")}
+function localDT(dt){return dt.getFullYear()+"-"+pad2(dt.getMonth()+1)+"-"+pad2(dt.getDate())+"T"+pad2(dt.getHours())+":"+pad2(dt.getMinutes())}
+function fmtDT(x){const dt=new Date(x);return DIAS[dt.getDay()].toLowerCase()+" "+dt.getDate()+" de "+MESES_c[dt.getMonth()].toLowerCase()+" a las "+pad2(dt.getHours())+":"+pad2(dt.getMinutes())}
+function renderCustom(d,h){const el=$("remCustom");if(!el)return;if(!NATIVO){el.innerHTML="";return}
+  const L=(((S.days[d]||{}).rc||{})[h]||[]).slice().sort();
+  const def=new Date(Date.now()+5*60000);
+  el.innerHTML=`<div class="remcard" style="margin-top:12px"><b>⏰ Aviso a la hora que quieras</b>
+   <div class="small" style="margin:4px 0 8px">Elige día y hora exactos. Puedes poner varios.</div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><input type="datetime-local" id="rcIn" value="${localDT(def)}" style="flex:1;min-width:0;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:8px"><button class="btn" id="rcAdd">Añadir</button></div>
+   ${L.length?'<div style="margin-top:10px">'+L.map(x=>`<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)"><span style="flex:1">${new Date(x).getTime()<Date.now()?"✓ ":"🔔 "}${esc(fmtDT(x))}</span><button class="btn ghost" data-rcdel="${x}" style="padding:4px 10px">×</button></div>`).join("")+'</div>':""}</div>`;
+  $("rcAdd").onclick=()=>{const v=$("rcIn").value;if(!v){toast("Elige día y hora");return}
+    if(new Date(v).getTime()<=Date.now()){toast("Esa hora ya ha pasado");return}
+    const o=S.days[d]=cloneDay(S.days[d]);o.rc=o.rc||{};o.rc[h]=(o.rc[h]||[]).filter(x=>x!==v).concat([v]);
+    const mk=mkey(d);S.ts[mk]=Date.now();saveLocal();syncAvisos();renderCustom(d,h);$("rbOff").style.display="";toast("Aviso puesto para el "+fmtDT(v));};
+  el.querySelectorAll("[data-rcdel]").forEach(b=>b.onclick=()=>{const o=S.days[d]=cloneDay(S.days[d]);
+    o.rc[h]=(o.rc[h]||[]).filter(x=>x!==b.dataset.rcdel);if(!o.rc[h].length)delete o.rc[h];if(!Object.keys(o.rc).length)delete o.rc;
+    const mk=mkey(d);S.ts[mk]=Date.now();saveLocal();syncAvisos();renderCustom(d,h);toast("Aviso quitado");});
+}
+let syncT;function syncLuego(){clearTimeout(syncT);syncT=setTimeout(syncAvisos,1500)}
+
+// ---------- Sheets ----------
+function openSheet(id){$("bg").classList.add("open");$(id).classList.add("open")}
+function closeSheets(){document.querySelectorAll(".sheet,.sheet-bg").forEach(x=>x.classList.remove("open"))}
+$("bg").onclick=closeSheets; document.querySelectorAll("[data-close]").forEach(b=>b.onclick=closeSheets);
+
+let calY, calM;
+function monthList(){const out=[];for(let d=new Date(START);d<=END;d=new Date(d.getFullYear(),d.getMonth()+1,1))out.push([d.getFullYear(),d.getMonth()]);return out}
+function renderCal(){
+  $("monthTabs").innerHTML=monthList().map(([y,m])=>`<button data-ym="${y}-${m}" class="${y===calY&&m===calM?"on":""}">${MESES_c[m].slice(0,3)} ${String(y).slice(2)}</button>`).join("");
+  const first=new Date(calY,calM,1),off=(first.getDay()+6)%7,n=new Date(calY,calM+1,0).getDate(),t=todayIso();
+  let h="";"LMXJVSD".split("").forEach(c=>h+=`<div class="h">${c}</div>`);for(let i=0;i<off;i++)h+="<div></div>";
+  for(let d=1;d<=n;d++){const dt=new Date(calY,calM,d),s=iso(dt),out=dt<START||dt>END;
+    const c=["c"];if(dt.getDay()===0)c.push("red");if(s===t)c.push("tdy");if(out)c.push("out");if(hasContent(s))c.push("has");if(FEST[s])c.push("fest");
+    h+=`<button class="${c.join(" ")}" data-go="${s}" title="${esc(FEST[s]||INFO[s]||"")}">${d}</button>`}
+  $("bigcal").innerHTML=h;
+  const pre=calY+"-"+pad(calM+1); const fl=Object.keys(FEST).filter(k=>k.startsWith(pre)).sort();
+  $("flist").innerHTML=`<h4>Festivos de ${MESES_c[calM].toLowerCase()} ${calY}</h4>`+(fl.length?fl.map(k=>{const d=fromIso(k);
+    return `<div data-go="${k}"><span class="n">${d.getDate()}</span><span>${esc(FEST[k])}<small>${DIAS[d.getDay()]} · festivo ${esc(FTYPE[k])}</small></span></div>`}).join(""):'<div class="small">Este mes no hay festivos.</div>');
+  const on=$("monthTabs").querySelector(".on"); if(on) on.scrollIntoView({inline:"center",block:"nearest"});
+}
+$("bCal").onclick=()=>{const d=fromIso(PAGES[cur][0]);calY=d.getFullYear();calM=d.getMonth();renderCal();openSheet("shCal")};
+$("monthTabs").onclick=e=>{const b=e.target.closest("[data-ym]");if(!b)return;[calY,calM]=b.dataset.ym.split("-").map(Number);renderCal()};
+$("flist").onclick=$("flall").onclick=e=>{const b=e.target.closest("[data-go]");if(!b)return;closeSheets();goDate(b.dataset.go)};
+$("bLab").onclick=()=>{const el=$("flall");if(el.style.display==="none"){
+  el.innerHTML="<h4>Calendario laboral · Almería</h4>"+Object.keys(FEST).sort().map(k=>{const d=fromIso(k);
+    return `<div data-go="${k}"><span class="n">${d.getDate()}</span><span>${esc(FEST[k])}<small>${DIAS[d.getDay()]} ${d.getDate()} de ${MESES_c[d.getMonth()].toLowerCase()} ${d.getFullYear()} · festivo ${esc(FTYPE[k])}</small></span></div>`}).join("");
+  el.style.display="";$("bLab").textContent="Ocultar el calendario laboral";el.scrollIntoView({behavior:"smooth"})}
+  else{el.style.display="none";$("bLab").textContent="Ver el calendario laboral completo"}};
+$("bigcal").onclick=e=>{const b=e.target.closest("[data-go]");if(!b)return;closeSheets();goDate(b.dataset.go)};
+
+function fmt(s){const d=fromIso(s);return DIAS[d.getDay()]+" "+d.getDate()+" de "+MESES_c[d.getMonth()].toLowerCase()+" "+d.getFullYear()}
+function doSearch(){
+  const q=$("q").value.trim().toLowerCase(); const r=$("res");
+  if(q.length<2){r.innerHTML='<div class="small">Escribe al menos 2 letras.</div>';return}
+  const out=[];
+  Object.keys(S.days).sort().forEach(s=>{const o=S.days[s];
+    Object.keys(o.h||{}).sort((a,b)=>a-b).forEach(hr=>{if(o.h[hr].toLowerCase().includes(q))out.push([s,((o.d||{})[hr]?"✓ ":"")+hr+":00 · "+o.h[hr]])});
+    if(o.n&&o.n.toLowerCase().includes(q))out.push([s,"Notas · "+o.n]);});
+  for(let i=0;i<PAGES.length;i++)PAGES[i].forEach(s=>{const n=SANTOS[s.slice(5)];if(n&&n.toLowerCase().includes(q))out.push([s,"Santoral · "+n])});
+  const hl=t=>{const i=t.toLowerCase().indexOf(q);return i<0?esc(t):esc(t.slice(0,i))+"<mark>"+esc(t.slice(i,i+q.length))+"</mark>"+esc(t.slice(i+q.length))};
+  r.innerHTML=out.length?out.slice(0,200).map(([s,t])=>`<button data-go="${s}"><b>${fmt(s)}</b><small>${hl(t.replace(/\n/g," "))}</small></button>`).join(""):'<div class="small">Nada encontrado.</div>';
+}
+$("bSearch").onclick=()=>{openSheet("shSearch");$("q").value="";$("res").innerHTML="";setTimeout(()=>$("q").focus(),50)};
+$("q").oninput=doSearch;
+$("res").onclick=e=>{const b=e.target.closest("[data-go]");if(!b)return;closeSheets();goDate(b.dataset.go)};
+
+// settings
+function applyTheme(){document.body.classList.toggle("menta",S.theme==="menta");
+  document.querySelectorAll("#segTheme button").forEach(b=>b.classList.toggle("on",b.dataset.t===S.theme));
+  const mc=document.querySelector('meta[name=theme-color]')||document.head.appendChild(Object.assign(document.createElement("meta"),{name:"theme-color"}));
+  mc.content=S.theme==="menta"?"#5cbfa2":"#0f6b6e";}
+$("segTheme").onclick=e=>{const b=e.target.closest("[data-t]");if(!b)return;S.theme=b.dataset.t;saveLocal();applyTheme();savePrefs()};
+for(let h=0;h<=23;h++){$("hFrom").add(new Option(h+":00",h));$("hTo").add(new Option(h+":00",h))}
+function syncHours(){$("hFrom").value=S.hFrom;$("hTo").value=S.hTo}
+$("hFrom").onchange=$("hTo").onchange=()=>{let a=+$("hFrom").value,b=+$("hTo").value;if(b<a)[a,b]=[b,a];S.hFrom=a;S.hTo=b;syncHours();saveLocal();render(0);savePrefs()};
+$("bSet").onclick=()=>{syncHours();applyTheme();openSheet("shSet")};
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("on"),2200)}
+function backupText(){return JSON.stringify({agenda2027:1,fecha:todayIso(),days:S.days})}
+async function copyBackup(){const txt=backupText(),ta=$("bkTxt");ta.value=txt;ta.style.display="";let ok=false;
+  try{await navigator.clipboard.writeText(txt);ok=true}catch(e){}
+  if(!ok){try{ta.removeAttribute("readonly");ta.focus();ta.select();ta.setSelectionRange(0,txt.length);ok=document.execCommand("copy");ta.setAttribute("readonly","")}catch(e){}}
+  $("bkHelp").style.display=ok?"":"none";
+  toast(ok?"Copia copiada ✓ Pégala en WhatsApp o en una nota":"Mantén pulsado el texto, Seleccionar todo y Copiar");return ok}
+$("bCopy").onclick=copyBackup;
+function initDl(){$("bDl").style.display=""}
+$("bDl").onclick=()=>{const name="agenda-copia-"+todayIso()+".json";
+  if(window.AndroidApp){window.AndroidApp.saveText(name,backupText(),"application/json");return}
+  copyBackup();};
+$("fImp").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{$("imp").value=r.result;$("bImp").click();e.target.value=""};r.readAsText(f)};
+$("bImp").onclick=()=>{try{const o=JSON.parse($("imp").value);if(!o||!o.days)throw 0;
+  const touched=new Set();for(const s in o.days){if(!PAGE_OF.hasOwnProperty(s))continue;S.days[s]=o.days[s];touched.add(mkey(s))}
+  touched.forEach(mk=>{S.ts[mk]=Date.now();queueSave(mk)});saveLocal();render(0);$("imp").value="";toast("Copia restaurada");closeSheets()}
+  catch(e){toast("Ese texto no es una copia válida")}};
+
+// ---------- Guardado (solo en el móvil) ----------
+const status=m=>$("status").textContent=m;
+function queueSave(mk){status("Guardado en este móvil ✓")}
+function savePrefs(){}
+
+window.restaurarCopiaApp=function(t){$("imp").value=t;$("bImp").click();};
+applyTheme(); render(0); status("Guardado en este móvil"); initDl(); setTimeout(syncAvisos,800);
+// keep "HOY" correct if app stays open past midnight
+let lastT=todayIso(); setInterval(()=>{if(todayIso()!==lastT){lastT=todayIso();if(document.activeElement.tagName!=="TEXTAREA")render(0)}},60000);
+
+/* Resumen para el widget de la pantalla de inicio (Android) */
+;(function(){var _p2=function(n){return String(n).padStart(2,'0')},_iso=function(d){return d.getFullYear()+'-'+_p2(d.getMonth()+1)+'-'+_p2(d.getDate())},_hoy=function(){return _iso(new Date())},
+_eu=function(n){return (+n||0).toLocaleString('es-ES',{style:'currency',currency:'EUR'})},_n=function(n){return (+n||0).toLocaleString('es-ES')},_ls=function(k,d){try{var v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
+window.widgetDatos=function(){if(typeof S==='undefined'||!S.days)return null;
+ var it=function(d){var o=S.days[d];if(!o)return[];var r=[];Object.keys(o.h||{}).sort(function(a,b){return +a-+b}).forEach(function(h){var x=String(o.h[h]||'').replace(/\s+/g,' ').trim();if(x)r.push((h.length<2?'0'+h:h)+':00  '+x)});if(o.n&&o.n.trim())r.push('📝 '+o.n.replace(/\s+/g,' ').trim());return r};
+ var hoy=new Date(),man=new Date();man.setDate(man.getDate()+1);var a=it(_iso(hoy)),b=it(_iso(man)),D=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],M=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+ var l=a.slice(0,3).map(function(x){return {t:x}});if(l.length<4&&b.length)l.push({t:'Mañana · '+b[0],c:'mut'});
+ return {t:'Agenda · '+D[hoy.getDay()]+' '+hoy.getDate()+' de '+M[hoy.getMonth()],g:a.length?(a.length+(a.length===1?' cosa para hoy':' cosas para hoy')):'Día libre',gs:a.length?'':'No tienes nada apuntado hoy',l:l}};
+})();
+window.__agendaHoy=()=>{const h=PAGE_OF[clampIso(todayIso())];if(cur!==h){goDate(todayIso());return true}return false};
+})();
+</script>
+
+
+<!-- ==================== NOTAS (libreta dentro de la Agenda) ==================== -->
+<style>
+/* VOICE: libreta personal, tranquila. IDEA: las hojas sueltas metidas en la agenda. PICTURE: tarjetas de papel de colores.
+   COLOUR: el color de la tapa de la Agenda (--cover) y papeles pastel. TYPE: Inter + Montserrat como la Agenda. LAYOUT: lista en 2 columnas, editor a pantalla completa. */
+main{padding-bottom:96px}
+.nt-fab{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:15;background:var(--cover);color:#fff;border:0;border-radius:28px;padding:0 20px;height:54px;font:700 16px Inter,system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.25);display:flex;align-items:center;gap:8px}
+.nt-fab:active{transform:scale(.96)}
+.nt{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column;font-family:Inter,system-ui,sans-serif;color:var(--ink)}
+.nt[hidden],.nt-sh[hidden],.nt-view[hidden]{display:none}
+.nt-top{background:var(--cover);color:#fff;padding:calc(8px + env(safe-area-inset-top)) 8px 8px;display:flex;align-items:center;gap:6px;flex:none;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.nt-top h2{flex:1;margin:0;font:800 20px Montserrat,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nt-ib{background:rgba(255,255,255,.14);border:0;border-radius:10px;min-width:42px;height:42px;padding:0 10px;color:#fff;font-size:18px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.nt-ib.on{background:#fff;color:var(--cover)}
+.nt-q{flex:1;min-width:0;border:0;border-radius:10px;height:42px;padding:0 12px;font-size:16px;background:rgba(255,255,255,.95);color:#222}
+.nt-body{flex:1;overflow:auto;padding:12px 10px calc(100px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+.nt-chips{display:flex;gap:6px;overflow-x:auto;padding:10px 10px 2px;flex:none;scrollbar-width:none}
+.nt-chip{flex:none;border:1px solid var(--line);background:var(--paper);border-radius:99px;padding:7px 13px;font-size:14px;font-weight:600;min-height:38px;color:var(--ink)}
+.nt-chip.on{background:var(--cover);border-color:var(--cover);color:#fff}
+.nt-chip.sub{font-size:13px;min-height:34px;padding:5px 11px}
+.nt-sec{font:700 12px Inter,sans-serif;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:6px 4px 8px}
+.nt-grid{columns:2;column-gap:10px}
+.nt-grid.lista{columns:1}
+.nt-card{break-inside:avoid;margin:0 0 10px;background:var(--paper);border-radius:14px;padding:12px;box-shadow:0 1px 2px rgba(0,0,0,.08);border:1px solid rgba(0,0,0,.05);cursor:pointer;position:relative;overflow:hidden}
+.nt-card h4{margin:0 0 6px;font-size:15.5px;line-height:1.25;overflow-wrap:anywhere}
+.nt-card .tx{font-size:13.5px;line-height:1.4;white-space:pre-line;display:-webkit-box;-webkit-line-clamp:8;-webkit-box-orient:vertical;overflow:hidden;color:#444;overflow-wrap:anywhere}
+.nt-card .ft{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;font-size:11.5px;color:#777}
+.nt-card .tag{background:rgba(0,0,0,.07);border-radius:99px;padding:1px 8px;font-weight:600}
+.nt-card img{width:calc(100% + 24px);margin:-12px -12px 8px;display:block;max-height:150px;object-fit:cover}
+.nt-card .pn{position:absolute;top:8px;right:9px;font-size:13px}
+.nt-li{display:flex;gap:6px;font-size:13.5px;line-height:1.35;color:#444}.nt-li.ok{text-decoration:line-through;color:#999}
+.nt-empty{text-align:center;padding:40px 16px;color:var(--muted)}.nt-empty b{display:block;font-size:46px;margin-bottom:8px}
+.nt-add{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:31;width:60px;height:60px;border-radius:50%;border:0;background:var(--cover);color:#fff;font-size:34px;line-height:1;box-shadow:0 6px 18px rgba(0,0,0,.3)}
+/* editor */
+.nt-ed .nt-body{padding:0 0 calc(80px + env(safe-area-inset-bottom));transition:background .2s}
+.nt-tit{width:100%;border:0;background:transparent;font:700 21px Montserrat,sans-serif;padding:16px 16px 6px;color:#222;outline:none}
+.nt-meta{font-size:12px;color:#777;padding:0 16px 8px;display:flex;flex-wrap:wrap;gap:6px}
+.nt-meta span{background:rgba(0,0,0,.06);border-radius:99px;padding:2px 9px}
+.nt-txt{min-height:55vh;padding:6px 16px 30px;font-size:16.5px;line-height:28px;outline:none;color:#222;overflow-wrap:anywhere;white-space:pre-wrap}
+.nt-txt:empty::before{content:attr(data-ph);color:#aaa}
+.pap-rayas .nt-txt{background-image:linear-gradient(transparent 27px,rgba(0,80,160,.16) 27px);background-size:100% 28px;background-position:0 6px}
+.pap-cuadros .nt-txt{background-image:linear-gradient(rgba(0,80,160,.1) 1px,transparent 1px),linear-gradient(90deg,rgba(0,80,160,.1) 1px,transparent 1px);background-size:22px 22px}
+.nt-chk{padding:4px 10px 20px}
+.nt-row{display:flex;align-items:center;gap:6px;padding:2px 0}
+.nt-row input[type=checkbox]{width:24px;height:24px;flex:none;accent-color:var(--cover)}
+.nt-row input[type=text]{flex:1;min-width:0;border:0;background:transparent;font-size:16.5px;padding:9px 4px;color:#222;outline:none;border-bottom:1px solid rgba(0,0,0,.06)}
+.nt-row.ok input[type=text]{text-decoration:line-through;color:#999}
+.nt-row button{background:none;border:0;font-size:18px;color:#999;width:36px;height:40px;flex:none}
+.nt-addrow{background:none;border:0;color:var(--cover);font-weight:700;padding:10px 6px;font-size:15px}
+.nt-tb{position:fixed;left:0;right:0;bottom:0;z-index:32;background:var(--paper);border-top:1px solid var(--line);display:flex;gap:2px;padding:6px 6px calc(6px + env(safe-area-inset-bottom));overflow-x:auto;scrollbar-width:none}
+.nt-tb button{flex:none;background:none;border:0;border-radius:10px;min-width:44px;height:44px;font-size:19px;color:var(--ink);padding:0 8px}
+.nt-tb button:active,.nt-tb button.on{background:rgba(0,0,0,.08)}
+.nt-tb .sep{width:1px;background:var(--line);margin:6px 4px;flex:none}
+.nt-adj{display:flex;flex-wrap:wrap;gap:8px;padding:4px 16px 8px}
+.nt-adj .ph{width:96px;height:96px;border-radius:12px;overflow:hidden;background:#ddd;border:0;padding:0;flex:none}
+.nt-adj .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.nt-adj .au,.nt-adj .fi{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.06);border-radius:12px;padding:6px 8px;width:100%}
+.nt-adj audio{flex:1;min-width:0;height:40px}
+.nt-adj .fi span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.nt-adj .x{background:none;border:0;font-size:18px;width:36px;height:36px;flex:none}
+/* hojas (menús) */
+.nt-sh{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+.nt-pan{background:var(--paper);width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));color:var(--ink);font-family:Inter,system-ui,sans-serif}
+.nt-pan h3{margin:0 0 12px;font:800 18px Montserrat,sans-serif;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.nt-pan .cl{background:var(--bg);border:0;border-radius:50%;width:38px;height:38px;font-size:17px;flex:none}
+.nt-opt{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;border-bottom:1px solid var(--line);padding:13px 4px;font-size:16px;text-align:left;color:var(--ink)}
+.nt-opt:last-child{border-bottom:0}.nt-opt .i{width:28px;text-align:center;font-size:19px}.nt-opt .v{margin-left:auto;color:var(--muted);font-size:14px}
+.nt-btn{background:var(--cover);color:#fff;border:0;border-radius:12px;padding:12px 16px;font-weight:700;font-size:15px;min-height:46px}
+.nt-btn.sec{background:var(--bg);color:var(--ink)}.nt-btn.red{background:#c62828}
+.nt-brow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.nt-brow .nt-btn{flex:1 1 130px}
+.nt-in{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px;font-size:16px;background:#fff;color:#222;min-height:46px}
+.nt-lbl{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:10px 0 4px}
+.nt-cols{display:flex;flex-wrap:wrap;gap:10px}
+.nt-col{width:44px;height:44px;border-radius:50%;border:2px solid rgba(0,0,0,.12)}
+.nt-col.on{outline:3px solid var(--cover);outline-offset:2px}
+.nt-pin{display:flex;justify-content:center;gap:12px;margin:14px 0}
+.nt-pin i{width:16px;height:16px;border-radius:50%;border:2px solid var(--cover)}.nt-pin i.f{background:var(--cover)}
+.nt-kp{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:300px;margin:0 auto}
+.nt-kp button{height:58px;border-radius:14px;border:0;background:var(--bg);font-size:22px;font-weight:600;color:var(--ink)}
+.nt-rec{text-align:center;padding:10px 0}.nt-rec .t{font:800 44px Montserrat,sans-serif;font-variant-numeric:tabular-nums}
+.nt-rec .dot{display:inline-block;width:14px;height:14px;border-radius:50%;background:#e53935;margin-right:8px;animation:ntb 1s infinite}
+@keyframes ntb{50%{opacity:.2}}
+/* dibujo y visor */
+.nt-draw{background:#fff}
+.nt-draw canvas{flex:1;width:100%;touch-action:none;display:block}
+.nt-dtb{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#f3f3f3;border-top:1px solid #ddd;flex:none}
+.nt-dtb .c{width:34px;height:34px;border-radius:50%;border:2px solid #ccc}.nt-dtb .c.on{outline:3px solid #333;outline-offset:1px}
+.nt-dtb button.w{min-width:40px;height:40px;border-radius:10px;border:0;background:#fff;font-weight:700}.nt-dtb button.w.on{background:#333;color:#fff}
+.nt-view{position:fixed;inset:0;z-index:45;background:rgba(0,0,0,.92);display:flex;flex-direction:column}
+.nt-view img{flex:1;min-height:0;width:100%;object-fit:contain}
+.nt-view .bar{display:flex;gap:8px;padding:10px 10px calc(10px + env(safe-area-inset-bottom));justify-content:center;flex-wrap:wrap}
+#toast{z-index:60}
+@media(min-width:700px){.nt-grid{columns:3}}
+@media(prefers-reduced-motion:no-preference){.nt-pan{animation:ntup .18s ease-out}@keyframes ntup{from{transform:translateY(24px);opacity:.6}}}
+</style>
+<script>
+/* Notas: libreta con formato, listas, categorías, colores, fotos, dibujos, notas de voz, recordatorios,
+   notas privadas con PIN/huella, papelera, archivo, copia de seguridad e importación desde Mind Notes.
+   Texto en localStorage ("agenda_notas_v1"); fotos, dibujos y audios en IndexedDB ("agenda_notas"). */
+(function(){
+"use strict";
+const KEY='agenda_notas_v1';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const p2=n=>String(n).padStart(2,'0');
+const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const fF=ms=>{const d=new Date(ms),h=new Date();return d.toDateString()===h.toDateString()?'Hoy '+p2(d.getHours())+':'+p2(d.getMinutes()):d.getDate()+' '+MES[d.getMonth()]+(d.getFullYear()!==h.getFullYear()?' '+d.getFullYear():'')};
+const fRec=s=>{const d=new Date(s);return d.getDate()+' '+MES[d.getMonth()]+' '+p2(d.getHours())+':'+p2(d.getMinutes())};
+const COLS=['','#fff3b0','#ffd6cc','#d4f1e2','#cfe6ff','#bee9fd','#e6dcff','#ffe0b2','#e9e7e1'];
+const NOMCOL=['Blanco','Amarillo','Salmón','Menta','Azul','Celeste','Lila','Naranja','Gris'];
+
+/* ---------- datos ---------- */
+let N=null;try{N=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!N||!Array.isArray(N.notas))N={notas:[],cats:[],cfg:{}};
+if(!Array.isArray(N.cats))N.cats=[];
+N.cfg=Object.assign({orden:'mod',vista:'cuadricula'},N.cfg||{});
+const purgar=()=>{const lim=Date.now()-30*864e5;N.notas.filter(n=>n.papelera&&n.papelera<lim).forEach(n=>(n.adj||[]).forEach(a=>adjDel(a.id)));N.notas=N.notas.filter(n=>!(n.papelera&&n.papelera<lim))};
+function guardar(){try{localStorage.setItem(KEY,JSON.stringify(N))}catch(e){toast('No queda espacio en el móvil')}avisosLuego()}
+const notaDe=id=>N.notas.find(n=>n.id===id);
+const catDe=id=>N.cats.find(c=>c.id===id);
+const catNom=id=>{const c=catDe(id);if(!c)return '';const p=c.padre&&catDe(c.padre);return p?p.nom+' › '+c.nom:c.nom};
+
+/* ---------- adjuntos en IndexedDB ---------- */
+let dbp=null;
+function db(){return dbp||(dbp=new Promise((ok,ko)=>{try{const r=indexedDB.open('agenda_notas',1);r.onupgradeneeded=()=>r.result.createObjectStore('adj');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)}catch(e){ko(e)}}))}
+function idb(modo,fn){return db().then(d=>new Promise((ok,ko)=>{const t=d.transaction('adj',modo),r=fn(t.objectStore('adj'));t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>ko(t.error)}))}
+const adjPut=(id,b)=>idb('readwrite',s=>s.put(b,id));
+const adjGet=id=>idb('readonly',s=>s.get(id));
+const adjDel=id=>idb('readwrite',s=>s.delete(id)).catch(()=>{});
+const urls={};
+async function urlDe(id){if(urls[id])return urls[id];const b=await adjGet(id).catch(()=>null);if(!b)return '';return urls[id]=URL.createObjectURL(b)}
+const aDataURL=b=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(b)});
+const deDataURL=d=>fetch(d).then(r=>r.blob());
+
+/* ---------- utilidades ---------- */
+let tT;function toast(m){const t=document.getElementById('toast');if(!t)return;t.textContent=m;t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),2400)}
+function texto(html){const d=document.createElement('div');d.innerHTML=String(html||'').replace(/<br\s*\/?>/gi,'\n').replace(/<\/(div|p|li|h\d)>/gi,'\n');return d.textContent.replace(/\n{3,}/g,'\n\n').trim()}
+const OKTAG={B:'b',STRONG:'b',I:'i',EM:'i',U:'u',S:'s',STRIKE:'s',MARK:'mark',SPAN:'span',FONT:'span',BR:'br',DIV:'div',P:'div',LI:'div',UL:'div',OL:'div'};
+function limpiar(html){
+  const src=document.createElement('template');src.innerHTML=String(html||'');
+  const out=document.createElement('div');
+  const copia=(n,dst)=>{for(const c of [...n.childNodes]){
+    if(c.nodeType===3){dst.appendChild(document.createTextNode(c.nodeValue));continue}
+    if(c.nodeType!==1)continue;const t=OKTAG[c.tagName];
+    if(!t){copia(c,dst);continue}
+    const e=document.createElement(t);
+    if(t==='span'||t==='mark'){const st=c.style||{},col=st.color||c.getAttribute('color'),bg=st.backgroundColor;
+      if(col&&/^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\))$/i.test(col))e.style.color=col;
+      if(bg&&/^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\))$/i.test(bg))e.style.backgroundColor=bg;
+      if(/bold|[6-9]00/.test(st.fontWeight||''))e.style.fontWeight='700';
+      if(st.fontStyle==='italic')e.style.fontStyle='italic';
+      const td=st.textDecorationLine||st.textDecoration||'';if(/underline|line-through/.test(td))e.style.textDecoration=td.match(/underline|line-through/g).join(' ')}
+    dst.appendChild(e);if(t!=='br')copia(c,e)}};
+  copia(src.content,out);return out.innerHTML;
+}
+
+/* ---------- avisos (recordatorios) ---------- */
+let avT;function avisosLuego(){clearTimeout(avT);avT=setTimeout(syncAvisos,800);if(window.actualizarWidget)window.actualizarWidget()}
+function syncAvisos(){
+  const A=window.AndroidApp;if(!A||!A.programarAviso)return;
+  const want={},now=Date.now();
+  for(const n of N.notas){if(!n.rec||n.papelera)continue;const ms=new Date(n.rec).getTime();if(!(ms>now))continue;
+    want['nt|'+n.id+'|'+n.rec]=[ms,'📝 '+(n.titulo||'Nota'),n.lock?'Nota privada':(texto(n.html)||(n.lista||[]).map(x=>x.t).join(', ')).slice(0,140)||'Recordatorio']}
+  let prev=[];try{prev=JSON.parse(localStorage.getItem('agenda_notas_avisos')||'[]')}catch(e){}
+  prev.forEach(id=>{if(!want[id])A.cancelarAviso(id)});
+  for(const id in want)A.programarAviso(id,want[id][0],want[id][1],want[id][2]);
+  try{localStorage.setItem('agenda_notas_avisos',JSON.stringify(Object.keys(want)))}catch(e){}
+}
+
+/* ---------- PIN y huella ---------- */
+let abiertas=false;
+async function hashPin(pin,sal){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(sal+'|'+pin));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=5381;for(const c of sal+'|'+pin)h=(h*33+c.charCodeAt(0))>>>0;return 'x'+h.toString(16)}}
+function teclado(titulo,sub,alFin,conHuella){
+  let v='';
+  hoja(`<h3>${esc(titulo)}<button class="cl" data-a="cerrarHoja">✕</button></h3><p style="margin:0;color:var(--muted);text-align:center">${esc(sub)}</p><div class="nt-pin" id="ntPinD"></div><div class="nt-kp">${[1,2,3,4,5,6,7,8,9].map(k=>`<button data-k="${k}">${k}</button>`).join('')}${conHuella?'<button data-k="h" aria-label="Huella">👆</button>':'<span></span>'}<button data-k="0">0</button><button data-k="b" aria-label="Borrar">⌫</button></div>`);
+  const pinta=()=>$('#ntPinD').innerHTML=[0,1,2,3].map(i=>`<i class="${i<v.length?'f':''}"></i>`).join('');pinta();
+  $('#ntPan').querySelector('.nt-kp').onclick=e=>{const k=e.target.closest('[data-k]');if(!k)return;const c=k.dataset.k;
+    if(c==='b')v=v.slice(0,-1);else if(c==='h'){conHuella();return}else if(v.length<4)v+=c;pinta();
+    if(v.length===4){const x=v;v='';setTimeout(()=>{pinta();alFin(x)},120)}};
+}
+function huellaOk(){return new Promise(ok=>{const A=window.AndroidApp;if(!A||!A.huella||!(A.huellaDisponible&&A.huellaDisponible()))return ok(false);
+  const id='h'+uid();window.__huellaFin=(i,r)=>{if(i===id)ok(r==='ok')};A.huella(id,'Abrir notas privadas')})}
+function desbloquear(){return new Promise(ok=>{
+  if(abiertas||!N.pin)return ok(true);
+  const fin=r=>{if(r){abiertas=true;cerrarHoja();ok(true)}};
+  const conH=window.AndroidApp&&window.AndroidApp.huella?()=>huellaOk().then(r=>r?fin(true):toast('Usa tu PIN')):null;
+  teclado('Notas privadas','Escribe tu PIN',async p=>{if(await hashPin(p,N.sal)===N.pin)fin(true);else toast('PIN incorrecto')},conH);
+  if(conH)setTimeout(conH,250);
+})}
+function crearPin(){return new Promise(ok=>{
+  teclado('Crea un PIN','4 números para abrir tus notas privadas',p1=>{
+    teclado('Repite el PIN','Escríbelo otra vez',async p2=>{if(p1!==p2){toast('No coinciden. Vuelve a empezar');return crearPin().then(ok)}
+      N.sal=uid();N.pin=await hashPin(p1,N.sal);abiertas=true;guardar();cerrarHoja();toast('PIN guardado');ok(true)})})})}
+let oculto=0;
+document.addEventListener('visibilitychange',()=>{if(document.hidden){oculto=Date.now();return}
+  if(oculto&&Date.now()-oculto>60000&&abiertas){abiertas=false;if(ed&&ed.lock&&!$('#ntEd').hidden){cerrarEditor();toast('Notas privadas bloqueadas')}else if(!$('#nt').hidden)pintaLista()}oculto=0});
+
+/* ---------- estructura ---------- */
+const root=document.createElement('div');
+root.innerHTML=`<button class="nt-fab" id="ntFab" aria-label="Abrir notas">📝 Notas</button>
+<div class="nt" id="nt" hidden>
+ <div class="nt-top" id="ntTop"></div>
+ <div class="nt-chips" id="ntChips"></div><div class="nt-chips" id="ntSub" hidden style="padding-top:4px"></div>
+ <div class="nt-body" id="ntList"></div>
+ <button class="nt-add" id="ntAdd" aria-label="Nueva nota">+</button>
+</div>
+<div class="nt nt-ed" id="ntEd" hidden>
+ <div class="nt-top"><button class="nt-ib" data-a="cerrarEd" aria-label="Volver">←</button><h2></h2>
+  <button class="nt-ib" data-a="edPin" id="edPin" aria-label="Fijar">📌</button><button class="nt-ib" data-a="edRec" id="edRec" aria-label="Recordatorio">🔔</button><button class="nt-ib" data-a="edLock" id="edLock" aria-label="Privada">🔓</button><button class="nt-ib" data-a="edMenu" aria-label="Más">⋮</button></div>
+ <div class="nt-body" id="edBody"><input class="nt-tit" id="edTit" placeholder="Título" maxlength="200"><div class="nt-meta" id="edMeta"></div><div class="nt-adj" id="edAdj"></div><div id="edZona"></div></div>
+ <div class="nt-tb" id="edTb"></div>
+</div>
+<div class="nt nt-draw" id="ntDraw" hidden>
+ <div class="nt-top"><button class="nt-ib" data-a="dibCancel" aria-label="Cancelar">✕</button><h2>Dibujo</h2><button class="nt-ib" data-a="dibUndo" aria-label="Deshacer">↶</button><button class="nt-ib" data-a="dibClear" aria-label="Borrar todo">🗑</button><button class="nt-ib" data-a="dibOk" style="font-size:15px;font-weight:700">Guardar</button></div>
+ <canvas id="dibCv"></canvas><div class="nt-dtb" id="dibTb"></div>
+</div>
+<div class="nt-sh" id="ntSh" hidden><div class="nt-pan" id="ntPan"></div></div>
+<div class="nt-view" id="ntView" hidden></div>
+<input type="file" id="ntFile" hidden>`;
+document.body.appendChild(root);
+
+/* ---------- hojas ---------- */
+function hoja(h){$('#ntPan').innerHTML=h;$('#ntSh').hidden=false;$('#ntPan').scrollTop=0}
+function cerrarHoja(){$('#ntSh').hidden=true;$('#ntPan').innerHTML='';if(recorder)pararGrab(false)}
+$('#ntSh').addEventListener('click',e=>{if(e.target.id==='ntSh')cerrarHoja()});
+function pregunta(msg,ok,txt){hoja(`<h3>${esc(msg)}</h3><div class="nt-brow"><button class="nt-btn sec" data-a="cerrarHoja">Cancelar</button><button class="nt-btn red" id="ntQ">${esc(txt||'Borrar')}</button></div>`);$('#ntQ').onclick=()=>{cerrarHoja();ok()}}
+function elegirArchivo(accept,multi){return new Promise(ok=>{const f=$('#ntFile');f.value='';f.accept=accept||'';f.multiple=!!multi;f.onchange=()=>ok([...f.files]);f.click()})}
+
+/* ---------- lista ---------- */
+const V={cat:'',sub:'',q:null,modo:'notas'}; // modo: notas | archivo | papelera
+function abrirNotas(){purgar();$('#nt').hidden=false;pintaLista()}
+function cerrarNotas(){$('#nt').hidden=true;V.q=null;abiertas=false}
+function visibles(){
+  let l=N.notas.filter(n=>V.modo==='papelera'?n.papelera:V.modo==='archivo'?(!n.papelera&&n.arch):(!n.papelera&&!n.arch));
+  if(V.modo==='notas'&&V.cat){if(V.cat==='__sin')l=l.filter(n=>!n.cat);else if(V.cat==='__priv')l=l.filter(n=>n.lock);else{const ids=new Set([V.cat,...N.cats.filter(c=>c.padre===V.cat).map(c=>c.id)]);l=l.filter(n=>V.sub?n.cat===V.sub:ids.has(n.cat))}}
+  if(V.q){const q=V.q.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');l=l.filter(n=>((n.titulo||'')+' '+(n.lock&&!abiertas?'':texto(n.html)+' '+(n.lista||[]).map(x=>x.t).join(' '))+' '+catNom(n.cat)).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').includes(q))}
+  const o=N.cfg.orden;l.sort((a,b)=>o==='tit'?(a.titulo||'').localeCompare(b.titulo||'','es'):o==='cre'?b.creada-a.creada:b.mod-a.mod);
+  return l;
+}
+function pintaTop(){
+  const t=$('#ntTop');
+  if(V.q!==null){t.innerHTML=`<button class="nt-ib" data-a="finBusca" aria-label="Cerrar búsqueda">←</button><input class="nt-q" id="ntQ" type="search" placeholder="Buscar en las notas" value="${esc(V.q)}">`;
+    const q=$('#ntQ');q.oninput=()=>{V.q=q.value;pintaNotas()};setTimeout(()=>q.focus(),50);return}
+  const tit={notas:'Notas',archivo:'Archivadas',papelera:'Papelera'}[V.modo];
+  t.innerHTML=`<button class="nt-ib" data-a="${V.modo==='notas'?'cerrarNotas':'modoNotas'}" aria-label="Volver">←</button><h2>${tit}</h2>${V.modo==='notas'?'<button class="nt-ib" data-a="busca" aria-label="Buscar">🔍</button><button class="nt-ib" data-a="vista" aria-label="Cambiar vista">'+(N.cfg.vista==='lista'?'▦':'☰')+'</button>':''}<button class="nt-ib" data-a="ajustes" aria-label="Menú">⋮</button>`;
+}
+function pintaChips(){
+  const c=$('#ntChips'),s=$('#ntSub');
+  if(V.modo!=='notas'){c.hidden=true;s.hidden=true;return}c.hidden=false;
+  const top=N.cats.filter(x=>!x.padre).sort((a,b)=>a.nom.localeCompare(b.nom,'es'));
+  const nP=N.notas.some(n=>n.lock&&!n.papelera);
+  c.innerHTML=`<button class="nt-chip${!V.cat?' on':''}" data-a="cat" data-id="">Todas</button>${top.map(x=>`<button class="nt-chip${V.cat===x.id?' on':''}" data-a="cat" data-id="${x.id}">${esc(x.nom)}</button>`).join('')}<button class="nt-chip${V.cat==='__sin'?' on':''}" data-a="cat" data-id="__sin">Sin categoría</button>${nP?`<button class="nt-chip${V.cat==='__priv'?' on':''}" data-a="cat" data-id="__priv">🔒 Privadas</button>`:''}<button class="nt-chip" data-a="cats" aria-label="Gestionar categorías">＋</button>`;
+  const subs=V.cat?N.cats.filter(x=>x.padre===V.cat):[];
+  s.hidden=!subs.length;s.innerHTML=subs.length?`<button class="nt-chip sub${!V.sub?' on':''}" data-a="sub" data-id="">Todo ${esc(catDe(V.cat).nom)}</button>`+subs.map(x=>`<button class="nt-chip sub${V.sub===x.id?' on':''}" data-a="sub" data-id="${x.id}">${esc(x.nom)}</button>`).join(''):'';
+}
+function tarjeta(n){
+  const priv=!!n.lock,foto=(n.adj||[]).find(a=>a.tipo==='foto'||a.tipo==='dibujo');
+  let cuerpo='';
+  if(priv)cuerpo='<div class="tx">🔒 Nota privada</div>';
+  else if(n.lista)cuerpo=n.lista.slice(0,6).map(x=>`<div class="nt-li${x.ok?' ok':''}"><span>${x.ok?'☑':'☐'}</span><span>${esc(x.t)}</span></div>`).join('')+(n.lista.length>6?`<div class="nt-li" style="color:#999">+${n.lista.length-6} más</div>`:'');
+  else{const t=texto(n.html);cuerpo=t?`<div class="tx">${esc(t.slice(0,400))}</div>`:''}
+  const nA=(n.adj||[]).filter(a=>a.tipo==='audio').length,nF=(n.adj||[]).filter(a=>a.tipo==='archivo').length;
+  return `<div class="nt-card" data-a="abrir" data-id="${n.id}" style="${n.color?'background:'+n.color:''}">${foto&&!priv?`<img data-adj="${foto.id}" alt="">`:''}${n.pin?'<span class="pn">📌</span>':''}${n.titulo?`<h4>${esc(n.titulo)}</h4>`:''}${cuerpo}<div class="ft">${n.cat?`<span class="tag">${esc(catNom(n.cat))}</span>`:''}${n.rec?`<span>🔔 ${fRec(n.rec)}</span>`:''}${nA?`<span>🎤${nA}</span>`:''}${nF?`<span>📎${nF}</span>`:''}${n.lock?'<span>🔒</span>':''}<span>${V.modo==='papelera'?'Borrada '+fF(n.papelera):fF(n.mod)}</span></div></div>`;
+}
+function pintaNotas(){
+  const l=visibles(),b=$('#ntList'),cls='nt-grid'+(N.cfg.vista==='lista'?' lista':'');
+  let h='';
+  if(V.modo==='papelera'&&l.length)h+=`<p style="margin:0 4px 10px;color:var(--muted);font-size:13.5px">Las notas se borran solas a los 30 días. <button class="nt-addrow" data-a="vaciar" style="color:#c62828">Vaciar papelera</button></p>`;
+  if(!l.length)h+=`<div class="nt-empty"><b>${V.q?'🔍':V.modo==='papelera'?'🗑️':V.modo==='archivo'?'🗄️':'📝'}</b>${V.q?'No hay notas con esas palabras.':V.modo==='papelera'?'La papelera está vacía.':V.modo==='archivo'?'No hay notas archivadas.':'Aún no hay notas aquí.<br>Pulsa <b style="display:inline;font-size:inherit">+</b> para escribir la primera.'}</div>`;
+  else if(V.modo==='notas'&&!V.q){const fij=l.filter(n=>n.pin),otr=l.filter(n=>!n.pin);
+    if(fij.length)h+=`<div class="nt-sec">Fijadas</div><div class="${cls}">${fij.map(tarjeta).join('')}</div>${otr.length?'<div class="nt-sec">Otras</div>':''}`;
+    h+=`<div class="${cls}">${otr.map(tarjeta).join('')}</div>`}
+  else h+=`<div class="${cls}">${l.map(tarjeta).join('')}</div>`;
+  b.innerHTML=h;
+  b.querySelectorAll('img[data-adj]').forEach(async im=>{const u=await urlDe(im.dataset.adj);if(u)im.src=u;else im.remove()});
+  $('#ntAdd').hidden=V.modo!=='notas';
+}
+function pintaLista(){pintaTop();pintaChips();pintaNotas()}
+
+/* ---------- editor ---------- */
+let ed=null,edNueva=false,svT;
+function nuevaNota(tipo){
+  const n={id:uid(),titulo:'',html:'',lista:tipo==='lista'?[{t:'',ok:false}]:null,color:'',papel:'liso',cat:(V.cat&&V.cat[0]!=='_')?(V.sub||V.cat):'',pin:false,lock:V.cat==='__priv',rec:'',adj:[],creada:Date.now(),mod:Date.now()};
+  N.notas.push(n);edNueva=true;abrirEditor(n);
+  if(tipo==='dibujo')abrirDibujo();else if(tipo==='foto')addFotos();else if(tipo==='audio')grabar();
+}
+async function abrir(n){if(n.lock&&!(await desbloquear()))return;edNueva=false;abrirEditor(n)}
+function abrirEditor(n){
+  ed=n;$('#ntEd').hidden=false;
+  $('#edTit').value=n.titulo||'';
+  pintaEditor();
+  if(edNueva&&!n.lista)setTimeout(()=>{const t=$('#edTxt');t&&t.focus()},120);
+}
+function pintaEditor(){
+  const n=ed;if(!n)return;
+  const body=$('#edBody');body.style.background=n.color||'var(--paper)';body.className='nt-body pap-'+(n.papel||'liso');
+  $('#ntEd .nt-top h2').textContent=V.modo==='papelera'?'En la papelera':'';
+  $('#edPin').classList.toggle('on',!!n.pin);$('#edRec').classList.toggle('on',!!n.rec);$('#edLock').textContent=n.lock?'🔒':'🔓';$('#edLock').classList.toggle('on',!!n.lock);
+  $('#edMeta').innerHTML=[n.cat?`<span>📁 ${esc(catNom(n.cat))}</span>`:'',n.rec?`<span>🔔 ${fRec(n.rec)}${new Date(n.rec)<new Date()?' (pasado)':''}</span>`:'',`<span>Editada ${fF(n.mod)}</span>`].join('');
+  const z=$('#edZona');
+  if(n.lista){
+    const pend=n.lista.map((x,i)=>[x,i]).filter(([x])=>!x.ok),hech=n.lista.map((x,i)=>[x,i]).filter(([x])=>x.ok);
+    const row=([x,i])=>`<div class="nt-row${x.ok?' ok':''}" data-i="${i}"><input type="checkbox"${x.ok?' checked':''} aria-label="Hecho"><input type="text" value="${esc(x.t)}" placeholder="Elemento"><button data-a="rowDel" data-i="${i}" aria-label="Quitar">✕</button></div>`;
+    z.innerHTML=`<div class="nt-chk">${pend.map(row).join('')}<button class="nt-addrow" data-a="rowAdd">＋ Añadir elemento</button>${hech.length?`<div class="nt-sec" style="margin-top:12px">Hechos (${hech.length})</div>${hech.map(row).join('')}`:''}</div>`;
+    z.querySelectorAll('.nt-row').forEach(r=>{const i=+r.dataset.i,[cb,tx]=r.querySelectorAll('input');
+      cb.onchange=()=>{n.lista[i].ok=cb.checked;tocar();pintaEditor()};
+      tx.oninput=()=>{n.lista[i].t=tx.value;tocar()};
+      tx.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();n.lista.splice(i+1,0,{t:'',ok:false});tocar();pintaEditor();const nx=z.querySelector(`.nt-row[data-i="${i+1}"] input[type=text]`);nx&&nx.focus()}
+        else if(e.key==='Backspace'&&!tx.value&&n.lista.length>1){e.preventDefault();n.lista.splice(i,1);tocar();pintaEditor()}}});
+  }else{
+    z.innerHTML=`<div class="nt-txt" id="edTxt" contenteditable="true" data-ph="Escribe aquí…"></div>`;
+    const t=$('#edTxt');t.innerHTML=n.html||'';
+    t.oninput=()=>{n.html=limpiar(t.innerHTML);if(!texto(n.html))n.html='';tocar(true)};
+    t.onpaste=e=>{e.preventDefault();const d=e.clipboardData,h=d.getData('text/html'),p=d.getData('text/plain');document.execCommand('insertHTML',false,h?limpiar(h):esc(p).replace(/\n/g,'<br>'))};
+  }
+  pintaAdj();pintaTb();
+}
+function pintaTb(){
+  const n=ed,txt=!n.lista;
+  $('#edTb').innerHTML=(txt?`<button data-f="bold" aria-label="Negrita"><b>B</b></button><button data-f="italic" aria-label="Cursiva"><i>I</i></button><button data-f="underline" aria-label="Subrayado"><u>U</u></button><button data-f="mark" aria-label="Resaltar" style="background:linear-gradient(transparent 55%,#ffe066 55%)">A</button><button data-f="color" aria-label="Color del texto" style="color:#d32f2f;font-weight:800">A</button><button data-f="clear" aria-label="Quitar formato">⌀</button><span class="sep"></span>`:'')+
+  `<button data-a="toggleLista" aria-label="${txt?'Convertir en lista':'Convertir en texto'}">${txt?'☑':'¶'}</button><button data-a="addFoto" aria-label="Foto">📷</button><button data-a="addDib" aria-label="Dibujo">✏️</button><button data-a="addAudio" aria-label="Grabar audio">🎤</button><button data-a="addArch" aria-label="Archivo">📎</button><button data-a="edColor" aria-label="Color de la nota">🎨</button>`;
+}
+['mousedown','pointerdown'].forEach(t=>document.addEventListener(t,e=>{if(e.target.closest('#edTb [data-f]'))e.preventDefault()},true));
+let selR=null;document.addEventListener('selectionchange',()=>{const t=$('#edTxt'),s=getSelection();if(t&&s.rangeCount&&t.contains(s.anchorNode))selR=s.getRangeAt(0).cloneRange()});
+function formato(f){
+  const t=$('#edTxt');if(!t)return;t.focus();
+  if(selR&&t.contains(selR.startContainer)){const s=getSelection();s.removeAllRanges();s.addRange(selR)}
+  try{document.execCommand('styleWithCSS',false,true)}catch(e){}
+  if(f==='mark')document.execCommand('hiliteColor',false,'#ffe066');
+  else if(f==='color'){const cs=['#d32f2f','#1565c0','#2e7d32','#ef6c00','#222222'];const i=(formato.ci=((formato.ci||0)+1)%cs.length);document.execCommand('foreColor',false,cs[(i+cs.length-1)%cs.length]);toast('Color: '+['rojo','azul','verde','naranja','negro'][(i+cs.length-1)%cs.length]+' (toca otra vez para cambiar)')}
+  else if(f==='clear')document.execCommand('removeFormat');
+  else document.execCommand(f);
+  ed.html=limpiar(t.innerHTML);tocar(true);
+}
+function tocar(soloGuardar){ed.mod=Date.now();clearTimeout(svT);svT=setTimeout(guardar,400);if(!soloGuardar)return}
+$('#edTit').oninput=()=>{ed.titulo=$('#edTit').value;tocar(true)};
+function vacia(n){return !n.titulo&&!texto(n.html)&&!(n.lista||[]).some(x=>x.t.trim())&&!(n.adj||[]).length}
+function cerrarEditor(){
+  if(!ed)return;clearTimeout(svT);
+  if(ed.lista)ed.lista=ed.lista.filter((x,i,a)=>x.t.trim()||a.length===1);
+  if(vacia(ed)){N.notas=N.notas.filter(x=>x!==ed)}
+  guardar();ed=null;$('#ntEd').hidden=true;cerrarHoja();if(!$('#nt').hidden)pintaLista();
+}
+async function pintaAdj(){
+  const n=ed,z=$('#edAdj');if(!n.adj||!n.adj.length){z.innerHTML='';return}
+  z.innerHTML=n.adj.map(a=>a.tipo==='audio'?`<div class="au"><span>🎤</span><audio controls preload="metadata" data-adj="${a.id}"></audio><button class="x" data-a="adjDel" data-id="${a.id}" aria-label="Borrar audio">🗑</button></div>`
+    :a.tipo==='archivo'?`<div class="fi"><span>📎 ${esc(a.nombre||'Archivo')}</span><button class="nt-btn sec" style="min-height:36px;padding:6px 12px" data-a="adjAbrir" data-id="${a.id}">Abrir</button><button class="x" data-a="adjDel" data-id="${a.id}" aria-label="Borrar archivo">🗑</button></div>`
+    :`<button class="ph" data-a="adjVer" data-id="${a.id}" aria-label="Ver ${a.tipo}"><img data-adj="${a.id}" alt=""></button>`).join('');
+  z.querySelectorAll('[data-adj]').forEach(async el=>{const u=await urlDe(el.dataset.adj);if(u)el.src=u});
+}
+async function addAdj(blob,tipo,nombre){
+  const id=uid();try{await adjPut(id,blob)}catch(e){toast('No se pudo guardar el archivo');return}
+  ed.adj=ed.adj||[];ed.adj.push({id,tipo,nombre:nombre||'',mime:blob.type||''});tocar(true);guardar();pintaAdj();
+}
+function reducir(file){return new Promise((ok,ko)=>{const u=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):ko(),'image/jpeg',.82)};
+  im.onerror=()=>{URL.revokeObjectURL(u);ko()};im.src=u})}
+async function addFotos(){const fs=await elegirArchivo('image/*',true);for(const f of fs){try{await addAdj(await reducir(f),'foto',f.name)}catch(e){toast('No se pudo leer '+f.name)}}}
+async function addArchivo(){const [f]=await elegirArchivo('');if(!f)return;if(f.size>15e6){toast('Archivo demasiado grande (máx. 15 MB)');return}await addAdj(f,'archivo',f.name)}
+async function verAdj(id){
+  const a=(ed.adj||[]).find(x=>x.id===id);if(!a)return;const u=await urlDe(id);
+  const v=$('#ntView');v.innerHTML=`<img src="${u}" alt=""><div class="bar"><button class="nt-btn sec" data-a="viewX">Cerrar</button>${a.tipo==='dibujo'?`<button class="nt-btn sec" data-a="dibEdit" data-id="${id}">Editar</button>`:''}<button class="nt-btn sec" data-a="adjAbrir" data-id="${id}">Guardar</button><button class="nt-btn sec" data-a="adjShare" data-id="${id}">Compartir</button><button class="nt-btn red" data-a="adjDel" data-id="${id}">Borrar</button></div>`;v.hidden=false;
+}
+async function abrirAdj(id){const a=(ed.adj||[]).find(x=>x.id===id);const b=await adjGet(id).catch(()=>null);if(!b){toast('No se encuentra el archivo');return}
+  const nombre=a.nombre||((a.tipo==='dibujo'?'dibujo':'foto')+'.'+((b.type.split('/')[1]||'bin').replace('jpeg','jpg')));
+  const l=document.createElement('a');l.href=await aDataURL(b);l.download=nombre;document.body.appendChild(l);l.click();l.remove()}
+async function compartirAdj(id){const a=(ed.adj||[]).find(x=>x.id===id);const b=await adjGet(id).catch(()=>null);if(!b)return;
+  try{await navigator.share({files:[new File([b],a.nombre||'imagen.'+(b.type.split('/')[1]||'jpg'),{type:b.type})]})}catch(e){abrirAdj(id)}}
+function borrarAdj(id){pregunta('¿Borrar este adjunto?',()=>{ed.adj=ed.adj.filter(x=>x.id!==id);adjDel(id);$('#ntView').hidden=true;tocar(true);guardar();pintaAdj()})}
+
+/* ---------- grabar audio ---------- */
+let recorder=null,recChunks=[],recT0=0,recIv=null;
+async function grabar(){
+  if(!navigator.mediaDevices||!window.MediaRecorder){toast('Este móvil no permite grabar aquí');return}
+  let st;try{st=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){toast('Hace falta permiso para usar el micrófono');return}
+  recChunks=[];recorder=new MediaRecorder(st);recorder.ondataavailable=e=>e.data.size&&recChunks.push(e.data);recorder.start();recT0=Date.now();
+  hoja(`<h3>Grabando nota de voz</h3><div class="nt-rec"><div class="t"><span class="dot"></span><span id="recT">0:00</span></div></div><div class="nt-brow"><button class="nt-btn sec" data-a="recCancel">Cancelar</button><button class="nt-btn" data-a="recOk">⏹ Terminar y guardar</button></div>`);
+  recIv=setInterval(()=>{const s=Math.floor((Date.now()-recT0)/1000),el=$('#recT');if(el)el.textContent=Math.floor(s/60)+':'+p2(s%60)},500);
+}
+function pararGrab(guardarlo){
+  const r=recorder;if(!r)return;recorder=null;clearInterval(recIv);
+  r.onstop=()=>{r.stream.getTracks().forEach(t=>t.stop());if(guardarlo&&recChunks.length){const b=new Blob(recChunks,{type:r.mimeType||'audio/webm'});addAdj(b,'audio','Nota de voz '+fF(Date.now())+'.'+((r.mimeType||'audio/webm').split('/')[1].split(';')[0]))}};
+  try{r.stop()}catch(e){}
+}
+
+/* ---------- dibujo ---------- */
+const DC={col:'#222222',w:4,hist:[],editId:null};
+function abrirDibujo(editId){
+  DC.editId=editId||null;DC.hist=[];$('#ntDraw').hidden=false;
+  const cv=$('#dibCv'),r=window.devicePixelRatio||1;
+  requestAnimationFrame(async()=>{cv.width=cv.clientWidth*r;cv.height=cv.clientHeight*r;const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);
+    if(editId){const u=await urlDe(editId);if(u){const im=new Image();im.onload=()=>{const k=Math.min(cv.width/im.width,cv.height/im.height);g.drawImage(im,(cv.width-im.width*k)/2,(cv.height-im.height*k)/2,im.width*k,im.height*k)};im.src=u}}});
+  const cols=['#222222','#d32f2f','#1565c0','#2e7d32','#f9a825','#8e24aa','#ffffff'];
+  $('#dibTb').innerHTML=cols.map(c=>`<button class="c${DC.col===c?' on':''}" data-a="dibCol" data-c="${c}" style="background:${c}" aria-label="${c==='#ffffff'?'Goma':'Color'}">${c==='#ffffff'?'🧽':''}</button>`).join('')+[[3,'S'],[7,'M'],[16,'L']].map(([w,l])=>`<button class="w${DC.w===w?' on':''}" data-a="dibW" data-w="${w}">${l}</button>`).join('');
+}
+(function(){const cv=$('#dibCv');let pin=false,lx=0,ly=0;
+  const pos=e=>{const b=cv.getBoundingClientRect(),r=cv.width/b.width;return [(e.clientX-b.left)*r,(e.clientY-b.top)*r]};
+  cv.addEventListener('pointerdown',e=>{pin=true;cv.setPointerCapture(e.pointerId);const g=cv.getContext('2d');if(DC.hist.length>20)DC.hist.shift();DC.hist.push(g.getImageData(0,0,cv.width,cv.height));[lx,ly]=pos(e);g.beginPath();g.fillStyle=DC.col;g.arc(lx,ly,DC.w*(window.devicePixelRatio||1)/2*(DC.col==='#ffffff'?3:1),0,7);g.fill()});
+  cv.addEventListener('pointermove',e=>{if(!pin)return;const g=cv.getContext('2d'),[x,y]=pos(e);g.strokeStyle=DC.col;g.lineWidth=DC.w*(window.devicePixelRatio||1)*(DC.col==='#ffffff'?3:1);g.lineCap='round';g.lineJoin='round';g.beginPath();g.moveTo(lx,ly);g.lineTo(x,y);g.stroke();lx=x;ly=y});
+  ['pointerup','pointercancel','pointerleave'].forEach(t=>cv.addEventListener(t,()=>pin=false));
+})();
+function guardarDibujo(){const cv=$('#dibCv');cv.toBlob(async b=>{if(!b)return;if(DC.editId){await adjPut(DC.editId,b);if(urls[DC.editId]){URL.revokeObjectURL(urls[DC.editId]);delete urls[DC.editId]}tocar(true);guardar();pintaAdj()}else await addAdj(b,'dibujo','dibujo.png');$('#ntDraw').hidden=true;$('#ntView').hidden=true},'image/png')}
+
+/* ---------- menús del editor ---------- */
+function menuNota(){
+  const n=ed,enPap=!!n.papelera;
+  hoja(`<h3>Nota<button class="cl" data-a="cerrarHoja">✕</button></h3>`+(enPap?
+   `<button class="nt-opt" data-a="restaurar"><span class="i">↩️</span>Restaurar</button><button class="nt-opt" data-a="borrarYa" style="color:#c62828"><span class="i">🗑</span>Borrar para siempre</button>`:
+   `<button class="nt-opt" data-a="edCat"><span class="i">📁</span>Categoría<span class="v">${esc(catNom(n.cat)||'Ninguna')}</span></button>
+    <button class="nt-opt" data-a="edColor"><span class="i">🎨</span>Color de la nota<span class="v">${NOMCOL[Math.max(0,COLS.indexOf(n.color||''))]||''}</span></button>
+    <button class="nt-opt" data-a="edPapel"><span class="i">📄</span>Papel<span class="v">${{liso:'Liso',rayas:'Rayado',cuadros:'Cuadros'}[n.papel||'liso']}</span></button>
+    <button class="nt-opt" data-a="compartir"><span class="i">📤</span>Compartir</button>
+    <button class="nt-opt" data-a="duplicar"><span class="i">⧉</span>Duplicar</button>
+    <button class="nt-opt" data-a="archivar"><span class="i">🗄️</span>${n.arch?'Sacar del archivo':'Archivar'}</button>
+    <button class="nt-opt" data-a="aPapelera" style="color:#c62828"><span class="i">🗑</span>Mover a la papelera</button>`));
+}
+function menuColor(){hoja(`<h3>Color de la nota<button class="cl" data-a="cerrarHoja">✕</button></h3><div class="nt-cols">${COLS.map((c,i)=>`<button class="nt-col${(ed.color||'')===c?' on':''}" data-a="setColor" data-c="${c}" style="background:${c||'var(--paper)'}" aria-label="${NOMCOL[i]}"></button>`).join('')}</div>`)}
+function menuPapel(){hoja(`<h3>Papel<button class="cl" data-a="cerrarHoja">✕</button></h3>${[['liso','Liso'],['rayas','Rayado'],['cuadros','Cuadros']].map(([k,l])=>`<button class="nt-opt" data-a="setPapel" data-p="${k}"><span class="i">${(ed.papel||'liso')===k?'●':'○'}</span>${l}</button>`).join('')}`)}
+function menuCat(paraNota){
+  const arbol=N.cats.filter(c=>!c.padre).sort((a,b)=>a.nom.localeCompare(b.nom,'es'));
+  const fila=(c,sub)=>`<div style="display:flex;align-items:center;gap:4px;border-bottom:1px solid var(--line)"><button class="nt-opt" style="border:0;flex:1;${sub?'padding-left:30px':''}" data-a="${paraNota?'setCat':'renCat'}" data-id="${c.id}"><span class="i">${paraNota?((ed&&ed.cat===c.id)?'●':'○'):(sub?'↳':'📁')}</span>${esc(c.nom)}<span class="v">${N.notas.filter(n=>n.cat===c.id&&!n.papelera).length}</span></button>${paraNota?'':`${sub?'':`<button class="nt-ib" style="background:var(--bg);color:var(--ink)" data-a="newSub" data-id="${c.id}" aria-label="Añadir subcategoría">＋</button>`}<button class="nt-ib" style="background:var(--bg);color:#c62828" data-a="delCat" data-id="${c.id}" aria-label="Borrar categoría">🗑</button>`}</div>`;
+  hoja(`<h3>${paraNota?'Elegir categoría':'Categorías'}<button class="cl" data-a="cerrarHoja">✕</button></h3>${paraNota?`<button class="nt-opt" data-a="setCat" data-id=""><span class="i">${!ed.cat?'●':'○'}</span>Sin categoría</button>`:''}${arbol.map(c=>fila(c)+N.cats.filter(s=>s.padre===c.id).sort((a,b)=>a.nom.localeCompare(b.nom,'es')).map(s=>fila(s,1)).join('')).join('')||(paraNota?'':'<p style="color:var(--muted)">Aún no hay categorías.</p>')}
+   <label class="nt-lbl">Nueva categoría</label><div style="display:flex;gap:8px"><input class="nt-in" id="ntNewCat" placeholder="Ej.: Trabajo, Recetas…"><button class="nt-btn" data-a="addCat" data-para="${paraNota?1:''}">Añadir</button></div>`);
+}
+function menuRec(){
+  const v=ed.rec||(()=>{const d=new Date(Date.now()+36e5);d.setMinutes(0);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())+'T'+p2(d.getHours())+':00'})();
+  const nat=!!(window.AndroidApp&&window.AndroidApp.programarAviso);
+  hoja(`<h3>Recordatorio<button class="cl" data-a="cerrarHoja">✕</button></h3><label class="nt-lbl">Día y hora</label><input class="nt-in" id="ntRec" type="datetime-local" value="${v}"><p style="font-size:13px;color:var(--muted)">${nat?'Te llegará una notificación aunque la app esté cerrada.':'Las notificaciones funcionan en la app de Android.'}</p><div class="nt-brow">${ed.rec?'<button class="nt-btn sec" data-a="recQuitar">Quitar</button>':''}<button class="nt-btn" data-a="recGuardar">Guardar</button></div>`);
+}
+function menuNueva(){hoja(`<h3>Nueva<button class="cl" data-a="cerrarHoja">✕</button></h3>${[['texto','📝','Nota'],['lista','☑','Lista de tareas'],['foto','📷','Nota con foto'],['dibujo','✏️','Dibujo'],['audio','🎤','Nota de voz']].map(([k,i,l])=>`<button class="nt-opt" data-a="nueva" data-t="${k}"><span class="i">${i}</span>${l}</button>`).join('')}`)}
+function menuAjustes(){
+  const nPap=N.notas.filter(n=>n.papelera).length,nArch=N.notas.filter(n=>n.arch&&!n.papelera).length;
+  hoja(`<h3>Notas<button class="cl" data-a="cerrarHoja">✕</button></h3>
+   <button class="nt-opt" data-a="cats"><span class="i">📁</span>Categorías<span class="v">${N.cats.length}</span></button>
+   <button class="nt-opt" data-a="orden"><span class="i">↕️</span>Ordenar por<span class="v">${{mod:'Última edición',cre:'Fecha de creación',tit:'Título'}[N.cfg.orden]}</span></button>
+   <button class="nt-opt" data-a="modoArch"><span class="i">🗄️</span>Archivadas<span class="v">${nArch}</span></button>
+   <button class="nt-opt" data-a="modoPap"><span class="i">🗑</span>Papelera<span class="v">${nPap}</span></button>
+   <button class="nt-opt" data-a="pinMenu"><span class="i">🔒</span>PIN de notas privadas<span class="v">${N.pin?'Activado':'Sin PIN'}</span></button>
+   <button class="nt-opt" data-a="copia"><span class="i">💾</span>Guardar copia de las notas</button>
+   <button class="nt-opt" data-a="restaurarCopia"><span class="i">📥</span>Restaurar copia de las notas</button>
+   <button class="nt-opt" data-a="importMN"><span class="i">⬇️</span>Importar copia de Mind Notes</button>`);
+}
+
+/* ---------- copia de seguridad ---------- */
+async function hacerCopia(){
+  toast('Preparando la copia…');const adj={};
+  for(const n of N.notas)for(const a of n.adj||[]){const b=await adjGet(a.id).catch(()=>null);if(b)adj[a.id]=await aDataURL(b)}
+  const txt=JSON.stringify({agendaNotas:1,fecha:new Date().toISOString(),notas:N.notas,cats:N.cats,pin:N.pin||null,sal:N.sal||null,adj});
+  const nombre='notas-copia-'+new Date().toISOString().slice(0,10)+'.json';
+  if(window.AndroidApp&&window.AndroidApp.saveText){window.AndroidApp.saveText(nombre,txt,'application/json');return}
+  const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));l.download=nombre;document.body.appendChild(l);l.click();l.remove();
+}
+async function restaurarCopia(){
+  const [f]=await elegirArchivo('.json,application/json,text/plain');if(!f)return;
+  let o;try{o=JSON.parse(await f.text());if(!o||!o.agendaNotas)throw 0}catch(e){toast('Ese archivo no es una copia de las notas');return}
+  let nN=0;const ids=new Set(N.notas.map(n=>n.id));
+  for(const c of o.cats||[])if(!catDe(c.id))N.cats.push(c);
+  for(const n of o.notas||[]){for(const a of n.adj||[])if(o.adj&&o.adj[a.id])await adjPut(a.id,await deDataURL(o.adj[a.id])).catch(()=>{});
+    if(ids.has(n.id))N.notas=N.notas.map(x=>x.id===n.id?n:x);else{N.notas.push(n);nN++}}
+  if(!N.pin&&o.pin){N.pin=o.pin;N.sal=o.sal}
+  guardar();pintaLista();toast(`Copia restaurada (${nN} notas nuevas)`);
+}
+
+/* ---------- importar Mind Notes ---------- */
+async function leerZip(buf){
+  const u=new Uint8Array(buf),dv=new DataView(buf instanceof ArrayBuffer?buf:u.buffer,u.byteOffset,u.byteLength);
+  let e=-1;for(let i=u.length-22;i>=Math.max(0,u.length-70000);i--)if(dv.getUint32(i,true)===0x06054b50){e=i;break}
+  if(e<0)throw new Error('No es un archivo ZIP');
+  const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const out=[];
+  for(let k=0;k<n;k++){
+    if(dv.getUint32(p,true)!==0x02014b50)break;
+    const met=dv.getUint16(p+10,true),csz=dv.getUint32(p+20,true),ln=dv.getUint16(p+28,true),lx=dv.getUint16(p+30,true),lc=dv.getUint16(p+32,true),off=dv.getUint32(p+42,true);
+    const nombre=new TextDecoder().decode(u.subarray(p+46,p+46+ln));p+=46+ln+lx+lc;
+    const lo=off+30+dv.getUint16(off+26,true)+dv.getUint16(off+28,true),raw=u.subarray(lo,lo+csz);
+    out.push({nombre,datos:async()=>{if(met===0)return raw.slice();if(met!==8)throw new Error('Compresión no soportada');
+      const ds=new DecompressionStream('deflate-raw'),w=ds.writable.getWriter();w.write(raw);w.close();return new Uint8Array(await new Response(ds.readable).arrayBuffer())}});
+  }
+  return out;
+}
+const argb=s=>{const m=/^#?([0-9a-f]{8}|[0-9a-f]{6})$/i.exec(String(s||''));if(!m)return '';const h=m[1].length===8?m[1].slice(2):m[1];return /^f{6}$/i.test(h)?'':'#'+h.toLowerCase()};
+const colInt=v=>{const h=((+v)>>>0).toString(16).padStart(8,'0');return '#'+h.slice(2)};
+function mnHtml(content,address){
+  const L=content.length,est=Array.from({length:L},()=>({}));
+  for(let tok of String(address||'').split(',')){tok=tok.replace(/^\+/,'');const m=/^([a-z])(\d+)\/(\d+)(?:\/(-?\d+))?$/.exec(tok);if(!m)continue;
+    const [,t,a,b,v]=m,ini=Math.max(0,+a),fin=Math.min(L,+b);
+    for(let i=ini;i<fin;i++){const s=est[i];if(t==='u')s.u=1;else if(t==='h')s.bg=colInt(v);else if(t==='c')s.fg=colInt(v);else if(t==='s'){if(v==='1'||v==='3')s.b=1;if(v==='2'||v==='3')s.i=1}}}
+  let h='',i=0;const k=s=>[s.b,s.i,s.u,s.bg,s.fg].join('|');
+  while(i<L){let j=i+1;while(j<L&&k(est[j])===k(est[i])&&content[j]!=='\n'&&content[i]!=='\n')j++;
+    const s=est[i],seg=content.slice(i,j);
+    if(seg==='\n'){h+='<br>';i=j;continue}
+    let x=esc(seg);const st=[s.fg?'color:'+s.fg:'',s.bg?'background-color:'+s.bg:''].filter(Boolean).join(';');
+    if(st)x=`<span style="${st}">${x}</span>`;if(s.u)x='<u>'+x+'</u>';if(s.i)x='<i>'+x+'</i>';if(s.b)x='<b>'+x+'</b>';
+    h+=x;i=j}
+  return limpiar(h);
+}
+async function importarMN(){
+  const [f]=await elegirArchivo('.zip,application/zip,application/octet-stream');if(!f)return;
+  hoja(`<h3>Importando de Mind Notes…</h3><p id="mnEst" style="color:var(--muted)">Leyendo la copia…</p>`);
+  const est=m=>{const e=$('#mnEst');if(e)e.textContent=m};
+  try{
+    const fuera=await leerZip(await f.arrayBuffer());
+    const paquetes=[];
+    for(const e of fuera){if(/\.zip$/i.test(e.nombre))paquetes.push(await leerZip((await e.datos()).buffer));else paquetes.push(fuera);if(!/\.zip$/i.test(e.nombre))break}
+    const yaMN=new Set(N.notas.filter(n=>n.mn).map(n=>n.mn));
+    let nuevas=0,fotos=0,rep=0,priv=0,k=0;const notasMN=[];
+    for(const p of paquetes){const j=p.find(e=>/note\.json$/i.test(e.nombre));if(!j)continue;
+      notasMN.push({d:JSON.parse(new TextDecoder().decode(await j.datos())),p})}
+    // todas las categorías que aparecen; secondName = id de la categoría padre
+    const todas={};notasMN.forEach(({d})=>{(d.categories||[]).forEach(c=>{todas[c.id]=Object.assign({},todas[c.id]||{},c)});if(d.baseCategory)todas[d.baseCategory.id]=Object.assign({},d.baseCategory,todas[d.baseCategory.id]||{},{secondName:d.baseCategory.secondName||(todas[d.baseCategory.id]||{}).secondName})});
+    const catMN={};
+    const asegCat=(c,prof)=>{if(!c||!String(c.name||'').trim())return '';const key='mn'+c.id;if(catMN[key]!==undefined)return catMN[key];
+      const pc=c.secondName&&todas[c.secondName]&&String(c.secondName)!==String(c.id)&&(prof||0)<3?todas[c.secondName]:null;
+      const padre=pc?asegCat(pc,(prof||0)+1):'';const nom=String(c.name).trim().slice(0,60);
+      let x=N.cats.find(z=>z.mn===key)||N.cats.find(z=>z.nom.trim().toLowerCase()===nom.toLowerCase()&&(z.padre||'')===padre);
+      if(!x){x={id:uid(),nom,padre,mn:key};N.cats.push(x)}return catMN[key]=x.id};
+    Object.values(todas).forEach(c=>asegCat(c));
+    for(const {d,p} of notasMN){k++;est(`Nota ${k} de ${notasMN.length}…`);
+      const clave=String(d.creation||'')+'|'+(d.title||'');if(yaMN.has(clave)){rep++;continue}
+      const cat=d.baseCategory?asegCat(todas[d.baseCategory.id]||d.baseCategory):'';
+      const n={id:uid(),mn:clave,titulo:String(d.title||'').slice(0,200),html:mnHtml(String(d.content||''),d.address),lista:null,color:argb(d.stickyColor),papel:'liso',cat,
+        pin:!!(d.isPined&&+d.isPined),lock:!!d.locked,rec:'',adj:[],creada:+d.creation||Date.now(),mod:+d.userLastModification||+d.lastModification||Date.now(),arch:!!d.archived};
+      if(d.trashed)n.papelera=Date.now();
+      if(+d.calendar>Date.now()){const r=new Date(+d.calendar);n.rec=r.getFullYear()+'-'+p2(r.getMonth()+1)+'-'+p2(r.getDate())+'T'+p2(r.getHours())+':'+p2(r.getMinutes())}
+      for(const e of p){if(/note\.json$/i.test(e.nombre)||/\/$/.test(e.nombre))continue;
+        const ext=(e.nombre.split('.').pop()||'').toLowerCase(),mime={jpeg:'image/jpeg',jpg:'image/jpeg',png:'image/png',webp:'image/webp',gif:'image/gif',m4a:'audio/mp4',mp3:'audio/mpeg',aac:'audio/aac',amr:'audio/amr','3gp':'audio/3gpp',ogg:'audio/ogg',wav:'audio/wav',pdf:'application/pdf'}[ext]||'application/octet-stream';
+        const b=new Blob([await e.datos()],{type:mime}),id=uid();try{await adjPut(id,b)}catch(x){continue}
+        n.adj.push({id,tipo:mime.startsWith('image/')?'foto':mime.startsWith('audio/')?'audio':'archivo',nombre:e.nombre.split('/').pop(),mime});fotos++}
+      if(n.lock)priv++;N.notas.push(n);nuevas++}
+    guardar();V.cat='';V.sub='';V.modo='notas';pintaLista();
+    hoja(`<h3>✓ Importación terminada<button class="cl" data-a="cerrarHoja">✕</button></h3><p><b>${nuevas}</b> notas importadas${fotos?`, con <b>${fotos}</b> adjunto${fotos>1?'s':''}`:''}.${rep?`<br>${rep} ya estaban importadas y no se han repetido.`:''}${priv?`<br>${priv} son privadas: protégelas con un PIN en el menú ⋮.`:''}</p><p style="font-size:13.5px;color:var(--muted)">Si alguna nota guarda contraseñas, puedes hacerla privada con el candado 🔓 para que pida PIN o huella.</p><div class="nt-brow"><button class="nt-btn" data-a="cerrarHoja">Ver mis notas</button></div>`);
+  }catch(err){hoja(`<h3>No se pudo importar<button class="cl" data-a="cerrarHoja">✕</button></h3><p>${esc(err.message||'El archivo no es una copia de Mind Notes.')}</p><p style="font-size:13.5px;color:var(--muted)">Elige el archivo .zip de la copia que hiciste en Mind Notes.</p>`)}
+}
+
+/* ---------- acciones ---------- */
+const A={
+  cerrarHoja,cerrarNotas,modoNotas:()=>{V.modo='notas';pintaLista()},
+  busca:()=>{V.q='';pintaTop();pintaNotas()},finBusca:()=>{V.q=null;pintaLista()},
+  vista:()=>{N.cfg.vista=N.cfg.vista==='lista'?'cuadricula':'lista';guardar();pintaLista()},
+  cat:d=>{if(d.id==='__priv'&&N.pin&&!abiertas){desbloquear().then(ok=>{if(ok){V.cat='__priv';V.sub='';pintaLista()}});return}V.cat=d.id;V.sub='';pintaLista()},
+  sub:d=>{V.sub=d.id;pintaChips();pintaNotas()},
+  cats:()=>menuCat(false),ajustes:menuAjustes,
+  abrir:d=>{const n=notaDe(d.id);if(n)abrir(n)},
+  nueva:d=>{cerrarHoja();nuevaNota(d.t)},
+  cerrarEd:cerrarEditor,
+  edPin:()=>{ed.pin=!ed.pin;tocar(true);guardar();pintaEditor();toast(ed.pin?'Nota fijada arriba':'Nota sin fijar')},
+  edLock:async()=>{if(!ed.lock){if(!N.pin&&!(await crearPin()))return;ed.lock=true;toast('Nota privada: pedirá PIN o huella')}else{ed.lock=false;toast('La nota ya no es privada')}tocar(true);guardar();pintaEditor()},
+  edRec:menuRec,edMenu:menuNota,edColor:menuColor,edPapel:menuPapel,edCat:()=>menuCat(true),
+  setColor:d=>{ed.color=d.c;tocar(true);guardar();cerrarHoja();pintaEditor()},
+  setPapel:d=>{ed.papel=d.p;tocar(true);guardar();cerrarHoja();pintaEditor()},
+  setCat:d=>{ed.cat=d.id;tocar(true);guardar();cerrarHoja();pintaEditor()},
+  addCat:d=>{const v=$('#ntNewCat').value.trim();if(!v)return;const c={id:uid(),nom:v.slice(0,60),padre:''};N.cats.push(c);guardar();if(d.para){ed.cat=c.id;tocar(true);cerrarHoja();pintaEditor()}else menuCat(false);pintaChips()},
+  newSub:d=>{hoja(`<h3>Subcategoría de ${esc(catDe(d.id).nom)}<button class="cl" data-a="cats">←</button></h3><input class="nt-in" id="ntNewSub" placeholder="Nombre"><div class="nt-brow"><button class="nt-btn" id="ntSubOk">Añadir</button></div>`);
+    $('#ntSubOk').onclick=()=>{const v=$('#ntNewSub').value.trim();if(!v)return;N.cats.push({id:uid(),nom:v.slice(0,60),padre:d.id});guardar();menuCat(false);pintaChips()}},
+  renCat:d=>{const c=catDe(d.id);hoja(`<h3>Renombrar<button class="cl" data-a="cats">←</button></h3><input class="nt-in" id="ntRen" value="${esc(c.nom)}"><div class="nt-brow"><button class="nt-btn" id="ntRenOk">Guardar</button></div>`);
+    $('#ntRenOk').onclick=()=>{const v=$('#ntRen').value.trim();if(v){c.nom=v.slice(0,60);guardar();pintaLista()}menuCat(false)}},
+  delCat:d=>{const c=catDe(d.id);pregunta(`¿Borrar la categoría «${c.nom}»? Las notas no se borran, se quedan sin categoría.`,()=>{const ids=[c.id,...N.cats.filter(x=>x.padre===c.id).map(x=>x.id)];N.notas.forEach(n=>{if(ids.includes(n.cat))n.cat=''});N.cats=N.cats.filter(x=>!ids.includes(x.id));if(ids.includes(V.cat))V.cat='';guardar();pintaLista();menuCat(false)})},
+  recGuardar:()=>{const v=$('#ntRec').value;if(!v){toast('Elige día y hora');return}ed.rec=v;tocar(true);guardar();cerrarHoja();pintaEditor();toast('Recordatorio: '+fRec(v))},
+  recQuitar:()=>{ed.rec='';tocar(true);guardar();cerrarHoja();pintaEditor()},
+  toggleLista:()=>{if(ed.lista){ed.html=ed.lista.map(x=>(x.ok?'✅ ':'')+esc(x.t)).join('<br>');ed.lista=null}else{const l=texto(ed.html).split('\n').map(s=>s.trim()).filter(Boolean);ed.lista=(l.length?l:['']).map(t=>({t:t.replace(/^(✅|☑|- )\s*/,''),ok:/^(✅|☑)/.test(t)}));ed.html=''}tocar(true);guardar();pintaEditor()},
+  rowAdd:()=>{ed.lista.push({t:'',ok:false});pintaEditor();const r=[...document.querySelectorAll('#edZona .nt-row')].find(x=>+x.dataset.i===ed.lista.length-1);r&&r.querySelector('input[type=text]').focus()},
+  rowDel:d=>{ed.lista.splice(+d.i,1);if(!ed.lista.length)ed.lista.push({t:'',ok:false});tocar(true);pintaEditor()},
+  addFoto:addFotos,addDib:()=>abrirDibujo(),addAudio:grabar,addArch:addArchivo,
+  recOk:()=>{pararGrab(true);$('#ntSh').hidden=true;$('#ntPan').innerHTML=''},recCancel:()=>cerrarHoja(),
+  adjVer:d=>verAdj(d.id),adjAbrir:d=>abrirAdj(d.id),adjShare:d=>compartirAdj(d.id),adjDel:d=>borrarAdj(d.id),viewX:()=>$('#ntView').hidden=true,
+  dibEdit:d=>{$('#ntView').hidden=true;abrirDibujo(d.id)},
+  dibCol:d=>{DC.col=d.c;document.querySelectorAll('#dibTb .c').forEach(b=>b.classList.toggle('on',b.dataset.c===d.c))},
+  dibW:d=>{DC.w=+d.w;document.querySelectorAll('#dibTb .w').forEach(b=>b.classList.toggle('on',+b.dataset.w===DC.w))},
+  dibUndo:()=>{const h=DC.hist.pop();if(h)$('#dibCv').getContext('2d').putImageData(h,0,0)},
+  dibClear:()=>{const cv=$('#dibCv'),g=cv.getContext('2d');DC.hist.push(g.getImageData(0,0,cv.width,cv.height));g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height)},
+  dibCancel:()=>{$('#ntDraw').hidden=true;if(ed&&edNueva&&vacia(ed)&&!DC.editId)cerrarEditor()},dibOk:guardarDibujo,
+  compartir:()=>{const t=(ed.titulo?ed.titulo+'\n\n':'')+(ed.lista?ed.lista.map(x=>(x.ok?'☑ ':'☐ ')+x.t).join('\n'):texto(ed.html));cerrarHoja();
+    if(navigator.share)navigator.share({title:ed.titulo||'Nota',text:t}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>toast('Copiada'),()=>{})},
+  duplicar:async()=>{const c=JSON.parse(JSON.stringify(ed));c.id=uid();c.titulo=(c.titulo||'')+' (copia)';c.creada=c.mod=Date.now();delete c.mn;
+    c.adj=[];for(const a of ed.adj||[]){const b=await adjGet(a.id).catch(()=>null);if(b){const id=uid();await adjPut(id,b);c.adj.push(Object.assign({},a,{id}))}}
+    N.notas.push(c);guardar();cerrarHoja();abrirEditor(c);toast('Nota duplicada')},
+  archivar:()=>{ed.arch=!ed.arch;guardar();cerrarHoja();toast(ed.arch?'Nota archivada':'Nota sacada del archivo');cerrarEditor()},
+  aPapelera:()=>{ed.papelera=Date.now();ed.pin=false;guardar();cerrarHoja();toast('Movida a la papelera');cerrarEditor()},
+  restaurar:()=>{delete ed.papelera;guardar();cerrarHoja();toast('Nota restaurada');cerrarEditor()},
+  borrarYa:()=>pregunta('¿Borrar esta nota para siempre?',()=>{(ed.adj||[]).forEach(a=>adjDel(a.id));N.notas=N.notas.filter(x=>x!==ed);ed=null;guardar();$('#ntEd').hidden=true;pintaLista()}),
+  vaciar:()=>pregunta('¿Vaciar la papelera? Se borrarán para siempre.',()=>{N.notas.filter(n=>n.papelera).forEach(n=>(n.adj||[]).forEach(a=>adjDel(a.id)));N.notas=N.notas.filter(n=>!n.papelera);guardar();pintaLista()}),
+  orden:()=>hoja(`<h3>Ordenar por<button class="cl" data-a="ajustes">←</button></h3>${[['mod','Última edición'],['cre','Fecha de creación'],['tit','Título (A-Z)']].map(([k,l])=>`<button class="nt-opt" data-a="setOrden" data-k="${k}"><span class="i">${N.cfg.orden===k?'●':'○'}</span>${l}</button>`).join('')}`),
+  setOrden:d=>{N.cfg.orden=d.k;guardar();cerrarHoja();pintaNotas()},
+  modoArch:()=>{cerrarHoja();V.modo='archivo';V.q=null;pintaLista()},modoPap:()=>{cerrarHoja();V.modo='papelera';V.q=null;pintaLista()},
+  pinMenu:()=>{if(!N.pin){crearPin();return}hoja(`<h3>PIN de notas privadas<button class="cl" data-a="ajustes">←</button></h3><button class="nt-opt" data-a="pinCambiar"><span class="i">🔁</span>Cambiar PIN</button><button class="nt-opt" data-a="pinQuitar" style="color:#c62828"><span class="i">🔓</span>Quitar PIN</button>`)},
+  pinCambiar:()=>{abiertas=false;desbloquear().then(ok=>ok&&crearPin())},
+  pinQuitar:()=>{abiertas=false;desbloquear().then(ok=>{if(!ok)return;N.pin=null;N.sal=null;guardar();toast('PIN quitado. Las notas privadas ya no piden PIN');pintaLista()})},
+  copia:()=>{cerrarHoja();hacerCopia()},restaurarCopia:()=>{cerrarHoja();restaurarCopia()},importMN:()=>{cerrarHoja();importarMN()}
+};
+document.addEventListener('click',e=>{
+  const f=e.target.closest('#edTb [data-f]');if(f){e.preventDefault();formato(f.dataset.f);return}
+  const el=e.target.closest('[data-a]');if(!el||!el.closest('#ntRoot,#nt,#ntEd,#ntDraw,#ntSh,#ntView'))return;
+  const fn=A[el.dataset.a];if(fn){e.preventDefault();e.stopPropagation();fn(el.dataset,el)}
+},true);
+$('#ntFab').onclick=abrirNotas;$('#ntAdd').onclick=menuNueva;
+
+/* ---------- botón atrás ---------- */
+const prevAtras=window.atrasApp;
+window.atrasApp=function(){
+  if(!$('#ntView').hidden){$('#ntView').hidden=true;return true}
+  if(!$('#ntSh').hidden){cerrarHoja();return true}
+  if(!$('#ntDraw').hidden){A.dibCancel();return true}
+  if(!$('#ntEd').hidden){cerrarEditor();return true}
+  if(!$('#nt').hidden){if(V.q!==null){A.finBusca();return true}if(V.modo!=='notas'){A.modoNotas();return true}if(V.cat){V.cat='';V.sub='';pintaLista();return true}cerrarNotas();return true}
+  if(prevAtras&&prevAtras())return true;
+  if(window.__atrasGenerico&&window.__atrasGenerico())return true;
+  // sin nada abierto: volver a la página de hoy
+  if(window.__agendaHoy&&window.__agendaHoy())return true;
+  return false;
+};
+
+/* ---------- widget: añade las notas fijadas ---------- */
+const prevW=window.widgetDatos;
+window.widgetDatos=function(){
+  let o=null;try{o=prevW?prevW():null}catch(e){}o=o||{};o.l=o.l||[];
+  N.notas.filter(n=>n.pin&&!n.papelera&&!n.arch).sort((a,b)=>b.mod-a.mod).forEach(n=>{if(o.l.length<4)o.l.push({t:'📌 '+(n.titulo||(n.lock?'Nota privada':texto(n.html).split('\n')[0]||'Nota')),c:'mut'})});
+  return o;
+};
+window.abrirNotasAgenda=abrirNotas;
+setTimeout(()=>{purgar();syncAvisos()},1500);
+})();
+</script>
+<!-- ==================== FIN NOTAS ==================== -->
+
+</body>
+</html>

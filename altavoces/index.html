@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="es"><head>
+<link rel="apple-touch-icon" href="icono-ios.png"><link rel="icon" href="icono-ios.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Mis Altavoces"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#0a0f14">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mis Altavoces</title>
+<style>
+/* VOICE cercano, de mando a distancia. IDEA: un mando con botones grandes para la casa. PICTURE: rejilla de botones redondeados con emoji.
+   COLOUR azul cian de altavoz sobre fondo casi negro. TYPE system-ui. LAYOUT dos pestañas: Rutinas y Decir. */
+:root{--bg:#0a0f14;--card:#121a22;--card2:#1a2530;--ink:#e6f1f8;--mut:#87a0b3;--line:#223241;--pri:#22d3ee;--pri2:#0e3440;--ok:#34d399;--bad:#f87171;color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}[hidden]{display:none!important}
+.top{position:sticky;top:0;z-index:5;background:rgba(10,15,20,.92);backdrop-filter:blur(8px);padding:calc(12px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+.top h1{flex:1;margin:0;font-size:20px}.hb{background:var(--card2);border:0;border-radius:12px;min-width:42px;height:42px;font-size:18px}
+main{max-width:680px;margin:0 auto;padding:14px 12px}
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding-bottom:env(safe-area-inset-bottom)}
+.nav button{background:none;border:0;padding:9px 2px;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:12px;color:var(--mut)}
+.nav button b{font-size:22px;line-height:1.1;filter:grayscale(1);opacity:.7}.nav button.on{color:var(--pri);font-weight:700}.nav button.on b{filter:none;opacity:1}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.rt{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px 12px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;font-weight:700;font-size:15px;min-height:120px;justify-content:center;position:relative;transition:transform .1s}
+.rt:active{transform:scale(.96)}.rt .e{font-size:40px;line-height:1}.rt.ok{border-color:var(--ok)}.rt.ko{border-color:var(--bad)}
+.rt .ed{position:absolute;top:6px;right:8px;font-size:14px;color:var(--mut);background:none;border:0;padding:4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px}
+.lab{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:14px 4px 8px}
+textarea,.in{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px;font-size:17px}
+textarea{min-height:96px;resize:vertical}
+.spk{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.spk button{border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:8px 14px;font-size:14px;font-weight:600}
+.spk button.on{background:var(--pri);border-color:var(--pri);color:#04232b}
+.btn{background:var(--pri);color:#04232b;border:0;border-radius:14px;padding:12px 16px;font-weight:800;min-height:48px}
+.btn.sec{background:var(--card2);color:var(--ink)}.btn.full{width:100%}.btn.peq{min-height:36px;padding:6px 12px;font-size:14px}
+.fr{display:flex;gap:6px;flex-wrap:wrap}.fr .f{display:inline-flex;align-items:center;background:var(--card2);border-radius:99px;overflow:hidden}
+.fr .f button{background:none;border:0;padding:8px 4px 8px 13px;font-size:14px;max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fr .f button.x{padding:8px 11px 8px 4px;color:var(--mut);font-size:12px}
+.hist{display:flex;gap:8px;align-items:flex-start;padding:9px 2px;border-top:1px solid var(--line);font-size:14px}
+.hist:first-child{border-top:0}.hist span{flex:1}.hist small{color:var(--mut)}
+.empty{text-align:center;color:var(--mut);padding:30px 14px}.empty b{display:block;font-size:52px}
+.steps{margin:0;padding-left:20px}.steps li{margin-bottom:8px}
+a{color:var(--pri)}
+.ov{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
+.sh{background:var(--card);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
+.emo{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:8px 0 12px}.emo button{background:var(--bg);border:1px solid var(--line);border-radius:10px;font-size:22px;padding:6px 0}.emo button.on{border-color:var(--pri)}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#f1f5f9;color:#0a0f14;padding:10px 16px;border-radius:12px;z-index:40;font-size:14px;font-weight:600;max-width:90vw;text-align:center}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-top:1px solid var(--line)}.row:first-child{border-top:0}
+.note{font-size:13px;color:var(--mut);margin:6px 2px}
+</style></head><body>
+<div class="top"><h1 id="tit">🔊 Mis Altavoces</h1><button class="hb" id="bRef" aria-label="Actualizar">⟳</button></div>
+<main id="main"></main>
+<nav class="nav" id="nav">
+<button data-a="tab" data-t="rutinas"><b>🏠</b>Rutinas</button>
+<button data-a="tab" data-t="decir"><b>💬</b>Decir</button>
+<button data-a="tab" data-t="ajustes"><b>⚙️</b>Ajustes</button>
+</nav>
+<script>
+(()=>{
+const $=s=>document.querySelector(s),main=$('#main'),K='misaltavoces',API='https://api-v3.voicemonkey.io/';
+let S;try{S=JSON.parse(localStorage.getItem(K))||{}}catch(e){S={}}
+S.token=S.token||'';S.dev=S.dev||[];S.meta=S.meta||{};S.frases=S.frases||['¡A comer!','Bajad a cenar, por favor','Me voy, hasta luego','Buenas noches a todos'];S.hist=S.hist||[];S.sel=S.sel||[];S.voz=S.voz||'';
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+let V={tab:S.token?'rutinas':'ajustes'};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(t){document.querySelectorAll('.toast').forEach(x=>x.remove());const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
+
+/* ---------- Red (en Android por el puente, sin problemas de CORS) ---------- */
+let nreq=0;const cbs={};let prevFin=null;
+function disp(i,code,txt){const cb=cbs[i];if(!cb)return prevFin&&prevFin.apply(this,arguments);delete cbs[i];cb({code:+code||0,txt:txt||''})}
+function http(met,url,body){const A=window.AndroidApp;
+  if(A&&A.http)return new Promise(ok=>{if(window.__httpFin!==disp){prevFin=window.__httpFin;window.__httpFin=disp}const id='vm'+(++nreq)+'_'+Date.now();cbs[id]=ok;
+    setTimeout(()=>{if(cbs[id]){delete cbs[id];ok({code:0,txt:''})}},20000);
+    A.http(id,met,url,JSON.stringify({'Content-Type':'application/json','Accept':'application/json'}),body?JSON.stringify(body):'')});
+  return fetch(url,{method:met,headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined}).then(r=>r.text().then(t=>({code:r.status,txt:t}))).catch(()=>({code:0,txt:''}))}
+const ERRS={UNAUTHORIZED:'Falta la clave de Voice Monkey',INVALID_TOKEN:'La clave de Voice Monkey no es válida',DEVICE_NOT_FOUND:'Ese dispositivo ya no existe en Voice Monkey',THROTTLED:'Demasiadas órdenes seguidas: espera un poco',MONTHLY_QUOTA_EXCEEDED:'Se ha gastado el cupo del mes de Voice Monkey',ALEXA_TRIGGER_FAILED:'Alexa no ha respondido: prueba otra vez',TOO_MANY_DEVICES:'Máximo 10 altavoces a la vez'};
+function resultado(r){let j={};try{j=JSON.parse(r.txt)}catch(e){}
+  if(r.code===200&&j.success!==false)return {ok:true,parcial:j.data==='PARTIAL'};
+  const e=j.error||j.message||'';return {ok:false,msg:ERRS[e]||(r.code?('Error '+r.code+(e?' · '+e:'')):'Sin conexión')}}
+async function cargarDispositivos(){if(!S.token){toast('Pon primero tu clave');return}
+  $('#bRef').textContent='…';const r=await http('GET',API+'devices?token='+encodeURIComponent(S.token));$('#bRef').textContent='⟳';
+  let j={};try{j=JSON.parse(r.txt)}catch(e){}
+  if(r.code===200&&Array.isArray(j.data)){S.dev=j.data.map(d=>({id:d.id,nom:d.name||d.id,tipo:d.capability==='speakers'?'spk':'rt'}));S.sel=S.sel.filter(id=>S.dev.some(d=>d.id===id));save();render();toast('✅ '+S.dev.filter(d=>d.tipo==='rt').length+' rutinas y '+S.dev.filter(d=>d.tipo==='spk').length+' altavoces')}
+  else toast(resultado(r).msg||'No se pudo cargar')}
+async function lanzar(id,el){const d=S.dev.find(x=>x.id===id);if(!d)return;
+  el&&el.classList.remove('ok','ko');const r=resultado(await http('POST',API+'trigger',{token:S.token,device:id}));
+  const m=S.meta[id]=S.meta[id]||{};m.usos=(m.usos||0)+1;registrar((meta(d).e)+' '+(meta(d).nom||d.nom),r.ok);save();
+  if(el){el.classList.add(r.ok?'ok':'ko');setTimeout(()=>el.classList.remove('ok','ko'),1500)}
+  toast(r.ok?'✅ '+(meta(d).nom||d.nom):'❌ '+r.msg)}
+async function decir(txt){txt=String(txt||'').trim();if(!txt){toast('Escribe lo que quieres que diga');return}
+  const spk=S.sel.length?S.sel:S.dev.filter(d=>d.tipo==='spk').map(d=>d.id);if(!spk.length){toast('Elige al menos un altavoz');return}
+  const body={token:S.token,device:spk.slice(0,10),speech:txt,language:'es-ES'};if(S.voz)body.voice=S.voz;
+  const b=$('#bDecir');if(b){b.disabled=true;b.textContent='Enviando…'}
+  const r=resultado(await http('POST',API+'announce',body));
+  if(b){b.disabled=false;b.textContent='🔊 Decirlo'}
+  registrar('💬 «'+txt+'»',r.ok);save();renderHist();
+  toast(r.ok?(r.parcial?'⚠️ Solo algunos altavoces lo han dicho':'✅ Enviado'):'❌ '+r.msg)}
+function registrar(t,ok){S.hist.unshift({t,ok,f:Date.now()});S.hist=S.hist.slice(0,30)}
+const EMOS=['💡','🌙','☀️','📻','🎵','📺','🔇','🔊','🍽️','🛏️','🚪','🌡️','❄️','🔥','☕','🧹','👋','🏠','🚗','⏰','🎉','📢','🔒','🌿'];
+function meta(d){const m=S.meta[d.id]||{};return {e:m.e||(d.tipo==='spk'?'🔊':adivina(d.nom)),nom:m.nom||'',oculta:!!m.oculta,usos:m.usos||0}}
+function adivina(n){n=String(n).toLowerCase();return /luz|luces|lampara|lámpara/.test(n)?'💡':/noche|dormir/.test(n)?'🌙':/radio/.test(n)?'📻':/musica|música|spotify/.test(n)?'🎵':/tele|tv/.test(n)?'📺':/comer|cena|comida/.test(n)?'🍽️':/buenos dias|buenos días|mañana/.test(n)?'☀️':/calef|calor/.test(n)?'🔥':/aire|frio|frío/.test(n)?'❄️':/cafe|café/.test(n)?'☕':/puerta/.test(n)?'🚪':'✨'}
+
+/* ---------- Vistas ---------- */
+function render(){document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===V.tab));
+  ({rutinas:vRutinas,decir:vDecir,ajustes:vAjustes})[V.tab]()}
+function vRutinas(){$('#tit').textContent='🏠 Rutinas';
+  if(!S.token)return vSinClave();
+  const rs=S.dev.filter(d=>d.tipo==='rt'&&!meta(d).oculta).sort((a,b)=>(S.meta[b.id]?.fijo?1:0)-(S.meta[a.id]?.fijo?1:0)||meta(b).usos-meta(a).usos||a.nom.localeCompare(b.nom,'es'));
+  main.innerHTML=rs.length?`<div class="grid">${rs.map(d=>{const m=meta(d);return `<button class="rt" data-a="lanzar" data-id="${esc(d.id)}"><span class="ed" data-a="editRt" data-id="${esc(d.id)}">✏️</span><span class="e">${m.e}</span>${esc(m.nom||d.nom)}</button>`}).join('')}</div>
+    <p class="note" style="margin-top:14px">Las más usadas salen primero. Con ✏️ cambias el nombre, el icono, la fijas arriba o la ocultas.</p>`
+    :`<div class="empty"><b>🏠</b>No hay rutinas todavía.<br><br>Crea «Disparadores de rutina» en Voice Monkey, úsalos en rutinas de la app de Alexa y pulsa ⟳ arriba.</div>`}
+function vDecir(){$('#tit').textContent='💬 Decir';
+  if(!S.token)return vSinClave();
+  const spk=S.dev.filter(d=>d.tipo==='spk');
+  main.innerHTML=`<div class="card"><textarea id="txt" placeholder="Escribe lo que quieres que digan tus altavoces…"></textarea>
+    <div class="lab" style="margin-top:10px">Dónde</div>
+    <div class="spk">${spk.length?`<button data-a="todos" class="${!S.sel.length?'on':''}">🏠 Todos</button>`+spk.map(d=>`<button data-a="spk" data-id="${esc(d.id)}" class="${S.sel.includes(d.id)?'on':''}">🔊 ${esc(meta(d).nom||d.nom)}</button>`).join(''):'<span class="note">No hay altavoces: crea «Altavoces» (Speakers) en Voice Monkey y pulsa ⟳.</span>'}</div>
+    <button class="btn full" id="bDecir" data-a="decir">🔊 Decirlo</button></div>
+    <div class="lab">⭐ Frases rápidas</div><div class="fr">${S.frases.map((f,i)=>`<span class="f"><button data-a="frase" data-i="${i}">${esc(f)}</button><button class="x" data-a="quitarFrase" data-i="${i}" aria-label="Quitar">✕</button></span>`).join('')}<span class="f"><button data-a="nuevaFrase" style="padding-right:13px">＋ Añadir</button></span></div>
+    <p class="note">Toca una frase para que la digan al momento. Con ＋ guardas lo que tengas escrito arriba.</p>
+    <div class="lab">Últimas órdenes</div><div class="card" id="hist" style="padding:6px 14px"></div>`;
+  renderHist()}
+function renderHist(){const h=$('#hist');if(!h)return;h.innerHTML=S.hist.length?S.hist.slice(0,15).map(x=>`<div class="hist"><span>${esc(x.t)}<br><small>${new Date(x.f).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</small></span>${x.ok?'✅':'❌'}</div>`).join(''):'<div class="note">Aquí verás lo último que has mandado.</div>'}
+function vSinClave(){main.innerHTML=`<div class="empty"><b>🔑</b>Primero conecta tu cuenta de Voice Monkey.<br><br><button class="btn" data-a="tab" data-t="ajustes">Ir a Ajustes</button></div>`}
+function vAjustes(){$('#tit').textContent='⚙️ Ajustes';
+  main.innerHTML=`<div class="card"><b>🔑 Clave de Voice Monkey</b>
+    <input class="in" id="tok" type="password" autocomplete="off" style="margin-top:8px" value="${esc(S.token)}" placeholder="Pega aquí tu API token">
+    <div style="display:flex;gap:8px;margin-top:10px"><button class="btn" data-a="guardarTok" style="flex:1">Guardar y conectar</button>${S.token?'<button class="btn sec" data-a="verTok">👁</button>':''}</div>
+    ${S.dev.length?`<p class="note">Conectado: ${S.dev.filter(d=>d.tipo==='rt').length} rutinas y ${S.dev.filter(d=>d.tipo==='spk').length} altavoces.</p>`:''}</div>
+    <div class="card"><b>Cómo se prepara (una vez)</b><ol class="steps" style="margin-top:8px">
+     <li>En la app de Alexa, busca y activa la skill <b>Voice Monkey</b>.</li>
+     <li>Entra en <a href="https://app.voicemonkey.io" target="_blank">app.voicemonkey.io</a> con tu cuenta de Amazon.</li>
+     <li>Para <b>hablar</b>: crea un dispositivo de tipo <b>Altavoz (Speaker)</b> por cada Echo.</li>
+     <li>Para <b>botones</b>: crea un <b>Disparador de rutina (Routine Trigger)</b> por cada cosa (luces, radio, buenas noches…). Luego, en la app de Alexa, crea una rutina con ese disparador en «Cuando ocurra esto» y lo que quieras que haga.</li>
+     <li>En la web de Voice Monkey copia tu <b>API token</b>, pégalo arriba y pulsa «Guardar y conectar».</li></ol>
+     <p class="note">Cada vez que crees algo nuevo en Voice Monkey, pulsa ⟳ arriba para que aparezca aquí.</p></div>
+    <div class="card"><div class="row"><span>Voz (opcional)</span><input class="in" id="voz" style="max-width:170px;padding:8px" value="${esc(S.voz)}" placeholder="Lucia, Enrique…"></div>
+     <p class="note">Déjalo vacío para la voz normal de Alexa.</p></div>
+    ${S.dev.some(d=>meta(d).oculta)?`<div class="card"><b>Rutinas ocultas</b>${S.dev.filter(d=>meta(d).oculta).map(d=>`<div class="row"><span>${meta(d).e} ${esc(meta(d).nom||d.nom)}</span><button class="btn sec peq" data-a="mostrar" data-id="${esc(d.id)}">Mostrar</button></div>`).join('')}</div>`:''}
+    <p class="note" style="text-align:center">Mis Altavoces · usa Voice Monkey; no es una app de Amazon.</p>`;
+  $('#voz').onchange=e=>{S.voz=e.target.value.trim();save();toast('Voz guardada')}}
+
+/* ---------- Editar rutina ---------- */
+let hoja=null;
+function cerrar(){if(hoja){hoja.remove();hoja=null}}
+function editRt(id){const d=S.dev.find(x=>x.id===id);if(!d)return;const m=meta(d);let e=m.e;
+  cerrar();hoja=document.createElement('div');hoja.className='ov';hoja.onclick=ev=>{if(ev.target===hoja)cerrar()};
+  hoja.innerHTML=`<div class="sh"><h2 style="margin:0 0 10px">${m.e} ${esc(m.nom||d.nom)}</h2>
+   <input class="in" id="rN" value="${esc(m.nom||d.nom)}" placeholder="Nombre del botón">
+   <div class="emo">${EMOS.map(x=>`<button data-e="${x}" class="${x===e?'on':''}">${x}</button>`).join('')}</div>
+   <div class="row"><span>📌 Fijar arriba</span><input type="checkbox" id="rF" ${S.meta[id]?.fijo?'checked':''} style="width:22px;height:22px"></div>
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px"><button class="btn sec" id="rO">🙈 Ocultar</button><button class="btn" id="rG">Guardar</button></div></div>`;
+  document.body.appendChild(hoja);
+  hoja.querySelector('.emo').onclick=ev=>{const b=ev.target.closest('[data-e]');if(!b)return;e=b.dataset.e;hoja.querySelectorAll('.emo button').forEach(x=>x.classList.toggle('on',x===b))};
+  $('#rG').onclick=()=>{const mm=S.meta[id]=S.meta[id]||{};mm.e=e;const n=$('#rN').value.trim();mm.nom=n&&n!==d.nom?n:'';mm.fijo=$('#rF').checked;save();cerrar();render()};
+  $('#rO').onclick=()=>{(S.meta[id]=S.meta[id]||{}).oculta=true;save();cerrar();render();toast('Oculta. La recuperas en Ajustes')}}
+
+/* ---------- Acciones ---------- */
+const ACT={
+  tab:d=>{V.tab=d.t;cerrar();render();scrollTo(0,0)},
+  lanzar:(d,el,e)=>{if(e.target.closest('[data-a=editRt]'))return;lanzar(d.id,el)},
+  editRt:(d,el,e)=>{e.stopPropagation();editRt(d.id)},
+  todos:()=>{S.sel=[];save();render()},
+  spk:d=>{S.sel=S.sel.includes(d.id)?S.sel.filter(x=>x!==d.id):[...S.sel,d.id];save();const t=$('#txt').value;render();$('#txt').value=t},
+  decir:()=>decir($('#txt').value),
+  frase:d=>decir(S.frases[+d.i]),
+  nuevaFrase:()=>{const t=($('#txt').value||'').trim()||(prompt('Frase rápida:')||'').trim();if(!t)return;if(!S.frases.includes(t))S.frases.push(t);save();const v=$('#txt').value;render();$('#txt').value=v;toast('⭐ Frase guardada')},
+  quitarFrase:d=>{const f=S.frases[+d.i];if(!f||!confirm('¿Quitar «'+f+'»?'))return;S.frases.splice(+d.i,1);save();render()},
+  guardarTok:()=>{S.token=$('#tok').value.trim();save();if(S.token)cargarDispositivos().then(()=>{if(S.dev.length){V.tab='rutinas';render()}});else{S.dev=[];save();render()}},
+  verTok:()=>{const i=$('#tok');i.type=i.type==='password'?'text':'password'},
+  mostrar:d=>{(S.meta[d.id]=S.meta[d.id]||{}).oculta=false;save();render()}
+};
+document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const f=ACT[el.dataset.a];if(f){e.preventDefault();f(el.dataset,el,e)}});
+$('#bRef').onclick=()=>cargarDispositivos();
+window.atrasApp=()=>{if(hoja){cerrar();return true}if(V.tab!=='rutinas'&&S.token){V.tab='rutinas';render();return true}return false};
+/* widget: las 4 rutinas más usadas (tocar abre la app) */
+window.widgetDatos=()=>{const rs=S.dev.filter(d=>d.tipo==='rt'&&!meta(d).oculta).sort((a,b)=>meta(b).usos-meta(a).usos).slice(0,4);
+  return {t:'Mis Altavoces',g:S.dev.length?rs.length+' rutinas a mano':'Conecta Voice Monkey',gs:S.hist[0]?'Último: '+S.hist[0].t:'',l:rs.map(d=>({t:meta(d).e+' '+(meta(d).nom||d.nom),c:'in'}))}};
+render();
+if(S.token&&!S.dev.length)cargarDispositivos();
+})();
+</script>
+</body></html>
