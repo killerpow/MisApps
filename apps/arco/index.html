@@ -59,7 +59,7 @@ td.tot{font-weight:800}
       <button data-a="marc">📋 Marcador</button>
     </div>
     <div class="row"><button data-a="salir">💾 Guardar y salir</button></div>
-    <div class="ayuda">Toca la diana donde ha caído cada flecha. 5 puntos en el centro, 1 en el anillo exterior y 0 fuera.</div>
+    <div class="ayuda">Toca la diana donde ha caído cada flecha. 5 puntos en el centro, 1 en el anillo exterior y 0 fuera. Si la flecha toca una línea entre anillos, cuenta el más alto.</div>
   </div>
   <div class="card" id="cuadroMarcador" hidden><div class="tabla" id="tablaP"></div></div>
 </section>
@@ -128,13 +128,21 @@ function pintarDiana(g){
   const cur=g.fin?-1:Math.min(pos(g,g.shots.length).d,g.n-1);
   $('#tiros').innerHTML=g.shots.map(s=>`<g opacity="${cur<0||s.d===cur?1:.4}"><circle cx="${s.x}" cy="${s.y}" r="3.4" fill="${COL[s.p%8]}" stroke="#fff" stroke-width="1"/><text x="${s.x}" y="${s.y+1.6}" font-size="4.6" text-anchor="middle" fill="#fff" font-weight="700">${s.pts}</text></g>`).join('');
 }
+/* si la flecha toca una línea entre anillos (a menos de 2,5 unidades), cuenta el anillo más alto */
+const TOL_LINEA=2.5;
+function puntos(d){
+  let m=-1;
+  for(let k=1;k<=5;k++){if(Math.abs(d-19*k)<=TOL_LINEA)m=Math.max(m,6-k)}
+  if(m>=0)return m;
+  return d>95?0:Math.max(1,5-Math.floor(d/19));
+}
 SVG.addEventListener('click',e=>{
   const g=actual();
   if(!g||g.fin||g.shots.length>=total(g))return;
   const pt=SVG.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;
   const q=pt.matrixTransform(SVG.getScreenCTM().inverse());
   const dist=Math.hypot(q.x-100,q.y-100);
-  const pts=dist>95?0:Math.max(1,5-Math.floor(dist/19));
+  const pts=puntos(dist);
   const {d,p}=pos(g,g.shots.length);
   g.shots.push({d,p,x:+q.x.toFixed(2),y:+q.y.toFixed(2),pts});
   if(g.shots.length>=total(g))g.fin=true;
