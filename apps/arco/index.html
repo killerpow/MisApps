@@ -159,7 +159,19 @@ SVG.addEventListener('click',e=>{
 });
 
 /* ---------- vistas ---------- */
-function ir(v,id){vista=v;if(id!==undefined)ver=id;sel.clear();modoSel=false;pend=null;editTiro=null;editPartida=false;render();window.scrollTo(0,0)}
+/* Historial de pantallas para el botón atrás del móvil: vuelve paso a paso hasta la pantalla inicial */
+let pila=[];
+function ir(v,id,sinHistorial){
+  if(v==='inicio'){pila=[]}
+  else if(!sinHistorial&&(v!==vista||(id!==undefined&&id!==ver)))pila.push({v:vista,i:ver});
+  vista=v;if(id!==undefined)ver=id;sel.clear();modoSel=false;pend=null;editTiro=null;editPartida=false;render();window.scrollTo(0,0)
+}
+window.atrasApp=function(){
+  if(vista==='inicio'){pila=[];return false}
+  const p=pila.pop();
+  if(!p){ir('inicio',undefined,true);return true}
+  ir(p.v,p.i,true);return true
+};
 function setUndo(msg,fn){undo={msg,fn};clearTimeout(undoT);undoT=setTimeout(()=>{undo=null;barra()},10000);barra()}
 function barra(){const b=$('#barraUndo');b.hidden=!undo;if(undo)$('#undoTxt').textContent=undo.msg}
 function confirmar(k,fn){
