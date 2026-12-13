@@ -92,7 +92,7 @@ try{ /* migrar la versión anterior (una sola partida) */
 }catch(e){}
 function guardar(){try{localStorage.setItem('arco_v2',JSON.stringify(G))}catch(e){}}
 
-let vista='inicio',ver=null,sel=new Set(),modoSel=false,pend=null,undo=null,undoT=null,marc=false,verPapelera=false;
+let vista='inicio',ver=null,sel=new Set(),modoSel=false,pend=null,undo=null,undoT=null,marc=false,verPapelera=false,editTiro=null;
 
 const P=id=>G.partidas.find(x=>x.id===id);
 const actual=()=>G.act?P(G.act):null;
@@ -142,7 +142,7 @@ SVG.addEventListener('click',e=>{
 });
 
 /* ---------- vistas ---------- */
-function ir(v,id){vista=v;if(id!==undefined)ver=id;sel.clear();modoSel=false;pend=null;render();window.scrollTo(0,0)}
+function ir(v,id){vista=v;if(id!==undefined)ver=id;sel.clear();modoSel=false;pend=null;editTiro=null;render();window.scrollTo(0,0)}
 function setUndo(msg,fn){undo={msg,fn};clearTimeout(undoT);undoT=setTimeout(()=>{undo=null;barra()},10000);barra()}
 function barra(){const b=$('#barraUndo');b.hidden=!undo;if(undo)$('#undoTxt').textContent=undo.msg}
 function confirmar(k,fn){
@@ -202,7 +202,7 @@ function renderDet(){
   h+=`<div class="card"><div class="titu">${esc(g.tirada)}</div><div class="ayuda">${fmt(g.fecha)} · ${g.fin?'Terminada':'Incompleta ('+g.shots.length+' de '+total(g)+' tiros)'}</div>${g.fin?`<div class="estado">${textoGanador(g)}</div>`:''}${!g.fin?`<div class="row"><button class="p" data-a="reanudar">▶️ Reanudar</button></div>`:''}</div>`;
   h+=`<div class="card"><div class="tabla">${tablaHTML(g)}</div></div>`;
   h+=`<div class="card"><div class="row"><button data-a="modoSel">${modoSel?'Cancelar selección':'☑️ Seleccionar tiros'}</button>${modoSel&&sel.size?`<button class="peligro" data-a="borrarTiros">${pend==='bt'?'Pulsa otra vez':'🗑️ Borrar '+sel.size}</button>`:''}</div>`;
-  h+=g.shots.length?g.shots.map((s,i)=>`<div class="item ${modoSel&&sel.has(i)?'sel':''}" data-a="tiro" data-i="${i}">${modoSel?`<span class="chk">${sel.has(i)?'✓':''}</span>`:''}<div><b style="color:${COL[s.p%8]}">${esc(g.names[s.p])}</b> · Diana ${s.d+1} · <b>${s.pts} pts</b></div></div>`).join(''):`<div class="ayuda">Sin tiros.</div>`;
+  h+=g.shots.length?g.shots.map((s,i)=>`<div class="item ${modoSel&&sel.has(i)?'sel':''}" data-a="tiro" data-i="${i}">${modoSel?`<span class="chk">${sel.has(i)?'✓':''}</span>`:''}<div><b style="color:${COL[s.p%8]}">${esc(g.names[s.p])}</b> · Diana ${s.d+1} · <b>${s.pts} pts</b></div>${!modoSel&&editTiro===null?'<span class="ayuda">✏️</span>':''}</div>${editTiro===i&&!modoSel?`<div class="row" style="margin:-4px 0 12px">${[0,1,2,3,4,5].map(v=>`<button data-a="puntuar" data-i="${i}" data-v="${v}" style="${v===s.pts?'background:var(--acc);color:#fff;font-weight:700':''}">${v}</button>`).join('')}</div>`:''}`).join(''):`<div class="ayuda">Sin tiros.</div>`;
   h+=`</div>`;
   $('#vDet').innerHTML=h;
 }
@@ -240,7 +240,7 @@ const ACC={
   salir:()=>ir('inicio'),
   modoSel:()=>{modoSel=!modoSel;sel.clear();pend=null;render()},
   card:ds=>{if(modoSel){toggle(sel,ds.id);render()}else ir('det',ds.id)},
-  tiro:ds=>{if(modoSel){toggle(sel,Number(ds.i));render()}},
+  tiro:ds=>{const i=Number(ds.i);if(modoSel){toggle(sel,i);render()}else{editTiro=editTiro===i?null:i;render()}},
   borrarPartidas:()=>confirmar('bp',()=>{
     const movidas=G.partidas.filter(g=>sel.has(g.id)).map(g=>({...g,borrada:Date.now()}));
     const wasAct=G.act&&sel.has(G.act)?G.act:null;
@@ -268,6 +268,15 @@ const ACC={
     setUndo(`${n} tiro${n>1?'s':''} borrado${n>1?'s':''}`,()=>{quitados.forEach(({i,s})=>g.shots.splice(i,0,s))});
     render();
   }),
+  puntuar:ds=>{
+    const g=P(ver);const i=Number(ds.i),v=Number(ds.v);
+    if(!g||!g.shots[i])return;
+    const old=g.shots[i].pts;editTiro=null;
+    if(old===v){render();return}
+    g.shots[i].pts=v;guardar();
+    setUndo(`Puntuación cambiada a ${v}`,()=>{g.shots[i].pts=old});
+    render();
+  },
   verPapelera:()=>{verPapelera=!verPapelera;render()},
   restaurar:ds=>{
     const g=G.papelera.find(p=>p.id===ds.id);if(!g)return;
