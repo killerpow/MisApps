@@ -92,12 +92,13 @@ try{ /* migrar la versión anterior (una sola partida) */
 }catch(e){}
 function guardar(){try{localStorage.setItem('arco_v2',JSON.stringify(G))}catch(e){}}
 
-let vista='inicio',ver=null,sel=new Set(),modoSel=false,pend=null,undo=null,undoT=null,marc=false,verPapelera=false,editTiro=null;
+let vista='inicio',ver=null,sel=new Set(),modoSel=false,pend=null,undo=null,undoT=null,marc=false,verPapelera=false,editTiro=null,editPartida=false;
 
 const P=id=>G.partidas.find(x=>x.id===id);
 const actual=()=>G.act?P(G.act):null;
 const pe=g=>g.names.length*3;
 const total=g=>g.n*pe(g);
+const dn=(g,d)=>(g.inicio||1)+d;
 function pos(g,i){const q=pe(g);return{d:Math.floor(i/q),p:Math.floor((i%q)/3),k:i%3}}
 function sumas(g){
   const T=g.names.map(()=>({tot:0,diez:0,imp:0,dian:Array(g.n).fill(0),cnt:Array(g.n).fill(0)}));
@@ -113,7 +114,7 @@ function resumen(){
 }
 function tablaHTML(g){
   const T=sumas(g);
-  return `<table><tr><th>Jugador</th>${[...Array(g.n)].map((_,d)=>`<th>D${d+1}</th>`).join('')}<th>Total</th><th>Impactos</th></tr>`+
+  return `<table><tr><th>Jugador</th>${[...Array(g.n)].map((_,d)=>`<th>D${dn(g,d)}</th>`).join('')}<th>Total</th><th>Impactos</th></tr>`+
     g.names.map((nm,p)=>`<tr><td style="color:${COL[p%8]};font-weight:700">${esc(nm)}</td>${T[p].dian.map((v,d)=>`<td>${T[p].cnt[d]?v:'·'}</td>`).join('')}<td class="tot">${T[p].tot}</td><td>${T[p].imp}</td></tr>`).join('')+`</table>`;
 }
 
@@ -150,7 +151,7 @@ SVG.addEventListener('click',e=>{
 });
 
 /* ---------- vistas ---------- */
-function ir(v,id){vista=v;if(id!==undefined)ver=id;sel.clear();modoSel=false;pend=null;editTiro=null;render();window.scrollTo(0,0)}
+function ir(v,id){vista=v;if(id!==undefined)ver=id;sel.clear();modoSel=false;pend=null;editTiro=null;editPartida=false;render();window.scrollTo(0,0)}
 function setUndo(msg,fn){undo={msg,fn};clearTimeout(undoT);undoT=setTimeout(()=>{undo=null;barra()},10000);barra()}
 function barra(){const b=$('#barraUndo');b.hidden=!undo;if(undo)$('#undoTxt').textContent=undo.msg}
 function confirmar(k,fn){
@@ -168,6 +169,8 @@ function renderInicio(){
       <input id="tirada" placeholder="Ej: Liga de diciembre">
       <label for="nD">Número de dianas</label>
       <input id="nD" type="number" min="1" max="30" value="10" inputmode="numeric">
+      <label for="dI">Empezar por la diana número</label>
+      <input id="dI" type="number" min="1" max="999" value="1" inputmode="numeric">
       <label for="nombres">Participantes (uno por línea)</label>
       <textarea id="nombres" placeholder="Ana&#10;Luis&#10;Marta"></textarea>
       <div class="err" id="err"></div>
@@ -182,7 +185,7 @@ function renderPartida(){
   if(!g){ir('inicio');return}
   $('#pTit').innerHTML=esc(g.tirada);
   if(g.fin)$('#estado').innerHTML=`<b>Partida terminada.</b> ${textoGanador(g)}.`;
-  else{const {d,p,k}=pos(g,g.shots.length);$('#estado').innerHTML=`Diana ${d+1} de ${g.n} · <b style="color:${COL[p%8]}">${esc(g.names[p])}</b> · flecha ${k+1} de 3`}
+  else{const {d,p,k}=pos(g,g.shots.length);$('#estado').innerHTML=`Diana ${dn(g,d)} · ${d+1} de ${g.n} · <b style="color:${COL[p%8]}">${esc(g.names[p])}</b> · flecha ${k+1} de 3`}
   $('#deshacer').disabled=!g.shots.length;
   $('#cuadroMarcador').hidden=!marc;
   $('#tablaP').innerHTML=tablaHTML(g);
@@ -208,9 +211,10 @@ function renderDet(){
   if(!g){ir('hist');return}
   let h=`<div class="nav"><button data-a="hist">← Historial</button></div>`;
   h+=`<div class="card"><div class="titu">${esc(g.tirada)}</div><div class="ayuda">${fmt(g.fecha)} · ${g.fin?'Terminada':'Incompleta ('+g.shots.length+' de '+total(g)+' tiros)'}</div>${g.fin?`<div class="estado">${textoGanador(g)}</div>`:''}${!g.fin?`<div class="row"><button class="p" data-a="reanudar">▶️ Reanudar</button></div>`:''}</div>`;
-  h+=`<div class="card"><div class="tabla">${tablaHTML(g)}</div></div>`;
+  h+=`<div class="card"><div class="row"><button data-a="editarDatos">${editPartida?'Cancelar edición':'✏️ Editar nombre, dianas o primera diana'}</button></div>${editPartida?`<label>Nombre de la tirada</label><input id="eTir" value="${esc(g.tirada)}"><label>Número de dianas</label><input id="eN" type="number" min="1" max="30" value="${g.n}" inputmode="numeric"><label>Primera diana</label><input id="eIni" type="number" min="1" max="999" value="${g.inicio||1}" inputmode="numeric"><div class="err" id="eErr"></div><div class="row"><button class="p" data-a="guardarDatos">Guardar cambios</button></div><div class="ayuda">Si reduces las dianas, los tiros de las dianas que sobran se quitan, pero puedes deshacerlo durante 10 segundos.</div>`:''}</div>`;
+h+=`<div class="card"><div class="tabla">${tablaHTML(g)}</div></div>`;
   h+=`<div class="card"><div class="row"><button data-a="modoSel">${modoSel?'Cancelar selección':'☑️ Seleccionar tiros'}</button>${modoSel&&sel.size?`<button class="peligro" data-a="borrarTiros">${pend==='bt'?'Pulsa otra vez':'🗑️ Borrar '+sel.size}</button>`:''}</div>`;
-  h+=g.shots.length?g.shots.map((s,i)=>`<div class="item ${modoSel&&sel.has(i)?'sel':''}" data-a="tiro" data-i="${i}">${modoSel?`<span class="chk">${sel.has(i)?'✓':''}</span>`:''}<div><b style="color:${COL[s.p%8]}">${esc(g.names[s.p])}</b> · Diana ${s.d+1} · <b>${s.pts} pts</b></div>${!modoSel&&editTiro===null?'<span class="ayuda">✏️</span>':''}</div>${editTiro===i&&!modoSel?`<div class="row" style="margin:-4px 0 12px">${[0,1,2,3,4,5].map(v=>`<button data-a="puntuar" data-i="${i}" data-v="${v}" style="${v===s.pts?'background:var(--acc);color:#fff;font-weight:700':''}">${v}</button>`).join('')}</div>`:''}`).join(''):`<div class="ayuda">Sin tiros.</div>`;
+  h+=g.shots.length?g.shots.map((s,i)=>`<div class="item ${modoSel&&sel.has(i)?'sel':''}" data-a="tiro" data-i="${i}">${modoSel?`<span class="chk">${sel.has(i)?'✓':''}</span>`:''}<div><b style="color:${COL[s.p%8]}">${esc(g.names[s.p])}</b> · Diana ${dn(g,s.d)} · <b${s.pts} pts</b></div>${!modoSel&&editTiro===null?'<span class="ayuda">✏️</span>':''}</div>${editTiro===i&&!modoSel?`<div class="row" style="margin:-4px 0 12px">${[0,1,2,3,4,5].map(v=>`<button data-a="puntuar" data-i="${i}" data-v="${v}" style="${v===s.pts?'background:var(--acc);color:#fff;font-weight:700':''}">${v}</button>`).join('')}</div>`:''}`).join(''):`<div class="ayuda">Sin tiros.</div>`;
   h+=`</div>`;
   $('#vDet').innerHTML=h;
 }
@@ -234,7 +238,9 @@ const ACC={
     const nombres=$('#nombres').value.split('\n').map(x=>x.trim()).filter(Boolean);
     if(!(n>=1&&n<=30)){$('#err').textContent='Pon entre 1 y 30 dianas.';return}
     if(!nombres.length){$('#err').textContent='Escribe al menos un participante.';return}
-    const g={id:uid(),tirada:$('#tirada').value.trim()||'Tirada del '+fmt(Date.now()),fecha:Date.now(),n,names:nombres,shots:[],fin:false};
+    const ini=parseInt($('#dI').value,10)||1;
+    if(ini<1||ini>999){$('#err').textContent='La primera diana debe estar entre 1 y 999.';return}
+    const g={id:uid(),tirada:$('#tirada').value.trim()||'Tirada del '+fmt(Date.now()),fecha:Date.now(),n,names:nombres,inicio:ini,shots:[],fin:false};
     G.partidas.push(g);G.act=g.id;marc=false;guardar();ir('partida');
   },
   continuar:()=>ir('partida'),
@@ -283,6 +289,22 @@ const ACC={
     if(old===v){render();return}
     g.shots[i].pts=v;guardar();
     setUndo(`Puntuación cambiada a ${v}`,()=>{g.shots[i].pts=old});
+    render();
+  },
+  editarDatos:()=>{editPartida=!editPartida;render()},
+  guardarDatos:()=>{
+    const g=P(ver);if(!g)return;
+    const tir=$('#eTir').value.trim()||g.tirada;
+    const n=parseInt($('#eN').value,10),ini=parseInt($('#eIni').value,10)||1;
+    if(!(n>=1&&n<=30)){$('#eErr').textContent='Pon entre 1 y 30 dianas.';return}
+    if(!(ini>=1&&ini<=999)){$('#eErr').textContent='La primera diana debe estar entre 1 y 999.';return}
+    const old={tirada:g.tirada,n:g.n,inicio:g.inicio,shots:g.shots.slice(),fin:g.fin};
+    g.tirada=tir;g.n=n;g.inicio=ini;
+    g.shots=g.shots.filter(s=>s.d<n);
+    g.fin=g.shots.length>0&&g.shots.length>=total(g);
+    editPartida=false;guardar();
+    const q=old.shots.length-g.shots.length;
+    setUndo(q?`Datos cambiados · ${q} tiro${q>1?'s':''} quitado${q>1?'s':''}`:'Datos de la partida cambiados',()=>{Object.assign(g,old)});
     render();
   },
   verPapelera:()=>{verPapelera=!verPapelera;render()},
