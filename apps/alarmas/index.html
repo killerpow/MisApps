@@ -101,7 +101,7 @@ function render(){
   else h+=`<div class="aviso"><b>Solo funciona en la app de Android</b>Las alarmas necesitan la app instalada en el móvil; en el navegador no pueden sonar.</div>`;
   if(!S.al.length)h+=`<div class="empty"><b>⏰</b>Pulsa <b style="display:inline;font-size:inherit">+</b> para crear tu primera alarma</div>`;
   S.al.slice().sort((x,y)=>(x.h*60+x.m)-(y.h*60+y.m)).forEach(a=>{const c=cuando(a);
-    h+=`<div class="al ${a.activa?'':'off'}" data-a="editar" data-id="${a.id}"><div><div class="h">${pad(a.h)}:${pad(a.m)}</div><div class="d">${DN.map((n,i)=>`<i class="${!a.dias.length||a.dias.includes(i+1)?'on':''}">${n}</i>`).join('')}</div></div>
+    h+=`<div class="al ${a.activa?'':'off'}" data-a="editar" data-id="${a.id}"><div><div class="h">${pad(a.h)}:${pad(a.m)}</div><div class="d">${DN.map((n,i)=>`<i class="${a.dias.includes(i+1)?'on':''}">${n}</i>`).join('')}</div></div>
       <div class="tx"><b>${esc(a.nombre||diasTxt(a))}</b><small>${esc(accionTxt(a))}</small><small>${a.activa&&c?(a.pospuesta&&a.pospuesta>Date.now()?'😴 Pospuesta · ':'')+falta(c):a.nombre?diasTxt(a):''}</small></div>
       <button class="tg ${a.activa?'on':''}" data-a="tg" data-id="${a.id}" aria-label="Activar"></button></div>`});
   main.innerHTML=h;
