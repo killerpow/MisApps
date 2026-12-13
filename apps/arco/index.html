@@ -4,21 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Tiro con arco · Marcador de dianas</title>
+<meta name="claude:search" content="Marcador para partidas de tiro con arco: nombre de la tirada, dianas y participantes, puntuación de 5 a 1 tocando la diana, historial de partidas con resumen por jugador y papelera para recuperar lo borrado.">
 <style>
 :root{--bg:#f6f3ea;--card:#fff;--ink:#1d1a14;--mute:#6b6456;--line:#dcd5c4;--acc:#b5651d}
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
 header{padding:14px 16px;background:#2e2a22;color:#fff;font-weight:700;font-size:18px}
-main{padding:14px;max-width:560px;margin:0 auto}
+main{padding:14px 14px 96px;max-width:560px;margin:0 auto}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.titu{font-size:18px;margin-bottom:2px}
 label{display:block;font-size:14px;color:var(--mute);margin:8px 0 4px}
 input,textarea{width:100%;font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
-textarea{min-height:140px;resize:vertical}
+textarea{min-height:120px;resize:vertical}
 button{font:inherit;font-size:16px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
 button.p{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700;width:100%;margin-top:12px}
 button.peligro{color:#b91c1c}
-.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.row button{flex:1}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.row>button{flex:1}
+.nav{margin-bottom:10px}
+.nav button{padding:8px 12px}
 .estado{font-size:16px;margin:4px 0 10px;line-height:1.4}
 #diana{display:block;width:100%;max-width:340px;height:auto;margin:0 auto;touch-action:manipulation;cursor:crosshair}
 .err{color:#b91c1c;font-size:14px;margin-top:8px;min-height:18px}
@@ -28,150 +32,257 @@ th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:center;whit
 th{color:var(--mute);font-weight:600;font-size:13px}
 td:first-child,th:first-child{text-align:left}
 td.tot{font-weight:800}
-.ayuda{font-size:13px;color:var(--mute);margin-top:8px;line-height:1.4}
+.ayuda{font-size:13px;color:var(--mute);margin-top:4px;line-height:1.4}
+.item{display:flex;gap:10px;align-items:center;justify-content:space-between;cursor:pointer}
+.item>div{min-width:0}
+.item.sel{outline:2px solid var(--acc)}
+.item button{flex:none}
+.chk{width:26px;height:26px;border:2px solid var(--line);border-radius:7px;display:inline-flex;align-items:center;justify-content:center;flex:none;font-weight:800;color:var(--acc)}
+.undo{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));background:#1d1a14;color:#fff;padding:10px 12px;border-radius:12px;display:flex;gap:12px;align-items:center;z-index:9;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:92vw}
+.undo button{background:#fff;color:#1d1a14;border:0;padding:8px 12px;font-weight:700}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
-<header>🏹 Marcador de dianas</header>
+<header>🏹 Tiro con arco</header>
 <main>
 
-<section id="setup" class="card">
-  <label for="nD">Número de dianas</label>
-  <input id="nD" type="number" min="1" max="30" value="10" inputmode="numeric">
-  <label for="nombres">Participantes (uno por línea)</label>
-  <textarea id="nombres" placeholder="Ana&#10;Luis&#10;Marta"></textarea>
-  <div class="err" id="err"></div>
-  <button class="p" id="empezar">Empezar partida</button>
-  <div class="ayuda">Cada participante tira 3 flechas por diana. Todo se guarda en este dispositivo.</div>
-</section>
+<section id="vInicio" hidden></section>
 
-<section id="game" hidden>
+<section id="vPartida" hidden>
   <div class="card">
+    <div class="titu" id="pTit"></div>
     <div class="estado" id="estado"></div>
     <svg id="diana" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-label="Diana. Toca donde cae la flecha"></svg>
     <div class="row">
-      <button id="deshacer">↩️ Deshacer</button>
-      <button id="marcador">📋 Marcador</button>
+      <button id="deshacer" data-a="deshacer">↩️ Deshacer tiro</button>
+      <button data-a="marc">📋 Marcador</button>
     </div>
-    <div class="row">
-      <button class="peligro" id="nueva">🗑️ Nueva partida</button>
-    </div>
-    <div class="ayuda">Toca la diana donde ha caído cada flecha. Los puntos van del 1 (anillo exterior) al 5 (centro); fuera de la diana son 0.</div>
+    <div class="row"><button data-a="salir">💾 Guardar y salir</button></div>
+    <div class="ayuda">Toca la diana donde ha caído cada flecha. 5 puntos en el centro, 1 en el anillo exterior y 0 fuera.</div>
   </div>
-  <div class="card" id="cuadroMarcador" hidden>
-    <div class="tabla"><table id="tabla"></table></div>
-  </div>
+  <div class="card" id="cuadroMarcador" hidden><div class="tabla" id="tablaP"></div></div>
 </section>
 
+<section id="vHist" hidden></section>
+<section id="vDet" hidden></section>
+
 </main>
+<div id="barraUndo" class="undo" hidden><span id="undoTxt"></span><button data-a="undo">Deshacer</button></div>
+
 <script>
 const COL=['#0b6e4f','#7b2cbf','#d62828','#1d4ed8','#f77f00','#0f766e','#be185d','#4d7c0f'];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const fmt=t=>new Date(t).toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'})+' '+new Date(t).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
 
-let S={run:false,n:10,names:[],shots:[],marc:false};
-try{const g=JSON.parse(localStorage.getItem('arco_v1')||'null');if(g)S=Object.assign(S,g)}catch(e){}
-function guardar(){try{localStorage.setItem('arco_v1',JSON.stringify(S))}catch(e){}}
+/* ---------- datos ---------- */
+let G={partidas:[],papelera:[],act:null};
+try{const g=JSON.parse(localStorage.getItem('arco_v2')||'null');if(g)G=Object.assign(G,g)}catch(e){}
+try{ /* migrar la versión anterior (una sola partida) */
+  const v1=JSON.parse(localStorage.getItem('arco_v1')||'null');
+  if(v1&&v1.names&&v1.names.length&&!localStorage.getItem('arco_v2')){
+    const q=v1.names.length*3,id=uid();
+    G.partidas.push({id,tirada:'Partida anterior',fecha:Date.now(),n:v1.n,names:v1.names,fin:!v1.run,
+      shots:(v1.shots||[]).map((s,i)=>({d:Math.floor(i/q),p:Math.floor((i%q)/3),x:s.x,y:s.y,pts:s.pts}))});
+    if(v1.run)G.act=id;
+    guardar();
+  }
+}catch(e){}
+function guardar(){try{localStorage.setItem('arco_v2',JSON.stringify(G))}catch(e){}}
 
-const nP=()=>S.names.length;
-const porDiana=()=>nP()*3;
-const total=()=>S.n*porDiana();
-function pos(i){const pe=porDiana();return{d:Math.floor(i/pe),p:Math.floor((i%pe)/3),k:i%3}}
+let vista='inicio',ver=null,sel=new Set(),modoSel=false,pend=null,undo=null,undoT=null,marc=false,verPapelera=false;
 
-function sumas(){
-  const T=S.names.map(()=>({tot:0,diez:0,imp:0,dian:Array(S.n).fill(0),cnt:Array(S.n).fill(0)}));
-  S.shots.forEach((s,i)=>{const {d,p}=pos(i);T[p].tot+=s.pts;T[p].dian[d]+=s.pts;T[p].cnt[d]++;if(s.pts>0)T[p].imp++;if(s.pts===5)T[p].diez++});
+const P=id=>G.partidas.find(x=>x.id===id);
+const actual=()=>G.act?P(G.act):null;
+const pe=g=>g.names.length*3;
+const total=g=>g.n*pe(g);
+function pos(g,i){const q=pe(g);return{d:Math.floor(i/q),p:Math.floor((i%q)/3),k:i%3}}
+function sumas(g){
+  const T=g.names.map(()=>({tot:0,diez:0,imp:0,dian:Array(g.n).fill(0),cnt:Array(g.n).fill(0)}));
+  g.shots.forEach(s=>{const t=T[s.p];if(!t||s.d>=g.n)return;t.tot+=s.pts;t.dian[s.d]+=s.pts;t.cnt[s.d]++;if(s.pts>0)t.imp++;if(s.pts===5)t.diez++});
   return T;
 }
+function orden(g){const T=sumas(g);return T.map((t,i)=>({i,nombre:g.names[i],tot:t.tot,diez:t.diez})).sort((a,b)=>b.tot-a.tot||b.diez-a.diez)}
+function textoGanador(g){const o=orden(g);const top=o[0];const empate=o.length>1&&o[1].tot===top.tot&&o[1].diez===top.diez;return empate?'Empate entre los primeros':`Ganó ${esc(top.nombre)} con ${top.tot}`}
+function resumen(){
+  const m={};
+  G.partidas.filter(g=>g.fin).forEach(g=>{const T=sumas(g);g.names.forEach((nm,i)=>{const r=m[nm]||(m[nm]={n:0,tot:0,imp:0,diez:0});r.n++;r.tot+=T[i].tot;r.imp+=T[i].imp;r.diez+=T[i].diez})});
+  return Object.entries(m).sort((a,b)=>b[1].tot/b[1].n-a[1].tot/a[1].n);
+}
+function tablaHTML(g){
+  const T=sumas(g);
+  return `<table><tr><th>Jugador</th>${[...Array(g.n)].map((_,d)=>`<th>D${d+1}</th>`).join('')}<th>Total</th><th>Impactos</th></tr>`+
+    g.names.map((nm,p)=>`<tr><td style="color:${COL[p%8]};font-weight:700">${esc(nm)}</td>${T[p].dian.map((v,d)=>`<td>${T[p].cnt[d]?v:'·'}</td>`).join('')}<td class="tot">${T[p].tot}</td><td>${T[p].imp}</td></tr>`).join('')+`</table>`;
+}
 
-/* diana: 5 anillos de fuera (1) a dentro (5), 19 unidades por anillo */
-$('#diana').innerHTML=[...Array(5)].map((_,j)=>{
+/* ---------- diana ---------- */
+const SVG=$('#diana');
+SVG.innerHTML=[...Array(5)].map((_,j)=>{
   const k=j+1,r=19*(6-k);
   const c=k<=1?'#f4f1e8':k<=2?'#222':k<=3?'#2b6cb0':k<=4?'#c53030':'#e0b100';
   return `<circle cx="100" cy="100" r="${r}" fill="${c}" stroke="#555" stroke-width=".4"/>`;
 }).join('')+'<g id="tiros"></g>';
-
-function pintarDiana(){
-  const actual=S.run?Math.min(pos(Math.min(S.shots.length,total()-1)).d,S.n-1):0;
-  $('#tiros').innerHTML=S.shots.map((s,i)=>{
-    const {d,p}=pos(i);
-    return `<g opacity="${d===actual?1:.4}"><circle cx="${s.x}" cy="${s.y}" r="3.4" fill="${COL[p%COL.length]}" stroke="#fff" stroke-width="1"/><text x="${s.x}" y="${s.y+1.6}" font-size="4.6" text-anchor="middle" fill="#fff" font-weight="700">${s.pts}</text></g>`;
-  }).join('');
+function pintarDiana(g){
+  const cur=g.fin?-1:Math.min(pos(g,g.shots.length).d,g.n-1);
+  $('#tiros').innerHTML=g.shots.map(s=>`<g opacity="${cur<0||s.d===cur?1:.4}"><circle cx="${s.x}" cy="${s.y}" r="3.4" fill="${COL[s.p%8]}" stroke="#fff" stroke-width="1"/><text x="${s.x}" y="${s.y+1.6}" font-size="4.6" text-anchor="middle" fill="#fff" font-weight="700">${s.pts}</text></g>`).join('');
 }
-
-function pintarTabla(){
-  const T=sumas();
-  const cab=`<tr><th>Jugador</th>${[...Array(S.n)].map((_,d)=>`<th>D${d+1}</th>`).join('')}<th>Total</th><th>Impactos</th></tr>`;
-  const filas=S.names.map((nm,p)=>`<tr><td style="color:${COL[p%COL.length]};font-weight:700">${esc(nm)}</td>${T[p].dian.map((v,d)=>`<td>${T[p].cnt[d]?v:'·'}</td>`).join('')}<td class="tot">${T[p].tot}</td><td>${T[p].imp}</td></tr>`).join('');
-  $('#tabla').innerHTML=cab+filas;
-}
-
-function render(){
-  $('#setup').hidden=S.run;
-  $('#game').hidden=!S.run;
-  if(!S.run)return;
-  const fin=S.shots.length>=total();
-  if(fin){
-    const T=sumas();
-    const orden=T.map((t,i)=>({i,tot:t.tot,diez:t.diez})).sort((a,b)=>b.tot-a.tot||b.diez-a.diez);
-    const top=orden[0];
-    const empate=orden.filter(o=>o.tot===top.tot&&o.diez===top.diez).length>1;
-    $('#estado').innerHTML=empate?`<b>Partida terminada.</b> Empate entre los primeros con ${top.tot} puntos.`:`<b>Partida terminada.</b> Gana ${esc(S.names[top.i])} con ${top.tot} puntos.`;
-  }else{
-    const {d,p,k}=pos(S.shots.length);
-    $('#estado').innerHTML=`Diana ${d+1} de ${S.n} · <b style="color:${COL[p%COL.length]}">${esc(S.names[p])}</b> · flecha ${k+1} de 3`;
-  }
-  $('#deshacer').disabled=S.shots.length===0;
-  $('#cuadroMarcador').hidden=!S.marc;
-  $('#marcador').textContent=S.marc?'🙈 Ocultar marcador':'📋 Marcador';
-  pintarDiana();
-  pintarTabla();
-}
-
-$('#empezar').onclick=()=>{
-  const n=parseInt($('#nD').value,10);
-  const nombres=$('#nombres').value.split('\n').map(x=>x.trim()).filter(Boolean);
-  if(!(n>=1&&n<=30)){$('#err').textContent='Pon entre 1 y 30 dianas.';return}
-  if(!nombres.length){$('#err').textContent='Escribe al menos un participante.';return}
-  $('#err').textContent='';
-  S={run:true,n,names:nombres,shots:[],marc:false};
-  guardar();render();
-};
-
-$('#diana').addEventListener('click',e=>{
-  if(!S.run||S.shots.length>=total())return;
-  const svg=$('#diana');
-  const pt=svg.createSVGPoint();
-  pt.x=e.clientX;pt.y=e.clientY;
-  const q=pt.matrixTransform(svg.getScreenCTM().inverse());
-  const d=Math.hypot(q.x-100,q.y-100);
-  const pts=d>95?0:Math.max(1,5-Math.floor(d/19));
-  S.shots.push({x:+q.x.toFixed(2),y:+q.y.toFixed(2),pts});
+SVG.addEventListener('click',e=>{
+  const g=actual();
+  if(!g||g.fin||g.shots.length>=total(g))return;
+  const pt=SVG.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;
+  const q=pt.matrixTransform(SVG.getScreenCTM().inverse());
+  const dist=Math.hypot(q.x-100,q.y-100);
+  const pts=dist>95?0:Math.max(1,5-Math.floor(dist/19));
+  const {d,p}=pos(g,g.shots.length);
+  g.shots.push({d,p,x:+q.x.toFixed(2),y:+q.y.toFixed(2),pts});
+  if(g.shots.length>=total(g))g.fin=true;
   guardar();render();
 });
 
-$('#deshacer').onclick=()=>{if(S.shots.length){S.shots.pop();guardar();render()}};
-$('#marcador').onclick=()=>{S.marc=!S.marc;guardar();render()};
+/* ---------- vistas ---------- */
+function ir(v,id){vista=v;if(id!==undefined)ver=id;sel.clear();modoSel=false;pend=null;render();window.scrollTo(0,0)}
+function setUndo(msg,fn){undo={msg,fn};clearTimeout(undoT);undoT=setTimeout(()=>{undo=null;barra()},10000);barra()}
+function barra(){const b=$('#barraUndo');b.hidden=!undo;if(undo)$('#undoTxt').textContent=undo.msg}
+function confirmar(k,fn){
+  if(pend!==k){pend=k;render();setTimeout(()=>{if(pend===k){pend=null;render()}},3000);return}
+  pend=null;fn();
+}
+const toggle=(set,v)=>{set.has(v)?set.delete(v):set.add(v)};
 
-let pedidoBorrar=false;
-$('#nueva').onclick=()=>{
-  if(!pedidoBorrar){
-    pedidoBorrar=true;
-    $('#nueva').textContent='Pulsa otra vez para borrar';
-    setTimeout(()=>{pedidoBorrar=false;$('#nueva').textContent='🗑️ Nueva partida'},3000);
-    return;
+function renderInicio(){
+  const a=actual();
+  if(a&&a.fin){G.act=null;guardar()}
+  const enCurso=actual();
+  $('#vInicio').innerHTML=`<div class="card">
+      <label for="tirada">Nombre de la tirada</label>
+      <input id="tirada" placeholder="Ej: Liga de diciembre">
+      <label for="nD">Número de dianas</label>
+      <input id="nD" type="number" min="1" max="30" value="10" inputmode="numeric">
+      <label for="nombres">Participantes (uno por línea)</label>
+      <textarea id="nombres" placeholder="Ana&#10;Luis&#10;Marta"></textarea>
+      <div class="err" id="err"></div>
+      <button class="p" data-a="empezar">Empezar partida</button>
+    </div>
+    ${enCurso?`<div class="card"><b>Partida en curso:</b> ${esc(enCurso.tirada)}<button class="p" data-a="continuar">Continuar</button></div>`:''}
+    <div class="row"><button data-a="hist">📚 Historial y resumen</button></div>`;
+}
+
+function renderPartida(){
+  const g=actual();
+  if(!g){ir('inicio');return}
+  $('#pTit').innerHTML=esc(g.tirada);
+  if(g.fin)$('#estado').innerHTML=`<b>Partida terminada.</b> ${textoGanador(g)}.`;
+  else{const {d,p,k}=pos(g,g.shots.length);$('#estado').innerHTML=`Diana ${d+1} de ${g.n} · <b style="color:${COL[p%8]}">${esc(g.names[p])}</b> · flecha ${k+1} de 3`}
+  $('#deshacer').disabled=!g.shots.length;
+  $('#cuadroMarcador').hidden=!marc;
+  $('#tablaP').innerHTML=tablaHTML(g);
+  pintarDiana(g);
+}
+
+function renderHist(){
+  const todas=[...G.partidas].sort((a,b)=>b.fecha-a.fecha);
+  const r=resumen();
+  let h=`<div class="nav"><button data-a="inicio">← Inicio</button></div>`;
+  h+=`<div class="card"><b>Resumen por jugador</b>`+(r.length?`<div class="tabla"><table><tr><th>Jugador</th><th>Partidas</th><th>Media</th><th>Impactos</th><th>Centros</th></tr>${r.map(([nm,v])=>`<tr><td>${esc(nm)}</td><td>${v.n}</td><td>${(v.tot/v.n).toFixed(1)}</td><td>${v.imp}</td><td>${v.diez}</td></tr>`).join('')}</table></div>`:`<div class="ayuda">Todavía no hay partidas terminadas.</div>`)+`</div>`;
+  h+=`<div class="row"><button data-a="modoSel">${modoSel?'Cancelar selección':'☑️ Seleccionar partidas'}</button>${modoSel&&sel.size?`<button class="peligro" data-a="borrarPartidas">${pend==='bp'?'Pulsa otra vez':'🗑️ Borrar '+sel.size}</button>`:''}</div>`;
+  h+=todas.length?todas.map(g=>`<div class="card item ${modoSel&&sel.has(g.id)?'sel':''}" data-a="card" data-id="${g.id}">${modoSel?`<span class="chk">${sel.has(g.id)?'✓':''}</span>`:''}<div><b>${esc(g.tirada)}</b><div class="ayuda">${fmt(g.fecha)} · ${g.fin?'Terminada':'Incompleta'} · ${g.n} dianas</div><div class="ayuda">${g.fin?textoGanador(g):esc(g.names.join(', '))}</div></div></div>`).join(''):`<div class="card ayuda">No hay partidas guardadas.</div>`;
+  h+=`<div class="row"><button data-a="verPapelera">🗃️ Papelera (${G.papelera.length})</button></div>`;
+  if(verPapelera){
+    h+=G.papelera.length?G.papelera.map(g=>`<div class="card item"><div><b>${esc(g.tirada)}</b><div class="ayuda">${fmt(g.fecha)}</div></div><button data-a="restaurar" data-id="${g.id}">Restaurar</button></div>`).join('')+`<div class="row"><button class="peligro" data-a="vaciarPapelera">${pend==='vp'?'Pulsa otra vez':'Vaciar papelera'}</button></div>`:`<div class="card ayuda">La papelera está vacía.</div>`;
   }
-  pedidoBorrar=false;
-  S={run:false,n:S.n,names:[],shots:[],marc:false};
-  guardar();
-  $('#nD').value=S.n;
-  $('#nombres').value='';
-  render();
-};
+  $('#vHist').innerHTML=h;
+}
 
-$('#nD').value=S.n;
-$('#nombres').value=S.names.join('\n');
+function renderDet(){
+  const g=P(ver);
+  if(!g){ir('hist');return}
+  let h=`<div class="nav"><button data-a="hist">← Historial</button></div>`;
+  h+=`<div class="card"><div class="titu">${esc(g.tirada)}</div><div class="ayuda">${fmt(g.fecha)} · ${g.fin?'Terminada':'Incompleta ('+g.shots.length+' de '+total(g)+' tiros)'}</div>${g.fin?`<div class="estado">${textoGanador(g)}</div>`:''}${!g.fin?`<div class="row"><button class="p" data-a="reanudar">▶️ Reanudar</button></div>`:''}</div>`;
+  h+=`<div class="card"><div class="tabla">${tablaHTML(g)}</div></div>`;
+  h+=`<div class="card"><div class="row"><button data-a="modoSel">${modoSel?'Cancelar selección':'☑️ Seleccionar tiros'}</button>${modoSel&&sel.size?`<button class="peligro" data-a="borrarTiros">${pend==='bt'?'Pulsa otra vez':'🗑️ Borrar '+sel.size}</button>`:''}</div>`;
+  h+=g.shots.length?g.shots.map((s,i)=>`<div class="item ${modoSel&&sel.has(i)?'sel':''}" data-a="tiro" data-i="${i}">${modoSel?`<span class="chk">${sel.has(i)?'✓':''}</span>`:''}<div><b style="color:${COL[s.p%8]}">${esc(g.names[s.p])}</b> · Diana ${s.d+1} · <b>${s.pts} pts</b></div></div>`).join(''):`<div class="ayuda">Sin tiros.</div>`;
+  h+=`</div>`;
+  $('#vDet').innerHTML=h;
+}
+
+function render(){
+  const V={inicio:'#vInicio',partida:'#vPartida',hist:'#vHist',det:'#vDet'};
+  for(const k in V)$(V[k]).hidden=k!==vista;
+  if(vista==='inicio')renderInicio();
+  if(vista==='partida')renderPartida();
+  if(vista==='hist')renderHist();
+  if(vista==='det')renderDet();
+  barra();
+}
+
+/* ---------- acciones ---------- */
+const ACC={
+  inicio:()=>ir('inicio'),
+  hist:()=>ir('hist'),
+  empezar:()=>{
+    const n=parseInt($('#nD').value,10);
+    const nombres=$('#nombres').value.split('\n').map(x=>x.trim()).filter(Boolean);
+    if(!(n>=1&&n<=30)){$('#err').textContent='Pon entre 1 y 30 dianas.';return}
+    if(!nombres.length){$('#err').textContent='Escribe al menos un participante.';return}
+    const g={id:uid(),tirada:$('#tirada').value.trim()||'Tirada del '+fmt(Date.now()),fecha:Date.now(),n,names:nombres,shots:[],fin:false};
+    G.partidas.push(g);G.act=g.id;marc=false;guardar();ir('partida');
+  },
+  continuar:()=>ir('partida'),
+  deshacer:()=>{
+    const g=actual();if(!g||!g.shots.length)return;
+    const s=g.shots.pop();g.fin=false;guardar();
+    setUndo('Tiro quitado',()=>{g.shots.push(s)});
+    render();
+  },
+  marc:()=>{marc=!marc;render()},
+  salir:()=>ir('inicio'),
+  modoSel:()=>{modoSel=!modoSel;sel.clear();pend=null;render()},
+  card:ds=>{if(modoSel){toggle(sel,ds.id);render()}else ir('det',ds.id)},
+  tiro:ds=>{if(modoSel){toggle(sel,Number(ds.i));render()}},
+  borrarPartidas:()=>confirmar('bp',()=>{
+    const movidas=G.partidas.filter(g=>sel.has(g.id)).map(g=>({...g,borrada:Date.now()}));
+    const wasAct=G.act&&sel.has(G.act)?G.act:null;
+    const ids=movidas.map(m=>m.id);
+    G.partidas=G.partidas.filter(g=>!sel.has(g.id));
+    G.papelera.push(...movidas);
+    if(wasAct)G.act=null;
+    sel.clear();modoSel=false;guardar();
+    const n=movidas.length;
+    setUndo(`${n} partida${n>1?'s':''} borrada${n>1?'s':''}`,()=>{
+      const rest=G.papelera.filter(p=>ids.includes(p.id));
+      G.papelera=G.papelera.filter(p=>!ids.includes(p.id));
+      G.partidas.push(...rest.map(({borrada,...x})=>x));
+      if(wasAct)G.act=wasAct;
+    });
+    render();
+  }),
+  borrarTiros:()=>confirmar('bt',()=>{
+    const g=P(ver);if(!g)return;
+    const quitados=[...sel].sort((a,b)=>a-b).map(i=>({i,s:g.shots[i]}));
+    g.shots=g.shots.filter((_,i)=>!sel.has(i));
+    g.fin=g.shots.length>=total(g)?g.fin:false;
+    sel.clear();modoSel=false;guardar();
+    const n=quitados.length;
+    setUndo(`${n} tiro${n>1?'s':''} borrado${n>1?'s':''}`,()=>{quitados.forEach(({i,s})=>g.shots.splice(i,0,s))});
+    render();
+  }),
+  verPapelera:()=>{verPapelera=!verPapelera;render()},
+  restaurar:ds=>{
+    const g=G.papelera.find(p=>p.id===ds.id);if(!g)return;
+    G.papelera=G.papelera.filter(p=>p.id!==ds.id);
+    const {borrada,...x}=g;G.partidas.push(x);guardar();render();
+  },
+  vaciarPapelera:()=>confirmar('vp',()=>{G.papelera=[];guardar();render()}),
+  reanudar:()=>{const g=P(ver);if(g&&!g.fin){G.act=g.id;ir('partida')}},
+  undo:()=>{if(!undo)return;const f=undo.fn;undo=null;clearTimeout(undoT);f();guardar();render()}
+};
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;
+  const f=ACC[b.dataset.a];if(f)f(b.dataset);
+});
+
 render();
 </script>
 </body>
