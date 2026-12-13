@@ -57,7 +57,7 @@ td.tot{font-weight:800}
     <div class="row">
       <button class="peligro" id="nueva">🗑️ Nueva partida</button>
     </div>
-    <div class="ayuda">Toca la diana donde ha caído cada flecha. Los puntos van del 1 (anillo exterior) al 10 (centro); fuera de la diana son 0.</div>
+    <div class="ayuda">Toca la diana donde ha caído cada flecha. Los puntos van del 1 (anillo exterior) al 5 (centro); fuera de la diana son 0.</div>
   </div>
   <div class="card" id="cuadroMarcador" hidden>
     <div class="tabla"><table id="tabla"></table></div>
@@ -81,14 +81,14 @@ function pos(i){const pe=porDiana();return{d:Math.floor(i/pe),p:Math.floor((i%pe
 
 function sumas(){
   const T=S.names.map(()=>({tot:0,diez:0,imp:0,dian:Array(S.n).fill(0),cnt:Array(S.n).fill(0)}));
-  S.shots.forEach((s,i)=>{const {d,p}=pos(i);T[p].tot+=s.pts;T[p].dian[d]+=s.pts;T[p].cnt[d]++;if(s.pts>0)T[p].imp++;if(s.pts===10)T[p].diez++});
+  S.shots.forEach((s,i)=>{const {d,p}=pos(i);T[p].tot+=s.pts;T[p].dian[d]+=s.pts;T[p].cnt[d]++;if(s.pts>0)T[p].imp++;if(s.pts===5)T[p].diez++});
   return T;
 }
 
-/* diana: anillos de fuera (1) a dentro (10), radio 9,5 por anillo */
-$('#diana').innerHTML=[...Array(10)].map((_,j)=>{
-  const k=j+1,r=9.5*(11-k);
-  const c=k<=2?'#f4f1e8':k<=4?'#222':k<=6?'#2b6cb0':k<=8?'#c53030':'#e0b100';
+/* diana: 5 anillos de fuera (1) a dentro (5), 19 unidades por anillo */
+$('#diana').innerHTML=[...Array(5)].map((_,j)=>{
+  const k=j+1,r=19*(6-k);
+  const c=k<=1?'#f4f1e8':k<=2?'#222':k<=3?'#2b6cb0':k<=4?'#c53030':'#e0b100';
   return `<circle cx="100" cy="100" r="${r}" fill="${c}" stroke="#555" stroke-width=".4"/>`;
 }).join('')+'<g id="tiros"></g>';
 
@@ -146,7 +146,7 @@ $('#diana').addEventListener('click',e=>{
   pt.x=e.clientX;pt.y=e.clientY;
   const q=pt.matrixTransform(svg.getScreenCTM().inverse());
   const d=Math.hypot(q.x-100,q.y-100);
-  const pts=d>95?0:Math.max(1,10-Math.floor(d/9.5));
+  const pts=d>95?0:Math.max(1,5-Math.floor(d/19));
   S.shots.push({x:+q.x.toFixed(2),y:+q.y.toFixed(2),pts});
   guardar();render();
 });
