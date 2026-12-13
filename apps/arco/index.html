@@ -59,6 +59,8 @@ td.tot{font-weight:800}
       <button data-a="marc">📋 Marcador</button>
     </div>
     <div class="row"><button data-a="salir">💾 Guardar y salir</button></div>
+    <div class="row"><button data-a="editarDatos" id="btnEditP">✏️ Cambiar nombre, dianas o primera diana</button></div>
+    <div id="pEdit"></div>
     <div class="ayuda">Toca la diana donde ha caído cada flecha. 5 puntos en el centro, 1 en el anillo exterior y 0 fuera. Si la flecha toca una línea entre anillos, cuenta el más alto.</div>
   </div>
   <div class="card" id="cuadroMarcador" hidden><div class="tabla" id="tablaP"></div></div>
@@ -189,6 +191,8 @@ function renderPartida(){
   $('#deshacer').disabled=!g.shots.length;
   $('#cuadroMarcador').hidden=!marc;
   $('#tablaP').innerHTML=tablaHTML(g);
+  $('#pEdit').innerHTML=editPartida?formEdit(g):'';
+  $('#btnEditP').textContent=editPartida?'Cancelar edición':'✏️ Cambiar nombre, dianas o primera diana';
   pintarDiana(g);
 }
 
@@ -206,12 +210,14 @@ function renderHist(){
   $('#vHist').innerHTML=h;
 }
 
+function formEdit(g){return `<label>Nombre de la tirada</label><input id="eTir" value="${esc(g.tirada)}"><label>Número de dianas</label><input id="eN" type="number" min="1" max="30" value="${g.n}" inputmode="numeric"><label>Primera diana</label><input id="eIni" type="number" min="1" max="999" value="${g.inicio||1}" inputmode="numeric"><div class="err" id="eErr"></div><div class="row"><button class="p" data-a="guardarDatos">Guardar cambios</button></div><div class="ayuda">Si reduces las dianas, los tiros de las dianas que sobran se quitan, pero puedes deshacerlo durante 10 segundos.</div>`}
+
 function renderDet(){
   const g=P(ver);
   if(!g){ir('hist');return}
   let h=`<div class="nav"><button data-a="hist">← Historial</button></div>`;
   h+=`<div class="card"><div class="titu">${esc(g.tirada)}</div><div class="ayuda">${fmt(g.fecha)} · ${g.fin?'Terminada':'Incompleta ('+g.shots.length+' de '+total(g)+' tiros)'}</div>${g.fin?`<div class="estado">${textoGanador(g)}</div>`:''}${!g.fin?`<div class="row"><button class="p" data-a="reanudar">▶️ Reanudar</button></div>`:''}</div>`;
-  h+=`<div class="card"><div class="row"><button data-a="editarDatos">${editPartida?'Cancelar edición':'✏️ Editar nombre, dianas o primera diana'}</button></div>${editPartida?`<label>Nombre de la tirada</label><input id="eTir" value="${esc(g.tirada)}"><label>Número de dianas</label><input id="eN" type="number" min="1" max="30" value="${g.n}" inputmode="numeric"><label>Primera diana</label><input id="eIni" type="number" min="1" max="999" value="${g.inicio||1}" inputmode="numeric"><div class="err" id="eErr"></div><div class="row"><button class="p" data-a="guardarDatos">Guardar cambios</button></div><div class="ayuda">Si reduces las dianas, los tiros de las dianas que sobran se quitan, pero puedes deshacerlo durante 10 segundos.</div>`:''}</div>`;
+  h+=`<div class="card"><div class="row"><button data-a="editarDatos">${editPartida?'Cancelar edición':'✏️ Editar nombre, dianas o primera diana'}</button></div>${editPartida?formEdit(g):''}</div>`;
 h+=`<div class="card"><div class="tabla">${tablaHTML(g)}</div></div>`;
   h+=`<div class="card"><div class="row"><button data-a="modoSel">${modoSel?'Cancelar selección':'☑️ Seleccionar tiros'}</button>${modoSel&&sel.size?`<button class="peligro" data-a="borrarTiros">${pend==='bt'?'Pulsa otra vez':'🗑️ Borrar '+sel.size}</button>`:''}</div>`;
   h+=g.shots.length?g.shots.map((s,i)=>`<div class="item ${modoSel&&sel.has(i)?'sel':''}" data-a="tiro" data-i="${i}">${modoSel?`<span class="chk">${sel.has(i)?'✓':''}</span>`:''}<div><b style="color:${COL[s.p%8]}">${esc(g.names[s.p])}</b> · Diana ${dn(g,s.d)} · <b${s.pts} pts</b></div>${!modoSel&&editTiro===null?'<span class="ayuda">✏️</span>':''}</div>${editTiro===i&&!modoSel?`<div class="row" style="margin:-4px 0 12px">${[0,1,2,3,4,5].map(v=>`<button data-a="puntuar" data-i="${i}" data-v="${v}" style="${v===s.pts?'background:var(--acc);color:#fff;font-weight:700':''}">${v}</button>`).join('')}</div>`:''}`).join(''):`<div class="ayuda">Sin tiros.</div>`;
@@ -293,7 +299,7 @@ const ACC={
   },
   editarDatos:()=>{editPartida=!editPartida;render()},
   guardarDatos:()=>{
-    const g=P(ver);if(!g)return;
+    const g=vista==='partida'?actual():P(ver);if(!g)return;
     const tir=$('#eTir').value.trim()||g.tirada;
     const n=parseInt($('#eN').value,10),ini=parseInt($('#eIni').value,10)||1;
     if(!(n>=1&&n<=30)){$('#eErr').textContent='Pon entre 1 y 30 dianas.';return}
