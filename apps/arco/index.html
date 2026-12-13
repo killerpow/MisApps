@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tiro con arco · Marcador de dianas</title>
+<style>
+:root{--bg:#f6f3ea;--card:#fff;--ink:#1d1a14;--mute:#6b6456;--line:#dcd5c4;--acc:#b5651d}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+header{padding:14px 16px;background:#2e2a22;color:#fff;font-weight:700;font-size:18px}
+main{padding:14px;max-width:560px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+label{display:block;font-size:14px;color:var(--mute);margin:8px 0 4px}
+input,textarea{width:100%;font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+textarea{min-height:140px;resize:vertical}
+button{font:inherit;font-size:16px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+button.p{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700;width:100%;margin-top:12px}
+button.peligro{color:#b91c1c}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.row button{flex:1}
+.estado{font-size:16px;margin:4px 0 10px;line-height:1.4}
+#diana{display:block;width:100%;max-width:340px;height:auto;margin:0 auto;touch-action:manipulation;cursor:crosshair}
+.err{color:#b91c1c;font-size:14px;margin-top:8px;min-height:18px}
+.tabla{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+th{color:var(--mute);font-weight:600;font-size:13px}
+td:first-child,th:first-child{text-align:left}
+td.tot{font-weight:800}
+.ayuda{font-size:13px;color:var(--mute);margin-top:8px;line-height:1.4}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>🏹 Marcador de dianas</header>
+<main>
+
+<section id="setup" class="card">
+  <label for="nD">Número de dianas</label>
+  <input id="nD" type="number" min="1" max="30" value="10" inputmode="numeric">
+  <label for="nombres">Participantes (uno por línea)</label>
+  <textarea id="nombres" placeholder="Ana&#10;Luis&#10;Marta"></textarea>
+  <div class="err" id="err"></div>
+  <button class="p" id="empezar">Empezar partida</button>
+  <div class="ayuda">Cada participante tira 3 flechas por diana. Todo se guarda en este dispositivo.</div>
+</section>
+
+<section id="game" hidden>
+  <div class="card">
+    <div class="estado" id="estado"></div>
+    <svg id="diana" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-label="Diana. Toca donde cae la flecha"></svg>
+    <div class="row">
+      <button id="deshacer">↩️ Deshacer</button>
+      <button id="marcador">📋 Marcador</button>
+    </div>
+    <div class="row">
+      <button class="peligro" id="nueva">🗑️ Nueva partida</button>
+    </div>
+    <div class="ayuda">Toca la diana donde ha caído cada flecha. Los puntos van del 1 (anillo exterior) al 10 (centro); fuera de la diana son 0.</div>
+  </div>
+  <div class="card" id="cuadroMarcador" hidden>
+    <div class="tabla"><table id="tabla"></table></div>
+  </div>
+</section>
+
+</main>
+<script>
+const COL=['#0b6e4f','#7b2cbf','#d62828','#1d4ed8','#f77f00','#0f766e','#be185d','#4d7c0f'];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+let S={run:false,n:10,names:[],shots:[],marc:false};
+try{const g=JSON.parse(localStorage.getItem('arco_v1')||'null');if(g)S=Object.assign(S,g)}catch(e){}
+function guardar(){try{localStorage.setItem('arco_v1',JSON.stringify(S))}catch(e){}}
+
+const nP=()=>S.names.length;
+const porDiana=()=>nP()*3;
+const total=()=>S.n*porDiana();
+function pos(i){const pe=porDiana();return{d:Math.floor(i/pe),p:Math.floor((i%pe)/3),k:i%3}}
+
+function sumas(){
+  const T=S.names.map(()=>({tot:0,diez:0,imp:0,dian:Array(S.n).fill(0),cnt:Array(S.n).fill(0)}));
+  S.shots.forEach((s,i)=>{const {d,p}=pos(i);T[p].tot+=s.pts;T[p].dian[d]+=s.pts;T[p].cnt[d]++;if(s.pts>0)T[p].imp++;if(s.pts===10)T[p].diez++});
+  return T;
+}
+
+/* diana: anillos de fuera (1) a dentro (10), radio 9,5 por anillo */
+$('#diana').innerHTML=[...Array(10)].map((_,j)=>{
+  const k=j+1,r=9.5*(11-k);
+  const c=k<=2?'#f4f1e8':k<=4?'#222':k<=6?'#2b6cb0':k<=8?'#c53030':'#e0b100';
+  return `<circle cx="100" cy="100" r="${r}" fill="${c}" stroke="#555" stroke-width=".4"/>`;
+}).join('')+'<g id="tiros"></g>';
+
+function pintarDiana(){
+  const actual=S.run?Math.min(pos(Math.min(S.shots.length,total()-1)).d,S.n-1):0;
+  $('#tiros').innerHTML=S.shots.map((s,i)=>{
+    const {d,p}=pos(i);
+    return `<g opacity="${d===actual?1:.4}"><circle cx="${s.x}" cy="${s.y}" r="3.4" fill="${COL[p%COL.length]}" stroke="#fff" stroke-width="1"/><text x="${s.x}" y="${s.y+1.6}" font-size="4.6" text-anchor="middle" fill="#fff" font-weight="700">${s.pts}</text></g>`;
+  }).join('');
+}
+
+function pintarTabla(){
+  const T=sumas();
+  const cab=`<tr><th>Jugador</th>${[...Array(S.n)].map((_,d)=>`<th>D${d+1}</th>`).join('')}<th>Total</th><th>Impactos</th></tr>`;
+  const filas=S.names.map((nm,p)=>`<tr><td style="color:${COL[p%COL.length]};font-weight:700">${esc(nm)}</td>${T[p].dian.map((v,d)=>`<td>${T[p].cnt[d]?v:'·'}</td>`).join('')}<td class="tot">${T[p].tot}</td><td>${T[p].imp}</td></tr>`).join('');
+  $('#tabla').innerHTML=cab+filas;
+}
+
+function render(){
+  $('#setup').hidden=S.run;
+  $('#game').hidden=!S.run;
+  if(!S.run)return;
+  const fin=S.shots.length>=total();
+  if(fin){
+    const T=sumas();
+    const orden=T.map((t,i)=>({i,tot:t.tot,diez:t.diez})).sort((a,b)=>b.tot-a.tot||b.diez-a.diez);
+    const top=orden[0];
+    const empate=orden.filter(o=>o.tot===top.tot&&o.diez===top.diez).length>1;
+    $('#estado').innerHTML=empate?`<b>Partida terminada.</b> Empate entre los primeros con ${top.tot} puntos.`:`<b>Partida terminada.</b> Gana ${esc(S.names[top.i])} con ${top.tot} puntos.`;
+  }else{
+    const {d,p,k}=pos(S.shots.length);
+    $('#estado').innerHTML=`Diana ${d+1} de ${S.n} · <b style="color:${COL[p%COL.length]}">${esc(S.names[p])}</b> · flecha ${k+1} de 3`;
+  }
+  $('#deshacer').disabled=S.shots.length===0;
+  $('#cuadroMarcador').hidden=!S.marc;
+  $('#marcador').textContent=S.marc?'🙈 Ocultar marcador':'📋 Marcador';
+  pintarDiana();
+  pintarTabla();
+}
+
+$('#empezar').onclick=()=>{
+  const n=parseInt($('#nD').value,10);
+  const nombres=$('#nombres').value.split('\n').map(x=>x.trim()).filter(Boolean);
+  if(!(n>=1&&n<=30)){$('#err').textContent='Pon entre 1 y 30 dianas.';return}
+  if(!nombres.length){$('#err').textContent='Escribe al menos un participante.';return}
+  $('#err').textContent='';
+  S={run:true,n,names:nombres,shots:[],marc:false};
+  guardar();render();
+};
+
+$('#diana').addEventListener('click',e=>{
+  if(!S.run||S.shots.length>=total())return;
+  const svg=$('#diana');
+  const pt=svg.createSVGPoint();
+  pt.x=e.clientX;pt.y=e.clientY;
+  const q=pt.matrixTransform(svg.getScreenCTM().inverse());
+  const d=Math.hypot(q.x-100,q.y-100);
+  const pts=d>95?0:Math.max(1,10-Math.floor(d/9.5));
+  S.shots.push({x:+q.x.toFixed(2),y:+q.y.toFixed(2),pts});
+  guardar();render();
+});
+
+$('#deshacer').onclick=()=>{if(S.shots.length){S.shots.pop();guardar();render()}};
+$('#marcador').onclick=()=>{S.marc=!S.marc;guardar();render()};
+
+let pedidoBorrar=false;
+$('#nueva').onclick=()=>{
+  if(!pedidoBorrar){
+    pedidoBorrar=true;
+    $('#nueva').textContent='Pulsa otra vez para borrar';
+    setTimeout(()=>{pedidoBorrar=false;$('#nueva').textContent='🗑️ Nueva partida'},3000);
+    return;
+  }
+  pedidoBorrar=false;
+  S={run:false,n:S.n,names:[],shots:[],marc:false};
+  guardar();
+  $('#nD').value=S.n;
+  $('#nombres').value='';
+  render();
+};
+
+$('#nD').value=S.n;
+$('#nombres').value=S.names.join('\n');
+render();
+</script>
+</body>
+</html>

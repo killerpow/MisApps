@@ -270,5 +270,13 @@
     "letra": "B",
     "emoji": "🎟️",
     "color2": "#0b3d2e"
+  },
+  {
+    "id": "arco",
+    "name": "Tiro con arco",
+    "color": "#b5651d",
+    "letra": "AR",
+    "emoji": "🏹",
+    "color2": "#f59e0b"
   }
 ]
