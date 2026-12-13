@@ -62,7 +62,7 @@ td.tot{font-weight:800}
       <button id="deshacer" data-a="deshacer">↩️ Deshacer tiro</button>
       <button data-a="marc">📋 Marcador</button>
     </div>
-    <div class="row"><button data-a="salir">💾 Guardar y salir</button><button data-a="corregir" id="btnCorr" hidden>📋 Corregir puntuaciones</button></div>
+    <div class="row"><button data-a="salir">💾 Guardar y salir</button><button data-a="corregir" id="btnCorr" hidden>📋 Corregir puntuaciones</button><button data-a="whatsapp" id="btnWa" hidden>📲 Enviar por WhatsApp</button></div>
     <div class="row"><button data-a="editarDatos" id="btnEditP">✏️ Cambiar nombre, dianas, ronda o primera diana</button></div>
     <div id="pEdit"></div>
     <div class="row"><button id="btnLeer" data-a="leerPapel" hidden>📷 Leer el papel con la cámara</button></div>
@@ -198,6 +198,7 @@ function renderPartida(){
   else{const {d,p,k}=pos(g,g.shots.length);$('#estado').innerHTML=`<div class="dnum">Diana ${dn(g,d)}</div><div>Ronda ${Math.floor(d/(g.ronda||3))+1} · diana ${d%(g.ronda||3)+1} de ${g.ronda||3}</div><div>Tira <b style="color:${COL[p%8]}">${esc(g.names[p])}</b> · flecha ${k+1} de 3</div><div class="ayuda">Dianas de la partida: ${g.n}</div>`;}
   $('#deshacer').disabled=!g.shots.length;
   $('#btnCorr').hidden=!g.fin;
+  $('#btnWa').hidden=!g.fin;
   $('#cuadroMarcador').hidden=!marc;
   $('#tablaP').innerHTML=tablaHTML(g);
   $('#pEdit').innerHTML=editPartida?formEdit(g):'';
@@ -225,7 +226,7 @@ function renderDet(){
   const g=P(ver);
   if(!g){ir('hist');return}
   let h=`<div class="nav"><button data-a="hist">← Historial</button></div>`;
-  h+=`<div class="card"><div class="titu">${esc(g.tirada)}</div><div class="ayuda">${fmt(g.fecha)} · ${g.fin?'Terminada':'Incompleta ('+g.shots.length+' de '+total(g)+' tiros)'}</div>${g.fin?`<div class="estado">${textoGanador(g)}</div>`:''}${!g.fin?`<div class="row"><button class="p" data-a="reanudar">▶️ Reanudar</button></div>`:''}</div>`;
+  h+=`<div class="card"><div class="titu">${esc(g.tirada)}</div><div class="row"><button data-a="whatsapp">📲 Enviar resumen por WhatsApp</button></div><div class="ayuda">${fmt(g.fecha)} · ${g.fin?'Terminada':'Incompleta ('+g.shots.length+' de '+total(g)+' tiros)'}</div>${g.fin?`<div class="estado">${textoGanador(g)}</div>`:''}${!g.fin?`<div class="row"><button class="p" data-a="reanudar">▶️ Reanudar</button></div>`:''}</div>`;
   h+=`<div class="card"><div class="row"><button data-a="editarDatos">${editPartida?'Cancelar edición':'✏️ Editar nombre, dianas, ronda o primera diana'}</button></div>${editPartida?formEdit(g):''}</div>`;
 h+=`<div class="card"><div class="tabla">${tablaHTML(g)}</div></div>`;
   h+=`<div class="card"><div class="row"><button data-a="modoSel">${modoSel?'Cancelar selección':'☑️ Seleccionar tiros'}</button>${modoSel&&sel.size?`<button class="peligro" data-a="borrarTiros">${pend==='bt'?'Pulsa otra vez':'🗑️ Borrar '+sel.size}</button>`:''}</div>`;
@@ -242,6 +243,31 @@ function render(){
   if(vista==='hist')renderHist();
   if(vista==='det')renderDet();
   barra();
+}
+
+/* ---------- resumen para WhatsApp ---------- */
+function textoResumen(g){
+  const T=sumas(g),o=orden(g),medallas=['🥇','🥈','🥉'];
+  const lineas=[
+    `🏹 *${g.tirada}*`,
+    `📅 ${fmt(g.fecha)} · ${g.n} ${g.n===1?'diana':'dianas'} · ${g.ronda||3} por ronda`,
+    '',
+    g.fin?`🏆 ${textoGanador(g).replace(/<[^>]+>/g,'')}`:'⏳ Partida en curso',
+    '',
+    '*Clasificación*'
+  ];
+  o.forEach((x,pos)=>{
+    const t=T[x.i];
+    lineas.push(`${medallas[pos]||'▫️'} *${x.nombre}* — ${t.tot} pts · ${t.imp} impactos · ${t.diez} centros`);
+  });
+  lineas.push('','_Enviado desde Tiro con arco_');
+  return lineas.join('\n');
+}
+function abrirWhatsApp(texto){
+  const url='https://wa.me/?text='+encodeURIComponent(texto);
+  if(window.AndroidApp&&typeof AndroidApp.openExternal==='function'){AndroidApp.openExternal(url);return}
+  const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';
+  document.body.appendChild(a);a.click();a.remove();
 }
 
 /* ---------- acciones ---------- */
@@ -289,6 +315,7 @@ const ACC={
   cancelarLectura:()=>{$('#lectura').hidden=true;$('#lectura').innerHTML=''},
   salir:()=>ir('inicio'),
   corregir:()=>{const g=actual();if(g)ir('det',g.id)},
+  whatsapp:()=>{const g=vista==='partida'?actual():P(ver);if(g)abrirWhatsApp(textoResumen(g))},
   modoSel:()=>{modoSel=!modoSel;sel.clear();pend=null;render()},
   card:ds=>{if(modoSel){toggle(sel,ds.id);render()}else ir('det',ds.id)},
   tiro:ds=>{const i=Number(ds.i);if(modoSel){toggle(sel,i);render()}else{editTiro=editTiro===i?null:i;render()}},
