@@ -58,6 +58,7 @@ td.tot{font-weight:800}
     <div class="titu" id="pTit"></div>
     <div class="estado" id="estado"></div>
     <svg id="diana" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-label="Diana. Toca donde cae la flecha"></svg>
+    <div id="cuadroMarcador" hidden><div class="tabla" id="tablaP"></div></div>
     <div class="row">
       <button id="deshacer" data-a="deshacer">↩️ Deshacer tiro</button>
       <button data-a="marc">📋 Marcador</button>
@@ -69,7 +70,6 @@ td.tot{font-weight:800}
     <div id="lectura" class="card" hidden></div>
     <div class="ayuda">Toca la diana donde ha caído cada flecha. 5 puntos en el centro, 1 en el anillo exterior y 0 fuera. Si la flecha toca una línea entre anillos, cuenta el más alto.</div>
   </div>
-  <div class="card" id="cuadroMarcador" hidden><div class="tabla" id="tablaP"></div></div>
 </section>
 
 <section id="vHist" hidden></section>
@@ -100,7 +100,7 @@ try{ /* migrar la versión anterior (una sola partida) */
 }catch(e){}
 function guardar(){try{localStorage.setItem('arco_v2',JSON.stringify(G))}catch(e){}}
 
-let vista='inicio',ver=null,sel=new Set(),modoSel=false,pend=null,undo=null,undoT=null,marc=false,verPapelera=false,editTiro=null,editPartida=false;
+let vista='inicio',ver=null,sel=new Set(),modoSel=false,pend=null,undo=null,undoT=null,marc=true,verPapelera=false,editTiro=null,editPartida=false;
 
 const P=id=>G.partidas.find(x=>x.id===id);
 const actual=()=>G.act?P(G.act):null;
@@ -295,7 +295,7 @@ const ACC={
     if(ini<1||ini>n){$('#err').textContent='La primera diana debe estar entre 1 y '+n+'.';return}
     const ronda=parseInt($('#rD').value,10)||3;
     const g={id:uid(),tirada:$('#tirada').value.trim()||'Tirada del '+fmt(Date.now()),fecha:Date.now(),n,names:nombres,inicio:ini,ronda:ronda,shots:[],fin:false};
-    G.partidas.push(g);G.act=g.id;marc=false;guardar();ir('partida');
+    G.partidas.push(g);G.act=g.id;marc=true;guardar();ir("partida");
   },
   continuar:()=>ir('partida'),
   deshacer:()=>{
