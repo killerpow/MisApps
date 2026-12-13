@@ -25,6 +25,9 @@ button.peligro{color:#b91c1c}
 .nav button{padding:8px 12px}
 .estado{font-size:16px;margin:4px 0 10px;line-height:1.4}
 .dnum{font-size:34px;font-weight:800;color:var(--acc);line-height:1.1}
+.fila-lec{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.lec{width:64px;text-align:center;font-size:18px;font-weight:700}
+.err{color:#b91c1c;font-size:14px}
 #diana{display:block;width:100%;max-width:340px;height:auto;margin:0 auto;touch-action:manipulation;cursor:crosshair}
 .err{color:#b91c1c;font-size:14px;margin-top:8px;min-height:18px}
 .tabla{overflow-x:auto;-webkit-overflow-scrolling:touch}
@@ -62,6 +65,8 @@ td.tot{font-weight:800}
     <div class="row"><button data-a="salir">💾 Guardar y salir</button></div>
     <div class="row"><button data-a="editarDatos" id="btnEditP">✏️ Cambiar nombre, dianas, ronda o primera diana</button></div>
     <div id="pEdit"></div>
+    <div class="row"><button id="btnLeer" data-a="leerPapel" hidden>📷 Leer el papel con la cámara</button></div>
+    <div id="lectura" class="card" hidden></div>
     <div class="ayuda">Toca la diana donde ha caído cada flecha. 5 puntos en el centro, 1 en el anillo exterior y 0 fuera. Si la flecha toca una línea entre anillos, cuenta el más alto.</div>
   </div>
   <div class="card" id="cuadroMarcador" hidden><div class="tabla" id="tablaP"></div></div>
@@ -130,7 +135,7 @@ SVG.innerHTML=[...Array(5)].map((_,j)=>{
 }).join('')+'<g id="tiros"></g>';
 function pintarDiana(g){
   const cur=g.fin?-1:Math.min(pos(g,g.shots.length).d,g.n-1);
-  $('#tiros').innerHTML=g.shots.map(s=>`<g opacity="${cur<0||s.d===cur?1:.4}"><circle cx="${s.x}" cy="${s.y}" r="3.4" fill="${COL[s.p%8]}" stroke="#fff" stroke-width="1"/><text x="${s.x}" y="${s.y+1.6}" font-size="4.6" text-anchor="middle" fill="#fff" font-weight="700">${s.pts}</text></g>`).join('');
+  $('#tiros').innerHTML=g.shots.filter(s=>s.x!=null).map(s=>`<g opacity="${cur<0||s.d===cur?1:.4}"><circle cx="${s.x}" cy="${s.y}" r="3.4" fill="${COL[s.p%8]}" stroke="#fff" stroke-width="1"/><text x="${s.x}" y="${s.y+1.6}" font-size="4.6" text-anchor="middle" fill="#fff" font-weight="700">${s.pts}</text></g>`).join('');
 }
 /* si la flecha toca una línea entre anillos (a menos de 2,5 unidades), cuenta el anillo más alto */
 const TOL_LINEA=2.5;
@@ -261,6 +266,26 @@ const ACC={
     render();
   },
   marc:()=>{marc=!marc;render()},
+  leerPapel:()=>{
+    if(!window.Escaner)return;
+    $('#lectura').hidden=false;$('#lectura').innerHTML='<div class="ayuda">Abriendo la cámara…</div>';
+    Escaner.escanearHoja();
+  },
+  aplicarLectura:()=>{
+    const g=actual();if(!g)return;
+    const campos=[...document.querySelectorAll('#lectura .lec')];
+    for(const c of campos){
+      const v=c.value.trim();
+      if(!/^[0-5]$/.test(v)||g.shots.length>=total(g))break;
+      const {d,p}=pos(g,g.shots.length);
+      g.shots.push({d,p,x:null,y:null,pts:Number(v)});
+    }
+    if(g.shots.length>=total(g))g.fin=true;
+    guardar();
+    $('#lectura').hidden=true;$('#lectura').innerHTML='';
+    render();
+  },
+  cancelarLectura:()=>{$('#lectura').hidden=true;$('#lectura').innerHTML=''},
   salir:()=>ir('inicio'),
   modoSel:()=>{modoSel=!modoSel;sel.clear();pend=null;render()},
   card:ds=>{if(modoSel){toggle(sel,ds.id);render()}else ir('det',ds.id)},
@@ -331,6 +356,30 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b)return;
   const f=ACC[b.dataset.a];if(f)f(b.dataset);
 });
+
+/* ---------- lectura del papel con la cámara (solo en la app de Android) ---------- */
+function extraer(lineas){
+  const L=(lineas||[]).map(l=>({t:String(l.t||''),y:l.y0||0,x:l.x0||0})).sort((a,b)=>Math.round(a.y/20)-Math.round(b.y/20)||a.x-b.x);
+  const out=[];
+  L.forEach(l=>l.t.split(/\s+/).forEach(tok=>{if(/^[0-5]$/.test(tok))out.push(tok)}));
+  return out;
+}
+window.__arcoLeyendo=()=>{$('#lectura').hidden=false;$('#lectura').innerHTML='<div class="ayuda">Leyendo el papel…</div>'};
+window.__arcoError=m=>{$('#lectura').hidden=false;$('#lectura').innerHTML=`<div class="err">No se ha podido leer el papel: ${esc(m)}</div>`};
+window.__arcoLectura=res=>{
+  const g=actual();
+  if(!res||!g){$('#lectura').hidden=true;$('#lectura').innerHTML='';return}
+  const nums=extraer(res.lineas);
+  const filas=[];
+  for(let i=g.shots.length,j=0;i<total(g);i++,j++){
+    const {d,p,k}=pos(g,i);
+    const v=j<nums.length?nums[j]:'';
+    filas.push(`<div class="fila-lec"><span>D${dn(g,d)} · ${esc(g.names[p])} · flecha ${k+1}</span><input class="lec" value="${v}" maxlength="1" inputmode="numeric"></div>`);
+  }
+  $('#lectura').hidden=false;
+  $('#lectura').innerHTML=`<div class="titu">Revisa lo que ha leído</div><div class="ayuda">Corrige lo que no coincida (0 a 5). Las casillas vacías no se guardan.</div>${filas.join('')}<div class="row"><button class="p" data-a="aplicarLectura">Guardar estas puntuaciones</button><button data-a="cancelarLectura">Cancelar</button></div>`;
+};
+if(window.Escaner&&typeof Escaner.escanearHoja==='function')$('#btnLeer').hidden=false;
 
 render();
 </script>
