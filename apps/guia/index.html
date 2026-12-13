@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Guía TV</title>
+<style>
+:root{--bg:#0f1220;--card:#181d30;--txt:#eef1fb;--mut:#9aa3c2;--ac:#7c3aed;--ac2:#a78bfa;--ok:#22c55e;--line:#2a3150}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--txt)}
+header{padding:14px 16px;background:linear-gradient(135deg,var(--ac),var(--ac2));font-weight:700;font-size:20px}
+nav{display:flex;gap:6px;padding:8px;position:sticky;top:0;background:var(--bg);z-index:2}
+nav button{flex:1;padding:10px 4px;border:0;border-radius:10px;background:var(--card);color:var(--mut);font-weight:600;font-size:14px}
+nav button.on{background:var(--ac);color:#fff}
+main{padding:4px 12px 40px}
+.card{background:var(--card);border-radius:12px;padding:12px;margin:8px 0}
+.canal{font-weight:700;font-size:16px}
+.fuente{color:var(--mut);font-size:12px}
+.hora{color:var(--mut);font-size:13px}
+.ahora{color:var(--ok);font-weight:600}
+.sig{color:var(--mut)}
+input,select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:#0c1020;color:var(--txt);font-size:16px;margin:4px 0}
+button.b{padding:10px 14px;border:0;border-radius:10px;background:var(--ac);color:#fff;font-weight:600;margin:4px 0;font-size:15px}
+button.b.sec{background:var(--line)}
+button.b.peq{padding:4px 10px;font-size:13px}
+.fila{display:flex;gap:8px;align-items:center}
+.fila>*{flex:1}
+.fila>button{flex:0 0 auto}
+.msg{color:var(--mut);padding:12px;text-align:center}
+.err{color:#fca5a5;font-size:14px}
+.prog{display:flex;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.prog:last-child{border-bottom:0}
+.prog .h{min-width:48px;color:var(--mut);font-size:14px}
+.prog.actual{color:var(--ok);font-weight:600}
+h3{margin:14px 4px 4px;font-size:15px;color:var(--mut);font-weight:600}
+</style>
+</head>
+<body>
+<header>📺 Guía TV</header>
+<nav>
+  <button data-v="ahora" class="on">Ahora</button>
+  <button data-v="dia">Día</button>
+  <button data-v="mios">Mis canales</button>
+  <button data-v="ajustes">Ajustes</button>
+</nav>
+<main id="m"></main>
+<script>
+const TDT_URL = 'https://www.tdtchannels.com/epg/TV.xml.gz';
+const CLAVE = 'guia_v1';
+const MIN = 60000, DIA = 86400000;
+
+let S;
+try { S = JSON.parse(localStorage.getItem(CLAVE) || '{}'); } catch (e) { S = {}; }
+S.propia = S.propia || '';
+S.manuales = S.manuales || [];
+function guardar() { try { localStorage.setItem(CLAVE, JSON.stringify(S)); } catch (e) {} }
+
+let vista = 'ahora';
+let G = { fuentes: [], errores: [], fecha: null, cargando: false };
+let diaSel = { canal: 0, offset: 0 };
+let filtro = '';
+
+function el(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  Object.assign(e, props || {});
+  for (const k of kids.flat()) {
+    if (k == null || k === false) continue;
+    e.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  }
+  return e;
+}
+const hora = ms => new Date(ms).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+const hoyCero = (off = 0) => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime() + off * DIA; };
+
+/* Formato XMLTV: 20261213200000 +0100 */
+function xt(s) {
+  const m = (s || '').match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})?\s*([+-])?(\d{2})?(\d{2})?/);
+  if (!m) return null;
+  let ms = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0));
+  if (m[7] && m[8]) {
+    const off = (+m[8] * 60 + +(m[9] || 0)) * MIN;
+    ms += m[7] === '+' ? -off : off;
+  }
+  return ms;
+}
+
+async function leerXMLTV(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  let buf = await r.arrayBuffer();
+  const b = new Uint8Array(buf);
+  if (b[0] === 0x1f && b[1] === 0x8b) {
+    if (typeof DecompressionStream === 'undefined') throw new Error('este móvil no puede descomprimir la guía');
+    const s = new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'));
+    buf = await new Response(s).arrayBuffer();
+  }
+  return new TextDecoder('utf-8').decode(buf);
+}
+
+function parsear(txt) {
+  const doc = new DOMParser().parseFromString(txt, 'text/xml');
+  if (doc.querySelector('parsererror')) throw new Error('el archivo no es un XMLTV válido');
+  const canales = new Map();
+  doc.querySelectorAll('channel').forEach(c => {
+    const id = c.getAttribute('id');
+    const n = c.querySelector('display-name');
+    canales.set(id, { nombre: n ? n.textContent.trim() : id, progs: [] });
+  });
+  doc.querySelectorAll('programme').forEach(p => {
+    const c = canales.get(p.getAttribute('channel'));
+    if (!c) return;
+    const ini = xt(p.getAttribute('start')), fin = xt(p.getAttribute('stop'));
+    if (ini == null || fin == null) return;
+    const t = p.querySelector('title');
+    c.progs.push({ ini, fin, t: t ? t.textContent.trim() : '' });
+  });
+  return [...canales.values()].filter(c => c.progs.length).map(c => (c.progs.sort((a, b) => a.ini - b.ini), c));
+}
+
+async function cargarGuia() {
+  if (G.cargando) return;
+  G.cargando = true; G.errores = []; render();
+  const fuentes = [{ nombre: 'TDT', url: TDT_URL }];
+  if (S.propia) fuentes.push({ nombre: 'Propia', url: S.propia });
+  const out = [];
+  for (const f of fuentes) {
+    try { out.push({ nombre: f.nombre, canales: parsear(await leerXMLTV(f.url)) }); }
+    catch (e) { G.errores.push(f.nombre + ': ' + e.message); }
+  }
+  G.fuentes = out; G.fecha = new Date(); G.cargando = false;
+  render();
+}
+
+/* Canales de «Mis canales»: los programas manuales de cada día se convierten al mismo formato */
+function canalesManuales() {
+  return S.manuales.map(c => {
+    const progs = c.progs.map(p => {
+      const ini = new Date(p.fecha + 'T' + p.hora).getTime();
+      return { ini, t: p.t, fecha: p.fecha };
+    }).filter(p => !isNaN(p.ini)).sort((a, b) => a.ini - b.ini);
+    progs.forEach((p, i) => { p.fin = i + 1 < progs.length ? progs[i + 1].ini : p.ini + 60 * MIN; });
+    return { nombre: c.nombre, progs, fuente: 'Mis canales' };
+  });
+}
+
+function todosLosCanales() {
+  const lista = [];
+  G.fuentes.forEach(f => f.canales.forEach(c => lista.push({ ...c, fuente: f.nombre })));
+  return lista.concat(canalesManuales());
+}
+
+function vistaAhora() {
+  m.append(
+    el('input', { placeholder: 'Buscar canal…', value: filtro, oninput: e => { filtro = e.target.value; pintarLista(); } }),
+    G.cargando ? el('div', { className: 'msg' }, 'Descargando la guía…') : null,
+    G.errores.map(e => el('div', { className: 'err' }, e)),
+    el('div', { className: 'fila' },
+      el('div', { className: 'fuente' }, G.fecha ? 'Actualizada ' + hora(G.fecha) : 'Sin descargar'),
+      el('button', { className: 'b peq sec', onclick: cargarGuia }, 'Actualizar')),
+    el('div', { id: 'lista' }));
+  pintarLista();
+}
+
+/* Solo redibuja la lista de canales, para no perder el foco del buscador al escribir */
+function pintarLista() {
+  const cont = document.getElementById('lista');
+  if (!cont) return;
+  cont.innerHTML = '';
+  const now = Date.now();
+  const todos = todosLosCanales();
+  const q = filtro.trim().toLowerCase();
+  const canales = todos.filter(c => !q || c.nombre.toLowerCase().includes(q));
+  if (!canales.length && !G.cargando) cont.append(el('div', { className: 'msg' }, G.fuentes.length ? 'Ningún canal coincide.' : 'Pulsa Actualizar para descargar la guía de TDT.'));
+  canales.forEach(c => {
+    const act = c.progs.find(p => p.ini <= now && p.fin > now);
+    const sig = c.progs.find(p => p.ini > now);
+    const idx = todos.findIndex(x => x.nombre === c.nombre && x.fuente === c.fuente);
+    cont.append(el('div', { className: 'card', onclick: () => { diaSel = { canal: idx, offset: 0 }; ir('dia'); } },
+      el('div', { className: 'canal' }, c.nombre),
+      el('div', { className: 'fuente' }, c.fuente),
+      act ? el('div', { className: 'ahora' }, 'Ahora · ' + act.t + ' (' + hora(act.ini) + '–' + hora(act.fin) + ')') : el('div', { className: 'sig' }, 'Sin programa en este momento'),
+      sig ? el('div', { className: 'sig' }, 'Después · ' + sig.t + ' ' + hora(sig.ini)) : null));
+  });
+}
+
+function vistaDia() {
+  const canales = todosLosCanales();
+  if (!canales.length) { m.append(el('div', { className: 'msg' }, 'No hay canales. Descarga la guía o añade canales en «Mis canales».')); return; }
+  if (diaSel.canal >= canales.length) diaSel.canal = 0;
+  const c = canales[diaSel.canal];
+  const d0 = hoyCero(diaSel.offset), d1 = d0 + DIA, now = Date.now();
+  const sel = el('select', { onchange: e => { diaSel.canal = +e.target.value; render(); } },
+    canales.map((x, i) => el('option', { value: i, selected: i === diaSel.canal }, x.nombre + ' · ' + x.fuente)));
+  const dias = el('select', { onchange: e => { diaSel.offset = +e.target.value; render(); } },
+    el('option', { value: 0, selected: diaSel.offset === 0 }, 'Hoy'),
+    el('option', { value: 1, selected: diaSel.offset === 1 }, 'Mañana'));
+  const progs = c.progs.filter(p => p.fin > d0 && p.ini < d1);
+  m.append(sel, dias,
+    progs.length
+      ? el('div', { className: 'card' }, progs.map(p => el('div', { className: 'prog' + (p.ini <= now && p.fin > now ? ' actual' : '') },
+          el('div', { className: 'h' }, hora(p.ini)), el('div', {}, p.t))))
+      : el('div', { className: 'msg' }, 'Sin programación para este día.'));
+}
+
+function vistaMios() {
+  m.append(el('h3', {}, 'Canales de pago u otros (añádelos a mano)'));
+  const nuevo = el('input', { placeholder: 'Nombre del canal, p. ej. Canal+ Liga' });
+  m.append(el('div', { className: 'card' }, nuevo,
+    el('button', { className: 'b', onclick: () => {
+      const n = nuevo.value.trim(); if (!n) return;
+      S.manuales.push({ nombre: n, progs: [] }); guardar(); render();
+    } }, 'Añadir canal')));
+  S.manuales.forEach((c, ci) => {
+    const hoy = new Date().toISOString().slice(0, 10);
+    const hI = el('input', { type: 'time' }), tI = el('input', { placeholder: 'Programa' }), fI = el('input', { type: 'date', value: hoy });
+    const lista = c.progs.filter(p => p.fecha >= hoy).sort((a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora));
+    m.append(el('div', { className: 'card' },
+      el('div', { className: 'fila' }, el('div', { className: 'canal' }, c.nombre),
+        el('button', { className: 'b peq sec', onclick: () => { if (confirm('¿Borrar el canal «' + c.nombre + '» y sus programas?')) { S.manuales.splice(ci, 1); guardar(); render(); } } }, 'Borrar canal')),
+      lista.map(p => el('div', { className: 'prog' }, el('div', { className: 'h' }, p.fecha.slice(5) + ' ' + p.hora), el('div', { className: 'fila' }, el('div', {}, p.t),
+        el('button', { className: 'b peq sec', onclick: () => { c.progs.splice(c.progs.indexOf(p), 1); guardar(); render(); } }, '✕')))),
+      el('h3', {}, 'Nuevo programa'),
+      fI, hI, tI,
+      el('button', { className: 'b', onclick: () => {
+        if (!hI.value || !tI.value.trim() || !fI.value) return;
+        c.progs.push({ fecha: fI.value, hora: hI.value, t: tI.value.trim() }); guardar(); render();
+      } }, 'Añadir programa')));
+  });
+}
+
+function vistaAjustes() {
+  const url = el('input', { placeholder: 'https://… (archivo XMLTV, .xml o .xml.gz)', value: S.propia });
+  m.append(
+    el('div', { className: 'card' },
+      el('div', { className: 'canal' }, 'Guía propia (opcional)'),
+      el('div', { className: 'sig' }, 'Si tienes una URL XMLTV legítima, pégala aquí. Se mostrará junto a la de TDT.'),
+      url,
+      el('button', { className: 'b', onclick: () => { S.propia = url.value.trim(); guardar(); cargarGuia(); } }, 'Guardar y actualizar'),
+      el('button', { className: 'b sec', onclick: () => { S.propia = ''; guardar(); cargarGuia(); } }, 'Quitar guía propia')),
+    el('div', { className: 'card' },
+      el('div', { className: 'canal' }, 'Estado'),
+      el('div', { className: 'sig' }, G.fuentes.map(f => f.nombre + ': ' + f.canales.length + ' canales').join(' · ') || 'Sin descargar'),
+      G.errores.map(e => el('div', { className: 'err' }, e))));
+}
+
+const m = document.getElementById('m');
+function render() {
+  m.innerHTML = '';
+  if (vista === 'ahora') vistaAhora();
+  else if (vista === 'dia') vistaDia();
+  else if (vista === 'mios') vistaMios();
+  else vistaAjustes();
+}
+
+function ir(v) {
+  vista = v;
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  render();
+  if ((v === 'ahora' || v === 'dia') && !G.fuentes.length && !G.cargando) cargarGuia();
+}
+
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => ir(b.dataset.v)));
+ir('ahora');
+</script>
+</body>
+</html>

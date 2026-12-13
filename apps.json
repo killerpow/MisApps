@@ -278,5 +278,13 @@
     "letra": "AR",
     "emoji": "🏹",
     "color2": "#f59e0b"
+  },
+  {
+    "id": "guia",
+    "name": "Guía TV",
+    "color": "#7c3aed",
+    "letra": "TV",
+    "emoji": "📺",
+    "color2": "#a78bfa"
   }
 ]
