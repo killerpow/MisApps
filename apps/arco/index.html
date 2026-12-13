@@ -62,7 +62,7 @@ td.tot{font-weight:800}
       <button id="deshacer" data-a="deshacer">↩️ Deshacer tiro</button>
       <button data-a="marc">📋 Marcador</button>
     </div>
-    <div class="row"><button data-a="salir">💾 Guardar y salir</button></div>
+    <div class="row"><button data-a="salir">💾 Guardar y salir</button><button data-a="corregir" id="btnCorr" hidden>📋 Corregir puntuaciones</button></div>
     <div class="row"><button data-a="editarDatos" id="btnEditP">✏️ Cambiar nombre, dianas, ronda o primera diana</button></div>
     <div id="pEdit"></div>
     <div class="row"><button id="btnLeer" data-a="leerPapel" hidden>📷 Leer el papel con la cámara</button></div>
@@ -197,6 +197,7 @@ function renderPartida(){
   if(g.fin)$('#estado').innerHTML=`<b>Partida terminada.</b> ${textoGanador(g)}.`;
   else{const {d,p,k}=pos(g,g.shots.length);$('#estado').innerHTML=`<div class="dnum">Diana ${dn(g,d)}</div><div>Ronda ${Math.floor(d/(g.ronda||3))+1} · diana ${d%(g.ronda||3)+1} de ${g.ronda||3}</div><div>Tira <b style="color:${COL[p%8]}">${esc(g.names[p])}</b> · flecha ${k+1} de 3</div><div class="ayuda">Dianas de la partida: ${g.n}</div>`;}
   $('#deshacer').disabled=!g.shots.length;
+  $('#btnCorr').hidden=!g.fin;
   $('#cuadroMarcador').hidden=!marc;
   $('#tablaP').innerHTML=tablaHTML(g);
   $('#pEdit').innerHTML=editPartida?formEdit(g):'';
@@ -228,7 +229,7 @@ function renderDet(){
   h+=`<div class="card"><div class="row"><button data-a="editarDatos">${editPartida?'Cancelar edición':'✏️ Editar nombre, dianas, ronda o primera diana'}</button></div>${editPartida?formEdit(g):''}</div>`;
 h+=`<div class="card"><div class="tabla">${tablaHTML(g)}</div></div>`;
   h+=`<div class="card"><div class="row"><button data-a="modoSel">${modoSel?'Cancelar selección':'☑️ Seleccionar tiros'}</button>${modoSel&&sel.size?`<button class="peligro" data-a="borrarTiros">${pend==='bt'?'Pulsa otra vez':'🗑️ Borrar '+sel.size}</button>`:''}</div>`;
-  h+=g.shots.length?g.shots.map((s,i)=>`<div class="item ${modoSel&&sel.has(i)?'sel':''}" data-a="tiro" data-i="${i}">${modoSel?`<span class="chk">${sel.has(i)?'✓':''}</span>`:''}<div><b style="color:${COL[s.p%8]}">${esc(g.names[s.p])}</b> · Diana ${dn(g,s.d)} · <b${s.pts} pts</b></div>${!modoSel&&editTiro===null?'<span class="ayuda">✏️</span>':''}</div>${editTiro===i&&!modoSel?`<div class="row" style="margin:-4px 0 12px">${[0,1,2,3,4,5].map(v=>`<button data-a="puntuar" data-i="${i}" data-v="${v}" style="${v===s.pts?'background:var(--acc);color:#fff;font-weight:700':''}">${v}</button>`).join('')}</div>`:''}`).join(''):`<div class="ayuda">Sin tiros.</div>`;
+  h+=g.shots.length?g.shots.map((s,i)=>`<div class="item ${modoSel&&sel.has(i)?'sel':''}" data-a="tiro" data-i="${i}">${modoSel?`<span class="chk">${sel.has(i)?'✓':''}</span>`:''}<div><b style="color:${COL[s.p%8]}">${esc(g.names[s.p])}</b> · Diana ${dn(g,s.d)} · <b>${s.pts} pts</b></div>${!modoSel&&editTiro===null?'<span class="ayuda">✏️</span>':''}</div>${editTiro===i&&!modoSel?`<div class="row" style="margin:-4px 0 12px">${[0,1,2,3,4,5].map(v=>`<button data-a="puntuar" data-i="${i}" data-v="${v}" style="${v===s.pts?'background:var(--acc);color:#fff;font-weight:700':''}">${v}</button>`).join('')}</div>`:''}`).join(''):`<div class="ayuda">Sin tiros.</div>`;
   h+=`</div>`;
   $('#vDet').innerHTML=h;
 }
@@ -287,6 +288,7 @@ const ACC={
   },
   cancelarLectura:()=>{$('#lectura').hidden=true;$('#lectura').innerHTML=''},
   salir:()=>ir('inicio'),
+  corregir:()=>{const g=actual();if(g)ir('det',g.id)},
   modoSel:()=>{modoSel=!modoSel;sel.clear();pend=null;render()},
   card:ds=>{if(modoSel){toggle(sel,ds.id);render()}else ir('det',ds.id)},
   tiro:ds=>{const i=Number(ds.i);if(modoSel){toggle(sel,i);render()}else{editTiro=editTiro===i?null:i;render()}},
