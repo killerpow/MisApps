@@ -101,7 +101,7 @@ const P=id=>G.partidas.find(x=>x.id===id);
 const actual=()=>G.act?P(G.act):null;
 const pe=g=>g.names.length*3;
 const total=g=>g.n*pe(g);
-const dn=(g,d)=>(g.inicio||1)+d;
+const dn=(g,d)=>((g.inicio||1)-1+d)%g.n+1;
 function pos(g,i){const q=pe(g);return{d:Math.floor(i/q),p:Math.floor((i%q)/3),k:i%3}}
 function sumas(g){
   const T=g.names.map(()=>({tot:0,diez:0,imp:0,dian:Array(g.n).fill(0),cnt:Array(g.n).fill(0)}));
@@ -173,7 +173,7 @@ function renderInicio(){
       <label for="nD">Número de dianas</label>
       <input id="nD" type="number" min="1" max="30" value="10" inputmode="numeric">
       <label for="dI">Empezar por la diana número</label>
-      <input id="dI" type="number" min="1" max="999" value="1" inputmode="numeric">
+      <input id="dI" type="number" min="1" max="30" value="1" inputmode="numeric">
       <label for="rD">Dianas por ronda</label>
       <select id="rD" style="width:100%;font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)"><option value="2">2</option><option value="3" selected>3</option></select>
       <label for="nombres">Participantes (uno por línea)</label>
@@ -213,7 +213,7 @@ function renderHist(){
   $('#vHist').innerHTML=h;
 }
 
-function formEdit(g){return `<label>Nombre de la tirada</label><input id="eTir" value="${esc(g.tirada)}"><label>Número de dianas</label><input id="eN" type="number" min="1" max="30" value="${g.n}" inputmode="numeric"><label>Primera diana</label><input id="eIni" type="number" min="1" max="999" value="${g.inicio||1}" inputmode="numeric"><label>Dianas por ronda</label><select id="eR" style="width:100%;font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)"><option value="2"${(g.ronda||3)===2?' selected':''}>2</option><option value="3"${(g.ronda||3)===3?' selected':''}>3</option></select><div class="err" id="eErr"></div><div class="row"><button class="p" data-a="guardarDatos">Guardar cambios</button></div><div class="ayuda">Si reduces las dianas, los tiros de las que sobran se quitan, pero puedes deshacerlo durante 10 segundos.</div>`}
+function formEdit(g){return `<label>Nombre de la tirada</label><input id="eTir" value="${esc(g.tirada)}"><label>Número de dianas</label><input id="eN" type="number" min="1" max="30" value="${g.n}" inputmode="numeric"><label>Primera diana</label><input id="eIni" type="number" min="1" max="30" value="${g.inicio||1}" inputmode="numeric"><label>Dianas por ronda</label><select id="eR" style="width:100%;font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)"><option value="2"${(g.ronda||3)===2?' selected':''}>2</option><option value="3"${(g.ronda||3)===3?' selected':''}>3</option></select><div class="err" id="eErr"></div><div class="row"><button class="p" data-a="guardarDatos">Guardar cambios</button></div><div class="ayuda">Si reduces las dianas, los tiros de las que sobran se quitan, pero puedes deshacerlo durante 10 segundos.</div>`}
 
 function renderDet(){
   const g=P(ver);
@@ -248,7 +248,7 @@ const ACC={
     if(!(n>=1&&n<=30)){$('#err').textContent='Pon entre 1 y 30 dianas.';return}
     if(!nombres.length){$('#err').textContent='Escribe al menos un participante.';return}
     const ini=parseInt($('#dI').value,10)||1;
-    if(ini<1||ini>999){$('#err').textContent='La primera diana debe estar entre 1 y 999.';return}
+    if(ini<1||ini>n){$('#err').textContent='La primera diana debe estar entre 1 y '+n+'.';return}
     const ronda=parseInt($('#rD').value,10)||3;
     const g={id:uid(),tirada:$('#tirada').value.trim()||'Tirada del '+fmt(Date.now()),fecha:Date.now(),n,names:nombres,inicio:ini,ronda:ronda,shots:[],fin:false};
     G.partidas.push(g);G.act=g.id;marc=false;guardar();ir('partida');
@@ -307,7 +307,7 @@ const ACC={
     const tir=$('#eTir').value.trim()||g.tirada;
     const n=parseInt($('#eN').value,10),ini=parseInt($('#eIni').value,10)||1,rr=parseInt($('#eR').value,10)||3;
     if(!(n>=1&&n<=30)){$('#eErr').textContent='Pon entre 1 y 30 dianas.';return}
-    if(!(ini>=1&&ini<=999)){$('#eErr').textContent='La primera diana debe estar entre 1 y 999.';return}
+    if(!(ini>=1&&ini<=n)){$('#eErr').textContent='La primera diana debe estar entre 1 y '+n+'.';return}
     const old={tirada:g.tirada,n:g.n,inicio:g.inicio,shots:g.shots.slice(),fin:g.fin};
     g.tirada=tir;g.n=n;g.inicio=ini;g.ronda=rr;
     g.shots=g.shots.filter(s=>s.d<n);
