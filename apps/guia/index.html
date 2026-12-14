@@ -41,6 +41,11 @@ button.b.peq{padding:4px 10px;font-size:13px}
 .desc{display:none;color:var(--mut);font-size:14px;margin-top:4px;line-height:1.4;font-weight:400}
 .prog.open .desc{display:block}
 h3{margin:14px 4px 4px;font-size:15px;color:var(--mut);font-weight:600}
+.logo{width:44px;height:44px;border-radius:10px;object-fit:contain;background:#fff;cursor:pointer;flex:0 0 44px}
+.ph{display:flex;align-items:center;justify-content:center;background:#2a3150;color:#fff;font-weight:700;font-size:12px}
+.fila>.logo{flex:0 0 44px}
+.num{width:70px;flex:0 0 70px;margin:0}
+.fila>.num{flex:0 0 70px}
 </style>
 </head>
 <body>
@@ -79,6 +84,8 @@ try { S = JSON.parse(localStorage.getItem(CLAVE) || '{}'); } catch (e) { S = {};
 S.propia = S.propia || '';
 S.manuales = S.manuales || [];
 S.favoritos = S.favoritos || [];
+S.numeros = S.numeros || {};
+S.logos = S.logos || {};
 function guardar() { try { localStorage.setItem(CLAVE, JSON.stringify(S)); } catch (e) {} }
 
 let vista = 'ahora';
@@ -194,6 +201,42 @@ function toggleFav(c) {
   guardar(); render();
 }
 
+const numeroDe = c => S.numeros[ckey(c)] || null;
+function ordenar(lista) {
+  return [...lista].sort((a, b) => (numeroDe(a) || 1e9) - (numeroDe(b) || 1e9) || a.nombre.localeCompare(b.nombre, 'es'));
+}
+
+/* Logos: el que te descargues se reduce y se guarda en el móvil */
+function reducirImagen(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const k = Math.min(1, 160 / Math.max(img.width, img.height));
+        const cv = document.createElement('canvas');
+        cv.width = Math.max(1, Math.round(img.width * k));
+        cv.height = Math.max(1, Math.round(img.height * k));
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+        resolve(cv.toDataURL('image/webp', 0.9));
+      };
+      img.onerror = () => reject(new Error('no se pudo leer la imagen'));
+      img.src = r.result;
+    };
+    r.onerror = () => reject(new Error('no se pudo leer el archivo'));
+    r.readAsDataURL(file);
+  });
+}
+
+let logoKey = null, selLogo = null;
+function elegirLogo(c) { logoKey = ckey(c); selLogo.value = ''; selLogo.click(); }
+function logoEl(c, onclick) {
+  const src = S.logos[ckey(c)];
+  if (src) return el('img', { className: 'logo', src, alt: c.nombre, onclick });
+  const sig = c.nombre.replace(/\(.*?\)/g, '').trim().split(/\s+/).map(w => w[0] || '').join('').slice(0, 3).toUpperCase();
+  return el('div', { className: 'logo ph', onclick }, sig || '?');
+}
+
 /* Una línea de programa: al pulsarla se despliega la sinopsis */
 function filaPrograma(c, p, now) {
   const k = ckey(c) + '|' + p.ini;
@@ -252,15 +295,16 @@ function pintarLista() {
 
   const canales = todos.filter(c => !q || c.nombre.toLowerCase().includes(q));
   if (!canales.length && !G.cargando) cont.append(el('div', { className: 'msg' }, G.fuentes.length ? 'Ningún canal coincide.' : 'Pulsa Actualizar para descargar la guía de TDT.'));
-  canales.forEach(c => {
+  ordenar(canales).forEach(c => {
     const act = c.progs.find(p => p.ini <= now && p.fin > now);
     const sig = c.progs.find(p => p.ini > now);
     const idx = todos.findIndex(x => ckey(x) === ckey(c));
     cont.append(el('div', { className: 'card', onclick: () => { diaSel = { key: ckey(c), offset: 0 }; ir('dia'); } },
       el('div', { className: 'fila' },
+        logoEl(c, e => { e.stopPropagation(); elegirLogo(c); }),
         el('div', {},
           el('div', { className: 'canal' }, c.nombre),
-          el('div', { className: 'fuente' }, c.fuente)),
+          el('div', { className: 'fuente' }, c.fuente + (numeroDe(c) ? ' · Nº ' + numeroDe(c) : ''))),
         el('button', { className: 'star', onclick: e => { e.stopPropagation(); toggleFav(c); } }, esFav(c) ? '★' : '☆')),
       act ? el('div', { className: 'ahora' }, 'Ahora · ' + act.t + ' (' + hora(act.ini) + '–' + hora(act.fin) + ')') : el('div', { className: 'sig' }, 'Sin programa en este momento'),
       sig ? el('div', { className: 'sig' }, 'Después · ' + sig.t + ' ' + hora(sig.ini)) : null));
@@ -271,13 +315,14 @@ function vistaFavoritos() {
   if (!S.favoritos.length) { m.append(el('div', { className: 'msg' }, 'Aún no tienes favoritos. Pulsa ☆ en un canal para añadirlo aquí.')); return; }
   const now = Date.now();
   const todos = todosLosCanales();
-  const favs = todos.filter(esFav);
+  const favs = ordenar(todos.filter(esFav));
   if (!favs.length) { m.append(el('div', { className: 'msg' }, 'Tus favoritos no están en la guía descargada.')); return; }
   favs.forEach(c => {
     const idx = todos.findIndex(x => ckey(x) === ckey(c));
     const prox = c.progs.filter(p => p.fin > now).slice(0, 3);
     m.append(el('div', { className: 'card' },
       el('div', { className: 'fila' },
+        logoEl(c, e => { e.stopPropagation(); elegirLogo(c); }),
         el('div', { className: 'canal', onclick: () => { diaSel = { key: ckey(c), offset: 0 }; ir('dia'); } }, c.nombre),
         el('button', { className: 'star', onclick: () => toggleFav(c) }, '★')),
       el('div', { className: 'fuente' }, c.fuente),
@@ -288,7 +333,7 @@ function vistaFavoritos() {
 function vistaDia() {
   const now = Date.now();
   // Solo los favoritos (y el canal que tengas abierto desde Ahora)
-  const canales = todosLosCanales().filter(c => esFav(c) || ckey(c) === diaSel.key);
+  const canales = ordenar(todosLosCanales().filter(c => esFav(c) || ckey(c) === diaSel.key));
   if (!canales.length) {
     m.append(el('div', { className: 'msg' }, 'Aún no tienes favoritos. Pulsa ☆ en un canal (en Ahora) para verlo aquí.'));
     return;
@@ -355,9 +400,39 @@ function vistaAjustes() {
       el('div', { className: 'canal' }, 'Estado'),
       el('div', { className: 'sig' }, G.fuentes.map(f => f.nombre + ': ' + f.canales.length + ' canales').join(' · ') || 'Sin descargar'),
       G.errores.map(e => el('div', { className: 'err' }, e))));
+  vistaCanalesAjustes();
+}
+
+/* Número de canal (el de tu televisión) y logo de cada canal */
+function vistaCanalesAjustes() {
+  const lista = ordenar(todosLosCanales());
+  if (!lista.length) return;
+  m.append(el('div', { className: 'card' },
+    el('div', { className: 'canal' }, 'Números y logos de los canales'),
+    el('div', { className: 'sig' }, 'Pon el número que tiene en tu televisión para que salgan en ese orden. Pulsa el logo para cambiarlo por el que te hayas descargado.'),
+    lista.map(c => el('div', { className: 'fila', style: 'margin:8px 0' },
+      logoEl(c, () => elegirLogo(c)),
+      el('div', {},
+        el('div', { className: 'canal', style: 'font-size:14px' }, c.nombre),
+        el('div', { className: 'fuente' }, c.fuente)),
+      el('input', { type: 'number', min: 1, placeholder: 'Nº', className: 'num', value: numeroDe(c) || '', onchange: e => {
+        const v = parseInt(e.target.value, 10);
+        if (v > 0) S.numeros[ckey(c)] = v; else delete S.numeros[ckey(c)];
+        guardar(); render();
+      } }),
+      S.logos[ckey(c)] ? el('button', { className: 'b peq sec', onclick: () => { delete S.logos[ckey(c)]; guardar(); render(); } }, '✕') : null))));
 }
 
 const m = document.getElementById('m');
+selLogo = el('input', { type: 'file', accept: 'image/*', style: 'display:none' });
+document.body.append(selLogo);
+selLogo.addEventListener('change', async () => {
+  const f = selLogo.files && selLogo.files[0];
+  if (!f || !logoKey) return;
+  try { S.logos[logoKey] = await reducirImagen(f); guardar(); }
+  catch (e) { G.errores.push('Logo: ' + e.message); }
+  render();
+});
 function render() {
   m.innerHTML = '';
   if (vista === 'ahora') vistaAhora();
