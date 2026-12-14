@@ -511,6 +511,7 @@
     const STORAGE_TEMA = "guia_tv_tema_v9";
     const STORAGE_LOGOS = "guia_tv_logos_v9";
     const STORAGE_URL = "guia_tv_url_v9";
+    const STORAGE_FAVORITOS = "guia_tv_favoritos_v9";
     const STORAGE_ULTIMA_ACTUALIZACION = "guia_tv_ultima_act_v9";
     const INTERVALO_AUTO_MS = 6 * 60 * 60 * 1000;
 
@@ -577,6 +578,7 @@
     }
     let logosPersonalizados = JSON.parse(localStorage.getItem(STORAGE_LOGOS) || "{}");
     const temporizadoresWeb = new Map();
+    let favoritos = JSON.parse(localStorage.getItem(STORAGE_FAVORITOS) || "[]");
 
     if (localStorage.getItem(STORAGE_TEMA) === "dark") {
       document.body.classList.add("dark");
@@ -741,9 +743,9 @@
     }
 
     function renderTabs() {
-      tabsEl.innerHTML = CATEGORIAS.map((cat) => `
+      tabsEl.innerHTML = ["__fav__", ...CATEGORIAS].map((cat) => `
         <button class="tab ${cat === categoriaActiva ? "active" : ""}" data-cat="${cat}" type="button">
-          ${cat}
+          ${cat === "__fav__" ? "★ Favoritos" : cat}
         </button>
       `).join("");
 
@@ -1120,6 +1122,7 @@
       if (paqueteActivo !== "Todos" && canal.grupo !== paqueteActivo) return false;
       const catOk =
         categoriaActiva === "Todos" ||
+        categoriaActiva === "__fav__" ||
         prog.categoria.toLowerCase().includes(categoriaActiva.toLowerCase());
       if (!catOk) return false;
       if (!textoBusqueda) return true;
@@ -1227,14 +1230,34 @@
               <span class="group-tag">${escapeHtml(subtitulo)}</span>
             </div>
           </div>
-          <div class="order-controls">${derecha}</div>
+          <div class="order-controls">
+            <button class="mini-btn" data-fav="${escapeHtml(canal.id)}" type="button" aria-label="Favorito">${favoritos.includes(canal.id) ? "★" : "☆"}</button>
+            ${derecha}
+          </div>
         </div>`;
     }
 
     // Pantalla principal: por canal, solo lo que está en emisión y los 2 siguientes
+    function canalesVisibles() {
+      return obtenerCanalesOrdenados().filter(
+        (c) => categoriaActiva !== "__fav__" || favoritos.includes(c.id)
+      );
+    }
+
+    function toggleFavorito(id) {
+      favoritos = favoritos.includes(id)
+        ? favoritos.filter((x) => x !== id)
+        : [...favoritos, id];
+      localStorage.setItem(STORAGE_FAVORITOS, JSON.stringify(favoritos));
+      renderCanales();
+    }
+
     function vistaInicio() {
       const bloques = [];
-      for (const canal of obtenerCanalesOrdenados()) {
+      if (categoriaActiva === "__fav__" && !favoritos.length) {
+        return `<p class="status">Aún no tienes favoritos. Pulsa ☆ en un canal para añadirlo a esta pestaña.</p>`;
+      }
+      for (const canal of canalesVisibles()) {
         const vigentes = programasDeCanal(canal)
           .map((p, i) => ({ p, i }))
           .filter((o) => esProgramaVigente(o.p))
@@ -1287,6 +1310,10 @@
         btn.addEventListener("click", () => {
           moverCanal(btn.dataset.id, btn.dataset.move === "up" ? -1 : 1);
         });
+      });
+
+      listaEl.querySelectorAll("[data-fav]").forEach((btn) => {
+        btn.addEventListener("click", () => toggleFavorito(btn.dataset.fav));
       });
 
       listaEl.querySelectorAll("[data-open]").forEach((btn) => {
