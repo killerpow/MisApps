@@ -252,12 +252,21 @@ function render() {
   else vistaAjustes();
 }
 
-function ir(v) {
+/* Historial de pantallas para el botón atrás: vuelve paso a paso hasta «Ahora» */
+let pilaVistas = [];
+function ir(v, sinHistorial) {
+  if (!sinHistorial && v !== vista) pilaVistas.push(vista);
   vista = v;
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
   render();
   if ((v === 'ahora' || v === 'dia') && !G.fuentes.length && !G.cargando) cargarGuia();
 }
+window.atrasApp = function () {
+  if (vista === 'ahora') return false;
+  const anterior = pilaVistas.pop();
+  ir(anterior && anterior !== vista ? anterior : 'ahora', true);
+  return true;
+};
 
 document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => ir(b.dataset.v)));
 ir('ahora');
