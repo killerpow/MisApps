@@ -224,13 +224,22 @@ function giftLines(cl){var L=[];CATS.forEach(function(k){if(k.sized){opts(k.k).f
 function entStats(){var t=0,d=0;S.clients.forEach(function(cl){var ent=cl.ent||{};giftLines(cl).forEach(function(l){t++;if(ent[l.key])d++;});});return {t:t,d:d};}
 function toggleEnt(id,key){var cl=byId(id);if(!cl)return;cl.ent=cl.ent||{};if(cl.ent[key])delete cl.ent[key];else cl.ent[key]=true;commit();render();}
 function vEnt(){var st=entStats(),h=topbar('Entregas')+'<div class="meta" style="margin:4px 4px 10px">'+st.d+' de '+st.t+' regalos entregados. Pulsa cada regalo para marcarlo como entregado.</div>';
- var list=S.clients.filter(function(cl){return giftLines(cl).length;}).sort(byName);
- if(!list.length)return h+'<div class="hint">Todavía no hay regalos asignados a clientes.</div>';
- list.forEach(function(cl){var ent=cl.ent||{},L=giftLines(cl),hechos=L.filter(function(l){return ent[l.key];}).length;
-  h+='<div class="client"><div class="top"><div style="min-width:0;flex:1"><div class="nm">'+esc(cl.name)+'</div><div class="meta">'+esc(cl.zone)+(cl.sub?' · '+esc(cl.sub):'')+' · '+hechos+' de '+L.length+' entregados</div></div></div>';
-  L.forEach(function(l){var ok=!!ent[l.key];
-   h+='<div data-act="ent-toggle" data-id="'+cl.id+'" data-key="'+esc(l.key)+'" style="display:flex;gap:10px;align-items:center;padding:10px 12px;margin:6px 0;border:1px solid #e5e2d9;border-radius:12px;background:#fff;cursor:pointer;'+(ok?'color:#8a8577;text-decoration:line-through':'')+'"><span style="width:24px;height:24px;border:2px solid #b8b2a3;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;flex:none;font-weight:800;color:#15803d">'+(ok?'✓':'')+'</span><span>'+esc(l.text)+'</span></div>';});
-  h+='</div>';});
+ var hay=false;
+ var grupos=ZONES.concat(S.clients.map(function(c){return c.zone;}).filter(function(z,i,a){return z&&ZONES.indexOf(z)<0&&a.indexOf(z)===i;}));
+ grupos.forEach(function(z){
+  if(!z)return;
+  var list=S.clients.filter(function(cl){return cl.zone===z&&giftLines(cl).length;}).sort(byName);
+  if(!list.length)return;
+  hay=true;
+  var zt=0,zd=0;list.forEach(function(cl){var ent=cl.ent||{};giftLines(cl).forEach(function(l){zt++;if(ent[l.key])zd++;});});
+  h+='<div style="margin:16px 4px 6px;display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="font-size:17px">'+esc(z)+'</b><span class="meta">'+zd+' de '+zt+' entregados</span></div>';
+  list.forEach(function(cl){var ent=cl.ent||{},L=giftLines(cl),hechos=L.filter(function(l){return ent[l.key];}).length;
+   h+='<div class="client"><div class="top"><div style="min-width:0;flex:1"><div class="nm">'+esc(cl.name)+'</div><div class="meta">'+(cl.sub?esc(cl.sub)+' · ':'')+hechos+' de '+L.length+' entregados</div></div></div>';
+   L.forEach(function(l){var ok=!!ent[l.key];
+    h+='<div data-act="ent-toggle" data-id="'+cl.id+'" data-key="'+esc(l.key)+'" style="display:flex;gap:10px;align-items:center;padding:10px 12px;margin:6px 0;border:1px solid #e5e2d9;border-radius:12px;background:#fff;cursor:pointer;'+(ok?'color:#8a8577;text-decoration:line-through':'')+'"><span style="width:24px;height:24px;border:2px solid #b8b2a3;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;flex:none;font-weight:800;color:#15803d">'+(ok?'✓':'')+'</span><span>'+esc(l.text)+'</span></div>';});
+   h+='</div>';});
+ });
+ if(!hay)return h+'<div class="hint">Todavía no hay regalos asignados a clientes.</div>';
  return h;}
 /* Unidades ya entregadas de una categoría (en una zona o en todas) */
 function entregados(k,z){var d=0;inZone(z).forEach(function(cl){var ent=cl.ent||{};giftLines(cl).forEach(function(l){if(l.k===k&&ent[l.key])d+=l.n;});});return d;}
