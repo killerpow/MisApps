@@ -460,6 +460,17 @@
   if (!state) { state = fresh(); past = []; }
   render();
 </script>
+<script>
+/* Botón atrás de Android: cierra primero la ventana abierta (confirmar, cambios o alineación); si no hay ninguna, sale de la app */
+window.atrasApp = function () {
+  const abiertas = ['confirm', 'subOv', 'lineupOv'];
+  for (const id of abiertas) {
+    const el = document.getElementById(id);
+    if (el && el.classList.contains('show')) { el.classList.remove('show'); return true; }
+  }
+  return false;
+};
+</script>
 </body>
 </html>
 
