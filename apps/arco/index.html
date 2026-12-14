@@ -111,7 +111,7 @@ const actual=()=>G.act?P(G.act):null;
 const tpd=g=>g.tiros||3;
 const pe=g=>g.names.length*tpd(g);
 /* Torneo: dianas × tiros por participante. Entrenamiento: igual, por cada tirada (vuelta); sin número = sin límite */
-const total=g=>esEntreno(g)?(g.vueltas?g.vueltas*g.n*pe(g):Infinity):g.n*pe(g);
+const total=g=>esEntreno(g)?(g.vueltas?g.vueltas*g.n*pe(g):Infinity):(g.porTirador?g.porTirador*g.names.length:g.n*pe(g));
 const dn=(g,d)=>((g.inicio||1)-1+d)%g.n+1;
 function pos(g,i){const q=pe(g),t=tpd(g);return{d:Math.floor(i/q),p:Math.floor((i%q)/t),k:i%t}}
 function sumas(g){
@@ -192,6 +192,7 @@ function renderInicio(){
   if(a&&a.fin){G.act=null;guardar()}
   const enCurso=actual();
   const ent=modoNuevo==='entreno';
+  const campoT=ent?`<label for="nT">Número de tiros en cada diana</label><input id="nT" type="number" min="1" max="10" value="3" inputmode="numeric">`:`<label for="nT">Número de tiros en cada diana</label><select id="nT" style="width:100%;font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)"><option value="1">1</option><option value="3" selected>3</option></select><div class="ayuda">Cada tirador hace 30 tiros en total.</div>`;
   $('#vInicio').innerHTML=`<div class="row"><button data-a="modoNuevo" data-m="torneo" class="${ent?'':'on'}">🏆 Torneo</button><button data-a="modoNuevo" data-m="entreno" class="${ent?'on':''}">🎯 Entrenamiento</button></div>
     <div class="card">
       <label for="tirada">Nombre de la ${ent?'sesión':'tirada'}</label>
@@ -200,8 +201,7 @@ function renderInicio(){
       <input id="nD" type="number" min="1" max="30" value="10" inputmode="numeric">
       <label for="dI">Empezar por la diana número</label>
       <input id="dI" type="number" min="1" max="30" value="1" inputmode="numeric">
-      <label for="nT">Número de tiros en cada diana</label>
-      <input id="nT" type="number" min="1" max="10" value="3" inputmode="numeric">
+      ${campoT}
       ${ent?`<label for="nV">Número de tiradas (vacío = sin número; se termina con «Finalizar»)</label><input id="nV" type="number" min="1" max="999" placeholder="Sin número" inputmode="numeric">`:''}
       <label for="nombres">Participantes (uno por línea)</label>
       <textarea id="nombres" placeholder="Ana&#10;Luis&#10;Marta"></textarea>
@@ -252,7 +252,7 @@ function renderHist(){
   $('#vHist').innerHTML=h;
 }
 
-function formEdit(g){return `<label>Nombre de la tirada</label><input id="eTir" value="${esc(g.tirada)}"><label>Número de dianas</label><input id="eN" type="number" min="1" max="30" value="${g.n}" inputmode="numeric"><label>Primera diana</label><input id="eIni" type="number" min="1" max="30" value="${g.inicio||1}" inputmode="numeric">${esEntreno(g)?`<label>Número de tiradas (vacío = sin número)</label><input id="eV" type="number" min="1" max="999" value="${g.vueltas||''}" inputmode="numeric">`:''}<label>Número de tiros en cada diana</label><input id="eT" type="number" min="1" max="10" value="${tpd(g)}" inputmode="numeric"${g.shots.length?' disabled':''}>${g.shots.length?'<div class="ayuda">No se puede cambiar cuando ya hay tiros.</div>':''}<div class="err" id="eErr"></div><div class="row"><button class="p" data-a="guardarDatos">Guardar cambios</button></div><div class="ayuda">Si reduces las dianas, los tiros de las que sobran se quitan, pero puedes deshacerlo durante 10 segundos.</div>`}
+function formEdit(g){return `<label>Nombre de la tirada</label><input id="eTir" value="${esc(g.tirada)}"><label>Número de dianas</label><input id="eN" type="number" min="1" max="30" value="${g.n}" inputmode="numeric"><label>Primera diana</label><input id="eIni" type="number" min="1" max="30" value="${g.inicio||1}" inputmode="numeric">${esEntreno(g)?`<label>Número de tiradas (vacío = sin número)</label><input id="eV" type="number" min="1" max="999" value="${g.vueltas||''}" inputmode="numeric">`:''}<label>Número de tiros en cada diana</label>${esEntreno(g)?`<input id="eT" type="number" min="1" max="10" value="${tpd(g)}" inputmode="numeric"${g.shots.length?' disabled':''}>`:`<select id="eT"${g.shots.length?' disabled':''} style="width:100%;font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)"><option value="1"${tpd(g)===1?' selected':''}>1</option><option value="3"${tpd(g)===3?' selected':''}>3</option></select>`}${g.shots.length?'<div class="ayuda">No se puede cambiar cuando ya hay tiros.</div>':''}<div class="err" id="eErr"></div><div class="row"><button class="p" data-a="guardarDatos">Guardar cambios</button></div><div class="ayuda">Si cambias las dianas con tiros ya apuntados, los tiros se reparten de nuevo entre las dianas. Puedes deshacerlo durante 10 segundos.</div>`}
 
 function renderDet(){
   const g=P(ver);
@@ -371,7 +371,7 @@ const ACC={
     const vueltas=ent?((parseInt($('#nV').value,10)||0)>=1?parseInt($('#nV').value,10):null):null;
     const nombreDef=(ent?'Entrenamiento del ':'Tirada del ')+fmt(Date.now());
     const g={id:uid(),modo:ent?'entreno':'torneo',tirada:$('#tirada').value.trim()||nombreDef,fecha:Date.now(),n,names:nombres,inicio:ini,tiros:nTiros,shots:[],fin:false};
-    if(ent)g.vueltas=vueltas;
+    if(ent)g.vueltas=vueltas;else g.porTirador=30;
     G.partidas.push(g);G.act=g.id;marc=true;guardar();ir('partida');
   },
   continuar:()=>ir('partida'),
@@ -458,7 +458,6 @@ const ACC={
     const old={tirada:g.tirada,n:g.n,inicio:g.inicio,tiros:g.tiros,vueltas:g.vueltas,shots:g.shots.slice(),fin:g.fin,cerrada:g.cerrada};
     g.tirada=tir;g.n=n;g.inicio=ini;if(!g.shots.length)g.tiros=Math.min(10,Math.max(1,tt));
     if(esEntreno(g))g.vueltas=parseInt($('#eV').value,10)||null;
-    if(!esEntreno(g))g.shots=g.shots.filter(s=>s.d<n);
     g.fin=(g.shots.length>0&&g.shots.length>=total(g))||!!g.cerrada;
     editPartida=false;guardar();
     const q=old.shots.length-g.shots.length;
