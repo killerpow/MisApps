@@ -1,0 +1,1385 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Guía TV España · TDT y Movistar+</title>
+  <style>
+    :root {
+      --bg: #eef2f7;
+      --surface: #ffffff;
+      --text: #141a26;
+      --muted: #5a6678;
+      --accent: #0f4fc7;
+      --accent-dark: #0a368d;
+      --accent-soft: #e6effe;
+      --border: #dfe5ee;
+      --ok: #15803d;
+    }
+
+    body.dark {
+      --bg: #0c111b;
+      --surface: #151d2c;
+      --text: #eef2f7;
+      --muted: #98a4b7;
+      --accent: #2f6fec;
+      --accent-dark: #1d4fb8;
+      --accent-soft: #1b2b49;
+      --border: #253147;
+      --ok: #4ade80;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 40px;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+      color: #fff;
+      padding: 13px 16px 10px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.16);
+    }
+
+    .top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .icon-btn {
+      border: 0;
+      background: rgba(255, 255, 255, 0.18);
+      color: #fff;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-top: 10px;
+      max-width: 780px;
+      margin: 0 auto;
+      scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+
+    .tab {
+      border: 0;
+      white-space: nowrap;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .tab.active {
+      background: #fff;
+      color: var(--accent-dark);
+      font-weight: 700;
+    }
+
+    .wrap {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 0 14px;
+    }
+
+    .controls-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .controls-row input,
+    .controls-row select {
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.88rem;
+    }
+
+    .config-panel {
+      display: none;
+      background: var(--surface);
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      gap: 10px;
+    }
+    .config-panel.open { display: grid; }
+
+    .config-block {
+      display: grid;
+      gap: 6px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+    .config-block:first-child {
+      padding-top: 0;
+      border-top: 0;
+    }
+
+    .config-panel label {
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .config-panel input,
+    .config-panel select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.85rem;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .config-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      border: 0;
+      background: var(--accent);
+      color: #fff;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.83rem;
+      cursor: pointer;
+    }
+
+    .btn-ghost {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.83rem;
+      cursor: pointer;
+    }
+
+    .status {
+      font-size: 0.79rem;
+      color: var(--muted);
+      margin: 10px 2px 0;
+    }
+
+    .avisos-lista {
+      display: grid;
+      gap: 6px;
+    }
+
+    .aviso-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 9px;
+      border-radius: 8px;
+      background: var(--bg);
+      font-size: 0.8rem;
+    }
+
+    main {
+      display: grid;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .channel-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+    }
+
+    .channel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .channel-title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .channel-logo {
+      width: 50px;
+      height: 50px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      overflow: hidden;
+      font-weight: 800;
+      font-size: 0.75rem;
+      color: #fff;
+      text-align: center;
+      padding: 2px;
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+
+    .channel-logo svg,
+    .channel-logo img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      border-radius: 9px;
+    }
+
+    .channel-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .channel-name {
+      font-weight: 700;
+      font-size: 0.97rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .group-tag {
+      font-size: 0.71rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .order-controls {
+      display: flex;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .mini-btn {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .prog {
+      border-top: 1px solid var(--border);
+      padding: 9px 0 4px;
+      cursor: pointer;
+    }
+
+    .prog-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .prog-time {
+      font-size: 0.79rem;
+      color: var(--accent);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .prog-title {
+      flex: 1;
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+
+    .badge {
+      font-size: 0.7rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .progress {
+      height: 4px;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+
+    .progress > span {
+      display: block;
+      height: 100%;
+      background: var(--accent);
+    }
+
+    .synopsis {
+      display: none;
+      margin-top: 8px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: var(--bg);
+      font-size: 0.85rem;
+      line-height: 1.48;
+      color: var(--text);
+    }
+
+    .prog.expanded .synopsis {
+      display: block;
+    }
+
+    .ficha-meta {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+
+    .alarm-controls {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-top: 8px;
+    }
+
+    .alarm-select {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 0.78rem;
+    }
+
+    .alarm-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 0.79rem;
+      cursor: pointer;
+    }
+
+    .alarm-btn.saved {
+      border-color: var(--ok);
+      color: var(--ok);
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="top-row">
+      <h1>Guía TV España · TDT y Movistar+</h1>
+      <div class="header-actions">
+        <button class="icon-btn" id="refreshNow" type="button">Actualizar</button>
+        <button class="icon-btn" id="toggleTheme" type="button">Tema</button>
+        <button class="icon-btn" id="toggleConfig" type="button">Fuentes y avisos</button>
+      </div>
+    </div>
+    <nav class="tabs" id="tabs"></nav>
+  </header>
+
+  <div class="wrap">
+    <div class="controls-row">
+      <input id="searchInput" type="search" placeholder="Buscar canal, película, actor o director..." />
+      <select id="packageFilter" aria-label="Filtrar paquete">
+        <option value="Todos">Todos</option>
+        <option value="TDT">Solo TDT</option>
+        <option value="Movistar+">Solo Movistar+</option>
+      </select>
+    </div>
+
+    <section class="config-panel" id="configPanel">
+      <div class="config-block">
+        <label for="presetUrl">1. Fuentes XMLTV de España (TDT y canales de pago Movistar+)</label>
+        <select id="presetUrl"></select>
+        <input id="xmlUrl" type="url" placeholder="URL XMLTV (.xml o .xml.gz)" />
+        <input id="xmlFile" type="file" accept=".xml,.gz" />
+      </div>
+
+      <div class="config-block">
+        <label for="logoFiles">2. Logos locales (PNG/SVG/WebP nombrados como el ID del canal, p. ej. la1.png, clan.svg, m-plus.png; o toca el icono de cualquier canal)</label>
+        <input id="logoFiles" type="file" accept="image/*" multiple />
+      </div>
+
+      <div class="config-block">
+        <label>3. Avisos y notificaciones programadas en el móvil (2 h y 1 h antes por defecto)</label>
+        <div id="avisosLista" class="avisos-lista"></div>
+      </div>
+
+      <div class="config-actions">
+        <button class="btn-primary" id="loadUrl" type="button">Cargar y guardar sin conexión</button>
+        <button class="btn-ghost" id="clearCache" type="button">Borrar caché</button>
+        <button class="btn-ghost" id="clearLogos" type="button">Restablecer logos</button>
+        <button class="btn-ghost" id="useDemo" type="button">Parrilla de ejemplo</button>
+      </div>
+    </section>
+
+    <input id="singleLogoPicker" type="file" accept="image/*" hidden />
+    <p class="status" id="status"></p>
+    <main id="lista"></main>
+  </div>
+
+  <script>
+    const FUENTES_ES = [
+      {
+        nombre: "España completa: TDT + Movistar+ (epgshare01 .xml.gz)",
+        url: "https://epgshare01.online/epgshare01/epg_ripper_ES1.xml.gz"
+      },
+      {
+        nombre: "España completa: TDT + pago (open-epg .xml.gz)",
+        url: "https://www.open-epg.com/files/spain.xml.gz"
+      },
+      {
+        nombre: "TDT España en abierto (TDTChannels .xml)",
+        url: "https://www.tdtchannels.com/epg/TV.xml"
+      },
+      {
+        nombre: "TDT España en abierto (TDTChannels .xml.gz)",
+        url: "https://www.tdtchannels.com/epg/TV.xml.gz"
+      },
+      {
+        nombre: "Movistar+ 7 días (EpgGratis .xml.gz)",
+        url: "https://github.com/MPAndrew/EpgGratis/raw/master/guide.xml.gz"
+      },
+      {
+        nombre: "Movistar+ sin comprimir (EPG_dobleM .xml)",
+        url: "https://raw.githubusercontent.com/davidmuma/EPG_dobleM/master/guiatv.xml"
+      },
+      {
+        nombre: "Guía España (iptv-org .xml)",
+        url: "https://iptv-org.github.io/epg/guides/es.xml"
+      }
+    ];
+
+    const CATEGORIAS = ["Todos", "Cine", "Series", "Infantil", "Deportes", "Documentales", "Noticias", "Entretenimiento"];
+    const STORAGE_ORDEN = "guia_tv_orden_v9";
+    const STORAGE_AVISOS = "guia_tv_avisos_v9";
+    const STORAGE_TEMA = "guia_tv_tema_v9";
+    const STORAGE_LOGOS = "guia_tv_logos_v9";
+    const STORAGE_URL = "guia_tv_url_v9";
+    const STORAGE_ULTIMA_ACTUALIZACION = "guia_tv_ultima_act_v9";
+    const INTERVALO_AUTO_MS = 6 * 60 * 60 * 1000;
+
+    const CACHE_FILE = "guia_tv_cache.json";
+    const IDB_NAME = "guia_tv_offline_db";
+    const IDB_STORE = "cache";
+    const IDB_KEY = "ultima_guia";
+    const CANAL_NOTIF_ANDROID = "guia_tv_recordatorios";
+
+    function hoyIsoConHora(hh, mm, sumarDias = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + sumarDias);
+      d.setHours(hh, mm, 0, 0);
+      return d.getTime();
+    }
+
+    const PARRILLA_BASE = [
+      {
+        id: "la1", nombre: "La 1", sigla: "La 1", color: "#0055a5", grupo: "TDT",
+        programas: [
+          {
+            inicio: "21:00", fin: "22:05", startTs: hoyIsoConHora(21, 0), titulo: "Telediario 2", categoria: "Noticias", progreso: 65,
+            ficha: "Informativo · 2026 · España · TP",
+            sinopsis: "Segunda edición de los servicios informativos con las noticias del día en España y el extranjero, conexiones en directo con corresponsales, bloque de economía, previsión del tiempo y resumen deportivo."
+          },
+          {
+            inicio: "22:05", fin: "00:05", startTs: hoyIsoConHora(22, 5), titulo: "El golpe (The Sting)", categoria: "Cine", progreso: 0,
+            ficha: "1973 · EE. UU. · Dir: George Roy Hill · Paul Newman, Robert Redford · +7",
+            sinopsis: "Chicago, años treinta. Tras el asesinato de su socio a manos de un poderoso jefe mafioso de Nueva York, un joven timador se alía con un estafador veterano para montar un falso salón de apuestas y vengarse sin recurrir a la violencia."
+          }
+        ]
+      },
+      {
+        id: "clan", nombre: "Clan TV", sigla: "CLAN", color: "#ff5a00", grupo: "TDT",
+        programas: [
+          {
+            inicio: "21:00", fin: "22:30", startTs: hoyIsoConHora(21, 0), titulo: "Klaus", categoria: "Cine", progreso: 18,
+            ficha: "2019 · España · Dir: Sergio Pablos · Animación · TP",
+            sinopsis: "Jesper, el peor alumno de la academia postal, es enviado a una isla helada al norte donde los vecinos llevan generaciones enfrentados. Allí conoce a un carpintero solitario que fabrica juguetes en secreto."
+          }
+        ]
+      },
+      {
+        id: "m-plus", nombre: "Movistar Plus+ (Dial 7)", sigla: "M+", color: "#00a9e0", grupo: "Movistar+",
+        programas: [
+          {
+            inicio: "22:00", fin: "23:55", startTs: hoyIsoConHora(22, 0), titulo: "As bestas", categoria: "Cine", progreso: 16,
+            ficha: "2022 · España / Francia · Dir: Rodrigo Sorogoyen · Denis Ménochet, Marina Foïs · +16",
+            sinopsis: "Una pareja francesa se instala en una aldea del interior de Galicia para cultivar hortalizas ecológicas y restaurar casas abandonadas. Su negativa a vender tierras para un parque eólico desata una tensión creciente con dos hermanos vecinos."
+          }
+        ]
+      }
+    ];
+
+    let canales = [...PARRILLA_BASE];
+    let categoriaActiva = "Todos";
+    let paqueteActivo = "Todos";
+    let textoBusqueda = "";
+    let canalParaLogo = null;
+    let ordenGuardado = JSON.parse(localStorage.getItem(STORAGE_ORDEN) || "[]");
+    let avisosGuardados = JSON.parse(localStorage.getItem(STORAGE_AVISOS) || "[]");
+    if (avisosGuardados.length && typeof avisosGuardados[0] === "string") {
+      avisosGuardados = [];
+    }
+    let logosPersonalizados = JSON.parse(localStorage.getItem(STORAGE_LOGOS) || "{}");
+    const temporizadoresWeb = new Map();
+
+    if (localStorage.getItem(STORAGE_TEMA) === "dark") {
+      document.body.classList.add("dark");
+    }
+
+    const tabsEl = document.getElementById("tabs");
+    const listaEl = document.getElementById("lista");
+    const statusEl = document.getElementById("status");
+    const configPanel = document.getElementById("configPanel");
+    const presetSelect = document.getElementById("presetUrl");
+    const xmlUrlInput = document.getElementById("xmlUrl");
+    const xmlFileInput = document.getElementById("xmlFile");
+    const logoFilesInput = document.getElementById("logoFiles");
+    const singleLogoPicker = document.getElementById("singleLogoPicker");
+    const searchInput = document.getElementById("searchInput");
+    const packageFilter = document.getElementById("packageFilter");
+    const avisosListaEl = document.getElementById("avisosLista");
+
+    presetSelect.innerHTML = FUENTES_ES.map(
+      (f) => `<option value="${f.url}">${f.nombre}</option>`
+    ).join("");
+
+    const urlInicial = localStorage.getItem(STORAGE_URL) || FUENTES_ES[0].url;
+    xmlUrlInput.value = urlInicial;
+    presetSelect.value = FUENTES_ES.some((f) => f.url === urlInicial) ? urlInicial : FUENTES_ES[0].url;
+
+    presetSelect.addEventListener("change", () => {
+      xmlUrlInput.value = presetSelect.value;
+    });
+
+    function abrirIdb() {
+      return new Promise((resolve, reject) => {
+        if (!("indexedDB" in window)) {
+          reject(new Error("IndexedDB no disponible"));
+          return;
+        }
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error || new Error("Error abriendo IndexedDB"));
+      });
+    }
+
+    async function guardarCacheOffline(datosCanales, fechaMs) {
+      const payload = JSON.stringify({ fecha: fechaMs, canales: datosCanales });
+      const fs = window.Capacitor?.Plugins?.Filesystem;
+      if (fs) {
+        try {
+          await fs.writeFile({
+            path: CACHE_FILE,
+            data: payload,
+            directory: "DATA",
+            encoding: "utf8"
+          });
+          localStorage.setItem(STORAGE_ULTIMA_ACTUALIZACION, String(fechaMs));
+          return "disco del móvil (Capacitor Filesystem)";
+        } catch (_) {}
+      }
+
+      const db = await abrirIdb();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE, "readwrite");
+        tx.objectStore(IDB_STORE).put(payload, IDB_KEY);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error || new Error("Error guardando caché"));
+      });
+      localStorage.setItem(STORAGE_ULTIMA_ACTUALIZACION, String(fechaMs));
+      return "caché interna (IndexedDB)";
+    }
+
+    async function leerCacheOffline() {
+      const fs = window.Capacitor?.Plugins?.Filesystem;
+      if (fs) {
+        try {
+          const res = await fs.readFile({
+            path: CACHE_FILE,
+            directory: "DATA",
+            encoding: "utf8"
+          });
+          if (res?.data) {
+            return { ...JSON.parse(res.data), origen: "disco del móvil" };
+          }
+        } catch (_) {}
+      }
+
+      try {
+        const db = await abrirIdb();
+        const raw = await new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, "readonly");
+          const req = tx.objectStore(IDB_STORE).get(IDB_KEY);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => reject(req.error);
+        });
+        if (raw) {
+          return { ...JSON.parse(raw), origen: "caché interna" };
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    async function borrarCacheOffline() {
+      const fs = window.Capacitor?.Plugins?.Filesystem;
+      if (fs) {
+        try {
+          await fs.deleteFile({ path: CACHE_FILE, directory: "DATA" });
+        } catch (_) {}
+      }
+      try {
+        const db = await abrirIdb();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, "readwrite");
+          tx.objectStore(IDB_STORE).delete(IDB_KEY);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch (_) {}
+      localStorage.removeItem(STORAGE_ULTIMA_ACTUALIZACION);
+    }
+
+    function formatearFechaCorta(ms) {
+      return new Date(ms).toLocaleString("es-ES", {
+        day: "2-digit",
+        month: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    }
+
+    function normalizarClave(txt) {
+      return String(txt || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[̀-ͯ]/g, "")
+        .replace(/[^a-z0-9]/g, "");
+    }
+
+    function colorDesdeTexto(texto) {
+      const paleta = ["#0055a5", "#ff5a00", "#00897b", "#6a1b9a", "#c2185b", "#1e3a8a", "#2e7d32", "#b71c1c"];
+      let suma = 0;
+      for (let i = 0; i < texto.length; i++) suma += texto.charCodeAt(i);
+      return paleta[suma % paleta.length];
+    }
+
+    function siglaDesdeNombre(nombre) {
+      const limpio = nombre.replace(/\(.*?\)/g, "").trim();
+      const partes = limpio.split(/\s+/);
+      if (partes.length === 1) return limpio.slice(0, 4).toUpperCase();
+      return (partes[0].slice(0, 2) + partes[1].slice(0, 2)).toUpperCase();
+    }
+
+    function detectarGrupo(nombre) {
+      const n = nombre.toLowerCase();
+      if (n.includes("movistar") || n.includes("m+") || n.includes("laliga") || n.includes("vamos") || n.includes("campeones")) {
+        return "Movistar+";
+      }
+      return "TDT";
+    }
+
+    function renderTabs() {
+      tabsEl.innerHTML = CATEGORIAS.map((cat) => `
+        <button class="tab ${cat === categoriaActiva ? "active" : ""}" data-cat="${cat}" type="button">
+          ${cat}
+        </button>
+      `).join("");
+
+      tabsEl.querySelectorAll(".tab").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          categoriaActiva = btn.dataset.cat;
+          renderTabs();
+          renderCanales();
+        });
+      });
+    }
+
+    function obtenerCanalesOrdenados() {
+      return [...canales].sort((a, b) => {
+        const iA = ordenGuardado.indexOf(a.id);
+        const iB = ordenGuardado.indexOf(b.id);
+        return (iA === -1 ? 9999 : iA) - (iB === -1 ? 9999 : iB);
+      });
+    }
+
+    function moverCanal(id, direccion) {
+      const ids = obtenerCanalesOrdenados().map((c) => c.id);
+      const pos = ids.indexOf(id);
+      const destino = pos + direccion;
+      if (pos < 0 || destino < 0 || destino >= ids.length) return;
+      [ids[pos], ids[destino]] = [ids[destino], ids[pos]];
+      ordenGuardado = ids;
+      localStorage.setItem(STORAGE_ORDEN, JSON.stringify(ordenGuardado));
+      renderCanales();
+    }
+
+    function parseFechaXml(valor) {
+      if (!valor || valor.length < 12) return { dia: "", hora: "", timestamp: null };
+      const yyyy = Number(valor.slice(0, 4));
+      const mm = Number(valor.slice(4, 6)) - 1;
+      const dd = Number(valor.slice(6, 8));
+      const hh = Number(valor.slice(8, 10));
+      const min = Number(valor.slice(10, 12));
+      const seg = valor.length >= 14 ? Number(valor.slice(12, 14)) : 0;
+      const tzMatch = valor.match(/([+-]\d{2})(\d{2})/);
+      let timestamp = new Date(yyyy, mm, dd, hh, min, seg).getTime();
+      if (tzMatch) {
+        const iso = `${String(yyyy).padStart(4, "0")}-${String(mm + 1).padStart(2, "0")}-${String(dd).padStart(2, "0")}T${String(hh).padStart(2, "0")}:${String(min).padStart(2, "0")}:${String(seg).padStart(2, "0")}${tzMatch[1]}:${tzMatch[2]}`;
+        const parsed = Date.parse(iso);
+        if (!Number.isNaN(parsed)) timestamp = parsed;
+      }
+      return {
+        dia: `${valor.slice(6, 8)}/${valor.slice(4, 6)}`,
+        hora: `${valor.slice(8, 10)}:${valor.slice(10, 12)}`,
+        timestamp
+      };
+    }
+
+    async function descomprimirSiGzip(stream, esGzip) {
+      if (esGzip && "DecompressionStream" in window && stream) {
+        const out = stream.pipeThrough(new DecompressionStream("gzip"));
+        return await new Response(out).text();
+      }
+      return await new Response(stream).text();
+    }
+
+    function construirFichaXml(prog) {
+      const partes = [];
+      const fecha = prog.querySelector("date")?.textContent?.trim();
+      if (fecha) partes.push(fecha);
+      const pais = prog.querySelector("country")?.textContent?.trim();
+      if (pais) partes.push(pais);
+      const director = prog.querySelector("credits > director")?.textContent?.trim();
+      if (director) partes.push(`Dir: ${director}`);
+      const actores = [...prog.querySelectorAll("credits > actor")]
+        .slice(0, 3)
+        .map((a) => a.textContent?.trim())
+        .filter(Boolean);
+      if (actores.length) partes.push(actores.join(", "));
+      const edad = prog.querySelector("rating > value")?.textContent?.trim();
+      if (edad) partes.push(edad);
+      return partes.join(" · ");
+    }
+
+    function parseXmltv(textoXml) {
+      const doc = new DOMParser().parseFromString(textoXml, "application/xml");
+      if (doc.querySelector("parsererror")) {
+        throw new Error("El archivo no es un XML válido.");
+      }
+
+      const mapaCanales = new Map();
+      doc.querySelectorAll("channel").forEach((ch) => {
+        const id = ch.getAttribute("id");
+        const nombre = ch.querySelector("display-name")?.textContent?.trim() || id;
+        const logoUrl = ch.querySelector("icon")?.getAttribute("src") || "";
+        if (id) {
+          mapaCanales.set(id, {
+            id,
+            nombre,
+            logoUrl,
+            sigla: siglaDesdeNombre(nombre),
+            color: colorDesdeTexto(nombre),
+            grupo: detectarGrupo(nombre),
+            programas: []
+          });
+        }
+      });
+
+      doc.querySelectorAll("programme").forEach((prog) => {
+        const idCanal = prog.getAttribute("channel");
+        if (!idCanal) return;
+        if (!mapaCanales.has(idCanal)) {
+          mapaCanales.set(idCanal, {
+            id: idCanal,
+            nombre: idCanal,
+            logoUrl: "",
+            sigla: siglaDesdeNombre(idCanal),
+            color: colorDesdeTexto(idCanal),
+            grupo: detectarGrupo(idCanal),
+            programas: []
+          });
+        }
+        const entry = mapaCanales.get(idCanal);
+        const startInfo = parseFechaXml(prog.getAttribute("start") || "");
+        const stopInfo = parseFechaXml(prog.getAttribute("stop") || "");
+
+        entry.programas.push({
+          inicio: startInfo.dia ? `${startInfo.dia} ${startInfo.hora}` : startInfo.hora,
+          fin: stopInfo.hora,
+          startTs: startInfo.timestamp,
+          titulo: prog.querySelector("title")?.textContent?.trim() || "Sin título",
+          categoria: prog.querySelector("category")?.textContent?.trim() || "Entretenimiento",
+          ficha: construirFichaXml(prog),
+          progreso: 0,
+          sinopsis: prog.querySelector("desc")?.textContent?.trim() || "Sin sinopsis disponible en este archivo XMLTV."
+        });
+      });
+
+      return [...mapaCanales.values()].filter((c) => c.programas.length > 0);
+    }
+
+    async function cargarDesdeUrl(url, cachePrevia = null) {
+      statusEl.textContent = "Descargando guía XMLTV completa y guardando copia sin conexión...";
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const texto = await descomprimirSiGzip(res.body, url.toLowerCase().endsWith(".gz"));
+        const cargados = parseXmltv(texto);
+        if (!cargados.length) throw new Error("No se encontraron programas.");
+        canales = cargados;
+        localStorage.setItem(STORAGE_URL, url);
+        const ahora = Date.now();
+        let destino = "memoria";
+        try {
+          destino = await guardarCacheOffline(canales, ahora);
+        } catch (_) {}
+        const totalProg = canales.reduce((acc, c) => acc + c.programas.length, 0);
+        statusEl.textContent = `Actualizada (${formatearFechaCorta(ahora)}) y guardada en ${destino}: ${canales.length} canales y ${totalProg} programas.`;
+        renderCanales();
+      } catch (err) {
+        if (cachePrevia?.canales?.length) {
+          canales = cachePrevia.canales;
+          const totalProg = canales.reduce((acc, c) => acc + c.programas.length, 0);
+          statusEl.textContent = `Sin conexión: mostrando copia guardada en ${cachePrevia.origen} (${formatearFechaCorta(cachePrevia.fecha)}) · ${canales.length} canales y ${totalProg} programas.`;
+        } else {
+          statusEl.textContent = `No se pudo descargar (${err.message}). Si no hay conexión aún, carga un .xml / .xml.gz local una vez y quedará guardado en el móvil.`;
+        }
+        renderCanales();
+      }
+    }
+
+    function generarIdNotif(clave) {
+      let hash = 0;
+      for (let i = 0; i < clave.length; i++) {
+        hash = ((hash << 5) - hash + clave.charCodeAt(i)) | 0;
+      }
+      return (Math.abs(hash) % 2000000000) + 1;
+    }
+
+    function obtenerTimestampInicio(prog) {
+      let baseTs = Number(prog.startTs || 0);
+      if (!baseTs) {
+        const matchHora = String(prog.inicio || "").match(/(\d{2}):(\d{2})/);
+        if (matchHora) {
+          const d = new Date();
+          d.setHours(Number(matchHora[1]), Number(matchHora[2]), 0, 0);
+          if (d.getTime() <= Date.now()) d.setDate(d.getDate() + 1);
+          baseTs = d.getTime();
+        }
+      }
+      return baseTs || (Date.now() + 15000);
+    }
+
+    function calcularTimestampAviso(prog, minutosAntes) {
+      const baseTs = obtenerTimestampInicio(prog);
+      const avisoTs = baseTs - minutosAntes * 60 * 1000;
+      return avisoTs > Date.now() + 5000 ? avisoTs : Date.now() + 5000;
+    }
+
+    function obtenerListaMinutos(modo) {
+      if (modo === "120,60") return [120, 60];
+      return [Number(modo)];
+    }
+
+    function formatearAntelacion(min) {
+      if (min === 120) return "2 horas";
+      if (min === 60) return "1 hora";
+      if (min === 0) return "hora exacta";
+      return `${min} min`;
+    }
+
+    async function asegurarCanalNotificaciones() {
+      const ln = window.Capacitor?.Plugins?.LocalNotifications;
+      if (!ln) return null;
+      await ln.requestPermissions();
+      try {
+        await ln.createChannel({
+          id: CANAL_NOTIF_ANDROID,
+          name: "Recordatorios de TV",
+          description: "Avisos antes de que empiece una película o programa",
+          importance: 4,
+          visibility: 1
+        });
+      } catch (_) {}
+      return ln;
+    }
+
+    function programarTemporizadorNavegador(aviso) {
+      const espera = aviso.fireAt - Date.now();
+      if (espera <= 0 || espera > 2147483647) return;
+      if (temporizadoresWeb.has(aviso.clave)) {
+        clearTimeout(temporizadoresWeb.get(aviso.clave));
+      }
+      const timer = setTimeout(() => {
+        if ("Notification" in window && Notification.permission === "granted") {
+          new Notification(`${aviso.canal} · ${aviso.inicio}`, {
+            body: aviso.minutosAntes > 0
+              ? `"${aviso.titulo}" empieza en ${formatearAntelacion(aviso.minutosAntes)}.`
+              : `Empieza ahora "${aviso.titulo}".`
+          });
+        }
+      }, espera);
+      temporizadoresWeb.set(aviso.clave, timer);
+    }
+
+    function renderAvisosPanel() {
+      if (!avisosGuardados.length) {
+        avisosListaEl.innerHTML = `<span class="group-tag">No tienes ningún aviso programado todavía.</span>`;
+        return;
+      }
+      avisosListaEl.innerHTML = avisosGuardados
+        .sort((a, b) => a.fireAt - b.fireAt)
+        .map((a) => `
+          <div class="aviso-item">
+            <span><strong>${escapeHtml(a.titulo)}</strong> · ${escapeHtml(a.canal)} (${escapeHtml(formatearAntelacion(a.minutosAntes))} antes · ${escapeHtml(formatearFechaCorta(a.fireAt))})</span>
+            <button class="mini-btn" data-del-aviso="${escapeHtml(a.clave)}" type="button">Quitar</button>
+          </div>
+        `).join("");
+
+      avisosListaEl.querySelectorAll("[data-del-aviso]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          await quitarAvisoPorClave(btn.dataset.delAviso);
+          renderCanales();
+        });
+      });
+    }
+
+    async function quitarAvisosDePrograma(progKey) {
+      const aQuitar = avisosGuardados.filter((x) => (x.progKey || x.clave) === progKey || x.clave === progKey);
+      if (!aQuitar.length) return;
+      avisosGuardados = avisosGuardados.filter((x) => !aQuitar.includes(x));
+      localStorage.setItem(STORAGE_AVISOS, JSON.stringify(avisosGuardados));
+      const ln = window.Capacitor?.Plugins?.LocalNotifications;
+      for (const item of aQuitar) {
+        if (temporizadoresWeb.has(item.clave)) {
+          clearTimeout(temporizadoresWeb.get(item.clave));
+          temporizadoresWeb.delete(item.clave);
+        }
+        if (ln) {
+          try {
+            await ln.cancel({ notifications: [{ id: item.notifId }] });
+          } catch (_) {}
+        }
+      }
+      statusEl.textContent = `Avisos cancelados para "${aQuitar[0].titulo}".`;
+      renderAvisosPanel();
+    }
+
+    async function quitarAvisoPorClave(clave) {
+      const existente = avisosGuardados.find((x) => x.clave === clave);
+      avisosGuardados = avisosGuardados.filter((x) => x.clave !== clave);
+      localStorage.setItem(STORAGE_AVISOS, JSON.stringify(avisosGuardados));
+      if (temporizadoresWeb.has(clave)) {
+        clearTimeout(temporizadoresWeb.get(clave));
+        temporizadoresWeb.delete(clave);
+      }
+      if (existente) {
+        const ln = window.Capacitor?.Plugins?.LocalNotifications;
+        if (ln) {
+          try {
+            await ln.cancel({ notifications: [{ id: existente.notifId }] });
+          } catch (_) {}
+        }
+        statusEl.textContent = `Aviso cancelado: "${existente.titulo}" (${formatearAntelacion(existente.minutosAntes)} antes).`;
+      }
+      renderAvisosPanel();
+    }
+
+    async function alternarAviso(canal, prog, modoAntelacion) {
+      const progKey = `${canal.id}|${prog.inicio}|${prog.titulo}`;
+      if (avisosGuardados.some((x) => (x.progKey || x.clave) === progKey)) {
+        await quitarAvisosDePrograma(progKey);
+        renderCanales();
+        return;
+      }
+
+      const listaMinutos = obtenerListaMinutos(modoAntelacion);
+      const ln = await asegurarCanalNotificaciones();
+      if (!ln && "Notification" in window && Notification.permission === "default") {
+        await Notification.requestPermission();
+      }
+
+      const notificacionesAndroid = [];
+      const resumenHoras = [];
+
+      for (const minutosAntes of listaMinutos) {
+        const clave = `${progKey}|${minutosAntes}`;
+        const fireAt = calcularTimestampAviso(prog, minutosAntes);
+        const notifId = generarIdNotif(clave);
+        const etiqueta = formatearAntelacion(minutosAntes);
+        const aviso = {
+          clave,
+          progKey,
+          notifId,
+          canal: canal.nombre,
+          titulo: prog.titulo,
+          inicio: prog.inicio,
+          minutosAntes,
+          fireAt
+        };
+
+        if (ln) {
+          notificacionesAndroid.push({
+            id: notifId,
+            channelId: CANAL_NOTIF_ANDROID,
+            title: `${canal.nombre} · Empieza ${prog.inicio}`,
+            body: minutosAntes > 0
+              ? `"${prog.titulo}" empieza en ${etiqueta}.`
+              : `Empieza ahora "${prog.titulo}".`,
+            schedule: { at: new Date(fireAt), allowWhileIdle: true }
+          });
+        } else if ("Notification" in window) {
+          programarTemporizadorNavegador(aviso);
+        }
+
+        avisosGuardados.push(aviso);
+        resumenHoras.push(`${etiqueta} antes (${formatearFechaCorta(fireAt)})`);
+      }
+
+      if (ln && notificacionesAndroid.length) {
+        await ln.schedule({ notifications: notificacionesAndroid });
+      }
+
+      localStorage.setItem(STORAGE_AVISOS, JSON.stringify(avisosGuardados));
+      statusEl.textContent = `Avisos programados para "${prog.titulo}" (${canal.nombre}): ${resumenHoras.join(" y ")}.`;
+      renderAvisosPanel();
+      renderCanales();
+    }
+
+    function coincideFiltros(canal, prog) {
+      if (paqueteActivo !== "Todos" && canal.grupo !== paqueteActivo) return false;
+      const catOk =
+        categoriaActiva === "Todos" ||
+        prog.categoria.toLowerCase().includes(categoriaActiva.toLowerCase());
+      if (!catOk) return false;
+      if (!textoBusqueda) return true;
+      const q = textoBusqueda.toLowerCase();
+      return (
+        canal.nombre.toLowerCase().includes(q) ||
+        prog.titulo.toLowerCase().includes(q) ||
+        (prog.ficha || "").toLowerCase().includes(q) ||
+        prog.sinopsis.toLowerCase().includes(q)
+      );
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function obtenerLogoCanal(canal) {
+      return (
+        logosPersonalizados[canal.id] ||
+        logosPersonalizados[normalizarClave(canal.id)] ||
+        logosPersonalizados[normalizarClave(canal.nombre)] ||
+        canal.logoUrl ||
+        ""
+      );
+    }
+
+    function renderLogo(canal) {
+      const src = obtenerLogoCanal(canal);
+      if (src) {
+        return `<div class="channel-logo" data-logo-id="${escapeHtml(canal.id)}" title="Toca para asignar o cambiar el logo" style="background:#ffffff"><img src="${escapeHtml(src)}" alt="${escapeHtml(canal.nombre)}" loading="lazy" /></div>`;
+      }
+      const txt = escapeHtml(canal.sigla);
+      const bg = escapeHtml(canal.color);
+      return `<div class="channel-logo" data-logo-id="${escapeHtml(canal.id)}" title="Toca para asignar un logo PNG/SVG" style="background:${bg}"><svg viewBox="0 0 64 64" role="img" aria-label="${escapeHtml(canal.nombre)}"><rect width="64" height="64" rx="12" fill="${bg}"/><circle cx="52" cy="12" r="5" fill="rgba(255,255,255,0.28)"/><text x="32" y="37" text-anchor="middle" fill="#ffffff" font-family="system-ui,sans-serif" font-weight="800" font-size="${canal.sigla.length > 4 ? 12 : 16}">${txt}</text></svg></div>`;
+    }
+
+    function renderCanales() {
+      const ordenados = obtenerCanalesOrdenados();
+      const bloques = [];
+
+      for (const canal of ordenados) {
+        const filtrados = canal.programas.filter((p) => coincideFiltros(canal, p));
+        if (!filtrados.length) continue;
+
+        const items = filtrados.map((p, idx) => {
+          const progKey = `${canal.id}|${p.inicio}|${p.titulo}`;
+          const guardado = avisosGuardados.some((x) => (x.progKey || x.clave) === progKey);
+          const barra = p.progreso > 0
+            ? `<div class="progress"><span style="width:${p.progreso}%"></span></div>`
+            : "";
+          const fichaHtml = p.ficha
+            ? `<div class="ficha-meta">${escapeHtml(p.ficha)}</div>`
+            : "";
+
+          return `
+            <article class="prog" data-canal="${escapeHtml(canal.id)}" data-idx="${idx}">
+              <div class="prog-row">
+                <span class="prog-time">${escapeHtml(p.inicio)}${p.fin ? " – " + escapeHtml(p.fin) : ""}</span>
+                <span class="prog-title">${escapeHtml(p.titulo)}</span>
+                <span class="badge">${escapeHtml(p.categoria)}</span>
+              </div>
+              ${barra}
+              <div class="synopsis">
+                ${fichaHtml}
+                <div>${escapeHtml(p.sinopsis)}</div>
+                <div class="alarm-controls">
+                  <select class="alarm-select" aria-label="Antelación del aviso">
+                    <option value="120,60" selected>2 h y 1 h antes</option>
+                    <option value="120">Solo 2 h antes</option>
+                    <option value="60">Solo 1 h antes</option>
+                    <option value="30">30 min antes</option>
+                    <option value="15">15 min antes</option>
+                    <option value="5">5 min antes</option>
+                    <option value="0">A la hora exacta</option>
+                  </select>
+                  <button class="alarm-btn ${guardado ? "saved" : ""}" type="button">
+                    ${guardado ? "Avisos activados (quitar)" : "Avisarme en el móvil"}
+                  </button>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join("");
+
+        bloques.push(`
+          <section class="channel-card">
+            <div class="channel-head">
+              <div class="channel-title-group">
+                ${renderLogo(canal)}
+                <div class="channel-meta">
+                  <span class="channel-name">${escapeHtml(canal.nombre)}</span>
+                  <span class="group-tag">${escapeHtml(canal.grupo)} · ${filtrados.length} programas</span>
+                </div>
+              </div>
+              <div class="order-controls">
+                <button class="mini-btn" data-move="up" data-id="${escapeHtml(canal.id)}" type="button" aria-label="Subir canal">↑</button>
+                <button class="mini-btn" data-move="down" data-id="${escapeHtml(canal.id)}" type="button" aria-label="Bajar canal">↓</button>
+              </div>
+            </div>
+            ${items}
+          </section>
+        `);
+      }
+
+      listaEl.innerHTML = bloques.join("") || `<p class="status">No hay programas que coincidan con el filtro.</p>`;
+
+      listaEl.querySelectorAll("[data-logo-id]").forEach((el) => {
+        el.addEventListener("click", () => {
+          canalParaLogo = el.dataset.logoId;
+          singleLogoPicker.value = "";
+          singleLogoPicker.click();
+        });
+      });
+
+      listaEl.querySelectorAll("[data-move]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          moverCanal(btn.dataset.id, btn.dataset.move === "up" ? -1 : 1);
+        });
+      });
+
+      listaEl.querySelectorAll(".prog").forEach((el) => {
+        el.addEventListener("click", (ev) => {
+          if (ev.target.classList.contains("alarm-select")) return;
+          if (ev.target.classList.contains("alarm-btn")) {
+            const canal = canales.find((c) => c.id === el.dataset.canal);
+            const filtrados = canal ? canal.programas.filter((p) => coincideFiltros(canal, p)) : [];
+            const prog = filtrados[Number(el.dataset.idx)];
+            const select = el.querySelector(".alarm-select");
+            const modo = select ? select.value : "120,60";
+            if (canal && prog) alternarAviso(canal, prog, modo);
+            return;
+          }
+          el.classList.toggle("expanded");
+        });
+      });
+    }
+
+    function leerComoDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ""));
+        reader.onerror = () => reject(new Error("No se pudo leer la imagen."));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    singleLogoPicker.addEventListener("change", async () => {
+      const file = singleLogoPicker.files?.[0];
+      if (!file || !canalParaLogo) return;
+      try {
+        logosPersonalizados[canalParaLogo] = await leerComoDataUrl(file);
+        localStorage.setItem(STORAGE_LOGOS, JSON.stringify(logosPersonalizados));
+        statusEl.textContent = `Logo actualizado para ${canalParaLogo}.`;
+        renderCanales();
+      } catch (err) {
+        statusEl.textContent = err.message;
+      }
+    });
+
+    logoFilesInput.addEventListener("change", async () => {
+      const files = [...(logoFilesInput.files || [])];
+      if (!files.length) return;
+      for (const file of files) {
+        const base = file.name.replace(/\.[^.]+$/, "");
+        const dataUrl = await leerComoDataUrl(file);
+        logosPersonalizados[base] = dataUrl;
+        logosPersonalizados[normalizarClave(base)] = dataUrl;
+      }
+      localStorage.setItem(STORAGE_LOGOS, JSON.stringify(logosPersonalizados));
+      statusEl.textContent = `Importados ${files.length} archivos de logo en el móvil.`;
+      renderCanales();
+    });
+
+    document.getElementById("clearLogos").addEventListener("click", () => {
+      logosPersonalizados = {};
+      localStorage.removeItem(STORAGE_LOGOS);
+      statusEl.textContent = "Logos personalizados eliminados.";
+      renderCanales();
+    });
+
+    document.getElementById("clearCache").addEventListener("click", async () => {
+      await borrarCacheOffline();
+      statusEl.textContent = "Caché sin conexión borrada del móvil.";
+    });
+
+    document.getElementById("refreshNow").addEventListener("click", async () => {
+      const cachePrevia = await leerCacheOffline();
+      const url = xmlUrlInput.value.trim() || FUENTES_ES[0].url;
+      cargarDesdeUrl(url, cachePrevia);
+    });
+
+    document.getElementById("toggleConfig").addEventListener("click", () => {
+      configPanel.classList.toggle("open");
+    });
+
+    document.getElementById("toggleTheme").addEventListener("click", () => {
+      document.body.classList.toggle("dark");
+      localStorage.setItem(STORAGE_TEMA, document.body.classList.contains("dark") ? "dark" : "light");
+    });
+
+    document.getElementById("loadUrl").addEventListener("click", async () => {
+      const url = xmlUrlInput.value.trim();
+      if (!url) return;
+      const cachePrevia = await leerCacheOffline();
+      cargarDesdeUrl(url, cachePrevia);
+    });
+
+    xmlFileInput.addEventListener("change", async () => {
+      const file = xmlFileInput.files?.[0];
+      if (!file) return;
+      try {
+        const texto = await descomprimirSiGzip(file.stream(), file.name.toLowerCase().endsWith(".gz"));
+        canales = parseXmltv(texto);
+        const ahora = Date.now();
+        let destino = "memoria";
+        try {
+          destino = await guardarCacheOffline(canales, ahora);
+        } catch (_) {}
+        const totalProg = canales.reduce((acc, c) => acc + c.programas.length, 0);
+        statusEl.textContent = `Archivo guardado en ${destino}: ${canales.length} canales y ${totalProg} programas disponibles sin conexión.`;
+        renderCanales();
+      } catch (err) {
+        statusEl.textContent = `Error al leer el archivo (${err.message}).`;
+      }
+    });
+
+    document.getElementById("useDemo").addEventListener("click", () => {
+      canales = [...PARRILLA_BASE];
+      statusEl.textContent = "Mostrando parrilla de ejemplo.";
+      renderCanales();
+    });
+
+    searchInput.addEventListener("input", () => {
+      textoBusqueda = searchInput.value.trim();
+      renderCanales();
+    });
+
+    packageFilter.addEventListener("change", () => {
+      paqueteActivo = packageFilter.value;
+      renderCanales();
+    });
+
+    async function iniciarApp() {
+      renderTabs();
+      avisosGuardados = avisosGuardados.filter((a) => a.fireAt > Date.now() - 60000);
+      localStorage.setItem(STORAGE_AVISOS, JSON.stringify(avisosGuardados));
+      avisosGuardados.forEach(programarTemporizadorNavegador);
+      renderAvisosPanel();
+
+      const cache = await leerCacheOffline();
+      if (cache?.canales?.length) {
+        canales = cache.canales;
+        const totalProg = canales.reduce((acc, c) => acc + c.programas.length, 0);
+        statusEl.textContent = `Copia sin conexión cargada desde ${cache.origen} (${formatearFechaCorta(cache.fecha)}) · ${canales.length} canales y ${totalProg} programas.`;
+        renderCanales();
+        if (Date.now() - cache.fecha >= INTERVALO_AUTO_MS) {
+          cargarDesdeUrl(urlInicial, cache);
+        }
+        return;
+      }
+      cargarDesdeUrl(urlInicial, null);
+    }
+
+    iniciarApp();
+  </script>
+</body>
+</html>
