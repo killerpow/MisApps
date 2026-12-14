@@ -130,7 +130,7 @@ function addArt(n){n=cleanArt(n);if(!n)return null;var f=findArt(n);if(f)return 
 function fixClient(c){if(c.zone==='Adra')c.zone='Poniente';if(c.zone==='Níjar'){c.zone='Níjar y Almería';c.sub=c.sub||'Níjar';}var g=blankG(),cg=c.g||{};SIZES.forEach(function(s){g.camisetas[s]=Math.max(0,+((cg.camisetas||{})[s])||0);});['vinos','agendas'].forEach(function(k){g[k]=Math.max(0,+cg[k]||0);});
  var cgo=cg.gorras;if(typeof cgo==='number'||typeof cgo==='string'){if(+cgo>0)g.gorras.Gorra=+cgo;}else if(cgo&&typeof cgo==='object'){Object.keys(cgo).forEach(function(a){var v=Math.max(0,parseInt(cgo[a],10)||0);if(!v)return;var nm=addArt(a);if(nm)g.gorras[nm]=(g.gorras[nm]||0)+v;});}
  var zone=ZONES.indexOf(c.zone)>=0?c.zone:ZONES[0],subs=SUB[zone];
- return {id:String(c.id||newId()),name:String(c.name||'Sin nombre'),zone:zone,sub:subs?(subs.indexOf(c.sub)>=0?c.sub:subs[0]):'',note:String(c.note||''),g:g};}
+ return {id:String(c.id||newId()),name:String(c.name||'Sin nombre'),zone:zone,sub:subs?(subs.indexOf(c.sub)>=0?c.sub:subs[0]):'',note:String(c.note||''),g:g,ent:(c.ent&&typeof c.ent==='object')?c.ent:{}};}
 function newId(){return 'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
 
 /* ---------- estado ---------- */
@@ -195,6 +195,7 @@ function render(){
  if(V.v==='cat'&&cat(V.cat))h=vCat();
  else if(V.v==='zone'&&cat(V.cat)&&ZONES.indexOf(V.zone)>=0)h=vZone();
  else if(V.v==='clients')h=vClients();
+ else if(V.v==='ent')h=vEnt();
  else{V={v:'home'};h=vHome();}
  $('#root').innerHTML='<div class="wrap">'+h+'</div>';
  if(V.v==='clients')renderClientList();
@@ -209,12 +210,27 @@ function vHome(){
  h+='<div class="grid">';
  CATS.forEach(function(c){var t=tot(c.k),r=recips(c.k);
   h+='<button class="cat" data-act="go-cat" data-cat="'+c.k+'"><div class="ic'+(c.multi?' multi':'')+'" style="background:linear-gradient(150deg,#fff 0%,'+c.bg+' 75%)">'+ICON[c.k]+'</div><div class="name">'+c.n+'</div><div class="big">'+t+'</div><div class="lbl">'+plural(t,c)+' · '+nCli(r)+'</div>'+(c.sized?sizeChips(c.k,optTot(c.k)):'')+'</button>';});
+ var es=entStats();
+ h+='<button class="cat wide" data-act="go-ent"><div class="ic" style="background:#e6f4ea;font-size:22px">📦</div><div style="flex:1;min-width:0"><div class="name" style="margin:0">Entregas</div><div class="lbl">'+es.d+' de '+es.t+' regalos entregados</div></div>'+ICON.chev+'</button>';
  var zc=ZONES.map(function(z){return z+' '+inZone(z).length;}).join(' · ');
  h+='<button class="cat wide" data-act="go-clients"><div class="ic" style="background:#ecebe6">'+ICON.users+'</div><div style="flex:1;min-width:0"><div class="name" style="margin:0">Clientes</div><div class="lbl">'+zc+'</div></div>'+ICON.chev+'</button></div>';
  h+='<div class="actions"><button class="btn ghost" data-act="reset">Nueva campaña (poner a cero)</button></div>';
  h+='<div class="sect">Copia de seguridad</div><div class="actions" style="margin-top:0"><button class="btn" data-act="backup">⬇ Guardar copia en el móvil</button><button class="btn ghost" data-act="restore">⬆ Restaurar copia</button></div><div class="actions" style="margin-top:8px"><button class="btn ghost" data-act="import-ruta">📥 Importar clientes de Ruta Comercial</button></div><div class="meta" style="margin:8px 4px 0">Guarda un archivo con todos tus clientes, zonas y regalos. Si algún día se pierde algo, lo recuperas con «Restaurar copia».</div>';
  return h;
 }
+/* Entregas: cada regalo de cada cliente (línea de talla, artículo o cantidad) se marca como entregado */
+function giftLines(cl){var L=[];CATS.forEach(function(k){if(k.sized){opts(k.k).forEach(function(s){var n=(cl.g[k.k]||{})[s];if(n)L.push({key:k.k+'|'+s,text:(k.item||'')+s+(n>1?' ×'+n:'')});});return;}var n=cl.g[k.k];if(n)L.push({key:k.k+'|',text:n+' '+plural(n,k)});});return L;}
+function entStats(){var t=0,d=0;S.clients.forEach(function(cl){var ent=cl.ent||{};giftLines(cl).forEach(function(l){t++;if(ent[l.key])d++;});});return {t:t,d:d};}
+function toggleEnt(id,key){var cl=byId(id);if(!cl)return;cl.ent=cl.ent||{};if(cl.ent[key])delete cl.ent[key];else cl.ent[key]=true;commit();render();}
+function vEnt(){var st=entStats(),h=topbar('Entregas')+'<div class="meta" style="margin:4px 4px 10px">'+st.d+' de '+st.t+' regalos entregados. Pulsa cada regalo para marcarlo como entregado.</div>';
+ var list=S.clients.filter(function(cl){return giftLines(cl).length;}).sort(byName);
+ if(!list.length)return h+'<div class="hint">Todavía no hay regalos asignados a clientes.</div>';
+ list.forEach(function(cl){var ent=cl.ent||{},L=giftLines(cl),hechos=L.filter(function(l){return ent[l.key];}).length;
+  h+='<div class="client"><div class="top"><div style="min-width:0;flex:1"><div class="nm">'+esc(cl.name)+'</div><div class="meta">'+esc(cl.zone)+(cl.sub?' · '+esc(cl.sub):'')+' · '+hechos+' de '+L.length+' entregados</div></div></div>';
+  L.forEach(function(l){var ok=!!ent[l.key];
+   h+='<div data-act="ent-toggle" data-id="'+cl.id+'" data-key="'+esc(l.key)+'" style="display:flex;gap:10px;align-items:center;padding:10px 12px;margin:6px 0;border:1px solid #e5e2d9;border-radius:12px;background:#fff;cursor:pointer;'+(ok?'color:#8a8577;text-decoration:line-through':'')+'"><span style="width:24px;height:24px;border:2px solid #b8b2a3;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;flex:none;font-weight:800;color:#15803d">'+(ok?'✓':'')+'</span><span>'+esc(l.text)+'</span></div>';});
+  h+='</div>';});
+ return h;}
 function panel(c,z){var t=tot(c.k,z),r=recips(c.k,z);
  var h='<div class="panel" style="background:'+c.c+'"><div class="cap">'+(z?'Total en '+esc(z):'Total de todas las zonas')+'</div><div class="big">'+t+' <small>'+plural(t,c)+'</small></div><div class="cap">'+nCli(r)+' con '+(c.lower||c.n.toLowerCase())+'</div>';
  if(c.sized){var o=optTot(c.k,z);h+='<div class="sgrid'+(c.arts?' sg3':'')+'">'+opts(c.k).map(function(s){return '<div class="sc"><b>'+o[s]+'</b><span>'+c.pre+esc(s)+'</span></div>';}).join('')+'</div>';}
@@ -368,8 +384,10 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-act]
   case 'edit-client':var c=byId(d.id);if(c)clientModal(c);break;
   case 'del-client':confirmDel(d.id);break;
   case 'del-yes':S.clients=S.clients.filter(function(x){return x.id!==d.id;});closeModal();commit();toast('Cliente eliminado');break;
+  case 'go-ent':go({v:'ent'});break;
+  case 'ent-toggle':toggleEnt(d.id,d.key);break;
   case 'reset':resetModal();break;
-  case 'reset-yes':S.clients.forEach(function(x){x.g=blankG();});closeModal();commit();toast('Cantidades a cero');break;
+  case 'reset-yes':S.clients.forEach(function(x){x.g=blankG();x.ent={};});closeModal();commit();toast('Cantidades a cero');break;
   case 'summary':summaryModal(d.cat,d.zone||null);break;
   case 'copy':var t=$('#sumt');try{navigator.clipboard.writeText(t.value).then(function(){toast('Copiado');},function(){t.select();toast('Selecciona y copia el texto');});}catch(er){t.select();toast('Selecciona y copia el texto');}break;
   case 'add-art':artModal(d.id);break;
