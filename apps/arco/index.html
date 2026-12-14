@@ -297,6 +297,10 @@ function render(){
   barra();
 }
 
+/* Al entrar en una casilla de número, su valor queda seleccionado: lo que se escribe lo sustituye */
+document.addEventListener('focusin',e=>{
+  if(e.target.matches&&e.target.matches('input[type=number]'))setTimeout(()=>{try{e.target.select()}catch(err){}},0);
+});
 document.addEventListener('input',e=>{
   if(/^(nT|eT)_\d+$/.test(e.target.id)){
     const base=e.target.id.split('_')[0];let s=0,i=0,el;
