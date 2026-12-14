@@ -41,9 +41,10 @@ button.b.peq{padding:4px 10px;font-size:13px}
 .desc{display:none;color:var(--mut);font-size:14px;margin-top:4px;line-height:1.4;font-weight:400}
 .prog.open .desc{display:block}
 h3{margin:14px 4px 4px;font-size:15px;color:var(--mut);font-weight:600}
-.logo{width:44px;height:44px;border-radius:10px;object-fit:contain;background:#fff;cursor:pointer;flex:0 0 44px}
-.ph{display:flex;align-items:center;justify-content:center;background:#2a3150;color:#fff;font-weight:700;font-size:12px}
-.fila>.logo{flex:0 0 44px}
+.logo{width:32px;height:32px;border-radius:8px;object-fit:contain;background:#fff;cursor:pointer;flex:0 0 32px}
+.ph{display:flex;align-items:center;justify-content:center;background:#2a3150;color:#fff;font-weight:700;font-size:9px}
+.sigla{font-size:10px;color:var(--mut);font-weight:700;letter-spacing:.5px;margin-left:6px}
+.fila>.logo{flex:0 0 32px}
 .num{width:70px;flex:0 0 70px;margin:0}
 .fila>.num{flex:0 0 70px}
 </style>
@@ -233,8 +234,10 @@ function elegirLogo(c) { logoKey = ckey(c); selLogo.value = ''; selLogo.click();
 function logoEl(c, onclick) {
   const src = S.logos[ckey(c)];
   if (src) return el('img', { className: 'logo', src, alt: c.nombre, onclick });
-  const sig = c.nombre.replace(/\(.*?\)/g, '').trim().split(/\s+/).map(w => w[0] || '').join('').slice(0, 3).toUpperCase();
-  return el('div', { className: 'logo ph', onclick }, sig || '?');
+  return el('div', { className: 'logo ph', onclick }, siglaDe(c));
+}
+function siglaDe(c) {
+  return c.nombre.replace(/\(.*?\)/g, '').trim().split(/\s+/).map(w => w[0] || '').join('').slice(0, 3).toUpperCase() || '?';
 }
 
 /* Una línea de programa: al pulsarla se despliega la sinopsis */
@@ -303,7 +306,7 @@ function pintarLista() {
       el('div', { className: 'fila' },
         logoEl(c, e => { e.stopPropagation(); elegirLogo(c); }),
         el('div', {},
-          el('div', { className: 'canal' }, c.nombre),
+          el('div', { className: 'canal' }, c.nombre, el('span', { className: 'sigla' }, siglaDe(c))),
           el('div', { className: 'fuente' }, c.fuente + (numeroDe(c) ? ' · Nº ' + numeroDe(c) : ''))),
         el('button', { className: 'star', onclick: e => { e.stopPropagation(); toggleFav(c); } }, esFav(c) ? '★' : '☆')),
       act ? el('div', { className: 'ahora' }, 'Ahora · ' + act.t + ' (' + hora(act.ini) + '–' + hora(act.fin) + ')') : el('div', { className: 'sig' }, 'Sin programa en este momento'),
@@ -323,7 +326,7 @@ function vistaFavoritos() {
     m.append(el('div', { className: 'card' },
       el('div', { className: 'fila' },
         logoEl(c, e => { e.stopPropagation(); elegirLogo(c); }),
-        el('div', { className: 'canal', onclick: () => { diaSel = { key: ckey(c), offset: 0 }; ir('dia'); } }, c.nombre),
+        el('div', { className: 'canal', onclick: () => { diaSel = { key: ckey(c), offset: 0 }; ir('dia'); } }, c.nombre, el('span', { className: 'sigla' }, siglaDe(c))),
         el('button', { className: 'star', onclick: () => toggleFav(c) }, '★')),
       el('div', { className: 'fuente' }, c.fuente),
       prox.length ? prox.map(p => filaPrograma(c, p, now)) : el('div', { className: 'sig' }, 'Sin programas próximos.')));
@@ -413,7 +416,7 @@ function vistaCanalesAjustes() {
     lista.map(c => el('div', { className: 'fila', style: 'margin:8px 0' },
       logoEl(c, () => elegirLogo(c)),
       el('div', {},
-        el('div', { className: 'canal', style: 'font-size:14px' }, c.nombre),
+        el('div', { className: 'canal', style: 'font-size:14px' }, c.nombre, el('span', { className: 'sigla' }, siglaDe(c))),
         el('div', { className: 'fuente' }, c.fuente)),
       el('input', { type: 'number', min: 1, placeholder: 'Nº', className: 'num', value: numeroDe(c) || '', onchange: e => {
         const v = parseInt(e.target.value, 10);
