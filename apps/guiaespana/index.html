@@ -757,10 +757,12 @@
     }
 
     function obtenerCanalesOrdenados() {
+      const rango = (c) => (c.grupo === "Movistar+" ? 1 : 0);
       return [...canales].sort((a, b) => {
         const iA = ordenGuardado.indexOf(a.id);
         const iB = ordenGuardado.indexOf(b.id);
-        return (iA === -1 ? 9999 : iA) - (iB === -1 ? 9999 : iB);
+        if (iA !== -1 || iB !== -1) return (iA === -1 ? 9999 : iA) - (iB === -1 ? 9999 : iB);
+        return rango(a) - rango(b);
       });
     }
 
