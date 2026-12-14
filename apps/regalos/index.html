@@ -422,6 +422,6 @@ window.widgetDatos=function(){if(!S||!S.clients)return null;var cam=0,gor=0,vin=
  return {g:S.clients.length+' clientes',gs:'Regalos apuntados',l:[{t:'👕 Camisetas: '+_n(cam)},{t:'🧢 Gorras: '+_n(gor)},{t:'🍷 Vinos: '+_n(vin)},{t:'📔 Agendas: '+_n(age)}]}};
 })();
 /* Botón atrás de Android: cierra la ventana o vuelve al inicio */
-window.atrasApp=function(){if($('.modal-bg')){closeModal();return true}if(V.v!=='home'){go({v:'home'});return true}return false};
+window.atrasApp=function(){if($('.modal-bg')){closeModal();return true}if(V.v!=='home'){go(V.v==='zone'?{v:'cat',cat:V.cat}:{v:'home'});return true}return false};
 })();
 </script></body></html>
