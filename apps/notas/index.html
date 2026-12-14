@@ -1046,6 +1046,13 @@
         document.getElementById('main-app').addEventListener('input', saveDraft);
 
         // Al abrir la página: recuperar preferencias y el último borrador
+        /* Botón atrás de Android: cierra primero la ventana abierta (vista previa o historial); desde el formulario sale de la app */
+        window.atrasApp = function () {
+            const abierto = MODALS.map(id => document.getElementById(id)).find(el => el && !el.classList.contains('hidden'));
+            if (abierto) { closeModal(); return true; }
+            return false;
+        };
+
         (function initStorage() {
             document.getElementById('autosave-pdf').checked = storeGet(PREF_KEY, true);
             updateJobsCount();
