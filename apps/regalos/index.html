@@ -219,7 +219,7 @@ function vHome(){
  return h;
 }
 /* Entregas: cada regalo de cada cliente (línea de talla, artículo o cantidad) se marca como entregado */
-function giftLines(cl){var L=[];CATS.forEach(function(k){if(k.sized){opts(k.k).forEach(function(s){var n=(cl.g[k.k]||{})[s];if(n)L.push({key:k.k+'|'+s,text:(k.item||'')+s+(n>1?' ×'+n:'')});});return;}var n=cl.g[k.k];if(n)L.push({key:k.k+'|',text:n+' '+plural(n,k)});});return L;}
+function giftLines(cl){var L=[];CATS.forEach(function(k){if(k.sized){opts(k.k).forEach(function(s){var n=(cl.g[k.k]||{})[s];if(n)L.push({key:k.k+'|'+s,k:k.k,n:n,text:(k.item||'')+s+(n>1?' ×'+n:'')});});return;}var n=cl.g[k.k];if(n)L.push({key:k.k+'|',k:k.k,n:n,text:n+' '+plural(n,k)});});return L;}
 function entStats(){var t=0,d=0;S.clients.forEach(function(cl){var ent=cl.ent||{};giftLines(cl).forEach(function(l){t++;if(ent[l.key])d++;});});return {t:t,d:d};}
 function toggleEnt(id,key){var cl=byId(id);if(!cl)return;cl.ent=cl.ent||{};if(cl.ent[key])delete cl.ent[key];else cl.ent[key]=true;commit();render();}
 function vEnt(){var st=entStats(),h=topbar('Entregas')+'<div class="meta" style="margin:4px 4px 10px">'+st.d+' de '+st.t+' regalos entregados. Pulsa cada regalo para marcarlo como entregado.</div>';
@@ -231,8 +231,10 @@ function vEnt(){var st=entStats(),h=topbar('Entregas')+'<div class="meta" style=
    h+='<div data-act="ent-toggle" data-id="'+cl.id+'" data-key="'+esc(l.key)+'" style="display:flex;gap:10px;align-items:center;padding:10px 12px;margin:6px 0;border:1px solid #e5e2d9;border-radius:12px;background:#fff;cursor:pointer;'+(ok?'color:#8a8577;text-decoration:line-through':'')+'"><span style="width:24px;height:24px;border:2px solid #b8b2a3;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;flex:none;font-weight:800;color:#15803d">'+(ok?'✓':'')+'</span><span>'+esc(l.text)+'</span></div>';});
   h+='</div>';});
  return h;}
-function panel(c,z){var t=tot(c.k,z),r=recips(c.k,z);
- var h='<div class="panel" style="background:'+c.c+'"><div class="cap">'+(z?'Total en '+esc(z):'Total de todas las zonas')+'</div><div class="big">'+t+' <small>'+plural(t,c)+'</small></div><div class="cap">'+nCli(r)+' con '+(c.lower||c.n.toLowerCase())+'</div>';
+/* Unidades ya entregadas de una categoría (en una zona o en todas) */
+function entregados(k,z){var d=0;inZone(z).forEach(function(cl){var ent=cl.ent||{};giftLines(cl).forEach(function(l){if(l.k===k&&ent[l.key])d+=l.n;});});return d;}
+function panel(c,z){var t=tot(c.k,z),r=recips(c.k,z),falta=Math.max(0,t-entregados(c.k,z));
+ var h='<div class="panel" style="background:'+c.c+'"><div class="cap">'+(z?'Total en '+esc(z):'Total de todas las zonas')+'</div><div style="display:flex;align-items:flex-end;justify-content:space-between;gap:12px"><div class="big">'+t+' <small>'+plural(t,c)+'</small></div><div style="text-align:right;flex:none;padding-bottom:4px"><div style="font-size:12px;opacity:.85">Restante</div><div style="font-size:22px;font-weight:700;line-height:1.1">'+falta+'</div></div></div><div class="cap">'+nCli(r)+' con '+(c.lower||c.n.toLowerCase())+'</div>';
  if(c.sized){var o=optTot(c.k,z);h+='<div class="sgrid'+(c.arts?' sg3':'')+'">'+opts(c.k).map(function(s){return '<div class="sc"><b>'+o[s]+'</b><span>'+c.pre+esc(s)+'</span></div>';}).join('')+'</div>';}
  return h+'</div>';}
 function vCat(){var c=cat(V.cat),h=topbar(c.n)+panel(c)+sumBtn(c.k);
