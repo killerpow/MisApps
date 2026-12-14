@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/g_raiz"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@drawable/widget_fondo"
+    android:padding="12dp">
+
+    <TextView
+        android:id="@+id/g_titulo"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:singleLine="true"
+        android:ellipsize="end"
+        android:textStyle="bold"
+        android:textSize="15sp"
+        android:textColor="@color/app_color" />
+
+    <TextView
+        android:id="@+id/g_vacio"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:textSize="13sp"
+        android:textColor="#FF6B7280"
+        android:visibility="gone" />
+
+    <TextView android:id="@+id/g_l1" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:singleLine="true" android:ellipsize="end" android:textSize="13sp" android:textColor="#FF111827" android:visibility="gone" />
+    <TextView android:id="@+id/g_l2" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:singleLine="true" android:ellipsize="end" android:textSize="13sp" android:textColor="#FF111827" android:visibility="gone" />
+    <TextView android:id="@+id/g_l3" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:singleLine="true" android:ellipsize="end" android:textSize="13sp" android:textColor="#FF111827" android:visibility="gone" />
+    <TextView android:id="@+id/g_l4" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:singleLine="true" android:ellipsize="end" android:textSize="13sp" android:textColor="#FF111827" android:visibility="gone" />
+    <TextView android:id="@+id/g_l5" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:singleLine="true" android:ellipsize="end" android:textSize="13sp" android:textColor="#FF111827" android:visibility="gone" />
+    <TextView android:id="@+id/g_l6" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:singleLine="true" android:ellipsize="end" android:textSize="13sp" android:textColor="#FF111827" android:visibility="gone" />
+
+</LinearLayout>

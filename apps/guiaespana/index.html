@@ -1473,6 +1473,39 @@
       cargarDesdeUrl(urlInicial, null);
     }
 
+    // Resumen para el widget de la pantalla de inicio: programación por pestaña
+    window.widgetDatos = function () {
+      const claves = ["__fav__", ...CATEGORIAS];
+      const tabs = {};
+      for (const clave of claves) {
+        const items = [];
+        for (const canal of obtenerCanalesOrdenados()) {
+          if (clave === "__fav__" && !favoritos.includes(canal.id)) continue;
+          const pr = canal.programas
+            .filter((p) => esProgramaVigente(p) && (
+              clave === "__fav__" || clave === "Todos" ||
+              p.categoria.toLowerCase().includes(clave.toLowerCase())))
+            .sort((a, b) => (a.startTs || 0) - (b.startTs || 0))
+            .slice(0, 3);
+          for (const p of pr) {
+            items.push({
+              t: canal.nombre + " · " + p.inicio.slice(-5) + " " + p.titulo,
+              s: p.startTs || 0,
+              e: p.endTs || (p.startTs ? p.startTs + 3600000 : 0)
+            });
+          }
+        }
+        items.sort((a, b) => a.s - b.s);
+        tabs[clave] = items.slice(0, 30).map((x) => ({ t: x.t, e: x.e }));
+      }
+      return {
+        t: "Guía TV España",
+        gs: "Elige la pestaña al añadir el widget",
+        tabs,
+        pestanas: claves.map((k) => ({ k, n: k === "__fav__" ? "★ Favoritos" : k }))
+      };
+    };
+
     iniciarApp();
   </script>
 </body>
