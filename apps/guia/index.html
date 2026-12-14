@@ -46,9 +46,9 @@ h3{margin:14px 4px 4px;font-size:15px;color:var(--mut);font-weight:600}
 <body>
 <header>📺 Guía TV</header>
 <nav>
-  <button data-v="ahora" class="on">Ahora</button>
-  <button data-v="dia">Día</button>
   <button data-v="fav">★ Favoritos</button>
+  <button data-v="ahora">Ahora</button>
+  <button data-v="dia">Día</button>
   <button data-v="mios">Mis canales</button>
   <button data-v="ajustes">Ajustes</button>
 </nav>
@@ -365,12 +365,13 @@ let pilaVistas = [];
 function ir(v, sinHistorial) {
   if (!sinHistorial && v !== vista) pilaVistas.push(vista);
   vista = v;
+  S.vista = v; guardar();
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
   render();
   if ((v === 'ahora' || v === 'dia' || v === 'fav') && !G.fuentes.length && !G.cargando) cargarGuia();
 }
 window.atrasApp = function () {
-  if (vista === 'ahora') return false;
+  if (!pilaVistas.length) return false;
   const anterior = pilaVistas.pop();
   ir(anterior && anterior !== vista ? anterior : 'ahora', true);
   return true;
@@ -402,7 +403,9 @@ window.widgetDatos = function () {
 };
 
 document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => ir(b.dataset.v)));
-ir('ahora');
+/* Al abrir la app, vuelve a la última pestaña usada (por defecto, Favoritos) */
+const VISTAS = ['fav', 'ahora', 'dia', 'mios', 'ajustes'];
+ir(VISTAS.includes(S.vista) ? S.vista : 'fav', true);
 </script>
 </body>
 </html>
