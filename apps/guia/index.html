@@ -83,7 +83,7 @@ function guardar() { try { localStorage.setItem(CLAVE, JSON.stringify(S)); } cat
 
 let vista = 'ahora';
 let G = { fuentes: [], errores: [], fecha: null, cargando: false };
-let diaSel = { canal: 0, offset: 0 };
+let diaSel = { key: null, offset: 0 };
 let filtro = '';
 let catSel = 'Todos';
 let expandido = new Set();
@@ -256,7 +256,7 @@ function pintarLista() {
     const act = c.progs.find(p => p.ini <= now && p.fin > now);
     const sig = c.progs.find(p => p.ini > now);
     const idx = todos.findIndex(x => ckey(x) === ckey(c));
-    cont.append(el('div', { className: 'card', onclick: () => { diaSel = { canal: idx, offset: 0 }; ir('dia'); } },
+    cont.append(el('div', { className: 'card', onclick: () => { diaSel = { key: ckey(c), offset: 0 }; ir('dia'); } },
       el('div', { className: 'fila' },
         el('div', {},
           el('div', { className: 'canal' }, c.nombre),
@@ -278,7 +278,7 @@ function vistaFavoritos() {
     const prox = c.progs.filter(p => p.fin > now).slice(0, 3);
     m.append(el('div', { className: 'card' },
       el('div', { className: 'fila' },
-        el('div', { className: 'canal', onclick: () => { diaSel = { canal: idx, offset: 0 }; ir('dia'); } }, c.nombre),
+        el('div', { className: 'canal', onclick: () => { diaSel = { key: ckey(c), offset: 0 }; ir('dia'); } }, c.nombre),
         el('button', { className: 'star', onclick: () => toggleFav(c) }, '★')),
       el('div', { className: 'fuente' }, c.fuente),
       prox.length ? prox.map(p => filaPrograma(c, p, now)) : el('div', { className: 'sig' }, 'Sin programas próximos.')));
@@ -286,13 +286,20 @@ function vistaFavoritos() {
 }
 
 function vistaDia() {
-  const canales = todosLosCanales();
-  if (!canales.length) { m.append(el('div', { className: 'msg' }, 'No hay canales. Descarga la guía o añade canales en «Mis canales».')); return; }
-  if (diaSel.canal >= canales.length) diaSel.canal = 0;
-  const c = canales[diaSel.canal];
-  const d0 = hoyCero(diaSel.offset), d1 = d0 + DIA, now = Date.now();
-  const sel = el('select', { onchange: e => { diaSel.canal = +e.target.value; render(); } },
-    canales.map((x, i) => el('option', { value: i, selected: i === diaSel.canal }, x.nombre + ' · ' + x.fuente)));
+  const now = Date.now();
+  // Solo los favoritos (y el canal que tengas abierto desde Ahora)
+  const canales = todosLosCanales().filter(c => esFav(c) || ckey(c) === diaSel.key);
+  if (!canales.length) {
+    m.append(el('div', { className: 'msg' }, 'Aún no tienes favoritos. Pulsa ☆ en un canal (en Ahora) para verlo aquí.'));
+    return;
+  }
+  let i = canales.findIndex(c => ckey(c) === diaSel.key);
+  if (i < 0) i = 0;
+  const c = canales[i];
+  diaSel.key = ckey(c);
+  const d0 = hoyCero(diaSel.offset), d1 = d0 + DIA;
+  const sel = el('select', { onchange: e => { diaSel.key = ckey(canales[+e.target.value]); render(); } },
+    canales.map((x, k) => el('option', { value: k, selected: k === i }, x.nombre + ' · ' + x.fuente)));
   const dias = el('select', { onchange: e => { diaSel.offset = +e.target.value; render(); } },
     el('option', { value: 0, selected: diaSel.offset === 0 }, 'Hoy'),
     el('option', { value: 1, selected: diaSel.offset === 1 }, 'Mañana'));
