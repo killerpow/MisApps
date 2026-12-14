@@ -850,6 +850,11 @@
       doc.querySelectorAll("programme").forEach((prog) => {
         const idCanal = prog.getAttribute("channel");
         if (!idCanal) return;
+        const ahoraMs = Date.now();
+        const finTs = parseFechaXml(prog.getAttribute("stop") || "").timestamp;
+        const iniTs = parseFechaXml(prog.getAttribute("start") || "").timestamp;
+        if (finTs && finTs < ahoraMs - 3 * 3600000) return;
+        if (iniTs && iniTs > ahoraMs + 2 * 86400000) return;
         if (!mapaCanales.has(idCanal)) {
           mapaCanales.set(idCanal, {
             id: idCanal,
@@ -869,6 +874,7 @@
           inicio: startInfo.dia ? `${startInfo.dia} ${startInfo.hora}` : startInfo.hora,
           fin: stopInfo.hora,
           startTs: startInfo.timestamp,
+          endTs: stopInfo.timestamp,
           titulo: prog.querySelector("title")?.textContent?.trim() || "Sin título",
           categoria: prog.querySelector("category")?.textContent?.trim() || "Entretenimiento",
           ficha: construirFichaXml(prog),
@@ -1152,75 +1158,120 @@
       return `<div class="channel-logo" data-logo-id="${escapeHtml(canal.id)}" title="Toca para asignar un logo PNG/SVG" style="background:${bg}"><svg viewBox="0 0 64 64" role="img" aria-label="${escapeHtml(canal.nombre)}"><rect width="64" height="64" rx="12" fill="${bg}"/><circle cx="52" cy="12" r="5" fill="rgba(255,255,255,0.28)"/><text x="32" y="37" text-anchor="middle" fill="#ffffff" font-family="system-ui,sans-serif" font-weight="800" font-size="${canal.sigla.length > 4 ? 12 : 16}">${txt}</text></svg></div>`;
     }
 
-    function renderCanales() {
-      const ordenados = obtenerCanalesOrdenados();
+    let canalAbierto = null;
+
+    function inicioDelDia() {
+      const d = new Date();
+      d.setHours(0, 0, 0, 0);
+      return d.getTime();
+    }
+
+    function programasDeCanal(canal) {
+      return canal.programas
+        .filter((p) => coincideFiltros(canal, p))
+        .sort((a, b) => (a.startTs || 0) - (b.startTs || 0));
+    }
+
+    function esProgramaVigente(p) {
+      const fin = p.endTs || (p.startTs ? p.startTs + 3600000 : 0);
+      return fin > Date.now();
+    }
+
+    function itemPrograma(canal, p, idx) {
+      const progKey = `${canal.id}|${p.inicio}|${p.titulo}`;
+      const guardado = avisosGuardados.some((x) => (x.progKey || x.clave) === progKey);
+      const barra = p.progreso > 0
+        ? `<div class="progress"><span style="width:${p.progreso}%"></span></div>`
+        : "";
+      const fichaHtml = p.ficha
+        ? `<div class="ficha-meta">${escapeHtml(p.ficha)}</div>`
+        : "";
+      return `
+        <article class="prog" data-canal="${escapeHtml(canal.id)}" data-idx="${idx}">
+          <div class="prog-row">
+            <span class="prog-time">${escapeHtml(p.inicio)}${p.fin ? " – " + escapeHtml(p.fin) : ""}</span>
+            <span class="prog-title">${escapeHtml(p.titulo)}</span>
+            <span class="badge">${escapeHtml(p.categoria)}</span>
+          </div>
+          ${barra}
+          <div class="synopsis">
+            ${fichaHtml}
+            <div>${escapeHtml(p.sinopsis)}</div>
+            <div class="alarm-controls">
+              <select class="alarm-select" aria-label="Antelación del aviso">
+                <option value="120,60" selected>2 h y 1 h antes</option>
+                <option value="120">Solo 2 h antes</option>
+                <option value="60">Solo 1 h antes</option>
+                <option value="30">30 min antes</option>
+                <option value="15">15 min antes</option>
+                <option value="5">5 min antes</option>
+                <option value="0">A la hora exacta</option>
+              </select>
+              <button class="alarm-btn ${guardado ? "saved" : ""}" type="button">
+                ${guardado ? "Avisos activados (quitar)" : "Avisarme en el móvil"}
+              </button>
+            </div>
+          </div>
+        </article>`;
+    }
+
+    function cabeceraCanal(canal, derecha, subtitulo) {
+      return `
+        <div class="channel-head">
+          <div class="channel-title-group">
+            ${renderLogo(canal)}
+            <div class="channel-meta">
+              <span class="channel-name">${escapeHtml(canal.nombre)}</span>
+              <span class="group-tag">${escapeHtml(subtitulo)}</span>
+            </div>
+          </div>
+          <div class="order-controls">${derecha}</div>
+        </div>`;
+    }
+
+    // Pantalla principal: por canal, solo lo que está en emisión y los 2 siguientes
+    function vistaInicio() {
       const bloques = [];
-
-      for (const canal of ordenados) {
-        const filtrados = canal.programas.filter((p) => coincideFiltros(canal, p));
-        if (!filtrados.length) continue;
-
-        const items = filtrados.map((p, idx) => {
-          const progKey = `${canal.id}|${p.inicio}|${p.titulo}`;
-          const guardado = avisosGuardados.some((x) => (x.progKey || x.clave) === progKey);
-          const barra = p.progreso > 0
-            ? `<div class="progress"><span style="width:${p.progreso}%"></span></div>`
-            : "";
-          const fichaHtml = p.ficha
-            ? `<div class="ficha-meta">${escapeHtml(p.ficha)}</div>`
-            : "";
-
-          return `
-            <article class="prog" data-canal="${escapeHtml(canal.id)}" data-idx="${idx}">
-              <div class="prog-row">
-                <span class="prog-time">${escapeHtml(p.inicio)}${p.fin ? " – " + escapeHtml(p.fin) : ""}</span>
-                <span class="prog-title">${escapeHtml(p.titulo)}</span>
-                <span class="badge">${escapeHtml(p.categoria)}</span>
-              </div>
-              ${barra}
-              <div class="synopsis">
-                ${fichaHtml}
-                <div>${escapeHtml(p.sinopsis)}</div>
-                <div class="alarm-controls">
-                  <select class="alarm-select" aria-label="Antelación del aviso">
-                    <option value="120,60" selected>2 h y 1 h antes</option>
-                    <option value="120">Solo 2 h antes</option>
-                    <option value="60">Solo 1 h antes</option>
-                    <option value="30">30 min antes</option>
-                    <option value="15">15 min antes</option>
-                    <option value="5">5 min antes</option>
-                    <option value="0">A la hora exacta</option>
-                  </select>
-                  <button class="alarm-btn ${guardado ? "saved" : ""}" type="button">
-                    ${guardado ? "Avisos activados (quitar)" : "Avisarme en el móvil"}
-                  </button>
-                </div>
-              </div>
-            </article>
-          `;
-        }).join("");
-
+      for (const canal of obtenerCanalesOrdenados()) {
+        const vigentes = programasDeCanal(canal)
+          .map((p, i) => ({ p, i }))
+          .filter((o) => esProgramaVigente(o.p))
+          .slice(0, 3);
+        if (!vigentes.length) continue;
+        const botones = `
+          <button class="mini-btn" data-open="${escapeHtml(canal.id)}" type="button">Día completo ›</button>
+          <button class="mini-btn" data-move="up" data-id="${escapeHtml(canal.id)}" type="button" aria-label="Subir canal">↑</button>
+          <button class="mini-btn" data-move="down" data-id="${escapeHtml(canal.id)}" type="button" aria-label="Bajar canal">↓</button>`;
         bloques.push(`
           <section class="channel-card">
-            <div class="channel-head">
-              <div class="channel-title-group">
-                ${renderLogo(canal)}
-                <div class="channel-meta">
-                  <span class="channel-name">${escapeHtml(canal.nombre)}</span>
-                  <span class="group-tag">${escapeHtml(canal.grupo)} · ${filtrados.length} programas</span>
-                </div>
-              </div>
-              <div class="order-controls">
-                <button class="mini-btn" data-move="up" data-id="${escapeHtml(canal.id)}" type="button" aria-label="Subir canal">↑</button>
-                <button class="mini-btn" data-move="down" data-id="${escapeHtml(canal.id)}" type="button" aria-label="Bajar canal">↓</button>
-              </div>
-            </div>
-            ${items}
-          </section>
-        `);
+            ${cabeceraCanal(canal, botones, canal.grupo + " · próximos")}
+            ${vigentes.map((o) => itemPrograma(canal, o.p, o.i)).join("")}
+          </section>`);
       }
+      return bloques.join("") || `<p class="status">No hay programas próximos que coincidan con el filtro.</p>`;
+    }
 
-      listaEl.innerHTML = bloques.join("") || `<p class="status">No hay programas que coincidan con el filtro.</p>`;
+    // Vista de un canal: toda la programación de hoy
+    function vistaDia(canal) {
+      const hoy = inicioDelDia();
+      const manana = hoy + 86400000;
+      const lista = programasDeCanal(canal)
+        .map((p, i) => ({ p, i }))
+        .filter((o) => !o.p.startTs || (o.p.startTs >= hoy && o.p.startTs < manana));
+      const cuerpo = lista.map((o) => itemPrograma(canal, o.p, o.i)).join("")
+        || `<p class="status">No hay programas hoy para este canal con los filtros actuales.</p>`;
+      return `
+        <div class="top-bar" style="margin-top:10px"><button class="btn-ghost" data-volver type="button">‹ Volver</button></div>
+        <section class="channel-card">
+          ${cabeceraCanal(canal, "", "Hoy · " + lista.length + " programas")}
+          ${cuerpo}
+        </section>`;
+    }
+
+    function renderCanales() {
+      const canal = canalAbierto ? canales.find((c) => c.id === canalAbierto) : null;
+      if (canalAbierto && !canal) canalAbierto = null;
+      listaEl.innerHTML = canal ? vistaDia(canal) : vistaInicio();
 
       listaEl.querySelectorAll("[data-logo-id]").forEach((el) => {
         el.addEventListener("click", () => {
@@ -1236,16 +1287,30 @@
         });
       });
 
+      listaEl.querySelectorAll("[data-open]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          canalAbierto = btn.dataset.open;
+          renderCanales();
+          window.scrollTo(0, 0);
+        });
+      });
+
+      listaEl.querySelectorAll("[data-volver]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          canalAbierto = null;
+          renderCanales();
+          window.scrollTo(0, 0);
+        });
+      });
+
       listaEl.querySelectorAll(".prog").forEach((el) => {
         el.addEventListener("click", (ev) => {
           if (ev.target.classList.contains("alarm-select")) return;
           if (ev.target.classList.contains("alarm-btn")) {
-            const canal = canales.find((c) => c.id === el.dataset.canal);
-            const filtrados = canal ? canal.programas.filter((p) => coincideFiltros(canal, p)) : [];
-            const prog = filtrados[Number(el.dataset.idx)];
+            const c = canales.find((x) => x.id === el.dataset.canal);
+            const prog = c ? programasDeCanal(c)[Number(el.dataset.idx)] : null;
             const select = el.querySelector(".alarm-select");
-            const modo = select ? select.value : "120,60";
-            if (canal && prog) alternarAviso(canal, prog, modo);
+            if (c && prog) alternarAviso(c, prog, select ? select.value : "120,60");
             return;
           }
           el.classList.toggle("expanded");
