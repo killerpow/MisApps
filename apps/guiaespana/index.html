@@ -1118,12 +1118,33 @@
       renderCanales();
     }
 
+    // Palabras que la guía usa para cada pestaña (en español o en inglés, sin tildes)
+    const PALABRAS_CATEGORIA = {
+      Cine: ["cine", "pelicula", "film", "movie"],
+      Series: ["serie"],
+      Infantil: ["infantil", "nino", "kids", "dibujo", "animacion", "children"],
+      Deportes: ["deporte", "sport", "futbol", "football"],
+      Documentales: ["documental", "docu"],
+      Noticias: ["noticia", "informativo", "news", "telediario"],
+      Entretenimiento: ["entretenimiento", "variedades", "concurso", "show", "reality", "entertainment"]
+    };
+
+    function normalizarTexto(t) {
+      return String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    }
+
+    function coincideCategoria(clave, categoria) {
+      const c = normalizarTexto(categoria);
+      const palabras = PALABRAS_CATEGORIA[clave] || [normalizarTexto(clave)];
+      return palabras.some((w) => c.includes(w));
+    }
+
     function coincideFiltros(canal, prog) {
       if (paqueteActivo !== "Todos" && canal.grupo !== paqueteActivo) return false;
       const catOk =
         categoriaActiva === "Todos" ||
         categoriaActiva === "__fav__" ||
-        prog.categoria.toLowerCase().includes(categoriaActiva.toLowerCase());
+        coincideCategoria(categoriaActiva, prog.categoria);
       if (!catOk) return false;
       if (!textoBusqueda) return true;
       const q = textoBusqueda.toLowerCase();
@@ -1484,7 +1505,7 @@
           const pr = canal.programas
             .filter((p) => esProgramaVigente(p) && (
               clave === "__fav__" || clave === "Todos" ||
-              p.categoria.toLowerCase().includes(clave.toLowerCase())))
+              coincideCategoria(clave, p.categoria)))
             .sort((a, b) => (a.startTs || 0) - (b.startTs || 0))
             .slice(0, 3);
           for (const p of pr) {
