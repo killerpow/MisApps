@@ -186,13 +186,21 @@ function confirmar(k,fn){
   pend=null;fn();
 }
 const toggle=(set,v)=>{set.has(v)?set.delete(v):set.add(v)};
+/* Campo «Número de tiros en cada diana»: con 10 dianas en torneo, 1 o 3; con otro número de dianas, libre */
+function campoTiros(id,ent,nD,valor,dis){
+  const est=' style="width:100%;font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)"';
+  const lab=`<label for="${id}">Número de tiros en cada diana</label>`;
+  const ayuda=ent?'':'<div class="ayuda">Cada tirador hace 30 tiros en total.</div>';
+  if(!ent&&nD===10)return lab+`<select id="${id}"${dis}${est}><option value="1"${valor===1?' selected':''}>1</option><option value="3"${valor===1?'':' selected'}>3</option></select>`+ayuda;
+  return lab+`<input id="${id}" type="number" min="1" max="10" value="${valor}" inputmode="numeric"${dis}>`+ayuda;
+}
 
 function renderInicio(){
   const a=actual();
   if(a&&a.fin){G.act=null;guardar()}
   const enCurso=actual();
   const ent=modoNuevo==='entreno';
-  const campoT=ent?`<label for="nT">Número de tiros en cada diana</label><input id="nT" type="number" min="1" max="10" value="3" inputmode="numeric">`:`<label for="nT">Número de tiros en cada diana</label><select id="nT" style="width:100%;font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)"><option value="1">1</option><option value="3" selected>3</option></select><div class="ayuda">Cada tirador hace 30 tiros en total.</div>`;
+  const campoT=`<div id="campoT">${campoTiros('nT',ent,10,3,'')}</div>`;
   $('#vInicio').innerHTML=`<div class="row"><button data-a="modoNuevo" data-m="torneo" class="${ent?'':'on'}">🏆 Torneo</button><button data-a="modoNuevo" data-m="entreno" class="${ent?'on':''}">🎯 Entrenamiento</button></div>
     <div class="card">
       <label for="tirada">Nombre de la ${ent?'sesión':'tirada'}</label>
@@ -252,7 +260,7 @@ function renderHist(){
   $('#vHist').innerHTML=h;
 }
 
-function formEdit(g){return `<label>Nombre de la tirada</label><input id="eTir" value="${esc(g.tirada)}"><label>Número de dianas</label><input id="eN" type="number" min="1" max="30" value="${g.n}" inputmode="numeric"><label>Primera diana</label><input id="eIni" type="number" min="1" max="30" value="${g.inicio||1}" inputmode="numeric">${esEntreno(g)?`<label>Número de tiradas (vacío = sin número)</label><input id="eV" type="number" min="1" max="999" value="${g.vueltas||''}" inputmode="numeric">`:''}<label>Número de tiros en cada diana</label>${esEntreno(g)?`<input id="eT" type="number" min="1" max="10" value="${tpd(g)}" inputmode="numeric"${g.shots.length?' disabled':''}>`:`<select id="eT"${g.shots.length?' disabled':''} style="width:100%;font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)"><option value="1"${tpd(g)===1?' selected':''}>1</option><option value="3"${tpd(g)===3?' selected':''}>3</option></select>`}${g.shots.length?'<div class="ayuda">No se puede cambiar cuando ya hay tiros.</div>':''}<div class="err" id="eErr"></div><div class="row"><button class="p" data-a="guardarDatos">Guardar cambios</button></div><div class="ayuda">Si cambias las dianas con tiros ya apuntados, los tiros se reparten de nuevo entre las dianas. Puedes deshacerlo durante 10 segundos.</div>`}
+function formEdit(g){return `<label>Nombre de la tirada</label><input id="eTir" value="${esc(g.tirada)}"><label>Número de dianas</label><input id="eN" type="number" min="1" max="30" value="${g.n}" inputmode="numeric"><label>Primera diana</label><input id="eIni" type="number" min="1" max="30" value="${g.inicio||1}" inputmode="numeric">${esEntreno(g)?`<label>Número de tiradas (vacío = sin número)</label><input id="eV" type="number" min="1" max="999" value="${g.vueltas||''}" inputmode="numeric">`:''}<div id="campoTEd">${campoTiros('eT',esEntreno(g),g.n,tpd(g),g.shots.length?' disabled':'')}${g.shots.length?'<div class="ayuda">No se puede cambiar cuando ya hay tiros.</div>':''}</div><div class="err" id="eErr"></div><div class="row"><button class="p" data-a="guardarDatos">Guardar cambios</button></div><div class="ayuda">Si cambias las dianas con tiros ya apuntados, los tiros se reparten de nuevo entre las dianas. Puedes deshacerlo durante 10 segundos.</div>`}
 
 function renderDet(){
   const g=P(ver);
@@ -277,6 +285,18 @@ function render(){
   if(vista==='det')renderDet();
   barra();
 }
+
+document.addEventListener('input',e=>{
+  if(e.target.id==='nD'&&$('#campoT')){
+    const v=parseInt($('#nT')?$('#nT').value:'3',10)||3;
+    $('#campoT').innerHTML=campoTiros('nT',modoNuevo==='entreno',parseInt(e.target.value,10),v,'');
+  }
+  if(e.target.id==='eN'&&$('#campoTEd')){
+    const gg=vista==='partida'?actual():P(ver);if(!gg)return;
+    const v=parseInt($('#eT')?$('#eT').value:String(tpd(gg)),10)||tpd(gg);
+    $('#campoTEd').innerHTML=campoTiros('eT',esEntreno(gg),parseInt(e.target.value,10),v,gg.shots.length?' disabled':'');
+  }
+});
 
 /* ---------- copia de seguridad (cada sección guarda solo lo suyo) ---------- */
 function copiaTexto(modo){
