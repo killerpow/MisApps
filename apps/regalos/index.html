@@ -209,7 +209,8 @@ function vHome(){
  if(!S.clients.length)h+='<div class="hint"><div style="flex:1">Empieza añadiendo tus clientes con su zona. Después podrás asignarles los regalos.</div><button class="btn" data-act="add-client">+ Cliente</button></div>';
  h+='<div class="grid">';
  CATS.forEach(function(c){var t=tot(c.k),r=recips(c.k);
-  h+='<button class="cat" data-act="go-cat" data-cat="'+c.k+'"><div class="ic'+(c.multi?' multi':'')+'" style="background:linear-gradient(150deg,#fff 0%,'+c.bg+' 75%)">'+ICON[c.k]+'</div><div class="name">'+c.n+'</div><div class="big">'+t+'</div><div class="lbl">'+plural(t,c)+' · '+nCli(r)+'</div>'+(c.sized?sizeChips(c.k,optTot(c.k)):'')+'</button>';});
+  var falta=Math.max(0,t-entregados(c.k));
+  h+='<button class="cat" data-act="go-cat" data-cat="'+c.k+'"><div class="ic'+(c.multi?' multi':'')+'" style="background:linear-gradient(150deg,#fff 0%,'+c.bg+' 75%)">'+ICON[c.k]+'</div><div class="name">'+c.n+'</div><div style="display:flex;align-items:flex-end;justify-content:space-between;gap:6px"><div class="big">'+t+'</div><div style="text-align:right;flex:none"><div style="font-size:11px;opacity:.8">Restante</div><div style="font-size:18px;font-weight:700;line-height:1.1">'+falta+'</div></div></div><div class="lbl">'+plural(t,c)+' · '+nCli(r)+'</div>'+(c.sized?sizeChips(c.k,optTot(c.k)):'')+'</button>';});
  var es=entStats();
  h+='<button class="cat wide" data-act="go-ent"><div class="ic" style="background:#e6f4ea;font-size:22px">📦</div><div style="flex:1;min-width:0"><div class="name" style="margin:0">Entregas</div><div class="lbl">'+es.d+' de '+es.t+' regalos entregados</div></div>'+ICON.chev+'</button>';
  var zc=ZONES.map(function(z){return z+' '+inZone(z).length;}).join(' · ');
