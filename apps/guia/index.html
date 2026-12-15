@@ -456,10 +456,15 @@ function ir(v, sinHistorial) {
   if ((v === 'ahora' || v === 'dia' || v === 'fav') && !G.fuentes.length && !G.cargando) cargarGuia();
 }
 window.atrasApp = function () {
-  if (!pilaVistas.length) return false;
-  const anterior = pilaVistas.pop();
-  ir(anterior && anterior !== vista ? anterior : 'ahora', true);
-  return true;
+  // Primero se va paso a paso por las pantallas usadas
+  if (pilaVistas.length) {
+    const anterior = pilaVistas.pop();
+    ir(anterior && anterior !== vista ? anterior : 'fav', true);
+    return true;
+  }
+  // Sin historial: se vuelve a Favoritos (la primera pestaña) y, desde ahí, se sale
+  if (vista !== 'fav') { ir('fav', true); return true; }
+  return false;
 };
 
 /* Resumen para el widget de la pantalla de inicio: programación por pestaña */
