@@ -228,7 +228,7 @@ function toggleEnt(id,key){var cl=byId(id);if(!cl)return;cl.ent=cl.ent||{};if(cl
 function catStats(list,k){var t=0,d=0;list.forEach(function(cl){var ent=cl.ent||{};giftLines(cl).forEach(function(l){if(l.k===k){t+=l.n;if(ent[l.key])d+=l.n;}});});return {t:t,d:d};}
 /* Línea pequeña "8 botellas de 12 entregadas" por cada categoría con regalos */
 function catLines(list){var out='';CATS.forEach(function(c){var s=catStats(list,c.k);if(!s.t)return;out+='<div class="meta" style="font-size:12px;margin-top:2px">'+s.d+' '+plural(s.d,c)+' de '+s.t+' entregadas</div>';});return out;}
-function vEnt(){var st=entStats(),h=topbar('Entregas')+'<div class="meta" style="margin:4px 4px 2px">'+st.d+' de '+st.t+' regalos entregados. Pulsa cada regalo para marcarlo como entregado.</div><div style="margin:0 4px 10px">'+catLines(S.clients)+'</div>';
+function vEnt(){var st=entStats(),h=topbar('Entregas')+'<div class="meta" style="margin:4px 4px 2px">Pulsa cada regalo para marcarlo como entregado.</div><div style="margin:0 4px 10px">'+catLines(S.clients)+'</div>';
  var hay=false;
  var grupos=ZONES.concat(S.clients.map(function(c){return c.zone;}).filter(function(z,i,a){return z&&ZONES.indexOf(z)<0&&a.indexOf(z)===i;}));
  grupos.forEach(function(z){
@@ -237,7 +237,7 @@ function vEnt(){var st=entStats(),h=topbar('Entregas')+'<div class="meta" style=
   if(!list.length)return;
   hay=true;
   var zt=0,zd=0;list.forEach(function(cl){var ent=cl.ent||{};giftLines(cl).forEach(function(l){zt++;if(ent[l.key])zd++;});});
-  h+='<div style="margin:16px 4px 6px;display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="font-size:17px">'+esc(z)+'</b><div style="text-align:right"><span class="meta">'+zd+' de '+zt+' entregados</span>'+catLines(list)+'</div></div>';
+  h+='<div style="margin:16px 4px 6px;display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="font-size:17px">'+esc(z)+'</b><div style="text-align:right">'+catLines(list)+'</div></div>';
   list.forEach(function(cl){var ent=cl.ent||{},L=giftLines(cl),hechos=L.filter(function(l){return ent[l.key];}).length;
    h+='<div class="client"><div class="top"><div style="min-width:0;flex:1"><div class="nm">'+esc(cl.name)+'</div><div class="meta">'+(cl.sub?esc(cl.sub)+' · ':'')+hechos+' de '+L.length+' entregados</div></div></div>';
    L.forEach(function(l){var ok=!!ent[l.key];
