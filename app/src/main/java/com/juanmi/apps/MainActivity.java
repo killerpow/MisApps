@@ -78,6 +78,9 @@ public class MainActivity extends Activity {
 
     private static final int REQ_FILE = 10, REQ_LOC = 11, REQ_RESTORE = 12, REQ_STORAGE = 13;
     private static final String ACT_RESTORE = "com.juanmi.apps.RESTAURAR", ACT_BACKUP = "com.juanmi.apps.COPIA";
+    public static final String ACT_NOCHE = "com.juanmi.apps.NOCHE";
+    /** true cuando la alarma de las 22:00 ha abierto la app: hace la copia y se cierra */
+    private boolean porNoche = false;
     private static final int KEEP_DAYS = 7;
     /** Lee todo lo que la app tiene guardado (localStorage) como JSON. */
     private static final String DUMP_JS = "(function(){var o={};try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);o[k]=localStorage.getItem(k);}}catch(e){}return JSON.stringify(o);})()";
@@ -206,6 +209,7 @@ public class MainActivity extends Activity {
         else web.loadUrl("file:///android_asset/" + startPage());
 
         setupShortcuts();
+        CopiaNocturna.programar(this);
         if (Build.VERSION.SDK_INT < 29 && checkSelfPermissionCompat()) {
             requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, REQ_STORAGE);
         }
@@ -232,7 +236,7 @@ public class MainActivity extends Activity {
     private void pedirBateriaSiHaceFalta() {
         if (bateriaVista || bateriaLibre() || isFinishing()) return;
         SharedPreferences p = getSharedPreferences("bateria", MODE_PRIVATE);
-        if (p.getBoolean("nunca", false) || System.currentTimeMillis() - p.getLong("ultima", 0) < 3L * 24 * 3600 * 1000) return;
+        if (p.getBoolean("nunca", false) || (!CopiaNocturna.activa(this) && System.currentTimeMillis() - p.getLong("ultima", 0) < 3L * 24 * 3600 * 1000)) return;
         if (!hasWindowFocus()) { bateriaPendiente = true; return; }   // hay otra ventana delante (p. ej. el permiso de notificaciones)
         bateriaVista = true; bateriaPendiente = false;
         p.edit().putLong("ultima", System.currentTimeMillis()).apply();
@@ -309,6 +313,7 @@ public class MainActivity extends Activity {
             accionWidget = "compartido"; lanzarAccionWidget();
             return true;
         }
+        if (ACT_NOCHE.equals(i.getAction())) { porNoche = true; CopiaNocturna.programar(this); web.postDelayed(this::copiaNocturna, 4000); return true; }
         if (ACT_RESTORE.equals(i.getAction())) { web.postDelayed(this::pickBackup, 600); return true; }
         if (ACT_BACKUP.equals(i.getAction())) { web.postDelayed(() -> doBackup(true), 1200); return true; }
         return false;
@@ -440,6 +445,33 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
                 if (force) toast("No se pudo guardar la copia");
             }
+        });
+    }
+
+    /** Copia fija de la noche: copia-noche.json se sobrescribe cada día (sin fecha en el nombre). */
+    private void copiaNocturna() {
+        web.evaluateJavascript(DUMP_JS, res -> {
+            try {
+                if (res != null && !res.equals("null")) {
+                    String json = (String) new JSONTokener(res).nextValue();
+                    JSONObject datos = new JSONObject(json);
+                    if (datos.length() > 0) {
+                        JSONObject w = new JSONObject();
+                        w.put("copiaMisApps", 1);
+                        w.put("app", getString(R.string.app_name));
+                        w.put("paquete", getPackageName());
+                        w.put("fecha", new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(new Date()));
+                        w.put("datos", datos);
+                        byte[] bytes = w.toString().getBytes(StandardCharsets.UTF_8);
+                        new Thread(() -> {
+                            writeBackup("copia-noche.json", bytes);
+                            runOnUiThread(() -> { if (porNoche) finish(); });
+                        }).start();
+                        return;
+                    }
+                }
+            } catch (Exception ignored) { }
+            if (porNoche) finish();
         });
     }
 
@@ -611,6 +643,7 @@ public class MainActivity extends Activity {
         super.onResume();
         web.onResume();
         goFullscreen();
+        if (!porNoche && CopiaNocturna.activa(this)) web.postDelayed(this::pedirBateriaSiHaceFalta, 1500);
     }
 
     @Override

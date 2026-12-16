@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Copia fija cada noche a las 22:00 (solo las apps que lo activen en su carpeta de flavor) -->
+    <bool name="copia_nocturna">false</bool>
+</resources>
