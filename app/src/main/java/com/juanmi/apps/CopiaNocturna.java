@@ -8,7 +8,7 @@ import android.content.Intent;
 
 import java.util.Calendar;
 
-/** Copia fija (copia-noche.json) que se sobrescribe cada noche a las 22:00. Solo en las apps que lo activan (bool copia_nocturna). */
+/** Copia fija (copia-noche.json) que se sobrescribe cada noche a las 22:30. Solo en las apps que lo activan (bool copia_nocturna). */
 public class CopiaNocturna extends BroadcastReceiver {
 
     public static boolean activa(Context c) {
@@ -22,7 +22,7 @@ public class CopiaNocturna extends BroadcastReceiver {
         if (am == null) return;
         Calendar cal = Calendar.getInstance();
         cal.set(Calendar.HOUR_OF_DAY, 22);
-        cal.set(Calendar.MINUTE, 0);
+        cal.set(Calendar.MINUTE, 30);
         cal.set(Calendar.SECOND, 0);
         cal.set(Calendar.MILLISECOND, 0);
         if (cal.getTimeInMillis() <= System.currentTimeMillis()) cal.add(Calendar.DAY_OF_MONTH, 1);
