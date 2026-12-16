@@ -320,7 +320,9 @@ function clientModal(cl,zone,sub){var isNew=!cl,z=cl?cl.zone:(ZONES.indexOf(zone
  if(isNew)setTimeout(function(){f.name.focus();},50);}
 function confirmDel(id){var cl=byId(id);if(!cl)return;
  openModal('<h2>¿Eliminar a '+esc(cl.name)+'?</h2><div class="meta">Se borrará el cliente y los regalos que tenga asignados.</div><div class="mact"><span class="sp"></span><button class="btn ghost" data-act="close">Cancelar</button><button class="btn danger" data-act="del-yes" data-id="'+id+'">Eliminar</button></div>');}
-function resetModal(){openModal('<h2>Nueva campaña</h2><div class="meta">Todas las cantidades de regalos se pondrán a cero. Los clientes y sus zonas se mantienen.</div><div class="mact"><span class="sp"></span><button class="btn ghost" data-act="close">Cancelar</button><button class="btn danger" data-act="reset-yes">Poner a cero</button></div>');}
+function resetModal(){
+ var filas=CATS.map(function(c){var st=catStats(S.clients,c.k);if(!st.t)return '';return '<li>'+esc(c.n)+': <b>'+st.t+' '+plural(st.t,c)+'</b> ('+st.d+' entregadas)</li>';}).join('');
+ openModal('<h2>¿Poner a cero la campaña?</h2><div class="meta">Se pondrán a cero estas cantidades:</div><ul style="margin:8px 0 12px 18px;padding:0">'+(filas||'<li>No hay regalos asignados</li>')+'</ul><div class="meta">Se borrarán también las entregas marcadas y las cogidas de la furgoneta. Los clientes y sus zonas se mantienen.</div><label class="meta" style="display:block;margin-top:12px">Para confirmar, escribe CERO<input id="rst" type="text" autocomplete="off" style="width:100%;box-sizing:border-box;margin-top:6px;padding:10px;font-size:16px;border:1px solid #d6d2c6;border-radius:10px"></label><div class="mact"><span class="sp"></span><button class="btn ghost" data-act="close">Cancelar</button><button class="btn danger" id="rst-ok" data-act="reset-yes" disabled>Poner a cero</button></div>');}
 function cliLine(cl,c){if(c.sized)return opts(c.k).filter(function(s){return cl.g[c.k][s];}).map(function(s){var n=cl.g[c.k][s];return c.pre+s+(n>1?' ×'+n:'');}).join(', ');var n=cl.g[c.k];return n+' '+plural(n,c);}
 function summaryText(k,zf){var c=cat(k),L=[],t=tot(k,zf);
  L.push('🎁 *'+c.n.toUpperCase()+'*'+(zf?' — '+zf:'')+' · '+new Date().toLocaleDateString('es-ES'));L.push('');
@@ -408,7 +410,7 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-act]
   case 'go-ent':go({v:'ent'});break;
   case 'ent-toggle':toggleEnt(d.id,d.key);break;
   case 'reset':resetModal();break;
-  case 'reset-yes':S.clients.forEach(function(x){x.g=blankG();x.ent={};});S.cogidas={};closeModal();commit();toast('Cantidades a cero');break;
+  case 'reset-yes':var rv=$('#rst');if(!rv||rv.value.trim().toUpperCase()!=='CERO'){toast('Escribe CERO para confirmar');break;}S.clients.forEach(function(x){x.g=blankG();x.ent={};});S.cogidas={};closeModal();commit();toast('Cantidades a cero');break;
   case 'summary':summaryModal(d.cat,d.zone||null);break;
   case 'copy':var t=$('#sumt');try{navigator.clipboard.writeText(t.value).then(function(){toast('Copiado');},function(){t.select();toast('Selecciona y copia el texto');});}catch(er){t.select();toast('Selecciona y copia el texto');}break;
   case 'add-art':artModal(d.id);break;
@@ -429,7 +431,7 @@ document.addEventListener('change',function(e){var t=e.target;if(!t.classList||!
 document.addEventListener('change',function(e){var t=e.target;if(!t.classList||!t.classList.contains('cnum'))return;S.cogidas=S.cogidas||{};S.cogidas[t.dataset.cat]=Math.max(0,parseInt(String(t.value).replace(/\D/g,''),10)||0);commit();});
 document.addEventListener('focusin',function(e){if(e.target.classList&&e.target.classList.contains('num'))e.target.select();});
 document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.classList&&(e.target.classList.contains('num')||e.target.classList.contains('cnum')))e.target.blur();if(e.key==='Escape')closeModal();});
-document.addEventListener('input',function(e){if(e.target.id==='q'){V.q=e.target.value;saveNav();renderClientList();}});
+document.addEventListener('input',function(e){if(e.target.id==='q'){V.q=e.target.value;saveNav();renderClientList();}if(e.target.id==='rst'){var ok=$('#rst-ok');if(ok)ok.disabled=e.target.value.trim().toUpperCase()!=='CERO';}});
 
 window.restaurarCopiaApp=function(t){checkBackup(t);};
 render();
