@@ -372,11 +372,14 @@ function rutaClientes(o){
  // copia automática de la app (todo el almacenamiento): buscar dentro de cada valor
  for(var k in o){var v=o[k];if(typeof v==='string'&&v.indexOf('clients')>=0){try{var r=rutaClientes(JSON.parse(v));if(r)return r;}catch(e){}}else if(v&&typeof v==='object'){var r2=rutaClientes(v);if(r2)return r2;}}
  return null;}
+/* Misma regla que en Ruta Comercial: nombre sin mayúsculas, tildes, signos, «de»/«la»… ni orden, y misma zona */
+var PALABRAS_VACIAS=['de','del','la','las','el','los','y','e','a','en'];
+function claveCli(c){var t=String(c.name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9ñ]+/g,' ').trim().split(' ').filter(function(w){return w&&PALABRAS_VACIAS.indexOf(w)<0;});return t.sort().join(' ')+'|'+(c.zone||'');}
 function importRuta(txt){var o;try{o=JSON.parse(txt);}catch(e){toast('No es una copia válida');return;}
  var lista=rutaClientes(o);if(!lista){toast('No encuentro clientes en esa copia');return;}
- var ya={};S.clients.forEach(function(c){ya[norm(c.name).trim()]=1;});
+ var ya={};S.clients.forEach(function(c){ya[claveCli(c)]=1;});
  var nuevos=0,repes=0;
- lista.forEach(function(c){if(!c||!c.name||c.temp||c.deleted)return;var k=norm(c.name).trim();if(!k)return;if(ya[k]){repes++;return;}ya[k]=1;
+ lista.forEach(function(c){if(!c||!c.name||c.temp||c.deleted)return;var k=claveCli(c);if(!k||k.indexOf('|')===0)return;if(ya[k]){repes++;return;}ya[k]=1;
   var nota=[c.note,c.town||c.pueblo||c.poblacion,c.phone||c.tel].filter(function(x){return x&&String(x).trim();}).map(String).filter(function(x,i,a){return a.indexOf(x)===i;}).join(' · ');
   S.clients.push(fixClient({id:newId(),name:c.name,zone:c.zone,sub:c.sub,note:nota}));nuevos++;});
  closeModal();
