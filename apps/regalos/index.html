@@ -208,6 +208,7 @@ function sizeChips(k,o){var c=cat(k);return '<div class="sizes">'+opts(k).map(fu
 function vHome(){
  var h='<div class="hdr"><div><h1>Regalos</h1><div class="sub">'+nCli(S.clients.length)+' · '+ZONES.length+' zonas</div></div>'+statusHtml()+'</div>';
  if(!S.clients.length)h+='<div class="hint"><div style="flex:1">Empieza añadiendo tus clientes con su zona. Después podrás asignarles los regalos.</div><button class="btn" data-act="add-client">+ Cliente</button></div>';
+ var dupR=duplicadosRegalos();if(dupR.length)h+='<div class="hint" style="margin-bottom:10px"><div style="flex:1">Hay '+dupR.length+(dupR.length===1?' posible cliente repetido':' posibles clientes repetidos')+' (mismo nombre y zona).</div><button class="btn" data-act="unir-rep">Ver</button></div>';
  h+='<div class="grid">';
  CATS.forEach(function(c){var t=tot(c.k),r=recips(c.k);
   var falta=Math.max(0,t-entregados(c.k));
@@ -375,6 +376,17 @@ function rutaClientes(o){
 /* Misma regla que en Ruta Comercial: nombre sin mayúsculas, tildes, signos, «de»/«la»… ni orden, y misma zona */
 var PALABRAS_VACIAS=['de','del','la','las','el','los','y','e','a','en'];
 function claveCli(c){var t=String(c.name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9ñ]+/g,' ').trim().split(' ').filter(function(w){return w&&PALABRAS_VACIAS.indexOf(w)<0;});return t.sort().join(' ')+'|'+(c.zone||'');}
+/* Repetidos dentro de Regalos: misma regla que al importar (nombre sin «de», tildes ni orden; misma zona) */
+function duplicadosRegalos(){var m={};S.clients.forEach(function(c){if(c.temp)return;var k=claveCli(c);if(k.indexOf('|')===0)return;(m[k]=m[k]||[]).push(c);});
+ return Object.keys(m).map(function(k){return m[k];}).filter(function(g){return g.length>1;});}
+function pesoRegalo(c){return giftLines(c).reduce(function(s,l){return s+l.n;},0);}
+function sumaG(a,b){var r=JSON.parse(JSON.stringify(a||{}));Object.keys(b||{}).forEach(function(k){var bv=b[k];
+ if(bv&&typeof bv==='object'){r[k]=r[k]&&typeof r[k]==='object'?r[k]:{};Object.keys(bv).forEach(function(z){r[k][z]=(+r[k][z]||0)+(+bv[z]||0);});}
+ else r[k]=(+r[k]||0)+(+bv||0);});return r;}
+/* Se queda el cliente con más regalos; al otro se suman sus cantidades y entregas, y se borra */
+function unirGrupoRegalos(g){var keep=g.slice().sort(function(a,b){return pesoRegalo(b)-pesoRegalo(a);})[0];
+ g.forEach(function(o){if(o===keep)return;keep.g=sumaG(keep.g,o.g);keep.ent=keep.ent||{};Object.keys(o.ent||{}).forEach(function(k){if(o.ent[k])keep.ent[k]=true;});
+  S.clients=S.clients.filter(function(x){return x!==o;});});}
 function importRuta(txt){var o;try{o=JSON.parse(txt);}catch(e){toast('No es una copia válida');return;}
  var lista=rutaClientes(o);if(!lista){toast('No encuentro clientes en esa copia');return;}
  var ya={};S.clients.forEach(function(c){ya[claveCli(c)]=1;});
@@ -425,6 +437,8 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-act]
   case 'restore-text':var rt=$('#rt');if(rt&&rt.value.trim())checkBackup(rt.value);else toast('Pega primero el texto de la copia');break;
   case 'restore-yes':applyRestore();break;
   case 'filter-zone':V.zone=d.zone;saveNav();render();break;
+  case 'unir-rep':var gr0=duplicadosRegalos();openModal('<h2>Clientes repetidos</h2><div class="meta">Mismo nombre y misma zona. Se queda el que tiene más regalos; al otro se le suman sus cantidades y entregas, y se borra.</div>'+gr0.map(function(g){return '<div class="box" style="margin-top:10px"><b>'+esc(g[0].name)+'</b> · '+esc(g[0].zone||'')+'<div class="meta">'+g.map(function(c){return esc(c.name)+' ('+pesoRegalo(c)+' regalos)';}).join(' · ')+'</div></div>';}).join('')+'<div class="mact"><span class="sp"></span><button class="btn ghost" data-act="close">Cancelar</button><button class="btn acc" data-act="unir-rep-yes">Unir todos</button></div>');break;
+  case 'unir-rep-yes':duplicadosRegalos().forEach(unirGrupoRegalos);closeModal();commit();toast('Repetidos unidos');break;
   case 'close':closeModal();break;
   case 'modal-bg':if(e.target===b)closeModal();break;
   case 'retry':if(status==='error'){clearTimeout(pubT);publishNow();}break;
