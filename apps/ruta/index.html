@@ -228,8 +228,9 @@ function arrastrarPendientes(){var hoy=today(),guard=0,hizo=true;
   });}}
 function grupoVisita(v){var r=v.origen||v.id;return S.visits.filter(function(x){return x.id===r||x.origen===r;});}
 function setHecha(v,val){grupoVisita(v).forEach(function(x){x.done=!!val;});}
-/* Clientes repetidos: mismo nombre (sin mayúsculas, tildes ni espacios sobrantes) y misma zona */
-function nombreClave(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();}
+/* Clientes repetidos: mismo nombre sin mayúsculas, tildes, signos, palabras como «de» ni orden, y misma zona */
+const PALABRAS_VACIAS=['de','del','la','las','el','los','y','e','a','en'];
+function nombreClave(s){var t=String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9ñ]+/g,' ').trim().split(' ').filter(function(w){return w&&PALABRAS_VACIAS.indexOf(w)<0;});return t.sort().join(' ');}
 function duplicadosCli(){var m={};S.clients.forEach(function(c){if(c.temp)return;var nk=nombreClave(c.name);if(!nk)return;var k=nk+'|'+(c.zone||'');(m[k]=m[k]||[]).push(c);});
  return Object.keys(m).map(function(k){return m[k];}).filter(function(g){return g.length>1;});}
 function pesoCli(c){return S.visits.filter(function(v){return v.clientId===c.id;}).length+S.orders.filter(function(o){return o.clientId===c.id;}).length;}
