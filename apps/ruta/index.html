@@ -203,7 +203,7 @@ function fixClient(c){if(c.zone==='Adra')c.zone='Poniente';if(c.zone==='Níjar')
 function fixState(){
  S.clients=(S.clients||[]).map(fixClient);
  var ids={};S.clients.forEach(function(c){ids[c.id]=1;});
- S.visits=(S.visits||[]).filter(function(v){return v&&ids[v.clientId]&&/^\d{4}-\d\d-\d\d$/.test(v.date);}).map(function(v){return {id:String(v.id||newId('v')),clientId:v.clientId,date:v.date,pos:typeof v.pos==='number'?v.pos:null,done:!!v.done,note:String(v.note||'')};});
+ S.visits=(S.visits||[]).filter(function(v){return v&&ids[v.clientId]&&/^\d{4}-\d\d-\d\d$/.test(v.date);}).map(function(v){return {id:String(v.id||newId('v')),clientId:v.clientId,date:v.date,pos:typeof v.pos==='number'?v.pos:null,done:!!v.done,note:String(v.note||''),origen:v.origen?String(v.origen):null};});
  S.cheques=(Array.isArray(S.cheques)?S.cheques:[]).filter(function(t){return t&&ids[t.clientId]&&/^\d{4}-\d\d-\d\d$/.test(t.date||'');}).map(function(t){return {id:String(t.id||newId('t')),clientId:t.clientId,date:t.date,amount:parseEur(t.amount),note:String(t.note||''),status:t.status==='recogido'?'recogido':'pendiente',doneAt:t.doneAt||''};});
  S.orders=(S.orders||[]).filter(function(o){return o&&(String(o.text||'').trim()||(o.imgs&&o.imgs.length)||((o.status||'pendiente')==='pendiente'&&o.date>=ymd(new Date())));}).map(function(o){return {id:String(o.id||newId('o')),clientId:o.clientId&&ids[o.clientId]?o.clientId:'',date:o.date||today(),text:String(o.text||''),imgs:Array.isArray(o.imgs)?o.imgs.filter(function(x){return typeof x==='string'&&x.indexOf('data:image/')===0;}):[],status:['enviado','entregado'].indexOf(o.status)>=0?o.status:'pendiente',sentAt:o.sentAt||'',sentTime:o.sentTime||'',deliveredAt:o.deliveredAt||'',deliveredTime:o.deliveredTime||'',forDate:/^\d{4}-\d\d-\d\d$/.test(o.forDate||'')?o.forDate:''};});
  var st=S.settings||{};var wk={};for(var d=1;d<=5;d++){var L=st.week&&Array.isArray(st.week[d])?st.week[d]:DEFWEEK[d];wk[d]=L.filter(function(z){return ZONES.indexOf(z)>=0;});}
@@ -213,10 +213,33 @@ try{S=JSON.parse(document.getElementById('data').textContent);}catch(e){S={rev:0
 S.rev=+S.rev||0;
 try{var pl=JSON.parse(localStorage.getItem(LS)||'null');if(pl&&+pl.rev>S.rev){S=pl;pendingLocal=true;}else localStorage.removeItem(LS);}catch(e){}
 fixState();
+arrastrarPendientes();
 
 var V={tab:'dia',v:'dia',date:defDate()},restoreY=0;
 try{var nv=JSON.parse(sessionStorage.getItem('ruta-nav')||'null');if(nv&&nv.V){V=nv.V;restoreY=nv.y||0;}}catch(e){}
 if(!V.date)V.date=defDate();
+/* Visitas sin marcar: se arrastran al siguiente día en que pasas por su zona. Todas las copias de una visita forman un grupo: marcar una la marca en todas. */
+function arrastrarPendientes(){var hoy=today(),guard=0,hizo=true;
+ while(hizo&&guard++<500){hizo=false;
+  S.visits.slice().forEach(function(v){if(v.done||v.date>=hoy)return;var c=byId(v.clientId);if(!c||!c.zone)return;
+   for(var k=1;k<=90;k++){var d=addDays(v.date,k);if(zonesOf(d).indexOf(c.zone)>=0){
+     if(!visitFor(c.id,d)){S.visits.push({id:newId('v'),clientId:c.id,date:d,pos:nextPos(d),done:false,note:'Pendiente de la visita del '+fShort(v.date),origen:v.origen||v.id});hizo=true;}
+     return;}}
+  });}}
+function grupoVisita(v){var r=v.origen||v.id;return S.visits.filter(function(x){return x.id===r||x.origen===r;});}
+function setHecha(v,val){grupoVisita(v).forEach(function(x){x.done=!!val;});}
+/* Clientes repetidos: mismo nombre (sin mayúsculas, tildes ni espacios sobrantes) y misma zona */
+function nombreClave(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();}
+function duplicadosCli(){var m={};S.clients.forEach(function(c){if(c.temp)return;var nk=nombreClave(c.name);if(!nk)return;var k=nk+'|'+(c.zone||'');(m[k]=m[k]||[]).push(c);});
+ return Object.keys(m).map(function(k){return m[k];}).filter(function(g){return g.length>1;});}
+function pesoCli(c){return S.visits.filter(function(v){return v.clientId===c.id;}).length+S.orders.filter(function(o){return o.clientId===c.id;}).length;}
+/* Se queda el cliente con más visitas y pedidos; el resto pasa sus pedidos y visitas y se borra */
+function unirGrupo(g){var keep=g.slice().sort(function(a,b){return pesoCli(b)-pesoCli(a);})[0];
+ g.forEach(function(o){if(o===keep)return;
+  S.orders.forEach(function(x){if(x.clientId===o.id)x.clientId=keep.id;});
+  (S.cheques||[]).forEach(function(x){if(x.clientId===o.id)x.clientId=keep.id;});
+  S.visits=S.visits.filter(function(v){if(v.clientId!==o.id)return true;if(visitFor(keep.id,v.date))return false;v.clientId=keep.id;return true;});
+  S.clients=S.clients.filter(function(x){return x!==o;});});}
 function saveNav(){try{sessionStorage.setItem('ruta-nav',JSON.stringify({V:V,y:window.scrollY}));}catch(e){}}
 
 /* ---------- guardado ---------- */
@@ -426,6 +449,7 @@ function openWA(o,np){if(window.claude){var w=null,u0=waWeb(o,np);try{w=window.o
 function vClientes(){var zf=V.zone||'all';
  var h='<div class="hdr"><div><h1>Clientes</h1><div class="sub">'+nCli(S.clients.filter(regular).length)+'</div></div>'+statusHtml()+'</div>';
  h+='<div style="display:flex;gap:8px"><input class="search" id="q" type="search" placeholder="Buscar cliente…" value="'+esc(V.q||'')+'"><button class="btn" data-act="add-client" data-zone="'+(zf==='all'?'':esc(zf))+'">+ Nuevo</button></div>';
+ var dup=duplicadosCli();if(dup.length)h+='<div class="box" style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="meta">Hay '+dup.length+(dup.length===1?' posible repetido':' posibles repetidos')+' (mismo nombre y zona)</span><button class="btn" data-act="unir-rep">Ver</button></div>';
  h+='<div class="chips">'+(S.clients.some(function(c){return c.temp;})?'<button class="chip'+(zf==='temp'?' on':'')+'" data-act="filter-zone" data-zone="temp" style="color:'+(zf==='temp'?'#fff':'#6d28d9')+'">Ocasionales<span>'+S.clients.filter(function(c){return c.temp;}).length+'</span></button>':'')+['all'].concat(ZONES).map(function(z){var n=z==='all'?S.clients.filter(regular).length:inZone(z).filter(regular).length;return '<button class="chip'+(zf===z?' on':'')+'" data-act="filter-zone" data-zone="'+esc(z)+'">'+(z==='all'?'Todas':esc(z))+'<span>'+n+'</span></button>';}).join('')+'</div><div id="clist"></div>';
  return h;}
 function renderClientList(){var el=$('#clist');if(!el)return;var qv=norm(V.q||'').trim(),h='';
@@ -505,7 +529,7 @@ function visitModal(v){var c=byId(v.clientId);
  var m=openModal('<h2>'+esc(c.name)+'</h2><div class="meta" style="margin:-8px 0 14px">'+fLong(v.date)+' · '+esc(zoneLabel(c))+'</div><form id="vf"><div class="field"><label>Fecha</label><input name="date" type="date" value="'+v.date+'"></div><div class="field"><label>Nota de la visita</label><textarea name="note" style="min-height:90px" placeholder="Qué hablasteis, qué hay que llevarle…">'+esc(v.note)+'</textarea></div><label class="chip'+(v.done?' on':'')+'" id="vdl" style="display:inline-block"><input type="checkbox" name="done"'+(v.done?' checked':'')+' hidden>✓ Visita hecha</label>'+
   '<div class="mact"><button type="button" class="btn ghost" style="color:#b91c1c" data-act="del-visit" data-id="'+v.id+'">Quitar</button><button type="button" class="btn ghost" data-act="client" data-id="'+c.id+'">Ver cliente</button><span class="sp"></span><button type="submit" class="btn">Guardar</button></div></form>');
  var f=m.querySelector('#vf');f.done.addEventListener('change',function(){$('#vdl').classList.toggle('on',f.done.checked);});
- f.addEventListener('submit',function(e){e.preventDefault();if(f.date.value)v.date=f.date.value;v.note=f.note.value.trim();v.done=f.done.checked;closeModal();commit();toast('Visita guardada');});}
+ f.addEventListener('submit',function(e){e.preventDefault();if(f.date.value)v.date=f.date.value;v.note=f.note.value.trim();setHecha(v,f.done.checked);closeModal();commit();toast('Visita guardada');});}
 function planModal(cid){var c=byId(cid),t=today(),d=t;
  for(var i=0;i<14;i++){var x=addDays(t,i),w=wd(x);if(w>=1&&w<=5&&zonesOf(x).indexOf(c.zone)>=0){d=x;break;}}
  var m=openModal('<h2>Programar visita</h2><div class="meta" style="margin:-8px 0 14px">'+esc(c.name)+' · '+esc(zoneLabel(c))+'</div><form id="pf"><div class="field"><label>Fecha</label><input name="date" type="date" value="'+d+'" required></div><div class="hint" id="pfh" style="margin:-6px 0 12px"></div><div class="field"><label>Nota (opcional)</label><input name="note" autocomplete="off" placeholder="Ej.: llevar catálogo"></div><div class="mact"><span class="sp"></span><button type="button" class="btn ghost" data-act="close">Cancelar</button><button type="submit" class="btn acc">Programar</button></div></form>');
@@ -697,7 +721,7 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-act]
   case 'week':V.date=addDays(V.date,+d.n);saveNav();render();break;
   case 'date':V.date=d.date;saveNav();render();break;
   case 'vtoggle':var v=visitFor(d.id,V.date);if(!v)S.visits.push({id:newId('v'),clientId:d.id,date:V.date,pos:nextPos(V.date),done:false,note:''});else if(!v.done)S.visits=S.visits.filter(function(x){return x!==v;});else{visitModal(v);break;}commit();break;
-  case 'vdone':var v2=vById(d.id);if(v2){v2.done=!v2.done;commit();if(v2.done)doneModal(v2);}break;
+  case 'vdone':var v2=vById(d.id);if(v2){setHecha(v2,!v2.done);commit();if(v2.done)doneModal(v2);}break;
   case 'order-newcli':var on=curOrder();if(on)clientModal(null,'',function(nc){var oo=curOrder();if(oo){oo.clientId=nc.id;oo.forDate=defFor(nc.id);save();render();}});lastCliCancel=null;break;
   case 'cli-cancel':closeModal();if(lastCliCancel){var lc=lastCliCancel;lastCliCancel=null;lc();}break;
   case 'cheque-new':chequeModal(null,d.client||'');break;
@@ -714,6 +738,8 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-act]
   case 'deliver-o':var oo=oById(d.id);if(oo){deliver(oo);commit();toast('Material entregado ✓ (queda en el historial)');}break;
   case 'deliver-all':activeOrders(d.id,d.date||null).forEach(deliver);closeModal();commit();toast('Visita y material entregado ✓');break;
   case 'visit':var v3=vById(d.id);if(v3)visitModal(v3);break;
+  case 'unir-rep':var gr0=duplicadosCli();openModal('<h2>Clientes repetidos</h2><div class="meta">Mismo nombre y misma zona. Se queda el que tiene más visitas y pedidos; el otro pasa sus visitas y pedidos y se borra.</div>'+gr0.map(function(g){return '<div class="box" style="margin-top:10px"><b>'+esc(g[0].name)+'</b> · '+esc(g[0].zone||'')+'<div class="meta">'+g.map(function(c){return esc(c.name)+' ('+pesoCli(c)+' visitas y pedidos)';}).join(' · ')+'</div></div>';}).join('')+'<div class="mact"><span class="sp"></span><button class="btn ghost" data-act="close">Cancelar</button><button class="btn acc" data-act="unir-rep-yes">Unir todos</button></div>');break;
+  case 'unir-rep-yes':duplicadosCli().forEach(unirGrupo);closeModal();commit();toast('Repetidos unidos');break;
   case 'del-visit':S.visits=S.visits.filter(function(x){return x.id!==d.id;});closeModal();commit();break;
   case 'client':closeModal();go({tab:V.tab,v:'cliente',id:d.id,date:V.date,from:fromV()});break;
   case 'add-client':reopenPick=!!$('#plist');clientModal(null,d.zone);break;
