@@ -939,10 +939,63 @@ function desdeTabla(rows){
     const c=desc?movs.find(x=>x.fecha===max):[...movs].reverse().find(x=>x.fecha===max);if(c&&!isNaN(c.saldo))saldo=c.saldo}
   return {movs,saldo};
 }
+/* ---------- Extracto en PDF (p. ej. CaixaBank) ----------
+   Si el PDF tiene texto, se lee el texto; si son imágenes, se pasa Tesseract a cada página.
+   Luego cada línea con fecha e importe se convierte en un movimiento. La vista previa permite revisarlos antes de importar. */
+async function cargarPdfJs(){
+  if(!window.pdfjsLib)await new Promise((ok,ko)=>{const s=document.createElement('script');s.src=PDFJS+'pdf.min.js';s.onload=ok;s.onerror=()=>ko(new Error('sin conexión'));document.head.appendChild(s)});
+  pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';return pdfjsLib;
+}
+async function lineasDePdfTexto(doc){
+  const out=[];
+  for(let i=1;i<=doc.numPages;i++){
+    const tc=await (await doc.getPage(i)).getTextContent();
+    const its=tc.items.filter(it=>(it.str||'').trim()).map(it=>({t:it.str.trim(),x:it.transform[4],y:it.transform[5]}));
+    its.sort((a,b)=>(Math.abs(a.y-b.y)<3?0:b.y-a.y)||a.x-b.x);
+    let cur=null;
+    for(const it of its){if(cur&&Math.abs(cur.y-it.y)<3)cur.t+=' '+it.t;else{cur={y:it.y,t:it.t};out.push(cur)}}
+  }
+  return out.map(l=>l.t);
+}
+async function lineasDePdfOcr(doc){
+  await tkScript(TESS);if(!tkTess)tkTess=Tesseract.createWorker('spa');const w=await tkTess;
+  const out=[];
+  for(let i=1;i<=doc.numPages;i++){
+    const pg=await doc.getPage(i),vp=pg.getViewport({scale:2.5}),c=document.createElement('canvas');
+    c.width=vp.width;c.height=vp.height;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+    await pg.render({canvasContext:x,viewport:vp}).promise;
+    const {data}=await w.recognize(c);(data.lines||[]).forEach(l=>out.push(l.text));
+  }
+  return out;
+}
+function movsDeLineas(lineas){
+  const movs=[];let saldoDisp=null;
+  const reMov=/^(.*?)\s*(\d{2}[\/.\-]\d{2}[\/.\-]\d{4})\s+(-?\s*\d[\d.,]*)\s*€?(?:\s+(\d[\d.,]*)\s*€?)?$/;
+  for(let l of lineas){
+    l=String(l).replace(/[−–—]/g,'-').replace(/\s+/g,' ').trim();if(!l)continue;
+    const sd=/saldo disponible:?\s*(-?\s*\d[\d.,]*)/i.exec(l);
+    if(sd){if(saldoDisp===null)saldoDisp=numES(sd[1].replace(/\s/g,''));continue}
+    const m=reMov.exec(l);
+    if(m){const fecha=fechaES(m[2]),imp=numES(m[3].replace(/\s/g,''));
+      if(fecha&&!isNaN(imp)){movs.push({fecha,imp:r2(imp),concepto:m[1].trim()||'Movimiento',saldo:m[4]?numES(m[4]):NaN});continue}}
+    /* línea de texto sin cifras debajo de un movimiento: el concepto ocupa dos líneas */
+    if(movs.length&&!/\d/.test(l)&&l.length<40&&!/concepto|fecha|importe|saldo|titular|iban|periodo/i.test(l))movs[movs.length-1].concepto+=' '+l;
+  }
+  return {movs,saldo:saldoDisp};
+}
+async function leerExtractoPdf(buf){
+  const lib=await cargarPdfJs();
+  const doc=await lib.getDocument({data:new Uint8Array(buf.slice(0))}).promise;
+  let lineas=await lineasDePdfTexto(doc);
+  if(lineas.join('').replace(/\s/g,'').length<20)lineas=await lineasDePdfOcr(doc);
+  const r=movsDeLineas(lineas);
+  if(!r.movs.length)throw new Error('No encuentro movimientos en el PDF. Debe ser el extracto con columnas de concepto, fecha e importe.');
+  return r;
+}
 async function leerExtracto(file){
   const buf=await file.arrayBuffer(),u=new Uint8Array(buf);
   if(u[0]===0xD0&&u[1]===0xCF)throw new Error('Es un Excel antiguo (.xls). Descárgalo como Excel moderno (.xlsx), CSV o Norma 43.');
-  if(u[0]===0x25&&u[1]===0x50)throw new Error('Es un PDF. Los PDF no se pueden leer: descarga los movimientos en Excel, CSV o Norma 43.');
+  if(u[0]===0x25&&u[1]===0x50)return leerExtractoPdf(buf);
   if(u[0]===0x50&&u[1]===0x4B){const r=desdeTabla(await xlsxFilas(buf));if(!r)throw new Error('No encuentro las columnas de fecha, concepto e importe en el Excel.');return r}
   let txt=new TextDecoder('utf-8').decode(buf);if(txt.includes('�'))txt=new TextDecoder('windows-1252').decode(buf);
   txt=txt.replace(/^﻿/,'');
@@ -955,7 +1008,7 @@ const bonito=s=>{s=String(s||'').trim();return s===s.toUpperCase()&&/[A-Z]/.test
 function importarBanco(cid){
   if(!cid){abrir(`<h2>Importar movimientos<button class="x" data-a="cerrar">✕</button></h2><p class="sm mut" style="margin-top:0">¿A qué cartera van los movimientos?</p><ul class="list">${S.cart.map(c=>`<li class="it" data-a="impCart" data-id="${c.id}"><span class="ic">${icoH(c)}</span><span class="tx"><b>${esc(c.nom)}</b></span><span class="am">${fmt(saldo(c.id))}</span></li>`).join('')}</ul><button class="btn sec full" style="margin-top:10px" data-a="impNueva">+ Crear una cartera nueva</button>${ayudaBanco()}`);return}
   const c=cartOf(cid);if(!c)return;
-  const inp=document.createElement('input');inp.type='file';inp.accept='.csv,.txt,.xlsx,.xls,.n43,.q43,.aeb,.html,.htm,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,*/*';
+  const inp=document.createElement('input');inp.type='file';inp.accept='.csv,.txt,.xlsx,.xls,.n43,.q43,.aeb,.html,.htm,.pdf,application/pdf,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,*/*';
   inp.onchange=async()=>{const f=inp.files[0];if(!f)return;
     try{const cab=new TextDecoder().decode((await f.slice(0,600).arrayBuffer()));if(esMoneyLover(cab)){importarML(f);return}}catch(e){}
     abrir(`<h2>Leyendo el archivo…</h2>`);
@@ -979,7 +1032,7 @@ function importarBanco(cid){
   };
   inp.click();
 }
-const ayudaBanco=()=>`<details style="margin-top:14px"><summary style="font-weight:700;cursor:pointer">¿Cómo descargo el archivo de mi banco?</summary><div class="sm" style="margin-top:8px;line-height:1.5"><b>CaixaBank:</b> en la app, entra en la cuenta, abre los movimientos y usa la opción de descargar o exportar (CSV o Excel).<br><br><b>Cajamar:</b> desde la banca electrónica en la web (no la app): en Cuentas, abre los movimientos y pulsa «Exportar a Excel». También puedes pedir el extracto en Norma 43 en Cuentas › Peticiones › Extracto.<br><br><b>Otros bancos:</b> busca «Exportar», «Descargar» o «Norma 43» en los movimientos de la cuenta. Los PDF no sirven.</div></details>`;
+const ayudaBanco=()=>`<details style="margin-top:14px"><summary style="font-weight:700;cursor:pointer">¿Cómo descargo el archivo de mi banco?</summary><div class="sm" style="margin-top:8px;line-height:1.5"><b>CaixaBank:</b> en la app, entra en la cuenta, abre los movimientos y usa la opción de descargar o exportar (CSV o Excel).<br><br><b>Cajamar:</b> desde la banca electrónica en la web (no la app): en Cuentas, abre los movimientos y pulsa «Exportar a Excel». También puedes pedir el extracto en Norma 43 en Cuentas › Peticiones › Extracto.<br><br><b>Otros bancos:</b> busca «Exportar», «Descargar» o «Norma 43» en los movimientos de la cuenta. Si solo tienes un PDF del extracto, también se puede leer, pero revisa la lista antes de importar porque el PDF se lee con OCR y puede equivocarse en algún importe.</div></details>`;
 
 /* ---------- Importar desde Money Lover (CSV exportado por la app) ---------- */
 const ML_EMO=[[/comida|almuerzo|cena|restaur/,'🍽️'],[/desayuno|merienda|cafe/,'🥐'],[/compra|amazon|aliexpress|paypal/,'🛍️'],[/gasoil|gasolina|combust/,'⛽'],[/taller|vehicul|coche|seat/,'🔧'],[/farmacia|medico|salud|belleza|nutri/,'💊'],[/loteri|premio/,'🎟️'],[/futbol|gym|deporte/,'⚽'],[/alquiler|vivienda|casa|hipoteca|contribucion|basura/,'🏠'],[/luz|endesa/,'💡'],[/agua/,'💧'],[/prest|deuda|retorno|devolucion/,'🤝'],[/iptv|television/,'📺'],[/trabajo|albanil|junkers|negocio|empresa/,'🛠️'],[/venta/,'🏷️'],[/hucha/,'🐷'],[/viaje/,'✈️'],[/regalo|cumple|donacion/,'🎁'],[/seguro/,'🛡️'],[/telefono/,'📱'],[/iva|autonomo|interes|impuesto/,'🏛️'],[/entreten|diversion|ocio/,'🎬'],[/ordenador/,'💻'],[/educacion/,'📚'],[/familia|amigos|personal/,'👪'],[/parking|transporte|\bora\b/,'🚗'],[/salario|nomina/,'💼'],[/cajero|retirada|reintegro|ingreso|caixa|cajamar|transfer/,'🏦'],[/factura|utilidad|servicio/,'🧾']];
