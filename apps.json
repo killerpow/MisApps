@@ -287,5 +287,6 @@
     "emoji": "📺",
     "color2": "#a78bfa"
   },
-  {"id": "guiaespana", "name": "Guía TV España", "color": "#0f4fc7", "letra": "TV", "emoji": "📺", "color2": "#2f6fec"}
+  {"id": "guiaespana", "name": "Guía TV España", "color": "#0f4fc7", "letra": "TV", "emoji": "📺", "color2": "#2f6fec"},
+  {"id": "impresion3d", "name": "Impresión 3D", "color": "#0f766e", "letra": "3D", "emoji": "🖨️", "color2": "#14b8a6"}
 ]

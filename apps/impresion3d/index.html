@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Impresión 3D</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f4f4f2;color:#1c1917;padding-bottom:40px}
+  header{background:linear-gradient(135deg,#0f766e,#14b8a6);color:#fff;padding:18px 16px 16px;padding-top:calc(18px + env(safe-area-inset-top))}
+  header h1{margin:0;font-size:22px}
+  header p{margin:4px 0 0;font-size:13px;opacity:.9}
+  main{padding:12px;max-width:640px;margin:0 auto}
+  .card{background:#fff;border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+  h2{font-size:16px;margin:0 0 10px}
+  label{display:block;font-size:14px;margin:10px 0 4px;color:#44403c}
+  input[type=number],input[type=text],input[type=url]{width:100%;padding:10px;border:1px solid #d6d3d1;border-radius:10px;font-size:16px;background:#fff}
+  input[type=range]{width:calc(100% - 40px);vertical-align:middle}
+  .row{display:flex;gap:8px;align-items:center;margin-top:8px}
+  .row input{flex:1;min-width:0}
+  .btn{display:inline-block;background:#0f766e;color:#fff;border:0;border-radius:12px;padding:12px 16px;font-size:15px;font-weight:600;margin:4px 0;cursor:pointer}
+  .btn.sec{background:#fff;color:#0f766e;border:1px solid #0f766e}
+  .btn:disabled{opacity:.5}
+  .seg{display:flex;background:#e7e5e4;border-radius:12px;padding:4px;gap:4px}
+  .seg button{flex:1;border:0;background:transparent;padding:10px;border-radius:9px;font-size:15px;font-weight:600;color:#44403c;cursor:pointer}
+  .seg button.on{background:#fff;color:#0f766e;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+  .chk{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px}
+  .hint{font-size:13px;color:#57534e;margin:8px 0}
+  .msg{font-size:14px;color:#0f766e;margin:8px 0 0;min-height:1em}
+  .msg.err{color:#b91c1c}
+  #view{height:320px;border-radius:12px;background:#e7e5e4;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+  #view canvas{display:block;width:100%!important;height:100%!important}
+  #view .vacio{padding:16px;text-align:center;font-size:14px;color:#57534e}
+</style>
+</head>
+<body>
+<header>
+  <h1>Impresión 3D</h1>
+  <p>Convierte una imagen en una pieza para imprimir (STL)</p>
+</header>
+<main>
+
+  <section class="card">
+    <h2>1. Imagen</h2>
+    <button class="btn" id="btnGal">📷 Elegir de la galería</button>
+    <input type="file" id="fileImg" accept="image/*" hidden>
+    <label for="url">O pega un enlace directo a la imagen o a un archivo .stl</label>
+    <div class="row">
+      <input type="url" id="url" placeholder="https://…/foto.jpg" inputmode="url">
+      <button class="btn sec" id="btnUrl">Cargar</button>
+    </div>
+    <p class="hint">Si la web no deja bajar el enlace, descarga el archivo en el navegador y elígelo con los botones de esta pantalla.</p>
+    <p class="msg" id="msgImg"></p>
+  </section>
+
+  <section class="card">
+    <h2>2. Tipo de pieza</h2>
+    <div class="seg" id="seg">
+      <button data-t="litho" class="on">Litofanía</button>
+      <button data-t="relief">Relieve</button>
+    </div>
+    <p class="hint" id="hint"></p>
+    <label for="ancho">Ancho (mm)</label>
+    <input type="number" id="ancho" value="80" min="10" max="300" step="1">
+    <label for="alto">Altura máxima (mm)</label>
+    <input type="number" id="alto" value="2.4" min="0.2" max="20" step="0.1">
+    <label for="base">Grosor de la base (mm)</label>
+    <input type="number" id="base" value="0.8" min="0" max="10" step="0.1">
+    <label for="res">Detalle: <span id="resV">100</span></label>
+    <input type="range" id="res" min="30" max="160" value="100">
+    <label class="chk"><input type="checkbox" id="inv"> Invertir (lo claro pasa a ser lo grueso)</label>
+  </section>
+
+  <section class="card">
+    <h2>3. Vista previa</h2>
+    <div id="view"><div class="vacio" id="viewMsg">Elige una imagen o abre un STL para verla en 3D.</div></div>
+    <div class="row">
+      <button class="btn sec" id="btnPrev">Actualizar vista</button>
+    </div>
+    <p class="hint" id="info"></p>
+  </section>
+
+  <section class="card">
+    <h2>4. Guardar o abrir</h2>
+    <button class="btn" id="btnStl" disabled>💾 Guardar como STL</button>
+    <button class="btn sec" id="btnAbrir">📂 Abrir un STL bajado</button>
+    <input type="file" id="fileStl" accept=".stl,model/stl,application/sla" hidden>
+    <p class="msg" id="msgSt"></p>
+  </section>
+
+</main>
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  const DEF={
+    litho:{base:0.8,alto:2.4,hint:'Litofanía: se ve la imagen al trasluz. Lo claro queda fino y lo oscuro grueso.'},
+    relief:{base:1.5,alto:4,hint:'Relieve: la imagen sale levantada sobre una base. Lo oscuro queda más alto.'}
+  };
+  let imgEl=null, imgNombre='pieza', tipo='litho', ultimo=null, tTimer=null;
+
+  function msg(id,texto,err){const e=$(id);e.textContent=texto;e.className='msg'+(err?' err':'')}
+  function slug(s){return String(s||'pieza').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,'-').replace(/^-|-$/g,'').toLowerCase()||'pieza'}
+
+  /* ---------- Imagen ---------- */
+  function cargarBlob(blob,nombre){
+    const u=URL.createObjectURL(blob),im=new Image();
+    im.onload=()=>{imgEl=im;imgNombre=nombre;URL.revokeObjectURL(u);msg('msgImg','Imagen lista ('+im.width+'×'+im.height+' px)');programar()};
+    im.onerror=()=>{URL.revokeObjectURL(u);msg('msgImg','No se pudo leer esa imagen',true)};
+    im.src=u;
+  }
+  $('btnGal').onclick=()=>$('fileImg').click();
+  $('fileImg').onchange=e=>{const f=e.target.files[0];if(f)cargarBlob(f,f.name.replace(/\.[^.]+$/,''));e.target.value=''};
+
+  $('btnUrl').onclick=async()=>{
+    const u=$('url').value.trim();
+    if(!/^https?:\/\//i.test(u)){msg('msgImg','Pega un enlace que empiece por https://',true);return}
+    const nombre=(u.split('/').pop().split('?')[0]||'descarga').replace(/\.[^.]+$/,'');
+    msg('msgImg','Descargando…');
+    try{
+      const r=await fetch(u);if(!r.ok)throw new Error('HTTP '+r.status);
+      const b=await r.blob();
+      if(/\.stl(\?|#|$)/i.test(u)){mostrarStl(await b.arrayBuffer(),nombre);msg('msgImg','STL cargado')}
+      else if(b.type.startsWith('image/'))cargarBlob(b,nombre);
+      else msg('msgImg','El enlace no es una imagen ni un STL',true);
+    }catch(err){
+      msg('msgImg','No se pudo bajar el enlace ('+(err.message||'error')+'). Muchas webs lo bloquean: descarga el archivo y elígelo con los botones de arriba.',true);
+    }
+  };
+
+  /* ---------- Tipo y parámetros ---------- */
+  function fijarTipo(t){
+    tipo=t;
+    document.querySelectorAll('#seg button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+    $('hint').textContent=DEF[t].hint;
+    $('base').value=DEF[t].base;$('alto').value=DEF[t].alto;
+    programar();
+  }
+  document.querySelectorAll('#seg button').forEach(b=>b.onclick=()=>fijarTipo(b.dataset.t));
+  $('res').oninput=()=>{$('resV').textContent=$('res').value;programar()};
+  ['ancho','alto','base','inv'].forEach(id=>$(id).addEventListener('input',programar));
+  $('btnPrev').onclick=()=>actualizar();
+  fijarTipo('litho');
+
+  function programar(){clearTimeout(tTimer);tTimer=setTimeout(actualizar,250)}
+
+  /* ---------- Generar la pieza: malla de triángulos ---------- */
+  function generar(){
+    if(!imgEl)return null;
+    const W=+$('res').value,aspecto=imgEl.height/imgEl.width,H=Math.max(2,Math.round(W*aspecto));
+    const ancho=Math.max(10,+$('ancho').value||80),alto=ancho*aspecto,hMax=Math.max(0.2,+$('alto').value||2),base=Math.max(0,+$('base').value||0),inv=$('inv').checked;
+    /* la imagen se estira a la rejilla de vértices (W+1 × H+1), sobre fondo blanco */
+    const cv=document.createElement('canvas');cv.width=W+1;cv.height=H+1;
+    const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);
+    cx.imageSmoothingQuality='high';cx.drawImage(imgEl,0,0,cv.width,cv.height);
+    const px=cx.getImageData(0,0,cv.width,cv.height).data;
+    const Z=new Float32Array((W+1)*(H+1));
+    for(let j=0;j<=H;j++)for(let i=0;i<=W;i++){
+      const k=(j*(W+1)+i)*4;
+      const L=(0.299*px[k]+0.587*px[k+1]+0.114*px[k+2])/255;
+      const material=inv?L:1-L;               /* 1 = material grueso */
+      Z[j*(W+1)+i]=base+material*hMax;
+    }
+    const P=(i,j)=>[-ancho/2+i*ancho/W, alto/2-j*alto/H, Z[j*(W+1)+i]];
+    const T=[];
+    const tri=(a,b,c,hint)=>{                /* orienta el triángulo hacia fuera */
+      const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+      const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
+      const sw=(nx*hint[0]+ny*hint[1]+nz*hint[2])<0;
+      const p=sw?[a,c,b]:[a,b,c];p.forEach(q=>T.push(q[0],q[1],q[2]))};
+    /* tapa superior */
+    for(let j=0;j<H;j++)for(let i=0;i<W;i++){
+      const p00=P(i,j),p10=P(i+1,j),p11=P(i+1,j+1),p01=P(i,j+1);
+      tri(p00,p10,p11,[0,0,1]);tri(p00,p11,p01,[0,0,1]);
+    }
+    /* paredes laterales */
+    const pared=(p,q,hint)=>{const pb=[p[0],p[1],0],qb=[q[0],q[1],0];tri(p,q,qb,hint);tri(p,qb,pb,hint)};
+    for(let i=0;i<W;i++){pared(P(i,0),P(i+1,0),[0,1,0]);pared(P(i+1,H),P(i,H),[0,-1,0])}
+    for(let j=0;j<H;j++){pared(P(0,j+1),P(0,j),[-1,0,0]);pared(P(W,j),P(W,j+1),[1,0,0])}
+    /* base: abanico desde el centro, con los mismos puntos del borde que las paredes (sin uniones en T) */
+    const borde=[];
+    for(let i=0;i<W;i++)borde.push(P(i,0));
+    for(let j=0;j<H;j++)borde.push(P(W,j));
+    for(let i=W;i>0;i--)borde.push(P(i,H));
+    for(let j=H;j>0;j--)borde.push(P(0,j));
+    const pbase=q=>[q[0],q[1],0],centro=[0,0,0];
+    for(let k=0;k<borde.length;k++)tri(centro,pbase(borde[k]),pbase(borde[(k+1)%borde.length]),[0,0,-1]);
+    const pos=Float32Array.from(T);
+    return {pos,n:pos.length/9,dims:[ancho,alto,base+hMax],W,H};
+  }
+
+  function actualizar(){
+    clearTimeout(tTimer);
+    const r=generar();
+    if(!r){$('btnStl').disabled=true;return}
+    ultimo=r;$('btnStl').disabled=false;
+    const [a,b,c]=r.dims.map(v=>v.toFixed(1));
+    $('info').textContent=r.n.toLocaleString('es-ES')+' triángulos · '+a+' × '+b+' × '+c+' mm · archivo de unos '+Math.round(r.n*0.25)+' KB';
+    mostrar(r.pos);
+  }
+
+  /* ---------- STL: escribir (ASCII) y leer (ASCII o binario) ---------- */
+  function stlTexto(pos,nombre){
+    const out=['solid '+nombre];
+    for(let t=0;t<pos.length;t+=9){
+      const a=[pos[t],pos[t+1],pos[t+2]],b=[pos[t+3],pos[t+4],pos[t+5]],c=[pos[t+6],pos[t+7],pos[t+8]];
+      const u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],v=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];
+      let n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+      const m=Math.hypot(n[0],n[1],n[2])||1;n=n.map(x=>x/m);
+      out.push('facet normal '+n.map(x=>x.toFixed(5)).join(' '),' outer loop');
+      [a,b,c].forEach(q=>out.push('vertex '+q.map(x=>x.toFixed(4)).join(' ')));
+      out.push('endloop','endfacet');
+    }
+    out.push('endsolid '+nombre);
+    return out.join('\n');
+  }
+  function leerStl(buf){
+    const dv=new DataView(buf);
+    if(buf.byteLength>=84){
+      const n=dv.getUint32(80,true);
+      if(84+50*n===buf.byteLength){
+        const pos=new Float32Array(n*9);
+        for(let t=0;t<n;t++)for(let k=0;k<9;k++)pos[t*9+k]=dv.getFloat32(84+t*50+12+k*4,true);
+        return pos;
+      }
+    }
+    const txt=new TextDecoder().decode(buf);
+    const nums=[];const re=/vertex\s+(\S+)\s+(\S+)\s+(\S+)/g;let m;
+    while((m=re.exec(txt)))nums.push(+m[1],+m[2],+m[3]);
+    if(!nums.length||nums.length%9)throw new Error('no es un STL válido');
+    return Float32Array.from(nums);
+  }
+  function descargarBlob(nombre,texto){
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([texto],{type:'model/stl'}));a.download=nombre;document.body.appendChild(a);a.click();a.remove();
+  }
+  $('btnStl').onclick=()=>{
+    if(!ultimo){msg('msgSt','Primero elige una imagen',true);return}
+    const nombre='impresion-'+slug(imgNombre)+'-'+tipo+'.stl';
+    const texto=stlTexto(ultimo.pos,nombre.replace(/\.stl$/,''));
+    if(window.androidSaveFile){window.androidSaveFile(nombre,texto,'model/stl');msg('msgSt','Guardado en Descargas: '+nombre)}
+    else{descargarBlob(nombre,texto);msg('msgSt','Descargado: '+nombre)}
+  };
+  $('btnAbrir').onclick=()=>$('fileStl').click();
+  $('fileStl').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)mostrarStl(await f.arrayBuffer(),f.name.replace(/\.[^.]+$/,''))};
+  function mostrarStl(buf,nombre){
+    try{
+      const pos=leerStl(buf);ultimo=null;$('btnStl').disabled=true;
+      imgNombre=nombre;
+      $('info').textContent='STL abierto: '+(pos.length/9).toLocaleString('es-ES')+' triángulos';
+      msg('msgSt','Para guardar, genera una pieza desde una imagen.');
+      mostrar(pos);
+    }catch(err){msg('msgSt','No se pudo abrir el STL: '+err.message,true)}
+  }
+
+  /* ---------- Vista previa: si la librería 3D no carga, se sigue pudiendo generar y guardar ---------- */
+  function mostrar(pos){
+    if(!window.verMalla){$('viewMsg').textContent='Cargando la vista 3D…';return}
+    window.verMalla(pos).then(ok=>{if(!ok)$('view').innerHTML='<div class="vacio">La vista 3D necesita conexión la primera vez. El archivo se puede guardar igualmente.</div>'})
+      .catch(()=>{});
+  }
+})();
+</script>
+<script type="module">
+  let L=null;
+  const cargada=Promise.all([import('three'),import('three/addons/controls/OrbitControls.js')])
+    .then(([T,c])=>{L={T,OrbitControls:c.OrbitControls}}).catch(()=>{L=false});
+  let escena=null;
+  function preparar(){
+    const {T,OrbitControls}=L,cont=document.getElementById('view');
+    cont.innerHTML='';
+    const ren=new T.WebGLRenderer({antialias:true});
+    ren.setPixelRatio(Math.min(2,devicePixelRatio));
+    const w=cont.clientWidth||320,h=cont.clientHeight||320;
+    ren.setSize(w,h);cont.appendChild(ren.domElement);
+    const sc=new T.Scene();sc.background=new T.Color(0xe7e5e4);
+    const cam=new T.PerspectiveCamera(40,w/h,0.1,5000);cam.up.set(0,0,1);
+    sc.add(new T.HemisphereLight(0xffffff,0x777777,1.6));
+    const luz=new T.DirectionalLight(0xffffff,1.1);luz.position.set(1,-1.5,2.5);sc.add(luz);
+    const ctl=new OrbitControls(cam,ren.domElement);ctl.enableDamping=true;
+    escena={ren,sc,cam,ctl,malla:null};
+    (function bucle(){requestAnimationFrame(bucle);ctl.update();ren.render(sc,cam)})();
+    addEventListener('resize',()=>{const W=cont.clientWidth||320,H=cont.clientHeight||320;ren.setSize(W,H);cam.aspect=W/H;cam.updateProjectionMatrix()});
+  }
+  window.verMalla=async function(pos){
+    await cargada;
+    if(!L)return false;
+    try{
+      if(!escena)preparar();
+      const {T}=L,{sc,cam,ctl}=escena;
+      if(escena.malla){sc.remove(escena.malla);escena.malla.geometry.dispose()}
+      const g=new T.BufferGeometry();
+      g.setAttribute('position',new T.BufferAttribute(pos,3));
+      g.computeVertexNormals();g.computeBoundingBox();
+      const m=new T.Mesh(g,new T.MeshStandardMaterial({color:0x0f766e,roughness:.55,metalness:0,side:T.DoubleSide}));
+      sc.add(m);escena.malla=m;
+      const bb=g.boundingBox,c=bb.getCenter(new T.Vector3()),tam=bb.getSize(new T.Vector3()).length()||100;
+      ctl.target.copy(c);cam.position.copy(c).add(new T.Vector3(0,-tam*0.85,tam*0.55));cam.near=tam/200;cam.far=tam*20;cam.updateProjectionMatrix();
+      ctl.update();
+      return true;
+    }catch(e){return false}
+  };
+</script>
+</body>
+</html>
