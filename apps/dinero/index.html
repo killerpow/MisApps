@@ -612,7 +612,7 @@ function proximos(diasMax){const fin=iso(new Date(Date.now()+diasMax*864e5)),L=[
   S.deudas.filter(d=>d.fecha&&d.fecha<=fin&&deudaPend(d)>0).forEach(d=>L.push({f:d.fecha,nom:(d.tipo==='debo'?'Pagar a ':'Te devuelve ')+d.persona,imp:deudaPend(d),t:d.tipo==='debo'?'g':'i',ico:'🤝',tipo:'🤝 Deuda',a:''}));
   return L.sort((a,b)=>a.f.localeCompare(b.f))}
 /* Simula el saldo de cada cartera con lo previsto y avisa del primer cobro que la deja en negativo */
-function alertasSaldo(diasMax){const L=proximos(diasMax||45),out=[];
+function alertasSaldo(diasMax){const L=proximos(diasMax||20),out=[];
   for(const c of S.cart){let sd=saldo(c.id),av=null;
     for(const x of L){let d=0;
       if(x.t==='tr'){const r=x.a==='rec'&&S.rec.find(q=>q.id===x.id);if(r){if(r.cart===c.id)d=-(+x.imp||0);else if(r.dest===c.id)d=+x.imp||0}}
