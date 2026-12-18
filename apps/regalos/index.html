@@ -261,13 +261,16 @@ function vCat(){var c=cat(V.cat),h=topbar(c.n)+panel(c)+sumBtn(c.k);
  h+='<div class="sect">Por zona</div>';
  ZONES.forEach(function(z){var t=tot(c.k,z),n=inZone(z).length,ex=c.sized&&t?' · '+esc(optList(c.k,optTot(c.k,z))):'';
   var sl=SUB[z]?'<div class="meta">'+SUB[z].map(function(s){return '<b style="color:'+c.c+'">'+s+' '+tot(c.k,z,s)+'</b>'+(c.sized&&tot(c.k,z,s)?' ('+esc(optList(c.k,optTot(c.k,z,s)))+')':'');}).join(' · ')+'</div>':'';
-  h+='<button class="row" data-act="go-zone" data-zone="'+z+'"><div class="ic" style="background:'+c.bg+';color:'+c.c+'">'+ICON.pin+'</div><div style="min-width:0"><div class="nm">'+z+'</div><div class="meta">'+nCli(n)+ex+'</div>'+sl+'</div><div class="n">'+t+'</div>'+ICON.chev+'</button>';});
+  h+='<button class="row" data-act="go-zone" data-zone="'+z+'"><div class="ic" style="background:'+c.bg+';color:'+c.c+'">'+ICON.pin+'</div><div style="min-width:0"><div class="nm">'+z+'</div><div class="meta">'+nCli(n)+ex+'</div>'+sl+'</div><div class="n">'+Math.max(0,t-entregados(c.k,z))+'<div style="font-size:11px;opacity:.7;font-weight:400">de '+t+'</div></div>'+ICON.chev+'</button>';});
  return h;}
 function stepper(cl,k,s,c){var v=s?(cl.g[k][s]||0):cl.g[k],at=' data-id="'+cl.id+'" data-cat="'+k+'"'+(s?' data-size="'+esc(s)+'"':'');
  var st=v?' style="border-color:'+c.c+';color:'+c.c+'"':'';
  return '<div class="step"><button data-act="dec"'+at+' aria-label="Quitar">−</button><input class="num" type="text" inputmode="numeric" pattern="[0-9]*" value="'+v+'"'+at+st+'><button data-act="inc"'+at+' aria-label="Añadir">+</button></div>';}
+/* Saldo de un cliente en una categoría: cantidad menos lo ya entregado */
+function saldoCli(cl,k){var ent=cl.ent||{},t=0,ok=0;giftLines(cl).forEach(function(l){if(l.k!==k)return;t+=l.n;if(ent[l.key])ok+=l.n;});return {t:t,saldo:t-ok};}
 function clientCard(cl,c){
- var who='<div style="min-width:0;flex:1"><div class="nm">'+esc(cl.name)+'</div>'+(cl.note?'<div class="meta">'+esc(cl.note)+'</div>':'')+'</div>';
+ var sd=saldoCli(cl,c.k),hecho=sd.t>0&&sd.saldo===0;
+ var who='<div style="min-width:0;flex:1"><div class="nm"'+(hecho?' style="text-decoration:line-through;color:#8a8577"':'')+'>'+esc(cl.name)+'</div>'+(cl.note?'<div class="meta">'+esc(cl.note)+'</div>':'')+(sd.t>0?'<div class="meta" style="font-weight:600;color:'+(hecho?'#15803d':c.c)+'">'+(hecho?'Entregado · saldo 0':'Saldo: '+sd.saldo+' '+plural(sd.saldo,c))+'</div>':'')+'</div>';
  if(c.sized){var t=q(cl,c.k);
   return '<div class="client"><div class="top">'+who+'<span class="badge" style="background:'+(t?c.bg:'var(--bg)')+';color:'+(t?c.c:'var(--mut)')+'">'+t+'</span></div><div class="szgrid">'+opts(c.k).map(function(s){return '<div class="szcell"><div class="l">'+esc(s)+'</div>'+stepper(cl,c.k,s,c)+'</div>';}).join('')+(c.arts?'<button class="szcell addart" data-act="add-art" data-id="'+cl.id+'">+ Otro artículo</button>':'')+'</div></div>';}
  return '<div class="client"><div class="top">'+who+stepper(cl,c.k,null,c)+'</div></div>';}
