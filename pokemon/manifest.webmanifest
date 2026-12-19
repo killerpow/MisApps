@@ -1,0 +1,1 @@
+{"name": "Colección Pokémon", "short_name": "Colección Pokémon", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#ffffff", "theme_color": "#ca8a04", "icons": [{"src": "icono-ios.png", "sizes": "192x192", "type": "image/png", "purpose": "any"}]}

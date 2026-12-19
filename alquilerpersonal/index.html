@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<link rel="apple-touch-icon" href="icono-ios.png"><link rel="icon" href="icono-ios.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Alquiler Personal"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#4338ca">
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Alquiler Personal</title>
+<script src="html2pdf.bundle.min.js" defer></script>
+<style>
+  :root{--ac:#0e7490;--ac-cl:#e6f4f7;--tinta:#1f2328;--gris:#6b7280;--linea:#e5e7eb;--fondo:#f5f7f7;--verde:#15803d;--verde-cl:#e7f6ec;--rojo:#c0392b;--rojo-cl:#fbeaea;--ambar:#b45309;--ambar-cl:#fef3c7}
+  *{box-sizing:border-box;min-width:0}
+  [hidden]{display:none!important}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--fondo);color:var(--tinta);font-size:16px;overflow-x:clip}
+  header{background:#fff;border-bottom:3px solid var(--ac);padding:14px 16px 0;position:sticky;top:0;z-index:5}
+  header h1{margin:0;font-size:19px;color:var(--ac);text-transform:uppercase;letter-spacing:.3px;padding-right:96px}
+  header .sub{font-size:13px;color:var(--gris);margin-top:2px}
+  .hb{position:absolute;top:10px;border:1px solid var(--linea);background:#fff;border-radius:10px;width:40px;height:40px;font-size:19px;cursor:pointer}
+  .tabs{display:flex;margin:10px -16px 0;padding:0 6px;overflow-x:auto;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tabs button{flex:1 0 auto;border:0;background:none;font:700 14px inherit;font-family:inherit;color:var(--gris);padding:10px 8px 9px;border-bottom:3px solid transparent;margin-bottom:-3px;cursor:pointer;white-space:nowrap}
+  .tabs button.on{color:var(--ac);border-bottom-color:var(--ac)}
+  main{max-width:640px;margin:0 auto;padding:14px 12px 100px}
+  .resumen{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+  .resumen div{background:#fff;border:1px solid var(--linea);border-radius:10px;padding:8px;text-align:center}
+  .resumen b{display:block;font-size:17px;white-space:nowrap}
+  .resumen span{font-size:11px;color:var(--gris);text-transform:uppercase;letter-spacing:.3px}
+  .acciones{display:flex;gap:8px;margin-bottom:12px}
+  .btn{border:0;border-radius:10px;padding:12px 14px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;text-decoration:none}
+  .prim{background:var(--ac);color:#fff;flex:1}.verde{background:var(--verde);color:#fff}.wa{background:#25D366;color:#fff}
+  .sec{background:#fff;color:var(--tinta);border:1px solid var(--linea)}
+  .peq{padding:8px 10px;font-size:13px;border-radius:8px;min-height:36px}
+  .ancho{width:100%}
+  .nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+  .nav b{font-size:18px;text-transform:capitalize;text-align:center;flex:1}
+  .nav button{width:44px;height:44px;border:1px solid var(--linea);background:#fff;border-radius:10px;font-size:20px;cursor:pointer}
+  .filtros{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;padding-bottom:2px}
+  .filtros button{flex:none;border:1px solid var(--linea);background:#fff;border-radius:20px;padding:7px 13px;font-size:14px;font-family:inherit;color:var(--tinta);cursor:pointer}
+  .filtros button.on{background:var(--ac);border-color:var(--ac);color:#fff}
+  .ficha{background:#fff;border:1px solid var(--linea);border-left:5px solid var(--ac);border-radius:10px;padding:12px;margin-bottom:10px}
+  .ficha.ok{border-left-color:var(--verde)}.ficha.mal{border-left-color:var(--rojo)}.ficha.gris{border-left-color:#cbd5e1}
+  .top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+  .tit{font-weight:700;font-size:16px}
+  .det{font-size:13px;color:var(--gris)}
+  .precio{font-weight:700;font-size:18px;white-space:nowrap;text-align:right}
+  .etq{font-size:11px;font-weight:700;text-transform:uppercase;color:var(--ac);letter-spacing:.4px;margin-top:8px}
+  .badges{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 8px}
+  .badge{font-size:12px;font-weight:700;padding:4px 9px;border-radius:12px;background:#f1f5f9;color:var(--gris)}
+  .b-ok{background:var(--verde-cl);color:var(--verde)}.b-mal{background:var(--rojo-cl);color:var(--rojo)}.b-ac{background:var(--ac-cl);color:var(--ac)}.b-amb{background:var(--ambar-cl);color:var(--ambar)}
+  .botones{display:flex;gap:6px;flex-wrap:wrap}
+  .vacio{text-align:center;color:var(--gris);padding:34px 10px}
+  .fila{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:7px 2px;border-bottom:1px dashed var(--linea);font-size:15px}
+  .fila b{white-space:nowrap}
+  .fila.tt{border-bottom:0;border-top:2px solid var(--tinta);margin-top:4px;padding-top:8px;font-size:16px}
+  .nota{font-size:13px;color:var(--gris);margin:8px 2px;line-height:1.45}
+  .aviso{background:var(--ambar-cl);color:#7c4a0c;border-radius:10px;padding:10px 12px;font-size:13px;margin:10px 0;line-height:1.45}
+  .capa{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:20;overflow-y:auto}
+  .capa.ver{display:block}
+  .hoja{background:#fff;max-width:620px;margin:16px auto;border-radius:12px;padding:18px 16px;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+  .hoja h2{color:var(--ac);text-align:center;margin:0 0 4px;font-size:20px;text-transform:uppercase}
+  .hoja .hoy{text-align:center;font-size:14px;color:var(--gris);margin-bottom:10px}
+  label{display:block;font-size:13px;font-weight:600;margin:12px 0 4px}
+  input,textarea,select{width:100%;font-family:inherit;font-size:16px;border:0;border-bottom:1.5px solid #bbb;padding:8px 2px;background:transparent;outline:none;border-radius:0;color:var(--tinta)}
+  input:focus,textarea:focus,select:focus{border-bottom-color:var(--ac)}
+  textarea{border:1.5px solid #ddd;border-radius:8px;padding:8px;min-height:70px;resize:vertical}
+  .dos{display:flex;gap:12px}.dos>div{flex:1}
+  .pie{display:flex;gap:8px;margin-top:18px}.pie .btn{flex:1}
+  .prop{display:grid;grid-template-columns:minmax(0,1fr) 86px 34px;gap:8px;align-items:end;margin-top:6px}
+  .x{border:0;background:var(--rojo-cl);color:var(--rojo);border-radius:8px;width:34px;height:34px;font-size:18px;cursor:pointer}
+  .buscar{border:1px solid var(--linea)!important;border-radius:10px!important;padding:10px 12px!important;background:#fff!important;margin-bottom:12px}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;display:none;z-index:40;max-width:90vw;text-align:center}
+  .a4{width:794px;min-height:1123px;background:#fff;color:#1a1a1a;padding:54px 56px;font:13px/1.5 Helvetica,Arial,sans-serif;text-align:left}
+  .a4 h4{margin:0;font-size:26px;letter-spacing:1px;color:var(--ac)}
+  .a4 .cab{display:flex;justify-content:space-between;gap:20px;border-bottom:3px solid var(--ac);padding-bottom:14px;margin-bottom:20px}
+  .a4 .caja{background:var(--ac-cl);border-radius:6px;padding:16px 18px;font-size:15px;line-height:1.7}
+  .a4 .imp{font-size:26px;font-weight:800;color:var(--ac);text-align:right;margin:18px 0 4px}
+  .a4 table{width:100%;border-collapse:collapse;margin:16px 0}
+  .a4 th{text-align:left;font-size:11px;text-transform:uppercase;color:#fff;background:var(--ac);padding:7px 8px}
+  .a4 td{padding:8px;border-bottom:1px solid #eee}
+  .a4 .lb{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--ac)}
+  .a4 .firma{display:flex;gap:30px;margin-top:60px}.a4 .firma div{flex:1;border-top:1px solid #999;padding-top:6px;font-size:12px;color:#555}
+  .prev{position:relative;overflow:hidden;border:1px solid var(--linea);border-radius:6px;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.1)}
+  .prev .a4{transform-origin:0 0}
+  .firmapad{width:100%;height:200px;border:1.5px dashed #bbb;border-radius:10px;background:#fff;touch-action:none;display:block}
+  .a4 .firma img{display:block;max-height:70px;max-width:260px;margin:0 0 4px}
+  #pdfwrap{position:fixed;left:0;top:0;opacity:0;z-index:-1;pointer-events:none}
+  #imp{display:none}
+  @page{size:A4;margin:0}
+  @media print{body>*:not(#imp){display:none!important}#imp{display:block}#imp .a4{width:210mm;min-height:auto;padding:14mm}}
+</style>
+</head>
+<body>
+<header>
+  <button class="hb" style="right:58px" data-a="personas" aria-label="Propietarios">👥</button>
+  <button class="hb" style="right:12px" data-a="copias" aria-label="Copia de seguridad">🛡️</button>
+  <h1>🔐 Alquiler Personal</h1>
+  <div class="sub" id="hoyCab"></div>
+  <nav class="tabs" id="tabs">
+    <button data-t="pisos" class="on">🏠 Pisos</button>
+    <button data-t="cobros">💶 Cobros</button>
+    <button data-t="gastos">🧾 Gastos</button>
+    <button data-t="renta">📊 Renta</button>
+    <button data-t="yo">👤 Lo mío</button>
+    <button data-t="mio">🔑 Lo que pago</button>
+  </nav>
+</header>
+<main id="vista"></main>
+<div class="capa" id="capa"><div class="hoja" id="hoja"></div></div>
+<div class="capa" id="capa2"><div class="hoja" id="hoja2"></div></div>
+<div id="pdfwrap"></div>
+<div id="imp"></div>
+<input type="file" id="fCopia" accept=".json,application/json,text/plain" style="display:none">
+<div class="toast" id="toast"></div>
+<script>
+{
+/* ================= Datos ================= */
+const LS='alquilerPersonal_v1';
+const VACIO=()=>({per:[{id:'yo',nom:'',nif:'',dir:'',tel:'',yo:true}],pisos:[],cobros:[],gastos:[],mi:{casero:'',nifCasero:'',dir:'',renta:'',inicio:'',dia:''},pagos:[],seq:{}});
+let S=VACIO();
+try{const g=JSON.parse(localStorage.getItem(LS)||'null');if(g&&typeof g==='object')S=Object.assign(VACIO(),g)}catch(e){}
+function guardar(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){toast('⚠️ No se ha podido guardar')}pintar()}
+
+/* ================= Utilidades ================= */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=parseFloat(String(v==null?'':v).replace(/\./g,m=>m).replace(',','.'));return isFinite(n)?n:0};
+const eu=n=>(Number(n)||0).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+const pc=n=>(Math.round((Number(n)||0)*100)/100).toLocaleString('es-ES',{maximumFractionDigits:2})+' %';
+const p2=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+const hoy=()=>iso(new Date());
+const mesAct=()=>hoy().slice(0,7);
+const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const mesNom=m=>MESES[+m.slice(5,7)-1]+' '+m.slice(0,4);
+const fC=s=>s?new Date(s+'T12:00').toLocaleDateString('es-ES'):'';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const masMes=(m,n)=>{const d=new Date(+m.slice(0,4),+m.slice(5,7)-1+n,1);return d.getFullYear()+'-'+p2(d.getMonth()+1)};
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2400)}
+const fuera=u=>{if(window.AndroidApp&&AndroidApp.openExternal)AndroidApp.openExternal(u);else window.open(u,'_blank')};
+const telWa=t=>{let n=String(t||'').replace(/[^0-9]/g,'');if(n.startsWith('00'))n=n.slice(2);if(/^[6789]\d{8}$/.test(n))n='34'+n;return n};
+const waLink=(t,tel)=>'https://api.whatsapp.com/send?'+(telWa(tel)?'phone='+telWa(tel)+'&':'')+'text='+encodeURIComponent(t);
+const per=id=>S.per.find(p=>p.id===id);
+const perNom=id=>{const p=per(id);return p?(p.nom||(p.yo?'Yo':'Sin nombre')):'¿?'};
+const piso=id=>S.pisos.find(p=>p.id===id);
+const esLocal=p=>!!p&&p.tipo==='local';
+const cobroDe=(pid,m)=>S.cobros.find(c=>c.piso===pid&&c.mes===m);
+/* ¿El piso está alquilado ese mes? (según fechas del contrato) */
+const activoEn=(p,m)=>!p.baja&&(!p.inicio||p.inicio.slice(0,7)<=m)&&(!p.fin||p.fin.slice(0,7)>=m);
+const pctDe=(p,pid)=>{const x=(p.prop||[]).find(o=>o.per===pid);return x?num(x.pct):0};
+function enLetras(n){const U=['','uno','dos','tres','cuatro','cinco','seis','siete','ocho','nueve','diez','once','doce','trece','catorce','quince','dieciséis','diecisiete','dieciocho','diecinueve','veinte','veintiuno','veintidós','veintitrés','veinticuatro','veinticinco','veintiséis','veintisiete','veintiocho','veintinueve'];
+  const D=['','','','treinta','cuarenta','cincuenta','sesenta','setenta','ochenta','noventa'],C=['','ciento','doscientos','trescientos','cuatrocientos','quinientos','seiscientos','setecientos','ochocientos','novecientos'];
+  const c99=x=>x<30?U[x]:D[Math.floor(x/10)]+(x%10?' y '+U[x%10]:''),c999=x=>x===100?'cien':(C[Math.floor(x/100)]+(x%100?' '+c99(x%100):'')).trim();
+  const ent=x=>{if(!x)return 'cero';let r='';const m=Math.floor(x/1e6),k=Math.floor(x%1e6/1000),u=x%1000;if(m)r+=(m===1?'un millón':ent(m).replace(/uno$/,'ún')+' millones')+' ';if(k)r+=(k===1?'mil':c999(k).replace(/uno$/,'ún')+' mil')+' ';if(u)r+=c999(u);return r.trim()};
+  const e=Math.floor(n+1e-9),c=Math.round((n-e)*100);let s=ent(e).replace(/uno$/,'un')+' euro'+(e===1?'':'s');if(c)s+=' con '+c99(c).replace(/uno$/,'un')+' céntimo'+(c===1?'':'s');return s}
+
+/* ================= Ventanas y formularios ================= */
+function abrir(html,n){const c=n===2?'#capa2':'#capa',h=n===2?'#hoja2':'#hoja';$(h).innerHTML=html;$(c).classList.add('ver');$(c).scrollTop=0}
+function cerrar(n){$(n===2?'#capa2':'#capa').classList.remove('ver')}
+['#capa','#capa2'].forEach((s,i)=>$(s).addEventListener('click',e=>{if(e.target.id===s.slice(1))cerrar(i+1)}));
+window.atrasApp=()=>{if($('#capa2').classList.contains('ver')){cerrar(2);return true}if($('#capa').classList.contains('ver')){cerrar(1);return true}if(tab!=='pisos'){irA('pisos');return true}return false};
+function campos(fs,v){return fs.map(f=>{const val=v[f.k]==null?'':v[f.k],id='f_'+f.k;let i;
+  if(f.t==='area')i=`<textarea id="${id}" placeholder="${esc(f.ph||'')}">${esc(val)}</textarea>`;
+  else if(f.t==='sel')i=`<select id="${id}">${f.o.map(([a,b])=>`<option value="${esc(a)}"${String(a)===String(val)?' selected':''}>${esc(b)}</option>`).join('')}</select>`;
+  else i=`<input id="${id}" type="${f.t==='num'?'text':(f.t||'text')}"${f.t==='num'?' inputmode="decimal"':''}${f.t==='tel'?' inputmode="tel"':''} value="${esc(f.t==='num'?String(val).replace('.',','):val)}" placeholder="${esc(f.ph||'')}" autocomplete="off">`;
+  return f.par?`<div class="dos"><div><label for="${id}">${esc(f.l)}</label>${i}</div>`:f.fin?`<div><label for="${id}">${esc(f.l)}</label>${i}</div></div>`:`<label for="${id}">${esc(f.l)}</label>${i}`}).join('')}
+function leer(fs){const o={};fs.forEach(f=>{const x=$('#f_'+f.k).value;o[f.k]=f.t==='num'?(x.trim()===''?'':num(x)):x.trim()});return o}
+function formulario(tit,fs,v,ok,extra,n){abrir(`<form id="frm${n||1}"><h2>${esc(tit)}</h2>${campos(fs,v)}${extra||''}<div class="pie"><button type="button" class="btn sec" data-a="cerrar" data-id="${n||1}">Cancelar</button><button class="btn prim">Guardar</button></div></form>`,n);
+  $('#frm'+(n||1)).onsubmit=e=>{e.preventDefault();ok(leer(fs))}}
+
+/* ================= Pestañas ================= */
+let tab='pisos',mesV=mesAct(),anoG=new Date().getFullYear(),anoR=new Date().getFullYear()-(new Date().getMonth()<6?1:0),anoM=new Date().getFullYear(),filtroG='todos';
+$('#hoyCab').textContent='Hoy: '+new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+$('#tabs').onclick=e=>{const b=e.target.closest('button[data-t]');if(b)irA(b.dataset.t)};
+function irA(t){tab=t;pintar();scrollTo(0,0)}
+function pintar(){document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
+  (({pisos:vPisos,cobros:vCobros,gastos:vGastos,renta:vRenta,yo:vYo,mio:vMio})[tab]||vPisos)();try{window.actualizarWidget&&actualizarWidget()}catch(e){}}
+
+/* ================= PISOS ================= */
+function vPisos(){const m=mesAct(),act=S.pisos.filter(p=>activoEn(p,m));
+  const cob=act.filter(p=>cobroDe(p.id,m)),cobT=cob.reduce((s,p)=>s+num(cobroDe(p.id,m).imp),0),pend=act.filter(p=>!cobroDe(p.id,m)).reduce((s,p)=>s+num(p.renta),0);
+  const yo=S.per.find(p=>p.yo);
+  let h=`${!yo.nom?`<div class="aviso">👋 Empieza poniendo tu nombre en <b>👥 Propietarios</b> (y los de tus hermanos y tu tío para los compartidos). ¿Ya tienes los datos en Mis Alquileres? Haz allí una copia (🛡️) y recupérala aquí con 🛡️ → Recuperar copia.</div>`:''}
+  <div class="resumen"><div><b>${act.length}</b><span>Pisos alquilados</span></div><div><b style="color:var(--verde)">${eu(cobT)}</b><span>Cobrado ${MESES[+m.slice(5)-1]}</span></div><div><b style="color:var(--rojo)">${eu(pend)}</b><span>Falta cobrar</span></div></div>
+  ${(()=>{const F=S.pisos.filter(p=>num(p.fianza)&&!p.baja&&activoEn(p,m));if(!F.length)return '';const yo=S.per.find(x=>x.yo);const t=F.reduce((a,p)=>a+num(p.fianza),0),mia=F.reduce((a,p)=>a+num(p.fianza)*pctDe(p,yo.id)/100,0);
+    return `<div class="nota" style="margin:-4px 2px 12px">🔐 Fianzas guardadas: <b>${eu(t)}</b>${Math.abs(t-mia)>0.01?` · tu parte ${eu(mia)}`:''}. No son tuyas: se devuelven al acabar el alquiler y no cuentan en la Renta.</div>`})()}
+  <div class="acciones"><button class="btn prim" data-a="nuevoPiso">＋ Añadir piso</button></div>`;
+  const L=S.pisos.slice().sort((a,b)=>(!!a.baja-!!b.baja)||String(a.nom).localeCompare(b.nom));
+  h+=L.length?L.map(p=>{const c=cobroDe(p.id,m),act=activoEn(p,m);return `<div class="ficha ${!act?'gris':c?'ok':'mal'}">
+    <div class="top"><div><div class="tit">${esLocal(p)?'🏪 ':''}${esc(p.nom||'Piso')}</div>${p.fueraRenta?'<div class="det">🔒 Solo control: no va a la Renta</div>':''}${p.dir?`<div class="det">📍 ${esc(p.dir)}</div>`:''}${p.inq?`<div class="det">👤 ${esc(p.inq)}${p.inqTel?' · 📞 '+esc(p.inqTel):''}</div>`:'<div class="det">Sin inquilino</div>'}${num(p.fianza)&&!p.baja?`<div class="det">🔐 Fianza: ${eu(p.fianza)}${(p.prop||[]).length>1?' (entre todos)':''}</div>`:''}</div>
+    <div><div class="precio">${eu(p.renta)}</div><div class="det" style="text-align:right">al mes${p.dia?' · día '+esc(p.dia):''}</div></div></div>
+    <div class="badges">${(p.prop||[]).map(o=>`<span class="badge ${per(o.per)&&per(o.per).yo?'b-ac':''}">${esc(perNom(o.per))} ${pc(o.pct)}</span>`).join('')}</div>
+    <div class="badges">${!act?'<span class="badge">Sin alquilar este mes</span>':c?`<span class="badge b-ok">✔ ${esc(MESES[+m.slice(5)-1])} cobrado</span>`:`<span class="badge b-mal">⏳ ${esc(MESES[+m.slice(5)-1])} sin cobrar</span>`}</div>
+    <div class="botones">${act?(c?`<button class="btn sec peq" data-a="verRecibo" data-id="${c.id}">🧾 Recibo de ${esc(MESES[+m.slice(5)-1])}</button>`:`<button class="btn verde peq" data-a="cobrar" data-id="${p.id}|${m}">💶 Cobrar ${esc(MESES[+m.slice(5)-1])}</button>`):''}
+      <button class="btn sec peq" data-a="nuevoGasto" data-id="${p.id}">🧾 Apuntar gasto</button>${p.inqTel?`<button class="btn wa peq" data-a="waInq" data-id="${p.id}">💬</button>`:''}<button class="btn sec peq" data-a="editPiso" data-id="${p.id}">✏️ Editar</button></div></div>`}).join('')
+    :'<div class="vacio">Aún no hay pisos.<br>Pulsa <b>＋ Añadir piso</b>.</div>';
+  $('#vista').innerHTML=h}
+let ED=null;
+function formPiso(p){const nuevo=!p;ED=JSON.parse(JSON.stringify(p||{tipo:'vivienda',nom:'',dir:'',refCat:'',renta:'',dia:'1',inicio:'',fin:'',fianza:'',inq:'',inqNif:'',inqTel:'',inqEmail:'',prop:[{per:'yo',pct:100}],notas:''}));
+  const F=[{k:'tipo',l:'¿Qué es?',t:'sel',o:[['vivienda','🏠 Vivienda'],['local','🏪 Local (negocio, almacén…)']]},{k:'nom',l:'Nombre para reconocerlo',ph:'Ej.: Piso calle Mayor'},{k:'dir',l:'Dirección completa (sale en los recibos)'},{k:'refCat',l:'Referencia catastral (está en el recibo del IBI)'},
+    {k:'renta',l:'Alquiler al mes (€)',t:'num',par:1},{k:'dia',l:'Día de cobro',t:'num',fin:1},{k:'inicio',l:'Inicio del contrato',t:'date',par:1},{k:'fin',l:'Fin (si ya se fue)',t:'date',fin:1},{k:'fianza',l:'Fianza que te dio el inquilino (€) — no se apunta como cobro',t:'num'},
+    {k:'inq',l:'Inquilino: nombre'},{k:'inqNif',l:'NIF del inquilino',par:1},{k:'inqTel',l:'Teléfono',t:'tel',fin:1},{k:'inqEmail',l:'Email del inquilino',t:'email'},{k:'notas',l:'Notas',t:'area'}];
+  abrir(`<form id="frmP"><h2>${nuevo?'Nuevo piso':'Editar piso'}</h2>${campos(F,ED)}
+    <label>Propietarios y porcentaje</label><div id="props"></div>
+    <div class="botones" style="margin-top:8px"><button type="button" class="btn sec peq" data-a="propAdd">＋ Propietario</button><button type="button" class="btn sec peq" data-a="propIgual">÷ Partes iguales</button></div>
+    <div class="nota" id="propSum"></div>
+    <label style="display:flex;gap:10px;align-items:center;font-size:15px"><input type="checkbox" id="f_fuera" style="width:22px;height:22px"${ED.fueraRenta?' checked':''}> No cuenta para la Renta (solo para llevar el control)</label>
+    ${!nuevo?`<label style="display:flex;gap:10px;align-items:center;font-size:15px"><input type="checkbox" id="f_baja" style="width:22px;height:22px"${ED.baja?' checked':''}> Ya no lo tengo (vendido o sin alquilar)</label>`:''}
+    <div class="pie"><button type="button" class="btn sec" data-a="cerrar" data-id="1">Cancelar</button><button class="btn prim">Guardar</button></div>
+    ${!nuevo?`<button type="button" class="btn sec ancho" data-a="borrarPiso" data-id="${p.id}" style="margin-top:10px;color:var(--rojo)">🗑 Eliminar piso</button>`:''}</form>`);
+  pinProps();
+  $('#frmP').onsubmit=e=>{e.preventDefault();const v=leer(F);if(!v.nom&&!v.dir)return toast('Pon un nombre o la dirección');
+    const suma=ED.prop.reduce((s,o)=>s+num(o.pct),0);if(Math.abs(suma-100)>0.05)return toast('Los porcentajes tienen que sumar 100 %');
+    if(ED.prop.some(o=>!o.per))return toast('Elige quién es cada propietario');
+    Object.assign(ED,v,{prop:ED.prop.map(o=>({per:o.per,pct:num(o.pct)}))});if($('#f_baja'))ED.baja=$('#f_baja').checked;ED.fueraRenta=$('#f_fuera').checked;
+    if(nuevo){ED.id=uid();S.pisos.push(ED)}else Object.assign(p,ED);cerrar(1);guardar();toast('Piso guardado')}}
+function pinProps(){const ops=S.per.map(x=>[x.id,x.nom||(x.yo?'Yo':'Sin nombre')]);
+  $('#props').innerHTML=ED.prop.map((o,i)=>`<div class="prop"><select data-i="${i}" data-k="per"><option value="">— Elige —</option>${ops.map(([a,b])=>`<option value="${a}"${o.per===a?' selected':''}>${esc(b)}</option>`).join('')}</select><input data-i="${i}" data-k="pct" inputmode="decimal" value="${esc(String(o.pct).replace('.',','))}" placeholder="%"><button type="button" class="x" data-a="propDel" data-id="${i}" aria-label="Quitar">×</button></div>`).join('')+
+    (S.per.length<2?'<div class="nota">¿Lo tienes con tus hermanos o tu tío? Añádelos primero en 👥 Propietarios.</div>':'');
+  $('#props').querySelectorAll('select,input').forEach(x=>x.oninput=x.onchange=()=>{ED.prop[+x.dataset.i][x.dataset.k]=x.value;sumProps()});sumProps()}
+function sumProps(){const s=ED.prop.reduce((a,o)=>a+num(o.pct),0);$('#propSum').innerHTML=Math.abs(s-100)<=0.05?`✔ Suman ${pc(s)}`:`<span style="color:var(--rojo)">Suman ${pc(s)} · tienen que sumar 100 %</span>`}
+
+/* ================= PROPIETARIOS ================= */
+function vPersonas(){abrir(`<h2>👥 Propietarios</h2><div class="hoy">Tú y con quien compartes los pisos</div>
+  ${S.per.map(p=>{const n=S.pisos.filter(x=>pctDe(x,p.id)>0).length;return `<div class="ficha${p.yo?'':' gris'}" style="margin-bottom:8px"><div class="top"><div><div class="tit">${esc(p.nom||(p.yo?'Yo (pon tu nombre)':'Sin nombre'))}${p.yo?' <span class="badge b-ac">Tú</span>':''}</div><div class="det">${[p.nif,p.tel].filter(Boolean).map(esc).join(' · ')||'Sin NIF'} · ${n} piso${n===1?'':'s'}</div></div>
+    <button class="btn sec peq" data-a="editPer" data-id="${p.id}">✏️</button></div></div>`}).join('')}
+  <div class="pie"><button class="btn sec" data-a="cerrar" data-id="1">Cerrar</button><button class="btn prim" data-a="nuevaPer">＋ Añadir</button></div>
+  <button class="btn sec ancho" data-a="firma" style="margin-top:10px">✍️ ${S.firma&&S.firma.img?'Cambiar mi firma':'Poner mi firma en los recibos'}</button>
+  <div class="nota">El NIF de cada uno sale en los recibos. Cada propietario declara en su Renta su parte de cada piso.</div>`)}
+const PF=[{k:'nom',l:'Nombre y apellidos'},{k:'nif',l:'NIF / DNI',par:1},{k:'tel',l:'Teléfono',t:'tel',fin:1},{k:'dir',l:'Dirección'}];
+function formPer(p){const nuevo=!p;formulario(nuevo?'Nuevo propietario':'Editar propietario',PF,p||{},v=>{if(!v.nom)return toast('Pon el nombre');
+  if(nuevo)S.per.push(Object.assign({id:uid()},v));else Object.assign(p,v);cerrar(2);guardar();vPersonas()},
+  !nuevo&&!p.yo?`<button type="button" class="btn sec ancho" data-a="borrarPer" data-id="${p.id}" style="margin-top:14px;color:var(--rojo)">🗑 Quitar</button>`:'',2)}
+
+/* ================= COBROS ================= */
+function vCobros(){const m=mesV,act=S.pisos.filter(p=>activoEn(p,m));
+  const cobrados=act.map(p=>cobroDe(p.id,m)).filter(Boolean),cobT=cobrados.reduce((s,c)=>s+num(c.imp),0),pend=act.filter(p=>!cobroDe(p.id,m)).reduce((s,p)=>s+num(p.renta),0);
+  const rep={};cobrados.forEach(c=>{const p=piso(c.piso);(p.prop||[]).forEach(o=>{rep[o.per]=(rep[o.per]||0)+num(c.imp)*num(o.pct)/100})});
+  const yo=S.per.find(p=>p.yo);
+  let h=`<div class="nav"><button data-a="mes" data-id="-1" aria-label="Mes anterior">‹</button><b>${esc(mesNom(m))}</b><button data-a="mes" data-id="1" aria-label="Mes siguiente">›</button></div>
+  <div class="resumen"><div><b style="color:var(--verde)">${eu(cobT)}</b><span>Cobrado</span></div><div><b style="color:var(--rojo)">${eu(pend)}</b><span>Falta cobrar</span></div><div><b style="color:var(--ac)">${eu(rep[yo.id]||0)}</b><span>Lo tuyo</span></div></div>`;
+  h+=act.length?act.map(p=>{const c=cobroDe(p.id,m);return `<div class="ficha ${c?'ok':'mal'}"><div class="top"><div><div class="tit">${esLocal(p)?'🏪 ':''}${esc(p.nom)}</div><div class="det">👤 ${esc(p.inq||'Sin inquilino')}</div>${c?`<div class="det">✔ Cobrado el ${esc(fC(c.fecha))}${c.forma?' · '+esc(c.forma):''}${' · Recibo '+esc(c.num)}</div>`:''}</div><div class="precio">${eu(c?c.imp:p.renta)}</div></div>
+    <div class="botones" style="margin-top:10px">${c?`<button class="btn wa peq" data-a="reciboWa" data-id="${c.id}">💬 Mandar recibo</button><button class="btn sec peq" data-a="verRecibo" data-id="${c.id}">🧾 Ver recibo</button><button class="btn sec peq" data-a="editCobro" data-id="${c.id}">✏️</button>`:`<button class="btn verde peq" data-a="cobrar" data-id="${p.id}|${m}" style="flex:1">💶 Marcar cobrado</button>`}</div></div>`}).join('')
+    :`<div class="vacio">No hay pisos alquilados en ${esc(mesNom(m))}.</div>`;
+  if(cobrados.length&&S.per.length>1){h+=`<div class="ficha"><div class="tit">🤝 Reparto de ${esc(mesNom(m))}</div><div class="det" style="margin-bottom:6px">Lo cobrado según el % de cada uno</div>
+    ${Object.entries(rep).map(([id,v])=>`<div class="fila"><span>${esc(perNom(id))}</span><b>${eu(v)}</b></div>`).join('')}
+    <button class="btn wa peq ancho" data-a="repartoWa" style="margin-top:10px">💬 Mandar el reparto</button></div>`}
+  $('#vista').innerHTML=h}
+const FORMAS=['Transferencia','Bizum','Efectivo','Domiciliación','Ingreso en cuenta'];
+function formCobro(pid,m,c){const p=piso(pid),nuevo=!c;c=c||{piso:pid,mes:m,imp:num(p.renta),fecha:hoy(),forma:p.ultForma||'Transferencia'};
+  const F=[{k:'imp',l:'Importe cobrado (€)',t:'num',par:1},{k:'fecha',l:'Fecha de cobro',t:'date',fin:1},{k:'forma',l:'Forma de pago',t:'sel',o:FORMAS.map(f=>[f,f])},{k:'nota',l:'Nota (opcional, sale en el recibo)',ph:'Ej.: incluye 30 € de agua'}];
+  formulario(`💶 ${p.nom} · ${mesNom(m)}`,F,c,v=>{if(!v.imp)return toast('Pon el importe');
+    if(nuevo){const y=m.slice(0,4),k='R'+y;S.seq[k]=(S.seq[k]||0)+1;c=Object.assign({id:uid(),piso:pid,mes:m,num:'R'+y+'-'+p2(S.seq[k]).padStart(3,'0')},v);S.cobros.push(c)}else Object.assign(c,v);
+    p.ultForma=v.forma;cerrar(1);guardar();verRecibo(c.id);toast('💶 Cobrado · recibo '+c.num)},
+    !nuevo?`<button type="button" class="btn sec ancho" data-a="borrarCobro" data-id="${c.id}" style="margin-top:14px;color:var(--rojo)">↩ No está cobrado (borrar cobro y recibo)</button>`:'')}
+
+/* ================= RECIBOS (PDF) ================= */
+function reciboHTML(c){const p=piso(c.piso)||{},props=(p.prop||[]).map(o=>({p:per(o.per)||{},pct:o.pct}));
+  return `<div class="a4"><div class="cab"><div><h4>RECIBO DE ALQUILER</h4><div style="margin-top:4px">Nº <b>${esc(c.num)}</b></div><div>Fecha: ${esc(fC(c.fecha))}</div></div>
+    <div style="text-align:right"><div class="lb">${props.length>1?'Arrendadores':'Arrendador'}</div>${props.map(x=>`<b>${esc(x.p.nom||'')}</b>${x.p.nif?' · NIF '+esc(x.p.nif):''}${props.length>1?' · '+pc(x.pct):''}`).join('<br>')}</div></div>
+    <div class="caja">${props.length>1?'Recibimos':'Recibí'}${p.inq?` de <b>${esc(p.inq)}</b>${p.inqNif?`, con NIF <b>${esc(p.inqNif)}</b>,`:''}`:''} la cantidad de <b>${eu(c.imp)}</b> (${esc(enLetras(num(c.imp)))}), en concepto de renta del mes de <b>${esc(mesNom(c.mes))}</b> ${esLocal(p)?'del local situado':'de la vivienda situada'} en <b>${esc(p.dir||p.nom||'')}</b>.</div>
+    <div class="imp">${eu(c.imp)}</div><div style="text-align:right;color:#555">Forma de pago: ${esc(c.forma||'')}</div>
+    ${c.nota?`<div style="margin-top:14px"><span class="lb">Nota</span><br>${esc(c.nota)}</div>`:''}
+    <div class="firma" style="${conFirma(c)?'margin-top:30px':''}"><div style="${conFirma(c)?'border-top:0;padding-top:0':''}">${conFirma(c)?`<img src="${S.firma.img}" alt="Firma"><div style="border-top:1px solid #999;padding-top:6px">${esc(firmante())}${props.length>1?', en nombre de los arrendadores':''}</div>`:`Firma ${props.length>1?'de los arrendadores (o en su nombre)':'del arrendador'}`}</div><div style="${conFirma(c)?'align-self:flex-end':''}">Recibí el inquilino</div></div></div>`}
+const conFirma=c=>!!(S.firma&&S.firma.img&&/^data:image\/png/.test(S.firma.img)&&(!S.firma.soloEfectivo||c.forma==='Efectivo'));
+const firmante=()=>{const y=S.per.find(p=>p.yo)||{};return y.nom||'El arrendador'};
+const nombrePdf=c=>`Recibo_${c.num}_${String((piso(c.piso)||{}).nom||'piso').replace(/[^\wáéíóúñü ]+/gi,'').trim().replace(/\s+/g,'_')}.pdf`;
+async function hacerPDF(html,nombre){if(!window.html2pdf)throw new Error('nolib');const w=$('#pdfwrap');w.innerHTML=html;const el=w.firstChild;el.style.minHeight='0';
+  try{w.style.opacity='1';const b=await html2pdf().set({margin:0,filename:nombre,image:{type:'jpeg',quality:.96},html2canvas:{scale:2,backgroundColor:'#ffffff',scrollX:0,scrollY:0,windowWidth:794},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}}).from(el).output('blob');
+    return new File([b],nombre,{type:'application/pdf'})}finally{w.innerHTML='';w.style.opacity=''}}
+function bajar(f){const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000);toast('💾 PDF guardado')}
+let ocupado=false;
+async function mandarRecibo(id,modo){const c=S.cobros.find(x=>x.id===id);if(!c||ocupado)return;ocupado=true;toast('Creando el PDF…');const p=piso(c.piso)||{};
+  const txt=`Hola${p.inq?' '+String(p.inq).trim().split(/\s+/)[0]:''}. Le envío el recibo del alquiler de ${mesNom(c.mes)}: ${eu(c.imp)}. Gracias.`;
+  try{const f=await hacerPDF(reciboHTML(c),nombrePdf(c));
+    if(modo==='guardar')bajar(f);
+    else if(modo==='wa'&&window.AndroidApp&&AndroidApp.shareWhatsApp){const u=await new Promise(r=>{const x=new FileReader();x.onload=()=>r(x.result);x.readAsDataURL(f)});const tel=telWa(p.inqTel);if(tel&&typeof AndroidApp.shareWhatsAppTo==='function')AndroidApp.shareWhatsAppTo(f.name,u,txt,tel);else AndroidApp.shareWhatsApp(f.name,u,txt)}
+    else if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[f]}))){try{await navigator.share({files:[f],title:f.name,text:modo==='wa'?txt:''})}catch(e){if(e.name!=='AbortError')bajar(f)}}
+    else bajar(f);
+  }catch(e){if(e&&e.message==='nolib'){toast('No se pudo crear el PDF: se abre la impresión');imprimir(id)}else toast('No se pudo crear el PDF')}finally{ocupado=false}}
+function imprimir(id){const c=S.cobros.find(x=>x.id===id);$('#imp').innerHTML=reciboHTML(c);try{window.print()}catch(e){toast('No se puede imprimir aquí')}}
+function ajustarPrev(){document.querySelectorAll('.prev').forEach(p=>{const a=p.firstElementChild;if(!a||!p.clientWidth)return;const k=p.clientWidth/794;a.style.transform=`scale(${k})`;p.style.height=Math.ceil(a.offsetHeight*k)+'px'})}
+addEventListener('resize',ajustarPrev);
+function verRecibo(id){const c=S.cobros.find(x=>x.id===id);if(!c)return;const p=piso(c.piso)||{};
+  abrir(`<h2>🧾 Recibo ${esc(c.num)}</h2><div class="hoy">${esc(p.nom||'')} · ${esc(mesNom(c.mes))}</div><div class="prev">${reciboHTML(c)}</div>
+    <div class="botones" style="margin-top:12px"><button class="btn wa" data-a="reciboWa" data-id="${c.id}" style="flex:1 1 100%">💬 Enviar PDF por WhatsApp</button><button class="btn prim peq" data-a="reciboPdf" data-id="${c.id}">💾 Guardar PDF</button><button class="btn sec peq" data-a="reciboShare" data-id="${c.id}" style="flex:1">📤 Compartir</button><button class="btn sec peq" data-a="reciboPrint" data-id="${c.id}" style="flex:1">🖨️ Imprimir</button></div>
+    ${!conFirma(c)?`<button class="btn sec ancho peq" data-a="firma" style="margin-top:8px">✍️ ${S.firma&&S.firma.img?'Este recibo va sin firma (solo efectivo) · cambiar':'Firmar los recibos con el dedo'}</button>`:''}
+    ${!p.inqNif||(p.prop||[]).some(o=>!(per(o.per)||{}).nif)?'<div class="aviso">Faltan NIF en el recibo. Ponlos en el piso (inquilino) y en 👥 Propietarios.</div>':''}
+    <div class="pie"><button class="btn sec" data-a="cerrar" data-id="1">Cerrar</button><button class="btn sec" data-a="editCobro" data-id="${c.id}">✏️ Editar</button></div>`);
+  ajustarPrev();setTimeout(ajustarPrev,60)}
+
+/* ================= GASTOS ================= */
+const TIPOS=['Comunidad','IBI y tasas (basuras…)','Seguro','Reparación y conservación','Intereses del préstamo','Suministros (luz, agua, gas)','Gestoría / administración','Mejoras (se amortizan, no son gasto del año)','Otros'];
+function vGastos(){const y=String(anoG),G=S.gastos.filter(g=>String(g.fecha).slice(0,4)===y&&(filtroG==='todos'||g.piso===filtroG)).sort((a,b)=>b.fecha.localeCompare(a.fecha));
+  const tot=G.reduce((s,g)=>s+num(g.imp),0);
+  let h=`<div class="nav"><button data-a="anoG" data-id="-1">‹</button><b>Gastos ${y}</b><button data-a="anoG" data-id="1">›</button></div>
+  <div class="resumen" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><b style="color:var(--rojo)">${eu(tot)}</b><span>Gastos ${filtroG==='todos'?'del año':'de este piso'}</span></div><div><b>${G.length}</b><span>Apuntes</span></div></div>
+  <div class="acciones"><button class="btn prim" data-a="nuevoGasto" data-id="">＋ Apuntar gasto</button></div>
+  <div class="filtros"><button class="${filtroG==='todos'?'on':''}" data-a="filtroG" data-id="todos">Todos</button>${S.pisos.map(p=>`<button class="${filtroG===p.id?'on':''}" data-a="filtroG" data-id="${p.id}">${esc(p.nom)}</button>`).join('')}</div>`;
+  h+=G.length?G.map(g=>`<div class="ficha"><div class="top"><div><div class="det">📅 ${esc(fC(g.fecha))}</div><div class="tit">${esc(g.tipo)}</div><div class="det">🏠 ${esc((piso(g.piso)||{}).nom||'¿?')}${g.nota?' · '+esc(g.nota):''}</div></div><div class="precio" style="color:var(--rojo)">${eu(g.imp)}</div></div>
+    <div class="botones" style="margin-top:8px"><button class="btn sec peq" data-a="editGasto" data-id="${g.id}">✏️ Editar</button></div></div>`).join('')
+    :`<div class="vacio">Sin gastos apuntados en ${y}.<br>Apunta el IBI, la comunidad, el seguro, las reparaciones… Bajan lo que pagas en la Renta.</div>`;
+  $('#vista').innerHTML=h}
+function formGasto(pid,g){const nuevo=!g;if(!S.pisos.length)return toast('Primero añade un piso');
+  g=g||{piso:pid||(filtroG!=='todos'?filtroG:S.pisos[0].id),fecha:hoy(),tipo:'Comunidad',imp:'',nota:''};
+  const F=[{k:'piso',l:'Piso',t:'sel',o:S.pisos.map(p=>[p.id,p.nom])},{k:'tipo',l:'Tipo de gasto',t:'sel',o:TIPOS.map(t=>[t,t])},{k:'imp',l:'Importe total del piso (€)',t:'num',par:1},{k:'fecha',l:'Fecha',t:'date',fin:1},{k:'nota',l:'Nota',ph:'Ej.: fontanero baño, factura nº…'}];
+  formulario(nuevo?'Apuntar gasto':'Editar gasto',F,g,v=>{if(!v.imp)return toast('Pon el importe');if(nuevo)S.gastos.push(Object.assign({id:uid()},v));else Object.assign(g,v);cerrar(1);guardar();toast('Gasto guardado')},
+    '<div class="nota">Pon el gasto entero del piso: la app lo reparte luego según el % de cada propietario.</div>'+(!nuevo?`<button type="button" class="btn sec ancho" data-a="borrarGasto" data-id="${g.id}" style="margin-top:10px;color:var(--rojo)">🗑 Eliminar gasto</button>`:''))}
+
+/* ================= RENTA (resumen anual) ================= */
+const diasEn=(p,y)=>{const a=new Date(y,0,1),b=new Date(y,11,31),i=p.inicio?new Date(p.inicio+'T12:00'):a,f=p.fin?new Date(p.fin+'T12:00'):b;const d1=i>a?i:a,d2=f<b?f:b;return d2<d1?0:Math.round((d2-d1)/864e5)+1};
+const reduccion=p=>esLocal(p)?'Ninguna (es un local)':!p.inicio?'Pon la fecha del contrato':p.inicio<'2023-05-26'?'60 % (contrato anterior al 26/05/2023)':p.inicio<'2026-12-01'?'50 % general (puede ser más en casos especiales)':'Según la tabla nueva de 2026: pregunta a tu gestor';
+function datosPiso(p,y){const ing=S.cobros.filter(c=>c.piso===p.id&&c.mes.slice(0,4)===String(y)).reduce((s,c)=>s+num(c.imp),0);const gs={};S.gastos.filter(g=>g.piso===p.id&&String(g.fecha).slice(0,4)===String(y)).forEach(g=>{gs[g.tipo]=(gs[g.tipo]||0)+num(g.imp)});
+  const mejoras=gs[TIPOS[7]]||0,gas=Object.values(gs).reduce((s,v)=>s+v,0)-mejoras;return{ing,gs,gas,mejoras,neto:ing-gas,dias:diasEn(p,y),meses:S.cobros.filter(c=>c.piso===p.id&&c.mes.slice(0,4)===String(y)).length}}
+let rentaTxt={};
+/* Escala general aproximada (estatal + autonómica media) y reducción orientativa */
+const TRAMOS=[[12450,.19],[20200,.24],[35200,.30],[60000,.37],[300000,.45],[Infinity,.47]];
+function cuotaEsc(b){let r=0,ant=0;for(const [t,k] of TRAMOS){if(b<=ant)break;r+=(Math.min(b,t)-ant)*k;ant=t}return r}
+const cuotaNeta=b=>Math.max(0,cuotaEsc(Math.max(0,b))-cuotaEsc(Math.min(Math.max(0,b),5550)));
+const redNum=p=>esLocal(p)?0:p.inicio&&p.inicio<'2023-05-26'?.6:.5;
+function estimacion(y,P){const yo=S.per.find(p=>p.yo);let R=0;const filas=[];
+  P.filter(p=>pctDe(p,yo.id)>0).forEach(p=>{const d=datosPiso(p,y),k=pctDe(p,yo.id)/100,n=d.neto*k,r=n>0?n*(1-redNum(p)):n;R+=r;filas.push([p.nom,n,r,redNum(p)])});
+  const otros=num((S.ajR||{}).otros),extra=cuotaNeta(otros+R)-cuotaNeta(otros),marg=R>0&&extra>0?extra/R:0;
+  return {filas,R,otros,extra,marg,hay:filas.length>0}}
+function vRenta(){const y=anoR,P=S.pisos.filter(p=>!p.fueraRenta).filter(p=>diasEn(p,y)>0||S.cobros.some(c=>c.piso===p.id&&c.mes.slice(0,4)===String(y)));rentaTxt={};
+  let h=`<div class="nav"><button data-a="anoR" data-id="-1">‹</button><b>Renta ${y}</b><button data-a="anoR" data-id="1">›</button></div>
+  <div class="aviso">Datos para la declaración de ${y} (se presenta en ${y+1}). Son orientativos: la <b>amortización</b> del piso y la reducción final las calcula Renta Web o tu gestor. Revísalo con él antes de presentarla.</div>`;
+  if(!P.length){$('#vista').innerHTML=h+`<div class="vacio">No hay pisos alquilados en ${y}.</div>`;return}
+  h+=`<div class="etq" style="margin:4px 2px 8px">Por piso (100 %)</div>`+P.map(p=>{const d=datosPiso(p,y);return `<div class="ficha"><div class="top"><div><div class="tit">${esc(p.nom)}</div><div class="det">${p.refCat?'Ref. catastral '+esc(p.refCat)+' · ':''}${d.dias} días alquilado · contrato ${esc(fC(p.inicio)||'¿?')}</div></div><div class="precio">${eu(d.neto)}<div class="det">neto</div></div></div>
+    <div class="fila"><span>Ingresos (${d.meses} mes${d.meses===1?'':'es'} cobrado${d.meses===1?'':'s'})</span><b style="color:var(--verde)">${eu(d.ing)}</b></div>
+    ${Object.entries(d.gs).filter(([t])=>t!==TIPOS[7]).map(([t,v])=>`<div class="fila"><span>${esc(t)}</span><b style="color:var(--rojo)">− ${eu(v)}</b></div>`).join('')}
+    ${d.mejoras?`<div class="fila"><span>Mejoras (no restan este año: se amortizan)</span><b>${eu(d.mejoras)}</b></div>`:''}
+    <div class="fila tt"><span>Rendimiento antes de amortización</span><b>${eu(d.neto)}</b></div>
+    <div class="det" style="margin-top:6px">Reducción orientativa: ${esc(reduccion(p))}</div></div>`}).join('');
+  h+=`<div class="etq" style="margin:14px 2px 8px">Lo que declara cada propietario</div>`+S.per.map(pe=>{const mios=P.filter(p=>pctDe(p,pe.id)>0);if(!mios.length)return '';
+    let ti=0,tg=0;const lin=mios.map(p=>{const d=datosPiso(p,y),k=pctDe(p,pe.id)/100;ti+=d.ing*k;tg+=d.gas*k;return {p,d,k}});
+    rentaTxt[pe.id]=`📊 *Alquileres — Renta ${y}*\n*${perNom(pe.id)}*${pe.nif?' ('+pe.nif+')':''}\n\n`+lin.map(({p,d,k})=>`🏠 *${p.nom}*${p.refCat?'\nRef. catastral: '+p.refCat:''}\nTu parte: ${pc(k*100)} · ${d.dias} días alquilado · contrato desde ${fC(p.inicio)||'¿?'}\nIngresos: ${eu(d.ing*k)}\n`+Object.entries(d.gs).filter(([t])=>t!==TIPOS[7]).map(([t,v])=>`${t}: ${eu(v*k)}`).join('\n')+(d.mejoras?`\nMejoras (amortizar): ${eu(d.mejoras*k)}`:'')+`\nNeto antes de amortización: ${eu(d.neto*k)}`).join('\n\n')+`\n\n*Total ingresos: ${eu(ti)}*\n*Total gastos: ${eu(tg)}*\n(Falta la amortización y la reducción: las calcula Renta Web o el gestor.)`;
+    return `<div class="ficha${pe.yo?'':' gris'}"><div class="top"><div><div class="tit">👤 ${esc(perNom(pe.id))}${pe.yo?' <span class="badge b-ac">Tú</span>':''}</div><div class="det">${mios.length} piso${mios.length===1?'':'s'}</div></div><div class="precio">${eu(ti-tg)}<div class="det">neto</div></div></div>
+      ${lin.map(({p,d,k})=>`<div class="fila"><span>${esc(p.nom)} · ${pc(k*100)}</span><b>${eu(d.ing*k)} − ${eu(d.gas*k)}</b></div>`).join('')}
+      <div class="fila tt"><span>Ingresos / gastos</span><b>${eu(ti)} / ${eu(tg)}</b></div>
+      <div class="botones" style="margin-top:10px"><button class="btn wa peq" data-a="rentaWa" data-id="${pe.id}">💬 Mandar a ${esc(String(perNom(pe.id)).split(' ')[0])}</button><button class="btn sec peq" data-a="rentaCopiar" data-id="${pe.id}">📋 Copiar</button></div></div>`}).join('');
+  const E=estimacion(y,P);
+  if(E.hay){h+=`<div class="etq" style="margin:14px 2px 8px">💸 Lo que te pueden costar en la Renta</div><div class="ficha">
+    <label for="fOtros" style="margin-top:0">Lo que ganas aparte al año (sueldo o lo que te queda de tu trabajo, aprox.)</label>
+    <input id="fOtros" inputmode="decimal" placeholder="Ej.: 22.000" value="${(S.ajR||{}).otros?esc(String(S.ajR.otros).replace('.',',')):''}">
+    ${E.filas.map(([n,a,r,red])=>`<div class="fila"><span>${esc(n)}: ${eu(a)}${a>0?(red?` − reducción ${Math.round(red*100)} %`:' · local, sin reducción'):''}</span><b>${eu(r)}</b></div>`).join('')}
+    <div class="fila"><span>Lo que suman los alquileres a tu Renta</span><b>${eu(E.R)}</b></div>
+    <div class="fila tt"><span>Te pueden costar unos</span><b style="color:var(--rojo);font-size:20px">${eu(Math.round(E.extra))}</b></div>
+    ${(S.ajR||{}).otros?`<div class="det" style="margin-top:6px">Unos ${Math.round(E.marg*100)} € de cada 100 € que suman los alquileres.</div>`:'<div class="det" style="margin-top:6px;color:var(--rojo)">Pon lo que ganas aparte para que el cálculo sea más real.</div>'}
+    <div class="nota">Se paga en la Renta de ${y} (se presenta de abril a junio de ${y+1}); se puede dividir en dos plazos: 60 % en junio y 40 % en noviembre. En los alquileres de vivienda no se adelanta nada durante el año.</div>
+    <div class="aviso" style="margin-bottom:0">Es una estimación <b>por lo alto</b>: no cuenta la amortización (que lo baja), y los tramos cambian un poco según tu comunidad autónoma. El resultado de tu Renta depende de todo lo demás que declares. Tu gestor te dará la cifra buena.</div></div>`}
+  $('#vista').innerHTML=h;
+  const fo=$('#fOtros');if(fo)fo.onchange=()=>{S.ajR=Object.assign(S.ajR||{},{otros:num(fo.value)});guardar()}}
+
+/* ================= MI ALQUILER (la casa donde vivo) ================= */
+function vMio(){const y=String(anoM),mi=S.mi,P=S.pagos.filter(x=>x.mes.slice(0,4)===y),tot=P.reduce((s,x)=>s+num(x.imp),0);
+  let h=`<div class="ficha"><div class="top"><div><div class="tit">🔑 Lo que pago de alquiler</div>${mi.dir?`<div class="det">📍 ${esc(mi.dir)}</div>`:''}<div class="det">Casero: ${esc(mi.casero||'—')}${mi.nifCasero?' · NIF '+esc(mi.nifCasero):''}</div><div class="det">Contrato desde ${esc(fC(mi.inicio)||'—')}</div></div><div class="precio">${eu(mi.renta)}<div class="det">al mes</div></div></div>
+    <div class="botones" style="margin-top:10px"><button class="btn sec peq" data-a="editMio">✏️ Datos del contrato</button></div></div>
+  <div class="nav"><button data-a="anoM" data-id="-1">‹</button><b>Pagado en ${y}</b><button data-a="anoM" data-id="1">›</button></div>
+  <div class="resumen" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><b>${eu(tot)}</b><span>Pagado en ${y}</span></div><div><b>${P.length} / 12</b><span>Meses apuntados</span></div></div>`;
+  h+=Array.from({length:12},(_,i)=>y+'-'+p2(i+1)).map(m=>{const x=S.pagos.find(z=>z.mes===m);return `<div class="fila"><span style="text-transform:capitalize">${esc(MESES[+m.slice(5)-1])}</span>${x?`<span><b style="color:var(--verde)">✔ ${eu(x.imp)}</b> <button class="btn sec peq" data-a="editPago" data-id="${x.id}" style="margin-left:6px">✏️</button></span>`:`<button class="btn sec peq" data-a="pagar" data-id="${m}">Apuntar pago</button>`}</div>`}).join('');
+  h+=`<div class="nota" style="margin-top:14px">Solo para llevar el control de lo que pagas: no se mezcla con los cobros ni con la Renta.</div>`;
+  $('#vista').innerHTML=h}
+const MF=[{k:'dir',l:'Dirección de tu casa'},{k:'casero',l:'Casero / propietario'},{k:'nifCasero',l:'NIF del casero (lo pide Hacienda)'},{k:'renta',l:'Alquiler al mes (€)',t:'num',par:1},{k:'inicio',l:'Inicio del contrato',t:'date',fin:1}];
+function formPago(m,x){const nuevo=!x;x=x||{mes:m,imp:num(S.mi.renta),fecha:hoy(),forma:'Transferencia'};
+  formulario('Pago de '+mesNom(x.mes),[{k:'imp',l:'Importe (€)',t:'num',par:1},{k:'fecha',l:'Fecha',t:'date',fin:1},{k:'forma',l:'Forma de pago',t:'sel',o:FORMAS.map(f=>[f,f])}],x,v=>{if(!v.imp)return toast('Pon el importe');
+    if(nuevo)S.pagos.push(Object.assign({id:uid(),mes:x.mes},v));else Object.assign(x,v);cerrar(1);guardar()},
+    !nuevo?`<button type="button" class="btn sec ancho" data-a="borrarPago" data-id="${x.id}" style="margin-top:12px;color:var(--rojo)">🗑 Quitar pago</button>`:'')}
+
+/* ================= FIRMA ================= */
+function vFirma(){const f=S.firma||{};
+  abrir(`<h2>✍️ Mi firma</h2><div class="hoy">Firma con el dedo dentro del recuadro</div>
+    ${f.img?`<div class="nota" style="text-align:center">Firma guardada:</div><img src="${f.img}" alt="Firma guardada" style="display:block;max-width:240px;max-height:80px;margin:0 auto 10px">`:''}
+    <canvas id="pad" class="firmapad"></canvas>
+    <div class="botones" style="margin-top:8px"><button class="btn sec peq" data-a="firmaBorrar" style="flex:1">🧽 Borrar y repetir</button></div>
+    <label style="display:flex;gap:10px;align-items:center;font-size:15px;margin-top:14px"><input type="checkbox" id="fSoloEf" style="width:22px;height:22px"${f.soloEfectivo?' checked':''}> Ponerla solo en los recibos cobrados en efectivo</label>
+    <div class="nota">Saldrá en los recibos en PDF encima de tu nombre. En los pisos compartidos pone «en nombre de los arrendadores».</div>
+    <div class="pie"><button class="btn sec" data-a="cerrar" data-id="2">Cancelar</button><button class="btn prim" data-a="firmaGuardar">Guardar firma</button></div>
+    ${f.img?'<button class="btn sec ancho" data-a="firmaQuitar" style="margin-top:10px;color:var(--rojo)">🗑 Quitar mi firma de los recibos</button>':''}`,2);
+  iniciarPad()}
+let pad=null;
+function iniciarPad(){const c=$('#pad'),r=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;c.width=w*r;c.height=h*r;const x=c.getContext('2d');x.scale(r,r);x.lineWidth=2.6;x.lineCap='round';x.lineJoin='round';x.strokeStyle='#14213d';
+  pad={c,x,r,hay:false};let dib=false,ult=null;const pos=e=>{const b=c.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]};
+  c.onpointerdown=e=>{dib=true;ult=pos(e);c.setPointerCapture(e.pointerId);x.beginPath();x.arc(ult[0],ult[1],1.2,0,7);x.fillStyle='#14213d';x.fill();pad.hay=true};
+  c.onpointermove=e=>{if(!dib)return;const p=pos(e);x.beginPath();x.moveTo(ult[0],ult[1]);x.lineTo(p[0],p[1]);x.stroke();ult=p;pad.hay=true};
+  c.onpointerup=c.onpointercancel=()=>{dib=false}}
+function firmaPNG(){const {c,x}=pad,d=x.getImageData(0,0,c.width,c.height).data;let a=c.width,b=c.height,e=0,f=0;
+  for(let yy=0;yy<c.height;yy++)for(let xx=0;xx<c.width;xx++)if(d[(yy*c.width+xx)*4+3]>10){if(xx<a)a=xx;if(yy<b)b=yy;if(xx>e)e=xx;if(yy>f)f=yy}
+  if(e<=a||f<=b)return null;const m=8;a=Math.max(0,a-m);b=Math.max(0,b-m);e=Math.min(c.width,e+m);f=Math.min(c.height,f+m);
+  const k=Math.min(1,600/(e-a),200/(f-b)),o=document.createElement('canvas');o.width=Math.round((e-a)*k);o.height=Math.round((f-b)*k);o.getContext('2d').drawImage(c,a,b,e-a,f-b,0,0,o.width,o.height);return o.toDataURL('image/png')}
+
+/* ================= LO MÍO: solo lo que es 100 % tuyo ================= */
+let anoY=new Date().getFullYear();
+function vYo(){const y=String(anoY),yo=S.per.find(p=>p.yo),mios=S.pisos.filter(p=>pctDe(p,yo.id)>=99.99);
+  const cob=c=>c.mes.slice(0,4)===y&&mios.some(p=>p.id===c.piso),C=S.cobros.filter(cob),Gs=S.gastos.filter(g=>String(g.fecha).slice(0,4)===y&&mios.some(p=>p.id===g.piso)),Pg=S.pagos.filter(x=>x.mes.slice(0,4)===y);
+  const ing=C.reduce((a,c)=>a+num(c.imp),0),gas=Gs.reduce((a,g)=>a+num(g.imp),0),pag=Pg.reduce((a,x)=>a+num(x.imp),0),neto=ing-gas,dif=neto-pag;
+  let h=`<div class="nav"><button data-a="anoY" data-id="-1">‹</button><b>Lo mío ${y}</b><button data-a="anoY" data-id="1">›</button></div>
+  <div class="nota" style="margin-top:-4px">Solo lo que es 100 % tuyo, sin lo compartido con tus hermanos y tu tío.</div>
+  <div class="resumen"><div><b style="color:var(--verde)">${eu(ing)}</b><span>Cobrado</span></div><div><b style="color:var(--rojo)">${eu(gas)}</b><span>Gastos</span></div><div><b>${eu(neto)}</b><span>Te queda</span></div></div>`;
+  h+=mios.length?mios.map(p=>{const ci=C.filter(c=>c.piso===p.id),i=ci.reduce((a,c)=>a+num(c.imp),0),g=Gs.filter(x=>x.piso===p.id).reduce((a,x)=>a+num(x.imp),0);
+    return `<div class="ficha${p.fueraRenta?' gris':''}"><div class="top"><div><div class="tit">${esLocal(p)?'🏪 ':''}${esc(p.nom)}</div><div class="det">${ci.length} mes${ci.length===1?'':'es'} cobrado${ci.length===1?'':'s'}${p.fueraRenta?' · 🔒 solo control':''}</div></div><div class="precio">${eu(i-g)}<div class="det">te queda</div></div></div>
+      <div class="fila"><span>Cobrado</span><b style="color:var(--verde)">${eu(i)}</b></div><div class="fila"><span>Gastos</span><b style="color:var(--rojo)">− ${eu(g)}</b></div></div>`}).join('')
+    :'<div class="vacio">No tienes ningún piso que sea 100 % tuyo.<br>Añádelo en 🏠 Pisos con «Yo» al 100 %.</div>';
+  h+=`<div class="ficha"><div class="tit">⚖️ Cuenta del año</div>
+    <div class="fila"><span>Te queda de lo tuyo</span><b>${eu(neto)}</b></div>
+    <div class="fila"><span>Lo que pagas de alquiler</span><b style="color:var(--rojo)">− ${eu(pag)}</b></div>
+    <div class="fila tt"><span>${dif>=0?'Te sobra':'Te falta'}</span><b style="color:${dif>=0?'var(--verde)':'var(--rojo)'};font-size:19px">${eu(Math.abs(dif))}</b></div></div>`;
+  const filas=Array.from({length:12},(_,i)=>y+'-'+p2(i+1)).map(m=>{const a=C.filter(c=>c.mes===m).reduce((s,c)=>s+num(c.imp),0),b=Pg.filter(x=>x.mes===m).reduce((s,x)=>s+num(x.imp),0);return {m,a,b}}).filter(r=>r.a||r.b);
+  if(filas.length)h+=`<div class="ficha"><div class="tit">Mes a mes</div><div class="fila det"><span>Mes</span><span>Cobras · Pagas</span></div>${filas.map(r=>`<div class="fila"><span style="text-transform:capitalize">${esc(MESES[+r.m.slice(5)-1])}</span><span><b style="color:var(--verde)">${eu(r.a)}</b> · <b style="color:var(--rojo)">${eu(r.b)}</b></span></div>`).join('')}</div>`;
+  $('#vista').innerHTML=h}
+
+/* ================= COPIAS ================= */
+function vCopias(){abrir(`<h2>🛡️ Copia de seguridad</h2><div class="hoy">Tus datos están solo en este móvil</div>
+  <div class="botones"><button class="btn sec" style="flex:1" data-a="copiaGuardar">💾 Guardar copia</button><button class="btn sec" style="flex:1" data-a="copiaRecuperar">📂 Recuperar copia</button></div>
+  <label>O pega aquí el texto de una copia</label><textarea id="txtCopia" rows="4"></textarea><button class="btn prim ancho" style="margin-top:8px" data-a="copiaPegar">Recuperar desde el texto</button>
+  <div class="pie"><button class="btn sec" data-a="cerrar" data-id="1">Cerrar</button></div>`)}
+/* Lee copias manuales y las automáticas de Android (Descargas/MisApps), de esta app o de la otra de alquileres */
+function extraer(o){if(!o||typeof o!=='object')return null;const d=o.datos&&typeof o.datos==='object'?o.datos:o;
+  if(Array.isArray(d.pisos)&&Array.isArray(d.per))return d;
+  for(const k of [LS,'misAlquileres_v1','alquilerPersonal_v1']){if(d[k]==null)continue;try{const x=typeof d[k]==='string'?JSON.parse(d[k]):d[k];if(x&&Array.isArray(x.pisos)&&Array.isArray(x.per))return x}catch(e){}}
+  return null}
+function mezclar(d){['per','pisos','cobros','gastos','pagos'].forEach(k=>(d[k]||[]).forEach(x=>{if(!x||!x.id)return;const i=S[k].findIndex(y=>y.id===x.id);if(i<0)S[k].push(x);else S[k][i]=Object.assign({},S[k][i],x)}));
+  Object.entries(d.seq||{}).forEach(([k,n])=>{S.seq[k]=Math.max(S.seq[k]||0,+n||0)});
+  if(d.mi&&!S.mi.renta&&!S.mi.casero&&!S.mi.dir)S.mi=d.mi;if(d.firma&&!(S.firma&&S.firma.img))S.firma=d.firma;if(d.ajR&&!(S.ajR&&S.ajR.otros))S.ajR=d.ajR}
+let copiaPend=null;
+function restaurar(t){let o;try{o=JSON.parse(t)}catch(e){return toast('Ese texto no es una copia válida')}const d=extraer(o);
+  if(!d)return toast('Esa copia no es de Mis Alquileres ni de Alquiler Personal');
+  copiaPend=d;const n=d.pisos.length,c=(d.cobros||[]).length;
+  abrir(`<h2>📂 Recuperar copia</h2><div class="hoy">La copia trae ${n} piso${n===1?'':'s'} y ${c} cobro${c===1?'':'s'}</div>
+    <button class="btn prim ancho" data-a="copiaAnadir" style="margin-top:6px">➕ Añadir a lo que ya tengo</button>
+    <div class="nota">Lo recomendado: no se borra nada. Lo que ya estaba en las dos se actualiza.</div>
+    <button class="btn sec ancho" data-a="copiaSustituir" style="margin-top:10px;color:var(--rojo)">♻️ Sustituir todo por la copia</button>
+    <div class="nota">Borra lo que tienes ahora en esta app y deja solo lo de la copia.</div>
+    <div class="pie"><button class="btn sec" data-a="cerrar" data-id="2">Cancelar</button></div>`,2)}
+window.restaurarCopiaApp=restaurar;
+$('#fCopia').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const r=new FileReader();r.onload=()=>restaurar(String(r.result));r.readAsText(f)};
+
+/* ================= Botones ================= */
+const A={
+  cerrar:n=>cerrar(+n||1),personas:vPersonas,copias:vCopias,
+  nuevoPiso:()=>formPiso(),editPiso:id=>formPiso(piso(id)),
+  borrarPiso:id=>{const n=S.cobros.filter(c=>c.piso===id).length;if(!confirm('¿Eliminar este piso'+(n?' y sus '+n+' cobros y recibos':'')+'? Si solo ya no lo alquilas, mejor marca «Ya no lo tengo».'))return;S.pisos=S.pisos.filter(p=>p.id!==id);S.cobros=S.cobros.filter(c=>c.piso!==id);S.gastos=S.gastos.filter(g=>g.piso!==id);cerrar(1);guardar()},
+  propAdd:()=>{ED.prop.push({per:'',pct:''});pinProps()},propDel:i=>{ED.prop.splice(+i,1);pinProps()},
+  propIgual:()=>{const n=ED.prop.length;if(!n)return;const b=Math.floor(10000/n)/100;ED.prop.forEach((o,i)=>o.pct=i===n-1?Math.round((100-b*(n-1))*100)/100:b);pinProps()},
+  nuevaPer:()=>formPer(),editPer:id=>formPer(per(id)),
+  borrarPer:id=>{if(S.pisos.some(p=>pctDe(p,id)>0))return toast('Tiene parte en algún piso: quítalo antes del piso');S.per=S.per.filter(p=>p.id!==id);cerrar(2);guardar();vPersonas()},
+  mes:n=>{mesV=masMes(mesV,+n);pintar()},
+  cobrar:v=>{const[pid,m]=v.split('|');formCobro(pid,m)},editCobro:id=>{cerrar(1);const c=S.cobros.find(x=>x.id===id);formCobro(c.piso,c.mes,c)},
+  borrarCobro:id=>{if(!confirm('¿Borrar este cobro y su recibo?'))return;S.cobros=S.cobros.filter(c=>c.id!==id);cerrar(1);guardar()},
+  verRecibo:id=>verRecibo(id),reciboWa:id=>mandarRecibo(id,'wa'),reciboPdf:id=>mandarRecibo(id,'guardar'),reciboShare:id=>mandarRecibo(id,'compartir'),reciboPrint:id=>imprimir(id),
+  waInq:id=>fuera(waLink('',piso(id).inqTel)),
+  repartoWa:()=>{const m=mesV,rep={};S.pisos.filter(p=>activoEn(p,m)).forEach(p=>{const c=cobroDe(p.id,m);if(c)(p.prop||[]).forEach(o=>{rep[o.per]=(rep[o.per]||0)+num(c.imp)*num(o.pct)/100})});
+    const det=S.pisos.filter(p=>cobroDe(p.id,m)).map(p=>`• ${p.nom}: ${eu(cobroDe(p.id,m).imp)}`).join('\n');
+    fuera(waLink(`🤝 *Alquileres de ${mesNom(m)}*\n\n${det}\n\n*Reparto:*\n`+Object.entries(rep).map(([id,v])=>`• ${perNom(id)}: ${eu(v)}`).join('\n')))},
+  anoG:n=>{anoG+= +n;pintar()},filtroG:id=>{filtroG=id;pintar()},
+  nuevoGasto:pid=>formGasto(pid),editGasto:id=>formGasto(null,S.gastos.find(g=>g.id===id)),
+  borrarGasto:id=>{S.gastos=S.gastos.filter(g=>g.id!==id);cerrar(1);guardar()},
+  anoR:n=>{anoR+= +n;pintar()},
+  rentaWa:id=>fuera(waLink(rentaTxt[id]||'',(per(id)||{}).tel)),
+  rentaCopiar:id=>navigator.clipboard.writeText(rentaTxt[id]||'').then(()=>toast('Copiado'),()=>toast('No se pudo copiar')),
+  editMio:()=>formulario('Mi alquiler',MF,S.mi,v=>{Object.assign(S.mi,v);cerrar(1);guardar()}),
+  anoM:n=>{anoM+= +n;pintar()},anoY:n=>{anoY+= +n;pintar()},pagar:m=>formPago(m),editPago:id=>formPago(null,S.pagos.find(x=>x.id===id)),
+  borrarPago:id=>{S.pagos=S.pagos.filter(x=>x.id!==id);cerrar(1);guardar()},
+  copiaGuardar:()=>{const t=JSON.stringify({app:'alquiler-personal',fecha:new Date().toISOString(),datos:S},null,1),n='Copia_Alquiler_Personal_'+hoy()+'.json';
+    if(window.AndroidApp&&AndroidApp.saveText){AndroidApp.saveText(n,t,'application/json');return}bajar(new File([t],n,{type:'application/json'}))},
+  firma:()=>vFirma(),firmaBorrar:()=>{const {c,x,r}=pad;x.clearRect(0,0,c.width/r,c.height/r);pad.hay=false},
+  firmaGuardar:()=>{const solo=$('#fSoloEf').checked;if(pad&&pad.hay){const img=firmaPNG();if(!img)return toast('Firma dentro del recuadro');S.firma={img,soloEfectivo:solo}}
+    else if(S.firma&&S.firma.img)S.firma.soloEfectivo=solo;else return toast('Firma dentro del recuadro');
+    cerrar(2);guardar();toast('✍️ Firma guardada');if($('#capa').classList.contains('ver')&&$('#hoja h2')&&/Recibo/.test($('#hoja h2').textContent)){const id=($('#hoja [data-a=reciboWa]')||{}).dataset;if(id&&id.id)verRecibo(id.id)}},
+  firmaQuitar:()=>{S.firma=null;cerrar(2);guardar();toast('Firma quitada');const b=$('#hoja [data-a=reciboWa]');if($('#capa').classList.contains('ver')&&b)verRecibo(b.dataset.id)},
+  copiaRecuperar:()=>$('#fCopia').click(),
+  copiaAnadir:()=>{if(!copiaPend)return;mezclar(copiaPend);copiaPend=null;cerrar(2);cerrar(1);guardar();toast('Copia añadida: no se ha borrado nada')},
+  copiaSustituir:()=>{if(!copiaPend)return;if(!confirm('¿Seguro? Se borra lo que tienes ahora en esta app.'))return;S=Object.assign(VACIO(),copiaPend);copiaPend=null;cerrar(2);cerrar(1);guardar();toast('Copia recuperada')},copiaPegar:()=>restaurar($('#txtCopia').value)
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const f=A[b.dataset.a];if(f){e.preventDefault();f(b.dataset.id||'',b)}});
+
+/* ================= Widget de Android ================= */
+window.widgetDatos=function(){const m=mesAct(),act=S.pisos.filter(p=>activoEn(p,m)),pend=act.filter(p=>!cobroDe(p.id,m));
+  return {g:(act.length-pend.length)+' de '+act.length+' cobrados en '+MESES[+m.slice(5)-1],gs:'Falta: '+eu(pend.reduce((s,p)=>s+num(p.renta),0)),l:pend.slice(0,4).map(p=>({t:'⏳ '+p.nom+' — '+eu(p.renta),c:'bad'}))}};
+
+pintar();
+}
+</script>
+</body>
+</html>
