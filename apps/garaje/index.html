@@ -131,6 +131,24 @@ function save(){
   try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('No queda espacio: quita alguna foto o adjunto');}
   syncAvisos();
 }
+/* Archivos (fotos y PDF) en la carpeta privada de la app: la base de datos guarda solo "file:nombre" */
+const archivoOk=()=>!!(window.AndroidApp&&AndroidApp.guardarPrivado);
+function aArchivo(d){
+  if(!archivoOk()||typeof d!=='string'||d.indexOf('data:')!==0)return d;
+  const n='adj'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)+(d.indexOf('data:application/pdf')===0?'.pdf':'.jpg');
+  return AndroidApp.guardarPrivado(n,d)==='ok'?'file:'+n:d;
+}
+function src(d){
+  if(typeof d!=='string'||d.indexOf('file:')!==0)return d;
+  return archivoOk()?AndroidApp.leerPrivado(d.slice(5)):'';
+}
+function migrar(){
+  if(!archivoOk())return;
+  let cambio=false;
+  const t=(o,k)=>{if(o&&typeof o[k]==='string'&&o[k].indexOf('data:')===0){const n=aArchivo(o[k]);if(n!==o[k]){o[k]=n;cambio=true}}};
+  (S.ent||[]).forEach(e=>t(e,'adj'));(S.docs||[]).forEach(x=>t(x,'adj'));(S.veh||[]).forEach(v=>t(v,'foto'));
+  if(cambio)save();
+}
 const TIPOS={coche:['🚗','Coche'],moto:['🏍️','Moto'],furgo:['🚐','Furgoneta'],bici:['🚲','Bicicleta'],patinete:['🛴','Patinete'],barco:['⛵','Barco'],otro:['🚜','Otro']};
 const COMB=['Gasolina','Diésel','Híbrido','Híbrido enchufable','Eléctrico','GLP','GNC','Ninguno'];
 const PRESETS={
@@ -276,7 +294,7 @@ function form(title,fields,vals,onSave,onDel){
       else if(f.t==='multi')o[f.k]=[...document.querySelectorAll(`[name="f_${f.k}"]:checked`)].map(x=>x.value);
       else if(f.t==='file'){
         if(files[f.k+'_err']){toast(files[f.k+'_err']+'. No se ha guardado el archivo.');return}
-        if(f.k in files){o[f.k]=files[f.k];o[f.k+'_n']=files[f.k+'_n']||'';o[f.k+'_t']=files[f.k+'_t']||''}
+        if(f.k in files){o[f.k]=aArchivo(files[f.k]);o[f.k+'_n']=files[f.k+'_n']||'';o[f.k+'_t']=files[f.k+'_t']||''}
         else{o[f.k]=vals[f.k]||'';o[f.k+'_n']=vals[f.k+'_n']||'';o[f.k+'_t']=vals[f.k+'_t']||''}
       }
       else if(f.t==='number')o[f.k]=el.value===''?'':+String(el.value).replace(',','.');
@@ -301,7 +319,7 @@ function leer(file,foto){
 }
 function descargar(nombre,href){const a=document.createElement('a');a.href=href;a.download=nombre;document.body.appendChild(a);a.click();a.remove()}
 function verAdj(d,nombre){
-  if(!d)return;
+  d=src(d);if(!d)return;
   if(d.startsWith('data:image')){abrir(`<h2>${esc(nombre||'Adjunto')}<button class="x" data-a="cerrar">✕</button></h2><img src="${d}" style="width:100%;border-radius:12px" alt=""><div class="brow" style="margin-top:12px"><button class="btn sec" id="aG">Guardar</button><button class="btn" id="aS">Compartir</button></div>`);
     $('#aG').onclick=()=>descargar((nombre||'adjunto').replace(/\.\w+$/,'')+'.jpg',d);
     $('#aS').onclick=()=>fetch(d).then(r=>r.blob()).then(b=>navigator.share?navigator.share({files:[new File([b],'adjunto.jpg',{type:'image/jpeg'})],text:nombre||''}):descargar('adjunto.jpg',d)).catch(()=>toast('No se pudo compartir'));
@@ -439,14 +457,14 @@ function vGaraje(){
   const al=alertas();const urg=al.filter(a=>a.est!=='ok');
   return (urg.length?`<div class="card"><h3>Atención (${urg.length})</h3>${urg.slice(0,3).map(alertaHTML).join('')}${urg.length>3?`<button class="lnk" data-a="tab" data-t="avisos">Ver todos los avisos →</button>`:''}</div>`:`<div class="card ok" style="font-weight:600">✓ Todo al día. No hay nada vencido ni próximo a vencer.</div>`)+
   S.veh.map(v=>{const sc=score(v,al);const prox=al.find(a=>a.v===v.id&&!a.noScore);
-    return `<div class="card vcard" data-a="veh" data-id="${v.id}"><div class="thumb">${v.foto?`<img src="${v.foto}" alt="">`:emo(v)}</div><div class="vinfo"><h2>${esc(vNom(v))}</h2>${plate(v.matricula)}<div class="sm mut" style="margin-top:4px">${v.km!==''&&v.km!=null?num(v.km)+' km':''}${prox?` · <span class="pill ${prox.est}">${esc(prox.tit)}</span>`:''}</div></div>${ring(sc)}</div>`}).join('')+
+    return `<div class="card vcard" data-a="veh" data-id="${v.id}"><div class="thumb">${v.foto?`<img src="${src(v.foto)}" alt="">`:emo(v)}</div><div class="vinfo"><h2>${esc(vNom(v))}</h2>${plate(v.matricula)}<div class="sm mut" style="margin-top:4px">${v.km!==''&&v.km!=null?num(v.km)+' km':''}${prox?` · <span class="pill ${prox.est}">${esc(prox.tit)}</span>`:''}</div></div>${ring(sc)}</div>`}).join('')+
   `<button class="btn full sec" data-a="nuevoVeh">+ Añadir vehículo</button>`;
 }
 function vVeh(v){
   const sc=score(v);
   const subs=[['resumen','Resumen'],['hist','Historial'],...(conFuel(v)?[['fuel',ud(v)==='kWh'?'Cargas':'Combustible']]:[]),['piezas','Piezas'],['docs','Documentos']];
   if(!subs.some(s=>s[0]===V.sub))V.sub='resumen';
-  let h=`<div class="card hero"><div class="thumb">${v.foto?`<img src="${v.foto}" alt="">`:emo(v)}</div><div><h2 style="margin:0 0 6px;font-size:20px">${esc(vNom(v))}</h2>${plate(v.matricula)}<div style="margin-top:8px" class="big2">${num(v.km)} <span class="sm mut">km</span></div><button class="lnk" data-a="km">Actualizar kilómetros</button></div><div style="text-align:center;cursor:pointer" data-a="porque">${ring(sc)}<span class="sm mut">Estado</span></div></div>
+  let h=`<div class="card hero"><div class="thumb">${v.foto?`<img src="${src(v.foto)}" alt="">`:emo(v)}</div><div><h2 style="margin:0 0 6px;font-size:20px">${esc(vNom(v))}</h2>${plate(v.matricula)}<div style="margin-top:8px" class="big2">${num(v.km)} <span class="sm mut">km</span></div><button class="lnk" data-a="km">Actualizar kilómetros</button></div><div style="text-align:center;cursor:pointer" data-a="porque">${ring(sc)}<span class="sm mut">Estado</span></div></div>
   <div class="brow" style="margin-bottom:12px"><button class="btn red" data-a="emer">🆘 Emergencia</button><button class="btn sec" data-a="compHist">Compartir historial</button></div>
   <div class="sub">${subs.map(([k,l])=>`<button class="${V.sub===k?'on':''}" data-a="sub" data-s="${k}">${l}</button>`).join('')}</div>`;
   const es=S.ent.filter(e=>e.v===v.id).sort((a,b)=>b.fecha.localeCompare(a.fecha)||(+b.km||0)-(+a.km||0));
@@ -678,7 +696,7 @@ function render(){
     $('#eG').onclick=()=>{const v=vehOf($('#eV').value);if(v){v.etiqueta=$('#eG').dataset.e;save();toast('Etiqueta guardada en '+vNom(v))}};
     calcEtiq();}
   if(V.tool==='pres'){['pM','pR','pA','pC'].forEach(i=>$('#'+i).oninput=calcPres);calcPres()}
-  if(V.tool==='copia')$('#imp').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d||!Array.isArray(d.veh))throw 0;pregunta('¿Sustituir tus datos por los de la copia?',()=>{S=d;S.cfg=Object.assign({tema:'auto',prov:'',comb:'Precio Gasolina 95 E5'},S.cfg||{});save();aplicarTema();go({tool:null,tab:'garaje'});toast('Copia restaurada')},'Restaurar')}catch(x){toast('Ese archivo no es una copia de Mi Garaje')}};r.readAsText(f)};
+  if(V.tool==='copia')$('#imp').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d||!Array.isArray(d.veh))throw 0;pregunta('¿Sustituir tus datos por los de la copia?',()=>{S=d;S.cfg=Object.assign({tema:'auto',prov:'',comb:'Precio Gasolina 95 E5'},S.cfg||{});save();migrar();aplicarTema();go({tool:null,tab:'garaje'});toast('Copia restaurada')},'Restaurar')}catch(x){toast('Ese archivo no es una copia de Mi Garaje')}};r.readAsText(f)};
 }
 function aplicarTema(){const t=S.cfg.tema==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):S.cfg.tema==='oscuro'?'dark':'light';document.documentElement.dataset.theme=t}
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',aplicarTema);
@@ -712,7 +730,7 @@ const ACT={
   mapa:d=>window.open(`https://www.google.com/maps/dir/?api=1&destination=${d.la},${d.lo}`),regas:()=>{gasCache={};cargarGas()},
   cargadores:()=>{posicion().then(p=>window.open(p?`https://www.google.com/maps/search/cargador+coche+el%C3%A9ctrico/@${p[0]},${p[1]},14z`:'https://www.google.com/maps/search/cargador+coche+el%C3%A9ctrico'))},
   ext:d=>window.open(d.u),
-  exportar:()=>{const t=JSON.stringify(S),n='mi-garaje-copia-'+hoy()+'.json';if(window.androidSaveFile)window.androidSaveFile(n,t,'application/json');else descargar(n,URL.createObjectURL(new Blob([t],{type:'application/json'})))},
+  exportar:()=>{const C=JSON.parse(JSON.stringify(S));(C.ent||[]).forEach(x=>{if(x.adj)x.adj=src(x.adj)});(C.docs||[]).forEach(x=>{if(x.adj)x.adj=src(x.adj)});(C.veh||[]).forEach(v=>{if(v.foto)v.foto=src(v.foto)});const t=JSON.stringify(C),n='mi-garaje-copia-'+hoy()+'.json';if(window.androidSaveFile)window.androidSaveFile(n,t,'application/json');else descargar(n,URL.createObjectURL(new Blob([t],{type:'application/json'})))},
   reset:()=>pregunta('¿Borrar todos los vehículos, historial y documentos?',()=>{S={veh:[],ent:[],docs:[],comp:[],cfg:S.cfg};save();go({tool:null,tab:'garaje'})}),
   tema:d=>{S.cfg.tema=d.t;save();aplicarTema();render()}
 };
@@ -727,7 +745,7 @@ window.widgetDatos=()=>{
     return a.key[0]==='c'?{t:e+a.tit+' · '+a.sub.split(' · ').slice(1).join(' · '),c:a.est}:{t:e+a.tit,d:a.fecha,c:'auto'}});
   return {g:vNom(v)+(v.matricula?' · '+v.matricula:''),gs:num(v.km)+' km'+(S.veh.length>1?' · '+S.veh.length+' vehículos':''),l:l.length?l:[{t:'✓ Todo al día',c:'ok'}]};
 };
-aplicarTema();render();syncAvisos();
+migrar();aplicarTema();render();syncAvisos();
 }
 </script>
 </body></html>

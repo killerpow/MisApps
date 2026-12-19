@@ -1151,6 +1151,44 @@ public class MainActivity extends Activity {
                     mime == null || mime.isEmpty() ? "text/plain" : mime);
         }
 
+        /* Archivos privados de la app (carpeta propia, no visible en Descargas): fotos y PDF de Mi Garaje */
+        @JavascriptInterface
+        public String guardarPrivado(String nombre, String dataUrl) {
+            try {
+                if (nombre == null || dataUrl == null || !nombre.matches("[A-Za-z0-9._-]{1,80}")) return "nombre";
+                int coma = dataUrl.indexOf(',');
+                if (coma < 0) return "datos";
+                byte[] bytes = Base64.decode(dataUrl.substring(coma + 1), Base64.DEFAULT);
+                java.io.File dir = new java.io.File(MainActivity.this.getFilesDir(), "adjuntos");
+                if (!dir.exists() && !dir.mkdirs()) return "carpeta";
+                try (java.io.FileOutputStream o = new java.io.FileOutputStream(new java.io.File(dir, nombre))) {
+                    o.write(bytes);
+                }
+                return "ok";
+            } catch (Exception e) {
+                return "error";
+            }
+        }
+
+        @JavascriptInterface
+        public String leerPrivado(String nombre) {
+            try {
+                if (nombre == null || !nombre.matches("[A-Za-z0-9._-]{1,80}")) return "";
+                java.io.File f = new java.io.File(new java.io.File(MainActivity.this.getFilesDir(), "adjuntos"), nombre);
+                if (!f.exists()) return "";
+                java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                try (java.io.FileInputStream in = new java.io.FileInputStream(f)) {
+                    byte[] buf = new byte[8192];
+                    int n;
+                    while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+                }
+                String mime = nombre.endsWith(".pdf") ? "application/pdf" : "image/jpeg";
+                return "data:" + mime + ";base64," + Base64.encodeToString(bo.toByteArray(), Base64.NO_WRAP);
+            } catch (Exception e) {
+                return "";
+            }
+        }
+
         @JavascriptInterface
         public void saveDataUrl(String name, String dataUrl) {
             MainActivity.this.saveDataUrl(name, dataUrl);
