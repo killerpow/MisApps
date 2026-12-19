@@ -350,6 +350,12 @@ function editVeh(v){
     else{if(+o.km!==+v.km)o.kmF=hoy();Object.assign(v,o)}
   },nuevo?null:()=>{S.veh=S.veh.filter(x=>x!==v);S.ent=S.ent.filter(e=>e.v!==v.id);S.comp=S.comp.filter(c=>c.v!==v.id);S.docs=S.docs.filter(d=>d.v!==v.id);V.veh=null});
 }
+function verEnt(id){
+  const e=entOf(id);if(!e)return;
+    const tipo=e.t==='serv'?'Mantenimiento':e.t==='fuel'?(ud(vehOf(e.v)||{})==='kWh'?'Carga':'Repostaje'):'Gasto';
+    const filas=[['Fecha',e.fecha&&fF(e.fecha)],['Tipo',tipo],['Concepto',e.cat&&catOf(e)],['Importe',e.coste!==''&&e.coste!=null?eur(e.coste):''],['Kilómetros',+e.km?num(e.km)+' km':''],['Taller o lugar',e.taller||e.lugar],['Notas',e.nota]].filter(r=>r[1]);
+    abrir(`<h2>${esc(e.desc||catOf(e)||'Gasto')}<button class="x" data-a="cerrar">✕</button></h2>${e.adj_t?`<img src="${e.adj_t}" alt="Adjunto" data-a="verAdjE" data-id="${e.id}" style="width:100%;max-height:200px;object-fit:contain;border-radius:12px;margin-bottom:12px;background:#f5f5f4">`:''}<dl class="dat">${filas.map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl><div class="brow">${e.adj?`<button class="btn sec" data-a="verAdjE" data-id="${e.id}">📎 Ver adjunto</button>`:''}<button class="btn" data-a="editE" data-id="${e.id}">Editar</button></div>`);
+}
 function editEnt(v,t,e){
   const nuevo=!e,u=ud(v);let f;
   if(t==='fuel')f=[{k:'fecha',l:'Fecha',t:'date',req:1,half:1,def:hoy()},{k:'km',l:'Kilómetros',t:'number',req:1,half:1,def:v.km||''},
@@ -709,8 +715,8 @@ const ACT={
   nuevoVeh:()=>editVeh(null),editVeh:()=>editVeh(vehOf(V.veh)),demo:demo,
   km:()=>{const v=vehOf(V.veh);form('Actualizar kilómetros',[{k:'km',l:'Kilómetros actuales',t:'number',req:1,def:v.km||''}],null,o=>{v.km=+o.km;v.kmF=hoy()})},
   porque:()=>{const v=vehOf(V.veh),sc=score(v);abrir(`<h2>Estado: ${sc.s}/100<button class="x" data-a="cerrar">✕</button></h2><p class="mut sm">Indica si la información del vehículo está al día.</p>${sc.why.length?`<ul>${sc.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:'<p>✓ Todo en orden.</p>'}`)},
-  add:d=>editEnt(vehOf(V.veh),d.t),ent:d=>{const e=entOf(d.id);if(!e)return;if(e.adj&&!formCtx){abrir(`<h2>${esc(e.desc||catOf(e))}<button class="x" data-a="cerrar">✕</button></h2><div class="brow"><button class="btn sec" data-a="verAdjE" data-id="${e.id}">Ver adjunto</button><button class="btn" data-a="editE" data-id="${e.id}">Editar</button></div>`);return}editEnt(vehOf(e.v),e.t,e)},
-  entG:d=>{const e=entOf(d.id);if(e)editEnt(vehOf(e.v),e.t,e)},editE:d=>{const e=entOf(d.id);editEnt(vehOf(e.v),e.t,e)},verAdjE:d=>{const e=entOf(d.id);verAdj(e.adj,e.adj_n||'factura')},
+  add:d=>editEnt(vehOf(V.veh),d.t),ent:d=>verEnt(d.id),
+  entG:d=>verEnt(d.id),editE:d=>{const e=entOf(d.id);editEnt(vehOf(e.v),e.t,e)},verAdjE:d=>{const e=entOf(d.id);verAdj(e.adj,e.adj_n||'factura')},
   comp:(d,el,ev)=>{if(ev.target.closest('[data-a="hecho"]'))return;editComp(vehOf(V.veh),S.comp.find(c=>c.id===d.id))},
   hecho:d=>{const c=S.comp.find(x=>x.id===d.id),v=vehOf(c.v);c.ultKm=+v.km||0;c.ultFecha=hoy();save();render();toast(c.nombre+': contador reiniciado')},
   addComp:()=>editComp(vehOf(V.veh)),addDoc:d=>editDoc(d.v||null),papel:d=>papel(d.v),
