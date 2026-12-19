@@ -45,7 +45,7 @@
     <h2>1. Imagen</h2>
     <button class="btn" id="btnGal">📷 Elegir de la galería</button>
     <input type="file" id="fileImg" accept="image/*" hidden>
-    <label for="url">O pega un enlace directo a la imagen o a un archivo .stl</label>
+    <label for="url">O pega un enlace directo a la imagen, a un .stl o a un .3mf</label>
     <div class="row">
       <input type="url" id="url" placeholder="https://…/foto.jpg" inputmode="url">
       <button class="btn sec" id="btnUrl">Cargar</button>
@@ -92,8 +92,8 @@
   <section class="card">
     <h2>4. Guardar o abrir</h2>
     <button class="btn" id="btn3mf" disabled>💾 Guardar archivo 3MF</button>
-    <button class="btn sec" id="btnAbrir">📂 Abrir un STL bajado</button>
-    <input type="file" id="fileStl" accept=".stl,model/stl,application/sla" hidden>
+    <button class="btn sec" id="btnAbrir">📂 Abrir un STL o 3MF bajado</button>
+    <input type="file" id="fileStl" accept=".stl,.3mf,model/stl,application/sla,application/vnd.ms-package.3dmanufacturing-3dmodel+xml" hidden>
     <p class="hint">El 3MF guarda los colores y lo abren los programas de corte (Bambu Studio, PrusaSlicer, OrcaSlicer).</p>
     <p class="msg" id="msgSt"></p>
   </section>
@@ -131,7 +131,7 @@
     try{
       const r=await fetch(u);if(!r.ok)throw new Error('HTTP '+r.status);
       const b=await r.blob();
-      if(/\.stl(\?|#|$)/i.test(u)){mostrarStl(await b.arrayBuffer(),nombre);msg('msgImg','STL cargado')}
+      if(/\.(stl|3mf)(\?|#|$)/i.test(u)){await mostrarStl(await b.arrayBuffer(),nombre);msg('msgImg','Archivo cargado')}
       else if(b.type.startsWith('image/'))cargarBlob(b,nombre);
       else msg('msgImg','El enlace no es una imagen ni un STL',true);
     }catch(err){
@@ -392,6 +392,45 @@
     }catch(err){msg('msgSt','No se pudo crear el 3MF: '+err.message,true)}
   };
 
+  /* ---------- 3MF: leer (ZIP + XML); colores de basematerials, una pieza por objeto ---------- */
+  async function leer3mf(buf){
+    const u8=new Uint8Array(buf),dv=new DataView(buf),dec=new TextDecoder();
+    let e=-1;for(let i=u8.length-22;i>=0&&i>u8.length-70000;i--)if(dv.getUint32(i,true)===0x06054b50){e=i;break}
+    if(e<0)throw new Error('no es un 3MF');
+    const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true),ent=null;
+    for(let k=0;k<n;k++){
+      const nl=dv.getUint16(p+28,true),el=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true);
+      const nombre=dec.decode(u8.subarray(p+46,p+46+nl));
+      if(/3dmodel\.model$/i.test(nombre))ent={metodo:dv.getUint16(p+10,true),csize:dv.getUint32(p+20,true),loff:dv.getUint32(p+42,true)};
+      p+=46+nl+el+cl;
+    }
+    if(!ent)throw new Error('no encuentro el modelo dentro del 3MF');
+    const ini=ent.loff+30+dv.getUint16(ent.loff+26,true)+dv.getUint16(ent.loff+28,true);
+    const crudo=u8.subarray(ini,ini+ent.csize);
+    let datos=crudo;
+    if(ent.metodo===8){
+      if(typeof DecompressionStream==='undefined')throw new Error('este móvil no puede abrir 3MF comprimidos');
+      datos=new Uint8Array(await new Response(new Blob([crudo]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    }
+    const doc=new DOMParser().parseFromString(dec.decode(datos),'application/xml');
+    if(doc.getElementsByTagName('parsererror').length)throw new Error('el modelo 3MF no es válido');
+    const hex=h=>{const m=/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(h||'');return m?[parseInt(m[1],16),parseInt(m[2],16),parseInt(m[3],16)]:[107,114,128]};
+    const mats=[...doc.getElementsByTagNameNS('*','base')].map(b=>hex(b.getAttribute('displaycolor')));
+    const bodies=[];
+    for(const obj of doc.getElementsByTagNameNS('*','object')){
+      const pid=obj.getAttribute('pid'),pidx=+(obj.getAttribute('pindex')||0);
+      const color=pid!==null&&mats.length?(mats[pidx]||mats[0]):[107,114,128];
+      const vs=[...obj.getElementsByTagNameNS('*','vertex')].map(v=>[+v.getAttribute('x'),+v.getAttribute('y'),+v.getAttribute('z')]);
+      const ts=[...obj.getElementsByTagNameNS('*','triangle')];
+      if(!ts.length)continue;
+      const pos=new Float32Array(ts.length*9);
+      ts.forEach((t,k)=>{for(let q=0;q<3;q++){const v=vs[+t.getAttribute('v'+(q+1))];pos[k*9+q*3]=v[0];pos[k*9+q*3+1]=v[1];pos[k*9+q*3+2]=v[2]}});
+      bodies.push({rgb:color,pos,n:ts.length});
+    }
+    if(!bodies.length)throw new Error('el 3MF no tiene piezas');
+    return bodies;
+  }
+
   /* ---------- STL: leer un archivo ya bajado ---------- */
   function leerStl(buf){
     const dv=new DataView(buf);
@@ -411,14 +450,19 @@
   }
   $('btnAbrir').onclick=()=>$('fileStl').click();
   $('fileStl').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)mostrarStl(await f.arrayBuffer(),f.name.replace(/\.[^.]+$/,''))};
-  function mostrarStl(buf,nombre){
+  async function mostrarStl(buf,nombre){
     try{
-      const pos=leerStl(buf);ultimo=null;$('btn3mf').disabled=true;
+      const u=new Uint8Array(buf);
+      const es3mf=u[0]===0x50&&u[1]===0x4B;
+      const bodies=es3mf?await leer3mf(buf):[{rgb:[107,114,128],pos:leerStl(buf),n:0}];
+      bodies.forEach(b=>{b.n=b.pos.length/9});
+      ultimo=null;$('btn3mf').disabled=true;
       imgNombre=nombre;
-      $('info').textContent='STL abierto: '+(pos.length/9).toLocaleString('es-ES')+' triángulos';
+      const tris=bodies.reduce((t,b)=>t+b.n,0),cols=new Set(bodies.map(b=>b.rgb.join(','))).size;
+      $('info').textContent=(es3mf?'3MF abierto':'STL abierto')+': '+tris.toLocaleString('es-ES')+' triángulos · '+cols+' '+(cols===1?'color':'colores');
       msg('msgSt','Para guardar, genera una pieza desde una imagen.');
-      mostrar([{rgb:[107,114,128],pos,n:pos.length/9}]);
-    }catch(err){msg('msgSt','No se pudo abrir el STL: '+err.message,true)}
+      mostrar(bodies);
+    }catch(err){msg('msgSt','No se pudo abrir el archivo: '+err.message,true)}
   }
 
   /* ---------- Vista previa: si la librería 3D no carga, se sigue pudiendo generar y guardar ---------- */
