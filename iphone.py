@@ -129,10 +129,17 @@ DESC = {
 }
 APK = 'https://github.com/killerpow/MisApps/releases/latest/download/{}.apk'
 os.makedirs(os.path.join(SITE, 'android'), exist_ok=True)
+shutil.copy(os.path.join(RAIZ, 'web', 'lanzadortv.png'), os.path.join(SITE, 'android', 'lanzadortv.png'))
+# Apps que se publican en su propio repositorio (no están en apps/)
+EXTRAS = [('LanzadorTV', 'https://github.com/killerpow/LanzadorTV/releases/latest/download/LanzadorTV.apk',
+           'Pantalla de inicio para la tele (Android TV): tus apps en secciones, sin anuncios')]
 filas = '\n'.join(
-    f'<a class="app" href="{APK.format(i)}"><img src="../{i}/icono-ios.png" alt=""><span class="tx"><b>{n}</b>'
-    f'<small>{html.escape(DESC.get(i, ""))}</small></span><span class="dl">Descargar</span></a>'
-    for i, n, c in lista)
+    [f'<a class="app" href="{APK.format(i)}"><img src="../{i}/icono-ios.png" alt=""><span class="tx"><b>{n}</b>'
+     f'<small>{html.escape(DESC.get(i, ""))}</small></span><span class="dl">Descargar</span></a>'
+     for i, n, c in lista] +
+    [f'<a class="app" href="{u}"><img src="lanzadortv.png" alt=""><span class="tx"><b>{n}</b>'
+     f'<small>{html.escape(d)}</small></span><span class="dl">Descargar</span></a>'
+     for n, u, d in EXTRAS])
 open(os.path.join(SITE, 'android', 'index.html'), 'w', encoding='utf-8').write(f'''<!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
