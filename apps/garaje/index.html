@@ -446,6 +446,15 @@ function finPapel(vid,r){
   if(leido)setTimeout(()=>{const p=document.querySelector('#frm');if(p)p.insertAdjacentHTML('beforebegin',`<p class="sm" style="margin:-4px 0 10px;color:var(--ok)">✨ He leído el papel y he rellenado lo que he podido${o.v?' (vehículo por la matrícula)':''}. Revísalo y guarda.</p>`)},0);
   if(r.img&&/^data:image/.test(r.img))setTimeout(()=>{const p=document.querySelector('#frm');if(p)p.insertAdjacentHTML('beforebegin',`<img src="${r.img}" alt="" style="width:100%;max-height:180px;object-fit:contain;border-radius:12px;background:#0001;margin-bottom:10px">`)},0);
 }
+/* Renovar: guarda el vencimiento anterior en el historial y pone la nueva fecha (un año después por defecto) */
+function sumaAnios(f,n){const d=new Date(f+'T00:00');d.setFullYear(d.getFullYear()+n);const p=x=>String(x).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
+function renovarDoc(id){
+  const x=S.docs.find(z=>z.id===id);if(!x)return;
+  const cita=x.tipo==='Cita ITV';
+  form((cita?'Cita hecha · ':'Renovado · ')+x.tipo,[{k:'fecha',l:cita?'Próxima cita':'Nuevo vencimiento',t:'date',req:1}],
+    {fecha:x.fecha?sumaAnios(x.fecha,1):hoy()},
+    o=>{x.hecho=[...(x.hecho||[]),{fecha:x.fecha||'',dia:hoy()}];x.fecha=o.fecha;toast('✅ Vence ahora el '+fF(o.fecha))});
+}
 function editDoc(vid,d){
   form(d?'Documento':'Nuevo documento',[{k:'tipo',l:'Tipo',t:'sel',o:vid?DOCV:DOCW,half:1},{k:'fecha',l:'Caduca / vence',t:'date',half:1},
    {k:'nombre',l:vid?'Compañía o detalle':'Titular o detalle',ph:vid?'Mapfre, estación…':'Juan, Luna (perro)…'},{k:'numero',l:'Número / póliza',half:1},{k:'tel',l:'Teléfono',t:'tel',half:1},
@@ -721,8 +730,8 @@ const ACT={
   hecho:d=>{const c=S.comp.find(x=>x.id===d.id),v=vehOf(c.v);c.ultKm=+v.km||0;c.ultFecha=hoy();save();render();toast(c.nombre+': contador reiniciado')},
   addComp:()=>editComp(vehOf(V.veh)),addDoc:d=>editDoc(d.v||null),papel:d=>papel(d.v),
   doc:d=>{const x=S.docs.find(z=>z.id===d.id);if(!x)return;
-    abrir(`<h2>${esc(x.tipo)}<button class="x" data-a="cerrar">✕</button></h2><dl class="dat">${[['Detalle',x.nombre],['Número',x.numero],['Vence',x.fecha&&fF(x.fecha)],['Teléfono',x.tel],['Notas',x.nota]].filter(r=>r[1]).map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl><div class="brow" style="margin-top:14px">${x.adj?`<button class="btn sec" data-a="verAdjD" data-id="${x.id}">Ver archivo</button>`:''}${x.tel?`<button class="btn sec" data-a="tel" data-n="${esc(x.tel)}">Llamar</button>`:''}<button class="btn" data-a="editD" data-id="${x.id}">Editar</button></div>`)},
-  editD:d=>{const x=S.docs.find(z=>z.id===d.id);editDoc(x.v,x)},verAdjD:d=>{const x=S.docs.find(z=>z.id===d.id);verAdj(x.adj,x.adj_n||x.tipo)},
+    abrir(`<h2>${esc(x.tipo)}<button class="x" data-a="cerrar">✕</button></h2><dl class="dat">${[['Detalle',x.nombre],['Número',x.numero],['Vence',x.fecha&&fF(x.fecha)],['Teléfono',x.tel],['Notas',x.nota],['Anteriores',(x.hecho||[]).map(h=>fF(h.fecha)).join(' · ')]].filter(r=>r[1]).map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl><div class="brow" style="margin-top:14px"><button class="btn" data-a="renDoc" data-id="${x.id}">✅ Renovar / ya lo he hecho</button>${x.adj?`<button class="btn sec" data-a="verAdjD" data-id="${x.id}">Ver archivo</button>`:''}${x.tel?`<button class="btn sec" data-a="tel" data-n="${esc(x.tel)}">Llamar</button>`:''}<button class="btn sec" data-a="editD" data-id="${x.id}">Editar</button></div>`)},
+  editD:d=>{const x=S.docs.find(z=>z.id===d.id);editDoc(x.v,x)},renDoc:d=>renovarDoc(d.id),verAdjD:d=>{const x=S.docs.find(z=>z.id===d.id);verAdj(x.adj,x.adj_n||x.tipo)},
   goA:d=>{const a=alertas().find(x=>x.key===d.k);if(a)go(Object.assign({veh:null,tool:null},a.go))},
   anio:d=>{V.anio=d.y;render()},csv:csv,pdf:informe,
   addGlobal:()=>{if(!S.veh.length){toast('Añade primero un vehículo');return}
