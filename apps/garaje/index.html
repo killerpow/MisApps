@@ -181,7 +181,7 @@ function alertas(){
   const r=[];
   for(const d of S.docs){ if(!d.fecha)continue;
     const n=dias(d.fecha),v=d.v?vehOf(d.v):null; if(d.v&&!v)continue;
-    r.push({key:'d'+d.id,v:d.v||null,ico:DOCI[d.tipo]||'📄',tit:d.tipo+(d.nombre?' · '+d.nombre:''),sub:(v?vNom(v)+' · ':'')+(txtDias(n)||'vence el '+fF(d.fecha)),fecha:d.fecha,est:n<0?'bad':n<=30?'warn':'ok',ord:n,go:d.v?{veh:d.v,sub:'docs'}:{tab:'cartera'}});
+    r.push({key:'d'+d.id,v:d.v||null,ico:DOCI[d.tipo]||'📄',tit:d.tipo+(d.nombre?' · '+d.nombre:''),sub:(v?vNom(v)+' · ':'')+(txtDias(n)||'vence el '+fF(d.fecha)),fecha:d.fecha,est:n<0?'bad':n<=60?'warn':'ok',ord:n,go:d.v?{veh:d.v,sub:'docs'}:{tab:'cartera'}});
   }
   for(const v of S.veh){
     if(v.garantia){const n=dias(v.garantia);r.push({key:'g'+v.id,v:v.id,ico:'🧾',tit:'Fin de la garantía',sub:vNom(v)+' · '+(txtDias(n)||fF(v.garantia)),fecha:v.garantia,est:n<0?'ok':n<=30?'warn':'ok',ord:n<0?9e9:n,go:{veh:v.id,sub:'resumen'},noScore:n<0});}
@@ -219,11 +219,12 @@ function syncAvisos(){
     const doc=a.key&&a.key[0]==='d'?S.docs.find(d=>'d'+d.id===a.key):null;
     if(doc&&doc.tipo==='Cita ITV'){const hm=String(doc.nota||'').match(/(\d{1,2})[:.h](\d{2})/),hora=hm?hm[1].padStart(2,'0')+':'+hm[2]:'',ve=vehOf(doc.v),q=(ve?vNom(ve):'')+(doc.nombre?' · '+doc.nombre:'');
       const cita=new Date(a.fecha+'T'+(hora||'09:00'));
-      const P=[[new Date(cita.getTime()-7*864e5).setHours(10,0,0,0),'📅 Cita de la ITV dentro de una semana',fF(a.fecha)+(hora?' a las '+hora:'')+(q?' · '+q:'')],
+      const P=[[at(a.fecha,60),'📅 Toca pedir cita de la ITV','Quedan 2 meses: pide cita en la estación ITV'+(q?' · '+q:'')],
+        [new Date(cita.getTime()-7*864e5).setHours(10,0,0,0),'📅 Cita de la ITV dentro de una semana',fF(a.fecha)+(hora?' a las '+hora:'')+(q?' · '+q:'')],
         [(()=>{const d=new Date(cita);d.setDate(d.getDate()-1);d.setHours(19,0,0,0);return d.getTime()})(),'📅 Mañana tienes la ITV'+(hora?' a las '+hora:''),q||'Lleva el permiso de circulación y la ficha técnica'],
         [hora?cita.getTime()-2*3600e3:new Date(a.fecha+'T08:00').getTime(),'🚗 Hoy tienes la ITV'+(hora?' a las '+hora:''),q||'No te olvides la documentación']];
       P.forEach(([w,t,x],i)=>{if(w>now)want['mg|'+a.key+'|c'+i]=[w,t,x]});continue}
-    for(const dd of [30,7,0]){const w=at(a.fecha,dd);if(w>now)want['mg|'+a.key+'|'+dd]=[w,(dd?`🔔 ${a.tit}: quedan ${dd} días`:`⚠️ ${a.tit}: vence hoy`),a.sub.replace(/ · (vence|venció|en |el ).*$/,'')+' · '+fF(a.fecha)];}
+    for(const dd of [60,30,7,0]){const w=at(a.fecha,dd);if(w>now)want['mg|'+a.key+'|'+dd]=[w,(dd?`🔔 ${a.tit}: quedan ${dd} días`:`⚠️ ${a.tit}: vence hoy`),a.sub.replace(/ · (vence|venció|en |el ).*$/,'')+' · '+fF(a.fecha)];}
   }
   let prev=[];try{prev=JSON.parse(localStorage.getItem('migaraje_av')||'[]')}catch(e){}
   prev.forEach(id=>{if(!want[id])A.cancelarAviso(id)});
