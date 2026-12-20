@@ -202,7 +202,11 @@ function campoTiros(id,ent,nD,valor,dis,valores){
     return lab+`<div class="ayuda">Elige cuántos tiros hay en cada diana en una ronda. Según la suma, la app calcula las rondas.</div>`+vals.map((v,i)=>`<label>Diana ${i+1}</label><input id="${id}_${i}" type="number" min="1" max="10" value="${v}" inputmode="numeric"${dis}>`).join('')+`<div class="ayuda" id="suma_${id}">${textoSuma(vals.reduce((a,b)=>a+b,0))}</div>`;
   }
   const ayuda=ent?'':'<div class="ayuda">Cada tirador hace 30 tiros en total.</div>';
-  if(!ent&&nD===10)return lab+`<select id="${id}"${dis}${est}><option value="1"${valor===1?' selected':''}>1</option><option value="3"${valor===1?'':' selected'}>3</option></select>`+ayuda;
+  if(!ent&&nD===10){
+    const txt=t=>t===1?'Serán 3 rondas: una flecha por diana cada vez.':'Será 1 ronda: 3 flechas seguidas en cada diana.';
+    const cur=valor===1?1:3;
+    return lab+`<select id="${id}" onchange="document.getElementById('rd_${id}').textContent=this.value==='1'?'${txt(1)}':'${txt(3)}'"${dis}${est}><option value="1"${cur===1?' selected':''}>1</option><option value="3"${cur===3?' selected':''}>3</option></select><div class="ayuda" id="rd_${id}">${txt(cur)}</div>`+ayuda;
+  }
   return lab+`<input id="${id}" type="number" min="1" max="10" value="${valor}" inputmode="numeric"${dis}>`+ayuda;
 }
 
