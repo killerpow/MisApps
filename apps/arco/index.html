@@ -278,6 +278,44 @@ function renderHist(){
 
 function formEdit(g){return `<label>Nombre de la tirada</label><input id="eTir" value="${esc(g.tirada)}"><label>Número de dianas</label><input id="eN" type="number" min="1" max="30" value="${g.n}" inputmode="numeric"><label>Primera diana</label><input id="eIni" type="number" min="1" max="30" value="${g.inicio||1}" inputmode="numeric">${esEntreno(g)?`<label>Número de tiradas (vacío = sin número)</label><input id="eV" type="number" min="1" max="999" value="${g.vueltas||''}" inputmode="numeric">`:''}<div id="campoTEd">${campoTiros('eT',esEntreno(g),g.n,tpd(g),g.shots.length?' disabled':'',g.tirosD,g.rondasT)}${g.shots.length?'<div class="ayuda">No se puede cambiar cuando ya hay tiros.</div>':''}</div><div class="err" id="eErr"></div><div class="row"><button class="p" data-a="guardarDatos">Guardar cambios</button></div><div class="ayuda">Si cambias las dianas con tiros ya apuntados, los tiros se reparten de nuevo entre las dianas. Puedes deshacerlo durante 10 segundos.</div>`}
 
+/* Hoja de papel: por tirador, una fila por vuelta y una columna por diana; cada casilla se puede corregir */
+function hojaHTML(g){
+  const np=g.names.length, nD=g.n, T=sumas(g);
+  const mapa={};
+  g.shots.forEach((s,i)=>{const q=pos(g,i);mapa[q.d+'-'+q.p+'-'+q.k]=i});
+  const nxt=g.fin?0:pos(g,g.shots.length).d;
+  const last=g.shots.length?pos(g,g.shots.length-1).d:0;
+  const R=Math.max(g.rondasT||1,Math.floor(Math.max(last,nxt)/nD)+1);
+  let maxT=1;for(let j=0;j<nD*R;j++)maxT=Math.max(maxT,tD(g,j));
+  let h='';
+  for(let p=0;p<np;p++){
+    h+=`<div class="ayuda" style="color:${COL[p%8]};font-weight:700;margin-top:10px">${esc(g.names[p])}</div>`;
+    h+=`<table><tr><th>Vuelta</th>${[...Array(nD)].map((_,j)=>`<th>D${dn(g,j)}</th>`).join('')}<th>Total</th></tr>`;
+    for(let r=0;r<R;r++){
+      for(let k=0;k<maxT;k++){
+        let any=false;for(let j=0;j<nD;j++)if(tD(g,r*nD+j)>k)any=true;
+        if(!any)continue;
+        let suma=0,cells='';
+        for(let j=0;j<nD;j++){
+          const d=r*nD+j;
+          if(tD(g,d)<=k){cells+='<td></td>';continue}
+          const i=mapa[d+'-'+p+'-'+k];
+          if(i===undefined){cells+='<td>·</td>';continue}
+          suma+=g.shots[i].pts;
+          cells+=`<td><button data-a="hojaTiro" data-i="${i}" style="min-width:34px;padding:4px 0;${editTiro===i?'background:var(--acc);color:#fff':''}">${g.shots[i].pts}</button></td>`;
+        }
+        h+=`<tr><td>${maxT>1?'V'+(r+1)+'·'+(k+1):'V'+(r+1)}</td>${cells}<td class="tot">${suma}</td></tr>`;
+      }
+    }
+    h+=`<tr><td>Total</td>${T[p].dian.map((v,j)=>`<td>${T[p].cnt[j]?v:'·'}</td>`).join('')}<td class="tot">${T[p].tot}</td></tr></table>`;
+    const pt=(g.papelTot&&g.papelTot[p]!=null)?g.papelTot[p]:'';
+    const diff=pt===''?null:T[p].tot-Number(pt);
+    h+=`<div class="row" style="align-items:center"><label style="margin:0">Total en el papel</label><input type="number" inputmode="numeric" data-pt="${p}" value="${pt}" style="width:90px"></div>`;
+    h+=`<div class="ayuda">${diff===null?'Escribe el total del papel para comprobarlo.':diff===0?'✓ Coincide con el papel.':'⚠️ No coincide: la app tiene '+T[p].tot+' y el papel '+pt+' (diferencia '+(diff>0?'+':'')+diff+').'}</div>`;
+  }
+  return h;
+}
+
 function renderDet(){
   const g=P(ver);
   if(!g){ir('hist');return}
@@ -286,10 +324,17 @@ function renderDet(){
   h+=`<div class="card"><div class="titu">${esc(g.tirada)}</div><div class="row"><button data-a="whatsapp">📲 Enviar resumen por WhatsApp</button></div><div class="ayuda">${fmt(g.fecha)} · ${g.fin?'Terminada':'Incompleta ('+g.shots.length+tTxt+')'}${esEntreno(g)?' · entrenamiento':''}</div>${g.fin?`<div class="estado">${textoGanador(g)}</div>`:''}${(!g.fin||g.cerrada)?`<div class="row"><button class="p" data-a="reanudar">▶️ Reanudar</button></div>`:''}</div>`;
   h+=`<div class="card"><div class="row"><button data-a="editarDatos">${editPartida?'Cancelar edición':'✏️ Editar nombre, dianas, tiros por diana o primera diana'}</button></div>${editPartida?formEdit(g):''}</div>`;
   h+=`<div class="card"><div class="tabla">${tablaHTML(g)}</div></div>`;
+  h+=`<div class="card"><div class="titu">Hoja de papel</div><div class="ayuda">Toca una puntuación para corregirla. Cada fila es una vuelta.</div>${hojaHTML(g)}${editTiro!==null&&!modoSel?`<div class="row">${[0,1,2,3,4,5].map(v=>`<button data-a="puntuar" data-i="${editTiro}" data-v="${v}" style="${v===(g.shots[editTiro]||{}).pts?'background:var(--acc);color:#fff;font-weight:700':''}">${v}</button>`).join('')}</div>`:''}</div>`;
   h+=`<div class="card"><div class="row"><button data-a="modoSel">${modoSel?'Cancelar selección':'☑️ Seleccionar tiros'}</button>${modoSel&&sel.size?`<button class="peligro" data-a="borrarTiros">${pend==='bt'?'Pulsa otra vez':'🗑️ Borrar '+sel.size}</button>`:''}</div>`;
   h+=g.shots.length?g.shots.map((s,i)=>`<div class="item ${modoSel&&sel.has(i)?'sel':''}" data-a="tiro" data-i="${i}">${modoSel?`<span class="chk">${sel.has(i)?'✓':''}</span>`:''}<div><b style="color:${COL[s.p%8]}">${esc(g.names[s.p])}</b> · Diana ${dn(g,s.d)} · <b>${s.pts} pts</b></div>${!modoSel&&editTiro===null?'<span class="ayuda">✏️</span>':''}</div>${editTiro===i&&!modoSel?`<div class="row" style="margin:-4px 0 12px">${[0,1,2,3,4,5].map(v=>`<button data-a="puntuar" data-i="${i}" data-v="${v}" style="${v===s.pts?'background:var(--acc);color:#fff;font-weight:700':''}">${v}</button>`).join('')}</div>`:''}`).join(''):`<div class="ayuda">Sin tiros.</div>`;
   h+=`</div>`;
   $('#vDet').innerHTML=h;
+  document.querySelectorAll('#vDet [data-pt]').forEach(el=>{el.onchange=()=>{
+    const gg=P(ver);if(!gg)return;gg.papelTot=gg.papelTot||{};
+    const v=el.value.trim();
+    if(v==='')delete gg.papelTot[el.dataset.pt];else gg.papelTot[el.dataset.pt]=Number(v);
+    guardar();render();
+  }});
 }
 
 function render(){
@@ -459,6 +504,7 @@ const ACC={
   whatsapp:()=>{const g=vista==='partida'?actual():P(ver);if(g)abrirWhatsApp(textoResumen(g))},
   modoSel:()=>{modoSel=!modoSel;sel.clear();pend=null;render()},
   card:ds=>{if(modoSel){toggle(sel,ds.id);render()}else ir('det',ds.id)},
+  hojaTiro:ds=>{const i=Number(ds.i);if(modoSel){toggle(sel,i);render()}else{editTiro=editTiro===i?null:i;render()}},
   tiro:ds=>{const i=Number(ds.i);if(modoSel){toggle(sel,i);render()}else{editTiro=editTiro===i?null:i;render()}},
   borrarPartidas:()=>confirmar('bp',()=>{
     const movidas=G.partidas.filter(g=>sel.has(g.id)).map(g=>({...g,borrada:Date.now()}));
