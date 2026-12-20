@@ -115,7 +115,8 @@ const total=g=>esEntreno(g)?(g.vueltas?g.vueltas*g.n*pe(g):Infinity):(g.porTirad
 const dn=(g,d)=>((g.inicio||1)-1+d)%g.n+1;
 /* Tiros de cada diana: en torneos con otro número de dianas puede ser distinto en cada una */
 const tD=(g,d)=>(g.tirosD&&!esEntreno(g))?g.tirosD[d%g.tirosD.length]:tpd(g);
-function pos(g,i){let rem=i,d=0;for(;;d++){const t=tD(g,d),sz=g.names.length*t;if(rem<sz)return{d,p:Math.floor(rem/t),k:rem%t};rem-=sz}}
+/* Orden dentro de cada diana por turnos: cada tirador tira una flecha, luego el siguiente, y así hasta completar la diana */
+function pos(g,i){let rem=i,d=0;for(;;d++){const t=tD(g,d),np=g.names.length,sz=np*t;if(rem<sz)return{d,p:rem%np,k:Math.floor(rem/np)};rem-=sz}}
 /* Lee la lista «Diana 1…n» del formulario: cada valor de 1 a 10 y la suma de 30; si no, null */
 /* Texto de la suma de una ronda: si divide a 30, dice cuántas rondas son */
 function textoSuma(s){return `Total de una ronda: ${s}. `+(s>0&&30%s===0?`Serán ${30/s} ${30/s===1?'ronda':'rondas'}.`:'Debe ser un número que divida a 30 (1, 2, 3, 5, 6, 10, 15).')}
@@ -203,7 +204,7 @@ function campoTiros(id,ent,nD,valor,dis,valores){
   }
   const ayuda=ent?'':'<div class="ayuda">Cada tirador hace 30 tiros en total.</div>';
   if(!ent&&nD===10){
-    const txt=t=>t===1?'Serán 3 rondas: una flecha por diana cada vez.':'Será 1 ronda: 3 flechas seguidas en cada diana.';
+    const txt=t=>t===1?'Serán 3 rondas: en cada ronda, cada tirador tira una flecha en cada diana.':'Será 1 ronda: en cada diana, cada tirador tira 3 flechas por turnos (una, luego otra y luego otra).';
     const cur=valor===1?1:3;
     return lab+`<select id="${id}" onchange="document.getElementById('rd_${id}').textContent=this.value==='1'?'${txt(1)}':'${txt(3)}'"${dis}${est}><option value="1"${cur===1?' selected':''}>1</option><option value="3"${cur===3?' selected':''}>3</option></select><div class="ayuda" id="rd_${id}">${txt(cur)}</div>`+ayuda;
   }
