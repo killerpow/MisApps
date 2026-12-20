@@ -288,5 +288,6 @@
     "color2": "#a78bfa"
   },
   {"id": "guiaespana", "name": "Guía TV España", "color": "#0f4fc7", "letra": "TV", "emoji": "📺", "color2": "#2f6fec"},
-  {"id": "impresion3d", "name": "Impresión 3D", "color": "#0f766e", "letra": "3D", "emoji": "🖨️", "color2": "#14b8a6"}
+  {"id": "impresion3d", "name": "Impresión 3D", "color": "#0f766e", "letra": "3D", "emoji": "🖨️", "color2": "#14b8a6"},
+  {"id": "tension", "name": "Mi Tensión", "color": "#2b2f3d", "letra": "T", "emoji": "🩺", "color2": "#3dadad"}
 ]
