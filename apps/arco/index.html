@@ -129,10 +129,12 @@ function sumas(g){
 }
 function orden(g){const T=sumas(g);return T.map((t,i)=>({i,nombre:g.names[i],tot:t.tot,diez:t.diez})).sort((a,b)=>b.tot-a.tot||b.diez-a.diez)}
 function textoGanador(g){const o=orden(g);const top=o[0];const empate=o.length>1&&o[1].tot===top.tot&&o[1].diez===top.diez;return empate?'Empate entre los primeros':`Ganó ${esc(top.nombre)} con ${top.tot}`}
+/* Un mismo jugador se reconoce aunque cambie mayúsculas, acentos o espacios sobrantes */
+const claveNombre=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
 function resumen(modo){
   const m={};
-  G.partidas.filter(g=>g.fin&&modoDe(g)===modo).forEach(g=>{const T=sumas(g);g.names.forEach((nm,i)=>{const r=m[nm]||(m[nm]={n:0,tot:0,imp:0,diez:0});r.n++;r.tot+=T[i].tot;r.imp+=T[i].imp;r.diez+=T[i].diez})});
-  return Object.entries(m).sort((a,b)=>b[1].tot/b[1].n-a[1].tot/a[1].n);
+  G.partidas.filter(g=>g.fin&&modoDe(g)===modo).forEach(g=>{const T=sumas(g);g.names.forEach((nm,i)=>{const k=claveNombre(nm);const r=m[k]||(m[k]={nombre:nm,n:0,tot:0,imp:0,diez:0});r.n++;r.tot+=T[i].tot;r.imp+=T[i].imp;r.diez+=T[i].diez})});
+  return Object.values(m).map(v=>[v.nombre,v]).sort((a,b)=>b[1].tot/b[1].n-a[1].tot/a[1].n);
 }
 function tablaHTML(g){
   const T=sumas(g);
