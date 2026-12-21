@@ -1335,6 +1335,33 @@ public class MainActivity extends Activity {
             RadioAlarma.cancelar(MainActivity.this, id);
         }
 
+        /** Reproduce una emisora en segundo plano (pantalla bloqueada y persiana de notificaciones) */
+        @JavascriptInterface
+        public void reproducirRadio(String url, String nombre) {
+            pedirPermisoNotificaciones();
+            RadioServicio.reproducir(MainActivity.this, url, nombre, false);
+        }
+
+        @JavascriptInterface
+        public void pausarRadio() { RadioServicio.enviar(MainActivity.this, RadioServicio.ACC_PAUSA); }
+
+        @JavascriptInterface
+        public void seguirRadio() { RadioServicio.enviar(MainActivity.this, RadioServicio.ACC_SIGUE); }
+
+        @JavascriptInterface
+        public void pararRadio() { RadioServicio.enviar(MainActivity.this, RadioServicio.ACC_PARAR); }
+
+        /** Estado de la emisora para sincronizar la web al volver a la app */
+        @JavascriptInterface
+        public String estadoRadio() {
+            JSONObject o = new JSONObject();
+            try {
+                o.put("sonando", RadioServicio.estaSonando());
+                o.put("url", RadioServicio.urlSonando());
+            } catch (Exception ignored) { }
+            return o.toString();
+        }
+
         /** ¿Se puede desbloquear con huella en este móvil? */
         @JavascriptInterface
         public boolean huellaDisponible() {

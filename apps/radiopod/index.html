@@ -164,6 +164,8 @@ const fmt=s=>{s=Math.max(0,Math.floor(s||0));const h=Math.floor(s/3600),m=Math.f
 /* ---------- reproducción ---------- */
 const au=$('#au');
 let actual=null; // {tipo:'em'|'ep', id, podId?}
+let radioSonando=false; // estado de la emisora cuando suena en la app nativa
+const nativaRadio=()=>!!(window.AndroidApp&&AndroidApp.reproducirRadio);
 function buscarEm(id){return D.em.find(x=>x.id===id)}
 function buscarEp(podId,epId){const p=D.pods.find(x=>x.id===podId);return p&&p.eps.find(e=>e.id===epId)}
 async function resolverUrl(u){
@@ -178,6 +180,13 @@ async function reproducirEm(id){
   actual={tipo:'em',id};
   let src=e.url;
   try{src=await resolverUrl(e.url)}catch(err){}
+  if(nativaRadio()){
+    au.pause();radioSonando=true;
+    AndroidApp.reproducirRadio(src,e.nombre);
+    D.ult=[id,...D.ult.filter(x=>x!==id)].slice(0,12); guardar();
+    pintarReproductor(); pintarListas();
+    return;
+  }
   au.src=src; au.play().catch(()=>{});
   D.ult=[id,...D.ult.filter(x=>x!==id)].slice(0,12); guardar();
   pintarReproductor(); pintarListas();
@@ -193,7 +202,15 @@ function reproducirEp(podId,epId){
   pintarReproductor(); pintarListas();
 }
 function guardarPos(){ if(actual&&actual.tipo==='ep'){D.pos[actual.id]=Math.floor(au.currentTime);guardar()} }
-function togglePlay(){ if(!actual)return; au.paused?au.play():au.pause(); }
+function togglePlay(){
+  if(!actual)return;
+  if(actual.tipo==='em'&&nativaRadio()){
+    if(radioSonando){AndroidApp.pausarRadio();radioSonando=false}
+    else{AndroidApp.seguirRadio();radioSonando=true}
+    pintarReproductor();return;
+  }
+  au.paused?au.play():au.pause();
+}
 au.addEventListener('play',()=>{pintarReproductor()});
 au.addEventListener('pause',()=>{pintarReproductor();guardarPos()});
 au.addEventListener('ended',()=>{ if(actual&&actual.tipo==='ep'){D.pos[actual.id]=0;guardar()} pintarReproductor() });
@@ -214,11 +231,13 @@ function pintarReproductor(){
   $('#rTit').textContent=x.nombre||x.titulo;
   $('#rSub').textContent=sub+(actual.tipo==='ep'&&isFinite(au.duration)?' · '+fmt(au.currentTime)+' / '+fmt(au.duration):'');
   $('#rLogo').innerHTML=logoHTML(actual.tipo==='em'?x:(D.pods.find(q=>q.id===actual.podId)||{nombre:'?'}));
-  $('#rPlay').textContent=au.paused?'▶':'❚❚';
+  const pausado=actual.tipo==='em'&&nativaRadio()?!radioSonando:au.paused;
+  $('#rPlay').textContent=pausado?'▶':'❚❚';
 }
 $('#rPlay').onclick=togglePlay;
 $('#rStop').onclick=()=>{
   guardarPos();
+  if(actual&&actual.tipo==='em'&&nativaRadio()){AndroidApp.pararRadio();radioSonando=false}
   au.pause();au.removeAttribute('src');au.load();
   actual=null;pintarReproductor();pintarListas();
 };
@@ -521,6 +540,14 @@ $('#fImp').onchange=e=>{
 };
 
 pintarTemp();pintarAl();pintarListas();programarAlarmaNativa();
+/* Al volver a la app, se sincroniza con lo que suena en segundo plano */
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden||!nativaRadio())return;
+  const e=JSON.parse(AndroidApp.estadoRadio());
+  radioSonando=!!e.sonando;
+  if(actual&&actual.tipo==='em'&&!e.url){actual=null}
+  pintarReproductor();pintarListas();
+});
 $('#bRadio').oninput=pintarListas;
 </script>
 </body>

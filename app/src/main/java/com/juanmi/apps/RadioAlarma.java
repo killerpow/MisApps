@@ -81,10 +81,6 @@ public class RadioAlarma extends BroadcastReceiver {
             }
         } catch (Exception ignored) { }
 
-        Intent servicio = new Intent(c, RadioServicio.class)
-                .putExtra("url", url)
-                .putExtra("nombre", nombre == null || nombre.isEmpty() ? "Radio" : nombre);
-        if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(servicio);
-        else c.startService(servicio);
+        RadioServicio.reproducir(c, url, nombre == null || nombre.isEmpty() ? "Radio" : nombre, true);
     }
 }
