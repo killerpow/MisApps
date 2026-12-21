@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mi Radio · Radio y podcast</title>
+<meta name="theme-color" content="#0b0f0c">
+<style>
+:root{--bg:#0b0f0c;--bg2:#141a16;--bg3:#1d251f;--ink:#f2f5f3;--mute:#9aa79f;--acc:#22c55e;--acc2:#15803d;--line:#27322b}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{min-height:100vh;padding:env(safe-area-inset-top) 0 calc(128px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 6px}
+header h1{font-size:24px;margin:0;font-weight:800}
+.btn{background:var(--acc);color:#04130a;border:0;border-radius:12px;padding:10px 14px;font-weight:800;cursor:pointer;font-size:15px}
+.btn.sec{background:var(--bg3);color:var(--ink)}
+.btn.peq{padding:6px 10px;font-size:13px}
+.vista{display:none;padding:0 14px}.vista.on{display:block}
+.buscar{width:100%;background:var(--bg3);border:0;border-radius:12px;padding:12px 14px;color:var(--ink);font:inherit;margin:8px 0 12px}
+h2{font-size:15px;color:var(--mute);text-transform:uppercase;letter-spacing:.6px;margin:18px 2px 8px}
+.fila{display:flex;align-items:center;gap:12px;padding:10px;border-radius:14px;background:var(--bg2);margin-bottom:8px;cursor:pointer}
+.fila.on{outline:2px solid var(--acc)}
+.logo{width:52px;height:52px;border-radius:12px;background:var(--bg3);display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none;font-weight:800;color:var(--acc);font-size:20px}
+.logo img{width:100%;height:100%;object-fit:cover}
+.fila .tx{flex:1;min-width:0}
+.fila .tx b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fila .tx small{color:var(--mute);font-size:13px}
+.corazon{background:none;border:0;color:var(--mute);font-size:22px;cursor:pointer;padding:4px}
+.corazon.on{color:var(--acc)}
+.vacio{color:var(--mute);text-align:center;padding:30px 10px}
+.reproductor{position:fixed;left:8px;right:8px;bottom:62px;background:var(--bg3);border-radius:16px;padding:10px 12px;display:none;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.45);z-index:4}
+.reproductor.on{display:flex}
+.reproductor .tx{flex:1;min-width:0}
+.reproductor .tx b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reproductor .tx small{color:var(--mute);font-size:12px}
+.barra{height:4px;background:var(--line);border-radius:2px;margin-top:6px;overflow:hidden}
+.barra i{display:block;height:100%;background:var(--acc);width:0}
+.redonda{width:44px;height:44px;border-radius:50%;border:0;background:var(--acc);color:#04130a;font-size:18px;font-weight:800;cursor:pointer;flex:none}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--bg2);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;border:0;background:none;padding:10px 0 12px;font-weight:700;color:var(--mute);cursor:pointer;font-size:12px}
+nav button.on{color:var(--acc)}
+nav button i{display:block;font-style:normal;font-size:20px;margin-bottom:2px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center;z-index:10}
+.modal.on{display:flex}
+.hoja{background:var(--bg2);width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+.hoja h3{margin:0 0 10px;font-size:20px}
+label{display:block;color:var(--mute);font-size:13px;margin:12px 0 6px;font-weight:700}
+input,select{width:100%;background:var(--bg3);border:0;border-radius:10px;padding:12px;color:var(--ink);font:inherit}
+.err{color:#f87171;font-size:14px;min-height:18px;margin-top:6px}
+.ayuda{color:var(--mute);font-size:13px;margin:6px 0}
+.fila2{display:flex;gap:8px}.fila2>*{flex:1}
+.ep{padding:12px;border-radius:12px;background:var(--bg2);margin-bottom:8px;display:flex;gap:10px;align-items:center}
+.ep .tx{flex:1;min-width:0}
+.ep .tx b{display:block;font-size:15px}
+.ep .tx small{color:var(--mute);font-size:12px}
+.ep.hecho{opacity:.55}
+.cab{display:flex;gap:12px;align-items:center;margin:10px 0 14px}
+.cab .logo{width:84px;height:84px}
+.cab b{font-size:20px;display:block}
+.cab small{color:var(--mute)}
+</style>
+</head>
+<body>
+
+<header>
+  <h1 id="tit">Radio</h1>
+  <button class="btn peq sec" id="btnNuevo">+ Añadir</button>
+</header>
+
+<!-- RADIO -->
+<section id="vRadio" class="vista on">
+  <input class="buscar" id="bRadio" placeholder="Buscar emisora">
+  <h2>Últimas escuchadas</h2>
+  <div id="listaUlt"></div>
+  <h2>Todas las emisoras</h2>
+  <div id="listaRadio"></div>
+</section>
+
+<!-- PODCAST -->
+<section id="vPod" class="vista">
+  <input class="buscar" id="bPod" placeholder="Buscar podcast">
+  <div id="listaPod"></div>
+  <div class="ayuda">Pulsa «+ Añadir» y pega el enlace RSS del podcast.</div>
+</section>
+
+<!-- FAVORITOS -->
+<section id="vFav" class="vista">
+  <h2>Emisoras favoritas</h2>
+  <div id="favRadio"></div>
+  <h2>Podcasts favoritos</h2>
+  <div id="favPod"></div>
+</section>
+
+<!-- AJUSTES -->
+<section id="vAjustes" class="vista">
+  <h2>Temporizador de apagado</h2>
+  <div class="fila2" id="tempBtns"></div>
+  <div class="ayuda" id="tempInfo"></div>
+  <h2>Despertador</h2>
+  <div class="fila2"><input type="time" id="alHora"><button class="btn peq sec" id="alOn">Desactivado</button></div>
+  <label>Emisora del despertador</label>
+  <select id="alEm"></select>
+  <h2>Copia de seguridad</h2>
+  <button class="btn sec" id="btnExp" style="width:100%">Guardar copia (archivo)</button>
+  <label>Restaurar copia</label>
+  <input type="file" id="fImp" accept=".json,application/json">
+  <div class="ayuda" id="ajMsg"></div>
+</section>
+
+<!-- REPRODUCTOR -->
+<div class="reproductor" id="repro">
+  <div class="logo" id="rLogo">♪</div>
+  <div class="tx">
+    <b id="rTit">—</b>
+    <small id="rSub"></small>
+    <div class="barra"><i id="rBar"></i></div>
+  </div>
+  <button class="redonda" id="rPlay">▶</button>
+</div>
+
+<nav>
+  <button data-v="vRadio" class="on"><i>📻</i>Radio</button>
+  <button data-v="vPod"><i>🎙️</i>Podcast</button>
+  <button data-v="vFav"><i>♥</i>Favoritos</button>
+  <button data-v="vAjustes"><i>⚙</i>Ajustes</button>
+</nav>
+
+<!-- FORMULARIO -->
+<div class="modal" id="modal">
+  <div class="hoja">
+    <h3 id="mTit">Añadir</h3>
+    <div id="mCuerpo"></div>
+    <div class="err" id="mErr"></div>
+    <button class="btn" id="mGuardar" style="width:100%;margin-top:10px">Guardar</button>
+    <button class="btn sec" id="mCerrar" style="width:100%;margin-top:8px">Cancelar</button>
+    <button class="btn sec" id="mBorrar" style="width:100%;margin-top:8px;color:#f87171" hidden>Eliminar</button>
+  </div>
+</div>
+
+<audio id="au" preload="none"></audio>
+
+<script>
+/* ---------- datos ---------- */
+const CLAVE='miradio_v1';
+let D={em:[],pods:[],ult:[],pos:{},al:{h:'07:30',on:false,em:'',fecha:''}};
+try{const g=JSON.parse(localStorage.getItem(CLAVE)||'null');if(g)D=Object.assign(D,g)}catch(e){}
+function guardar(){try{localStorage.setItem(CLAVE,JSON.stringify(D))}catch(e){$('#ajMsg').textContent='No hay espacio para guardar más. Quita algún logo grande.'}}
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const inicial=s=>(String(s||'?').trim()[0]||'?').toUpperCase();
+const logoHTML=(x)=>x.logo?`<img src="${x.logo}" alt="">`:esc(inicial(x.nombre));
+const fmt=s=>{s=Math.max(0,Math.floor(s||0));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(r).padStart(2,'0')};
+
+/* ---------- reproducción ---------- */
+const au=$('#au');
+let actual=null; // {tipo:'em'|'ep', id, podId?}
+function buscarEm(id){return D.em.find(x=>x.id===id)}
+function buscarEp(podId,epId){const p=D.pods.find(x=>x.id===podId);return p&&p.eps.find(e=>e.id===epId)}
+function reproducirEm(id){
+  const e=buscarEm(id); if(!e)return;
+  actual={tipo:'em',id};
+  au.src=e.url; au.play().catch(()=>{});
+  D.ult=[id,...D.ult.filter(x=>x!==id)].slice(0,12); guardar();
+  pintarReproductor(); pintarListas();
+}
+function reproducirEp(podId,epId){
+  const p=D.pods.find(x=>x.id===podId); const e=buscarEp(podId,epId); if(!p||!e)return;
+  if(actual&&actual.tipo==='ep'&&actual.id===epId){togglePlay();return}
+  if(actual&&actual.tipo==='ep')guardarPos();
+  actual={tipo:'ep',id:epId,podId};
+  au.src=e.audio;
+  au.onloadedmetadata=()=>{ const t=D.pos[epId]; if(t)au.currentTime=t; };
+  au.play().catch(()=>{});
+  pintarReproductor(); pintarListas();
+}
+function guardarPos(){ if(actual&&actual.tipo==='ep'){D.pos[actual.id]=Math.floor(au.currentTime);guardar()} }
+function togglePlay(){ if(!actual)return; au.paused?au.play():au.pause(); }
+au.addEventListener('play',()=>{pintarReproductor()});
+au.addEventListener('pause',()=>{pintarReproductor();guardarPos()});
+au.addEventListener('ended',()=>{ if(actual&&actual.tipo==='ep'){D.pos[actual.id]=0;guardar()} pintarReproductor() });
+let ultimoGuardado=0;
+au.addEventListener('timeupdate',()=>{
+  const t=au.currentTime, d=au.duration;
+  if(isFinite(d)&&d>0)$('#rBar').style.width=(t/d*100)+'%';
+  if(actual&&actual.tipo==='ep'&&Date.now()-ultimoGuardado>5000){ultimoGuardado=Date.now();guardarPos()}
+});
+function pintarReproductor(){
+  const r=$('#repro');
+  if(!actual){r.classList.remove('on');return}
+  r.classList.add('on');
+  let x,sub='';
+  if(actual.tipo==='em'){x=buscarEm(actual.id);sub='En directo'}
+  else{const p=D.pods.find(q=>q.id===actual.podId);x=buscarEp(actual.podId,actual.id);sub=p?p.nombre:''}
+  if(!x){r.classList.remove('on');return}
+  $('#rTit').textContent=x.nombre||x.titulo;
+  $('#rSub').textContent=sub+(actual.tipo==='ep'&&isFinite(au.duration)?' · '+fmt(au.currentTime)+' / '+fmt(au.duration):'');
+  $('#rLogo').innerHTML=logoHTML(actual.tipo==='em'?x:(D.pods.find(q=>q.id===actual.podId)||{nombre:'?'}));
+  $('#rPlay').textContent=au.paused?'▶':'❚❚';
+}
+$('#rPlay').onclick=togglePlay;
+$('#repro').onclick=e=>{ if(e.target.id!=='rPlay')mostrarHojaReproduccion() };
+function mostrarHojaReproduccion(){}
+
+/* ---------- listas ---------- */
+function filaEm(e){
+  return `<div class="fila${actual&&actual.id===e.id?' on':''}" data-em="${e.id}">
+    <div class="logo">${logoHTML(e)}</div>
+    <div class="tx"><b>${esc(e.nombre)}</b><small>${e.url?'Emisora en directo':'Sin enlace'}</small></div>
+    <button class="corazon${e.fav?' on':''}" data-fav-em="${e.id}" aria-label="Favorita">♥</button></div>`;
+}
+function filaPod(p){
+  const n=p.eps.length;
+  return `<div class="fila" data-pod="${p.id}">
+    <div class="logo">${logoHTML(p)}</div>
+    <div class="tx"><b>${esc(p.nombre)}</b><small>${n} episodio${n===1?'':'s'}</small></div>
+    <button class="corazon${p.fav?' on':''}" data-fav-pod="${p.id}" aria-label="Favorito">♥</button></div>`;
+}
+function pintarListas(){
+  const q=$('#bRadio').value.trim().toLowerCase();
+  const ems=D.em.filter(e=>!q||e.nombre.toLowerCase().includes(q));
+  $('#listaRadio').innerHTML=ems.length?ems.map(filaEm).join(''):'<div class="vacio">Aún no tienes emisoras. Pulsa «+ Añadir».</div>';
+  const ult=D.ult.map(id=>buscarEm(id)).filter(Boolean);
+  $('#listaUlt').innerHTML=ult.length?ult.map(filaEm).join(''):'<div class="vacio">Aquí aparecerán las emisoras que escuches.</div>';
+  const qp=$('#bPod').value.trim().toLowerCase();
+  const pods=D.pods.filter(p=>!qp||p.nombre.toLowerCase().includes(qp));
+  $('#listaPod').innerHTML=pods.length?pods.map(filaPod).join(''):'<div class="vacio">Aún no tienes podcasts.</div>';
+  const fe=D.em.filter(e=>e.fav), fp=D.pods.filter(p=>p.fav);
+  $('#favRadio').innerHTML=fe.length?fe.map(filaEm).join(''):'<div class="vacio">Sin emisoras favoritas.</div>';
+  $('#favPod').innerHTML=fp.length?fp.map(filaPod).join(''):'<div class="vacio">Sin podcasts favoritos.</div>';
+  $('#alEm').innerHTML='<option value="">—</option>'+D.em.map(e=>`<option value="${e.id}"${D.al.em===e.id?' selected':''}>${esc(e.nombre)}</option>`).join('');
+}
+
+/* ---------- podcast: abrir, episodios ---------- */
+function abrirPodcast(id){
+  const p=D.pods.find(x=>x.id===id); if(!p)return;
+  $('#tit').textContent=p.nombre;
+  const eps=p.eps.map(e=>{
+    const pos=D.pos[e.id]||0;
+    const cur=actual&&actual.id===e.id;
+    return `<div class="ep${cur?' on':''}" data-ep="${e.id}" data-pod="${p.id}">
+      <div class="tx"><b>${esc(e.titulo)}</b><small>${esc(e.fecha||'')}${e.dur?' · '+esc(e.dur):''}${pos?' · reanudar en '+fmt(pos):''}</small></div>
+      <button class="btn peq sec" aria-label="Reproducir">▶</button></div>`;
+  }).join('');
+  $('#vPod').innerHTML=`<div class="cab"><div class="logo">${logoHTML(p)}</div><div><b>${esc(p.nombre)}</b><small>${p.eps.length} episodios</small></div></div>
+    <div class="fila2"><button class="btn sec peq" id="pVolver">← Volver</button><button class="btn sec peq" data-editar-pod="${p.id}">Editar</button><button class="btn peq" id="pActualizar" data-pod="${p.id}">Actualizar</button></div>
+    <div style="margin-top:12px">${eps||'<div class="vacio">Sin episodios.</div>'}</div>`;
+  $('#vPod').classList.add('on');
+  document.querySelectorAll('.vista').forEach(v=>{if(v.id!=='vPod')v.classList.remove('on')});
+}
+function volverPodcasts(){
+  $('#tit').textContent='Podcast';
+  $('#vPod').innerHTML=`<input class="buscar" id="bPod" placeholder="Buscar podcast"><div id="listaPod"></div><div class="ayuda">Pulsa «+ Añadir» y pega el enlace RSS del podcast.</div>`;
+  $('#bPod').oninput=pintarListas;
+  pintarListas();
+}
+
+/* ---------- RSS ---------- */
+async function cargarRSS(url){
+  const r=await fetch(url);
+  if(!r.ok)throw new Error('No se pudo descargar el enlace');
+  const xml=new DOMParser().parseFromString(await r.text(),'text/xml');
+  if(xml.querySelector('parsererror'))throw new Error('El enlace no es un RSS válido');
+  const canal=xml.querySelector('channel');
+  if(!canal)throw new Error('El enlace no es un RSS válido');
+  const txt=(el,sel)=>{const n=el.querySelector(sel);return n?n.textContent.trim():''};
+  const nombre=txt(canal,'title')||'Podcast';
+  const img=canal.querySelector('image')?.getAttribute('href')||canal.getElementsByTagName('itunes:image')[0]?.getAttribute('href')||txt(canal,'image > url');
+  const eps=[...xml.querySelectorAll('item')].map(it=>{
+    const enc=it.querySelector('enclosure');
+    if(!enc||!enc.getAttribute('url'))return null;
+    const f=txt(it,'pubDate');
+    return {id:uid(),titulo:txt(it,'title')||'Episodio',audio:enc.getAttribute('url'),fecha:f?new Date(f).toLocaleDateString('es-ES'):'',dur:it.getElementsByTagName('itunes:duration')[0]?.textContent.trim()||''};
+  }).filter(Boolean).slice(0,200);
+  return {nombre,logo:img||'',eps};
+}
+
+/* ---------- logos ---------- */
+function leerLogo(file){
+  return new Promise((ok,ko)=>{
+    if(!file)return ok('');
+    const rd=new FileReader();
+    rd.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,200/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',0.8))};im.onerror=ko;im.src=rd.result};
+    rd.onerror=ko;rd.readAsDataURL(file);
+  });
+}
+
+/* ---------- formularios ---------- */
+let edit=null; // {tipo,id}
+function abrir(tipo,x){
+  edit=x?{tipo,id:x.id}:{tipo,id:null};
+  $('#mErr').textContent='';
+  $('#mBorrar').hidden=!x;
+  $('#mTit').textContent=(x?'Editar ':'Añadir ')+(tipo==='em'?'emisora':'podcast');
+  if(tipo==='em'){
+    $('#mCuerpo').innerHTML=`<label>Nombre</label><input id="fN" value="${esc(x?x.nombre:'')}">
+      <label>Enlace de streaming (URL de la emisora)</label><input id="fU" value="${esc(x?x.url:'')}" placeholder="https://...">
+      <div class="ayuda">Pega la dirección directa del flujo de audio que te dé la emisora.</div>
+      <label>Logo (opcional)</label><input type="file" id="fL" accept="image/*">
+      ${x&&x.logo?'<div class="ayuda">Ya tiene un logo. Elige otro para cambiarlo.</div>':''}`;
+  }else{
+    $('#mCuerpo').innerHTML=`<label>Enlace RSS del podcast</label><input id="fU" value="${esc(x?x.rss||'':'')}" placeholder="https://..." ${x?'disabled':''}>
+      <div class="ayuda">${x?'Para cambiar el RSS, borra el podcast y añádelo de nuevo.':'Lo descargo y leo sus episodios.'}</div>
+      <label>${x?'Nombre':'Nombre (si lo dejas vacío, uso el del RSS)'}</label><input id="fN" value="${esc(x?x.nombre:'')}">
+      <label>Logo (opcional)</label><input type="file" id="fL" accept="image/*">`;
+  }
+  $('#modal').classList.add('on');
+}
+$('#btnNuevo').onclick=()=>{
+  const v=document.querySelector('.vista.on').id;
+  abrir(v==='vPod'?'pod':'em');
+};
+$('#mCerrar').onclick=()=>$('#modal').classList.remove('on');
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')$('#modal').classList.remove('on')});
+$('#mGuardar').onclick=async()=>{
+  const err=$('#mErr'); err.textContent='';
+  const btn=$('#mGuardar'); btn.disabled=true;
+  try{
+    const f=$('#fL')?.files?.[0];
+    const logo=f?await leerLogo(f):null;
+    if(edit.tipo==='em'){
+      const nombre=$('#fN').value.trim(), url=$('#fU').value.trim();
+      if(!nombre){err.textContent='Pon un nombre.';return}
+      if(!/^https?:\/\//i.test(url)){err.textContent='El enlace tiene que empezar por http:// o https://';return}
+      if(edit.id){const x=D.em.find(q=>q.id===edit.id);Object.assign(x,{nombre,url});if(logo!==null)x.logo=logo}
+      else D.em.push({id:uid(),nombre,url,logo:logo||'',fav:false});
+    }else{
+      if(edit.id){
+        const x=D.pods.find(q=>q.id===edit.id);
+        const nombre=$('#fN').value.trim(); if(nombre)x.nombre=nombre;
+        if(logo!==null)x.logo=logo;
+      }else{
+        const rss=$('#fU').value.trim();
+        if(!/^https?:\/\//i.test(rss)){err.textContent='El enlace tiene que empezar por http:// o https://';return}
+        err.textContent='Descargando el podcast…';
+        const p=await cargarRSS(rss);
+        const nombre=$('#fN').value.trim()||p.nombre;
+        D.pods.push({id:uid(),rss,nombre,logo:logo||p.logo||'',fav:false,eps:p.eps});
+      }
+    }
+    guardar();
+    $('#modal').classList.remove('on');
+    pintarListas();
+    if(actual)pintarReproductor();
+  }catch(e){err.textContent=e.message||'Algo ha fallado. Revisa el enlace.'}
+  finally{btn.disabled=false}
+};
+$('#mBorrar').onclick=()=>{
+  if(!edit||!edit.id)return;
+  if(!confirm('¿Eliminar?'))return;
+  if(edit.tipo==='em'){
+    D.em=D.em.filter(q=>q.id!==edit.id);D.ult=D.ult.filter(x=>x!==edit.id);
+    if(actual&&actual.id===edit.id){au.pause();actual=null}
+  }else{
+    D.pods=D.pods.filter(q=>q.id!==edit.id);
+    if(actual&&actual.podId===edit.id){au.pause();actual=null}
+  }
+  guardar();$('#modal').classList.remove('on');pintarListas();pintarReproductor();
+  if($('#tit').textContent!=='Podcast'&&$('#tit').textContent!=='Radio')volverPodcasts();
+};
+
+/* ---------- eventos de listas ---------- */
+document.addEventListener('click',e=>{
+  const fav=e.target.closest('[data-fav-em]');
+  if(fav){e.stopPropagation();const x=D.em.find(q=>q.id===fav.dataset.favEm);x.fav=!x.fav;guardar();pintarListas();return}
+  const favp=e.target.closest('[data-fav-pod]');
+  if(favp){e.stopPropagation();const x=D.pods.find(q=>q.id===favp.dataset.favPod);x.fav=!x.fav;guardar();pintarListas();return}
+  const fe=e.target.closest('[data-em]');
+  if(fe&&!e.target.closest('.corazon')){reproducirEm(fe.dataset.em);return}
+  const fp=e.target.closest('[data-pod]:not(#pActualizar)');
+  if(fp&&fp.classList.contains('fila')){abrirPodcast(fp.dataset.pod);return}
+  const ep=e.target.closest('[data-ep]');
+  if(ep){reproducirEp(ep.dataset.pod,ep.dataset.ep);abrirPodcast(ep.dataset.pod);return}
+  if(e.target.closest('#pVolver')){volverPodcasts();return}
+  const ed=e.target.closest('[data-editar-pod]');
+  if(ed){abrir('pod',D.pods.find(q=>q.id===ed.dataset.editarPod));return}
+  const up=e.target.closest('#pActualizar');
+  if(up){
+    const p=D.pods.find(q=>q.id===up.dataset.pod); if(!p)return;
+    up.disabled=true;up.textContent='…';
+    cargarRSS(p.rss).then(n=>{
+      const viejos=new Set(p.eps.map(x=>x.audio));
+      n.eps.forEach(x=>{if(!viejos.has(x.audio))p.eps.push(x)});
+      guardar();abrirPodcast(p.id);
+    }).catch(err=>{$('#ajMsg').textContent='No se pudo actualizar: '+err.message;up.disabled=false;up.textContent='Actualizar'});
+  }
+});
+$('#bRadio').oninput=pintarListas;
+$('#bPod').oninput=pintarListas;
+
+/* ---------- pestañas ---------- */
+const TIT={vRadio:'Radio',vPod:'Podcast',vFav:'Favoritos',vAjustes:'Ajustes'};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(q=>q.classList.toggle('on',q===b));
+  document.querySelectorAll('.vista').forEach(v=>v.classList.toggle('on',v.id===b.dataset.v));
+  $('#tit').textContent=TIT[b.dataset.v];
+  if(b.dataset.v==='vPod')volverPodcasts();
+  pintarListas();window.scrollTo(0,0);
+});
+
+/* ---------- temporizador de apagado ---------- */
+let tempFin=0, tempId=null;
+function pintarTemp(){
+  const b=$('#tempBtns');
+  b.innerHTML=[15,30,45,60].map(m=>`<button class="btn sec" data-min="${m}">${m} min</button>`).join('')+`<button class="btn sec" data-min="0">Quitar</button>`;
+  $('#tempInfo').textContent=tempFin?'Se apagará a las '+new Date(tempFin).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}):'Sin temporizador.';
+}
+$('#tempBtns').onclick=e=>{
+  const m=Number(e.target.dataset.min); if(e.target.dataset.min===undefined)return;
+  clearTimeout(tempId);
+  if(!m){tempFin=0}else{tempFin=Date.now()+m*60000;tempId=setTimeout(()=>{au.pause();tempFin=0;pintarTemp()},m*60000)}
+  pintarTemp();
+};
+
+/* ---------- despertador (con la app abierta) ---------- */
+function pintarAl(){
+  $('#alHora').value=D.al.h||'07:30';
+  $('#alOn').textContent=D.al.on?'Activado':'Desactivado';
+  $('#alOn').className='btn peq '+(D.al.on?'':'sec');
+}
+$('#alOn').onclick=()=>{D.al.on=!D.al.on;guardar();pintarAl()};
+$('#alHora').onchange=e=>{D.al.h=e.target.value;guardar()};
+$('#alEm').onchange=e=>{D.al.em=e.target.value;guardar()};
+setInterval(()=>{
+  if(!D.al.on||!D.al.h)return;
+  const d=new Date(), hoy=d.toISOString().slice(0,10), hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  if(hm===D.al.h&&D.al.fecha!==hoy){D.al.fecha=hoy;guardar();if(D.al.em)reproducirEm(D.al.em)}
+},20000);
+
+/* ---------- copia ---------- */
+$('#btnExp').onclick=()=>{
+  const nombre='miradio-copia-'+new Date().toISOString().slice(0,10)+'.json';
+  const txt=JSON.stringify(D);
+  if(window.AndroidApp&&AndroidApp.saveText){AndroidApp.saveText(nombre,txt);$('#ajMsg').textContent='Guardado en Descargas: '+nombre;return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=nombre;document.body.appendChild(a);a.click();a.remove();
+  $('#ajMsg').textContent='Descargando '+nombre;
+};
+$('#fImp').onchange=e=>{
+  const f=e.target.files[0]; if(!f)return;
+  const rd=new FileReader();
+  rd.onload=()=>{try{const g=JSON.parse(rd.result);if(!g||!Array.isArray(g.em))throw 0;D=Object.assign(D,g);guardar();pintarListas();pintarAl();$('#ajMsg').textContent='Copia restaurada.'}catch(err){$('#ajMsg').textContent='Ese archivo no es una copia válida.'}};
+  rd.readAsText(f);
+};
+
+pintarTemp();pintarAl();pintarListas();
+$('#bRadio').oninput=pintarListas;
+</script>
+</body>
+</html>
