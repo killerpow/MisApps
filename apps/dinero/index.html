@@ -392,6 +392,15 @@ function leerTicket(lineas){
     if(!mejor||p>mejor.p||(p===mejor.p&&p>=8&&x>mejor.v))mejor={p,v:x};});
   let imp=mejor?mejor.v:0;
   if(!imp){const vs=[];N.forEach((n,i)=>{if(!/entregado|efectivo|cambio|\bcif\b|\bnif\b|telf?|tlf|\biva\b|base/.test(n))vs.push(...tkNums(filas[i]))});if(vs.length)imp=Math.max(...vs)}
+  /* comprobación: en una línea «kilos × precio = importe» (0,440 × 12,00 = 5,28) */
+  const precios=[],importes=[];
+  filas.forEach(f=>{const v=tkNums(f);
+    const kilos=(f.match(/\d+[,.]\d{3}(?!\d)/g)||[]).map(x=>parseFloat(x.replace(',','.')));
+    for(const q of kilos)for(let j=0;j<v.length;j++)for(let k=0;k<v.length;k++){
+      if(j===k)continue;
+      if(Math.abs(q*v[j]-v[k])<=0.011){precios.push(v[j]);importes.push(v[k]);return}}});
+  /* si el importe elegido es un precio por kilo y no un importe de línea, se usa la suma de las líneas comprobadas */
+  if(importes.length&&(!imp||(precios.includes(imp)&&!importes.includes(imp))))imp=Math.round(importes.reduce((x,y)=>x+y,0)*100)/100;
   /* fecha */
   let fecha='';const hoyD=new Date();
   for(const f of filas){const m=f.match(/(\d{1,2})\s?[\/\-.]\s?(\d{1,2})\s?[\/\-.]\s?(\d{4}|\d{2})(?!\d)/);if(!m)continue;
