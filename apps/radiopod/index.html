@@ -28,7 +28,7 @@ h2{font-size:15px;color:var(--mute);text-transform:uppercase;letter-spacing:.6px
 .corazon{background:none;border:0;color:var(--mute);font-size:22px;cursor:pointer;padding:4px}
 .corazon.on{color:var(--acc)}
 .vacio{color:var(--mute);text-align:center;padding:30px 10px}
-.reproductor{position:fixed;left:8px;right:8px;bottom:62px;background:var(--bg3);border-radius:16px;padding:10px 12px;display:none;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.45);z-index:4}
+.reproductor{position:fixed;left:8px;right:8px;bottom:70px;background:var(--bg3);border-radius:16px;padding:10px 12px;display:none;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.45);z-index:4}
 .reproductor.on{display:flex}
 .reproductor .tx{flex:1;min-width:0}
 .reproductor .tx b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -36,6 +36,14 @@ h2{font-size:15px;color:var(--mute);text-transform:uppercase;letter-spacing:.6px
 .barra{height:4px;background:var(--line);border-radius:2px;margin-top:6px;overflow:hidden}
 .barra i{display:block;height:100%;background:var(--acc);width:0}
 .redonda{width:44px;height:44px;border-radius:50%;border:0;background:var(--acc);color:#04130a;font-size:18px;font-weight:800;cursor:pointer;flex:none}
+.redonda.sec{background:var(--bg2);color:var(--ink)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tarj{background:var(--bg2);border-radius:14px;padding:8px;cursor:pointer;min-width:0}
+.tarj.on{outline:2px solid var(--acc)}
+.tarj .logo{width:100%;height:auto;aspect-ratio:1/1;border-radius:12px;font-size:34px}
+.tarj b{display:block;font-size:14px;margin:8px 2px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tarj .pie{display:flex;justify-content:space-between;align-items:center;padding:0 2px}
+.tarj .pie small{color:var(--mute);font-size:12px}
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--bg2);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
 nav button{flex:1;border:0;background:none;padding:10px 0 12px;font-weight:700;color:var(--mute);cursor:pointer;font-size:12px}
 nav button.on{color:var(--acc)}
@@ -116,6 +124,7 @@ input,select{width:100%;background:var(--bg3);border:0;border-radius:10px;paddin
     <div class="barra"><i id="rBar"></i></div>
   </div>
   <button class="redonda" id="rPlay">▶</button>
+  <button class="redonda sec" id="rStop" aria-label="Parar">■</button>
 </div>
 
 <nav>
@@ -208,10 +217,21 @@ function pintarReproductor(){
   $('#rPlay').textContent=au.paused?'▶':'❚❚';
 }
 $('#rPlay').onclick=togglePlay;
+$('#rStop').onclick=()=>{
+  guardarPos();
+  au.pause();au.removeAttribute('src');au.load();
+  actual=null;pintarReproductor();pintarListas();
+};
 $('#repro').onclick=e=>{ if(e.target.id!=='rPlay')mostrarHojaReproduccion() };
 function mostrarHojaReproduccion(){}
 
 /* ---------- listas ---------- */
+function tarjEm(e){
+  return `<div class="tarj${actual&&actual.id===e.id?' on':''}" data-em="${e.id}">
+    <div class="logo">${logoHTML(e)}</div>
+    <b>${esc(e.nombre)}</b>
+    <div class="pie"><button class="corazon${e.fav?' on':''}" data-fav-em="${e.id}" aria-label="Favorita">♥</button><button class="corazon" data-edit-em="${e.id}" aria-label="Editar emisora">✎</button></div></div>`;
+}
 function filaEm(e){
   return `<div class="fila${actual&&actual.id===e.id?' on':''}" data-em="${e.id}">
     <div class="logo">${logoHTML(e)}</div>
@@ -229,14 +249,14 @@ function filaPod(p){
 function pintarListas(){
   const q=$('#bRadio').value.trim().toLowerCase();
   const ems=D.em.filter(e=>!q||e.nombre.toLowerCase().includes(q));
-  $('#listaRadio').innerHTML=ems.length?ems.map(filaEm).join(''):'<div class="vacio">Aún no tienes emisoras. Pulsa «+ Añadir».</div>';
+  $('#listaRadio').innerHTML=ems.length?'<div class="grid">'+ems.map(tarjEm).join('')+'</div>':'<div class="vacio">Aún no tienes emisoras. Pulsa «+ Añadir».</div>';
   const ult=D.ult.map(id=>buscarEm(id)).filter(Boolean);
-  $('#listaUlt').innerHTML=ult.length?ult.map(filaEm).join(''):'<div class="vacio">Aquí aparecerán las emisoras que escuches.</div>';
+  $('#listaUlt').innerHTML=ult.length?'<div class="grid">'+ult.map(tarjEm).join('')+'</div>':'<div class="vacio">Aquí aparecerán las emisoras que escuches.</div>';
   const qp=$('#bPod').value.trim().toLowerCase();
   const pods=D.pods.filter(p=>!qp||p.nombre.toLowerCase().includes(qp));
   $('#listaPod').innerHTML=pods.length?pods.map(filaPod).join(''):'<div class="vacio">Aún no tienes podcasts.</div>';
   const fe=D.em.filter(e=>e.fav), fp=D.pods.filter(p=>p.fav);
-  $('#favRadio').innerHTML=fe.length?fe.map(filaEm).join(''):'<div class="vacio">Sin emisoras favoritas.</div>';
+  $('#favRadio').innerHTML=fe.length?'<div class="grid">'+fe.map(tarjEm).join('')+'</div>':'<div class="vacio">Sin emisoras favoritas.</div>';
   $('#favPod').innerHTML=fp.length?fp.map(filaPod).join(''):'<div class="vacio">Sin podcasts favoritos.</div>';
   $('#alEm').innerHTML='<option value="">—</option>'+D.em.map(e=>`<option value="${e.id}"${D.al.em===e.id?' selected':''}>${esc(e.nombre)}</option>`).join('');
 }
