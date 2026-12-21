@@ -485,11 +485,22 @@ function pintarAl(){
   $('#alOn').textContent=D.al.on?'Activado':'Desactivado';
   $('#alOn').className='btn peq '+(D.al.on?'':'sec');
 }
-$('#alOn').onclick=()=>{D.al.on=!D.al.on;guardar();pintarAl()};
-$('#alHora').onchange=e=>{D.al.h=e.target.value;guardar()};
-$('#alEm').onchange=e=>{D.al.em=e.target.value;guardar()};
+/* Con la app de Android, la alarma la programa el sistema (suena aunque la pantalla esté apagada) */
+const nativa=()=>!!(window.AndroidApp&&AndroidApp.programarRadio);
+function programarAlarmaNativa(){
+  if(!nativa())return;
+  const em=buscarEm(D.al.em);
+  if(!D.al.on||!em||!D.al.h){AndroidApp.cancelarRadio('alarma');return}
+  const [h,m]=D.al.h.split(':').map(Number);
+  const cuando=new Date();cuando.setHours(h,m,0,0);
+  if(cuando.getTime()<=Date.now())cuando.setDate(cuando.getDate()+1);
+  resolverUrl(em.url).catch(()=>em.url).then(u=>AndroidApp.programarRadio('alarma',cuando.getTime(),u,em.nombre));
+}
+$('#alOn').onclick=()=>{D.al.on=!D.al.on;guardar();pintarAl();programarAlarmaNativa()};
+$('#alHora').onchange=e=>{D.al.h=e.target.value;guardar();programarAlarmaNativa()};
+$('#alEm').onchange=e=>{D.al.em=e.target.value;guardar();programarAlarmaNativa()};
 setInterval(()=>{
-  if(!D.al.on||!D.al.h)return;
+  if(nativa()||!D.al.on||!D.al.h)return; // sin app nativa, la alarma solo funciona con la app abierta
   const d=new Date(), hoy=d.toISOString().slice(0,10), hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
   if(hm===D.al.h&&D.al.fecha!==hoy){D.al.fecha=hoy;guardar();if(D.al.em)reproducirEm(D.al.em)}
 },20000);
@@ -509,7 +520,7 @@ $('#fImp').onchange=e=>{
   rd.readAsText(f);
 };
 
-pintarTemp();pintarAl();pintarListas();
+pintarTemp();pintarAl();pintarListas();programarAlarmaNativa();
 $('#bRadio').oninput=pintarListas;
 </script>
 </body>

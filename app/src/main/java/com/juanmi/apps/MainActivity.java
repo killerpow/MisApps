@@ -1322,6 +1322,19 @@ public class MainActivity extends Activity {
             Avisos.cancelar(MainActivity.this, id);
         }
 
+        /** Alarma de radio: a la hora indicada suena la emisora, aunque la pantalla esté apagada */
+        @JavascriptInterface
+        public void programarRadio(String id, double cuando, String url, String nombre) {
+            pedirPermisoNotificaciones();
+            RadioAlarma.programar(MainActivity.this, id, (long) cuando, url, nombre);
+            runOnUiThread(() -> web.postDelayed(MainActivity.this::pedirBateriaSiHaceFalta, 1500));
+        }
+
+        @JavascriptInterface
+        public void cancelarRadio(String id) {
+            RadioAlarma.cancelar(MainActivity.this, id);
+        }
+
         /** ¿Se puede desbloquear con huella en este móvil? */
         @JavascriptInterface
         public boolean huellaDisponible() {
