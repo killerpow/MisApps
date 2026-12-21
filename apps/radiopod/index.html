@@ -157,10 +157,19 @@ const au=$('#au');
 let actual=null; // {tipo:'em'|'ep', id, podId?}
 function buscarEm(id){return D.em.find(x=>x.id===id)}
 function buscarEp(podId,epId){const p=D.pods.find(x=>x.id===podId);return p&&p.eps.find(e=>e.id===epId)}
-function reproducirEm(id){
+async function resolverUrl(u){
+  if(!/\.(m3u8?|pls)(\?|$)/i.test(u))return u;
+  const t=await (await fetch(u)).text();
+  if(/\.pls(\?|$)/i.test(u)){const m=/^File\d+=(.+)$/mi.exec(t);return m?m[1].trim():u}
+  const l=t.split(/\r?\n/).map(x=>x.trim()).find(x=>/^https?:\/\//i.test(x));
+  return l||u;
+}
+async function reproducirEm(id){
   const e=buscarEm(id); if(!e)return;
   actual={tipo:'em',id};
-  au.src=e.url; au.play().catch(()=>{});
+  let src=e.url;
+  try{src=await resolverUrl(e.url)}catch(err){}
+  au.src=src; au.play().catch(()=>{});
   D.ult=[id,...D.ult.filter(x=>x!==id)].slice(0,12); guardar();
   pintarReproductor(); pintarListas();
 }
@@ -298,7 +307,11 @@ function abrir(tipo,x){
       <label>Enlace de streaming (URL de la emisora)</label><input id="fU" value="${esc(x?x.url:'')}" placeholder="https://...">
       <div class="ayuda">Pega la dirección directa del flujo de audio que te dé la emisora.</div>
       <label>Logo (opcional)</label><input type="file" id="fL" accept="image/*">
-      ${x&&x.logo?'<div class="ayuda">Ya tiene un logo. Elige otro para cambiarlo.</div>':''}`;
+      ${x&&x.logo?'<div class="ayuda">Ya tiene un logo. Elige otro para cambiarlo.</div>':''}
+      ${x?'':`<h3 style="margin:18px 0 6px;font-size:16px">o busca en el directorio público</h3>
+      <div class="fila2"><input id="dBusc" placeholder="Ej: cope, cadena 100, rne"><button class="btn peq" id="dBtn">Buscar</button></div>
+      <div class="ayuda">Directorio abierto radio-browser.info. Al añadir una emisora se usa su enlace de streaming, sin logo.</div>
+      <div id="dRes"></div>`}`;
   }else{
     $('#mCuerpo').innerHTML=`<label>Enlace RSS del podcast</label><input id="fU" value="${esc(x?x.rss||'':'')}" placeholder="https://..." ${x?'disabled':''}>
       <div class="ayuda">${x?'Para cambiar el RSS, borra el podcast y añádelo de nuevo.':'Lo descargo y leo sus episodios.'}</div>
@@ -390,6 +403,37 @@ document.addEventListener('click',e=>{
 });
 $('#bRadio').oninput=pintarListas;
 $('#bPod').oninput=pintarListas;
+
+/* ---------- directorio público (radio-browser.info) ---------- */
+const DIR_HOSTS=['https://de1.api.radio-browser.info','https://nl1.api.radio-browser.info','https://at1.api.radio-browser.info'];
+let dirRes=[];
+async function buscarDir(q){
+  for(const h of DIR_HOSTS){
+    try{
+      const r=await fetch(`${h}/json/stations/byname/${encodeURIComponent(q)}?limit=15&hidebroken=true&order=clickcount&reverse=true`);
+      if(r.ok)return await r.json();
+    }catch(e){}
+  }
+  throw new Error('No se pudo consultar el directorio. Revisa la conexión.');
+}
+document.addEventListener('click',async e=>{
+  if(e.target.closest('#dBtn')){
+    const q=$('#dBusc').value.trim(); if(!q)return;
+    $('#dRes').innerHTML='<div class="ayuda">Buscando…</div>';
+    try{
+      dirRes=(await buscarDir(q)).filter(x=>x.url_resolved||x.url).slice(0,15);
+      $('#dRes').innerHTML=dirRes.length?dirRes.map((x,i)=>`<div class="fila" style="margin:6px 0;cursor:default"><div class="tx"><b>${esc(x.name)}</b><small>${esc([x.country,x.codec,x.bitrate?x.bitrate+' kbps':''].filter(Boolean).join(' · '))}</small></div><button class="btn peq" data-add-dir="${i}">Añadir</button></div>`).join(''):'<div class="ayuda">Sin resultados.</div>';
+    }catch(err){$('#dRes').innerHTML=`<div class="err">${esc(err.message)}</div>`}
+    return;
+  }
+  const ad=e.target.closest('[data-add-dir]');
+  if(ad){
+    const x=dirRes[Number(ad.dataset.addDir)]; if(!x)return;
+    D.em.push({id:uid(),nombre:String(x.name||'Emisora').trim().slice(0,60),url:x.url_resolved||x.url,logo:'',fav:false});
+    guardar();pintarListas();
+    $('#modal').classList.remove('on');
+  }
+});
 
 /* ---------- pestañas ---------- */
 const TIT={vRadio:'Radio',vPod:'Podcast',vFav:'Favoritos',vAjustes:'Ajustes'};
