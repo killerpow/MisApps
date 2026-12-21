@@ -133,8 +133,8 @@ table.pdf th{color:#5b6172;font-size:13px;text-transform:uppercase}
     <div id="mCat" class="ayuda"></div>
     <div class="fila">
       <div><label for="fS">Sistólica</label><input id="fS" type="text" inputmode="numeric" maxlength="3" autocomplete="off" enterkeyhint="next"></div>
-      <div><label for="fD">Diastólica</label><input id="fD" type="text" inputmode="numeric" maxlength="3" autocomplete="off" enterkeyhint="next"></div>
-      <div><label for="fP">Pulso</label><input id="fP" type="text" inputmode="numeric" maxlength="3" autocomplete="off" enterkeyhint="done"></div>
+      <div><label for="fD">Diastólica</label><input id="fD" type="text" inputmode="numeric" maxlength="2" autocomplete="off" enterkeyhint="next"></div>
+      <div><label for="fP">Pulso</label><input id="fP" type="text" inputmode="numeric" maxlength="2" autocomplete="off" enterkeyhint="done"></div>
     </div>
     <label>Momento del día</label>
     <div class="lista-pe" id="fMo"><button data-mo="M">Mañana</button><button data-mo="T">Tarde</button><button data-mo="N">Noche</button></div>
@@ -388,12 +388,12 @@ function pintarCat(){
   else $('#mCat').textContent='';
 }
 ['#fS','#fD'].forEach(id=>$(id).addEventListener('input',pintarCat));
-/* solo 3 cifras por campo y paso automático al siguiente (Sistólica → Diastólica → Pulso) */
-const ORDEN_CAMPOS=['#fS','#fD','#fP'];
+/* Sistólica 3 cifras; Diastólica y Pulso 2. Al completarlas pasa al siguiente campo (Sistólica → Diastólica → Pulso) */
+const ORDEN_CAMPOS=['#fS','#fD','#fP'], LARGO_CAMPOS=[3,2,2];
 ORDEN_CAMPOS.forEach((id,i)=>{const el=$(id);
   el.addEventListener('input',()=>{
-    el.value=el.value.replace(/\D/g,'').slice(0,3);
-    if(el.value.length===3&&i<ORDEN_CAMPOS.length-1)$(ORDEN_CAMPOS[i+1]).focus();
+    el.value=el.value.replace(/\D/g,'').slice(0,LARGO_CAMPOS[i]);
+    if(el.value.length===LARGO_CAMPOS[i]&&i<ORDEN_CAMPOS.length-1)$(ORDEN_CAMPOS[i+1]).focus();
   });
   el.addEventListener('keydown',e=>{if(e.key==='Enter'&&i<ORDEN_CAMPOS.length-1){e.preventDefault();$(ORDEN_CAMPOS[i+1]).focus();}});
 });
