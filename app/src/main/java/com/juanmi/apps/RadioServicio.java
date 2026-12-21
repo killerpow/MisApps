@@ -6,7 +6,6 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.content.Intent;
 import android.media.AudioAttributes;
 import android.media.MediaMetadata;
@@ -22,10 +21,18 @@ import android.os.PowerManager;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.DataInputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
 /**
  * Reproduce emisoras en segundo plano: servicio en primer plano con notificación
  * de control multimedia (pantalla de bloqueo y persiana de notificaciones).
  * Lo usan la alarma de radio y el reproductor de la app.
+ * Si se corta la conexión, reintenta sola; y muestra el título de la canción
+ * cuando la emisora lo envía (metadatos ICY).
  */
 public class RadioServicio extends Service {
 
@@ -38,6 +45,10 @@ public class RadioServicio extends Service {
 
     private static final String CANAL = "radio_media";
     private static final long MAXIMO_ALARMA_MS = 60L * 60 * 1000; // la alarma se apaga sola a los 60 min
+    private static final int MAX_REINTENTOS = 60;                 // ~4 minutos sin cobertura antes de rendirse
+    private static final long ESPERA_REINTENTO_MS = 4000;
+    private static final long CADA_TITULO_MS = 20000;             // cada cuánto se pide el título de la canción
+    private static final Pattern TITULO_ICY = Pattern.compile("StreamTitle='(.*?)';");
 
     /** Estado accesible desde la web (mismo proceso). */
     private static volatile boolean sonando = false;
@@ -48,20 +59,29 @@ public class RadioServicio extends Service {
     public static String urlSonando() { return urlActual; }
 
     private MediaPlayer mp;
+    private boolean preparado = false;
     private PowerManager.WakeLock wakeLock;
     private MediaSession sesion;
     private boolean esAlarma = false;
+    private boolean quiereSonar = false;
+    private int reintentos = 0;
+    private volatile String titulo = "";
+    private volatile boolean icyActivo = false;
+    private Thread hiloIcy;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable apagarAlarma = this::parar;
-
-    /** Guarda la lista de emisoras (JSON [{url,nombre}]) para cambiar con los botones del coche. */
-    public static void guardarLista(Context c, String json) {
-        c.getSharedPreferences("radiolista", Context.MODE_PRIVATE).edit().putString("lista", json).apply();
-    }
+    private final Runnable reintentar = () -> {
+        if (quiereSonar && !urlActual.isEmpty()) abrirStream(urlActual);
+    };
 
     /** Envía una orden al servicio sin pedirle que sea primer plano (pausa, seguir, parar). */
     public static void enviar(Context c, String accion) {
         c.startService(new Intent(c, RadioServicio.class).setAction(accion));
+    }
+
+    /** Guarda la lista de emisoras (JSON [{url,nombre}]) para cambiar con los botones del coche. */
+    public static void guardarLista(Context c, String json) {
+        c.getSharedPreferences("radiolista", Context.MODE_PRIVATE).edit().putString("lista", json).apply();
     }
 
     /** Arranca la reproducción de una emisora. */
@@ -93,16 +113,27 @@ public class RadioServicio extends Service {
     private void empezar(String url, String nombre) {
         urlActual = url;
         nombreActual = nombre;
+        quiereSonar = true;
+        reintentos = 0;
         crearCanal();
         crearSesion();
         startForeground(1, construirNotificacion());
-        liberarReproductor();
         PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
         if (pm != null && wakeLock == null) {
             wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "miradio:emisora");
             wakeLock.setReferenceCounted(false);
         }
         if (wakeLock != null && !wakeLock.isHeld()) wakeLock.acquire();
+        abrirStream(url);
+        handler.removeCallbacks(apagarAlarma);
+        if (esAlarma) handler.postDelayed(apagarAlarma, MAXIMO_ALARMA_MS);
+    }
+
+    /** Abre la emisora (o la reabre si se ha cortado la conexión). */
+    private void abrirStream(String url) {
+        handler.removeCallbacks(reintentar);
+        pararIcy();
+        liberarReproductor();
         try {
             mp = new MediaPlayer();
             mp.setAudioAttributes(new AudioAttributes.Builder()
@@ -110,32 +141,59 @@ public class RadioServicio extends Service {
                     .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                     .build());
             mp.setWakeMode(getApplicationContext(), PowerManager.PARTIAL_WAKE_LOCK);
-            mp.setOnPreparedListener(m -> { m.start(); sonando = true; actualizar(); });
-            mp.setOnErrorListener((m, what, extra) -> { parar(); return true; });
+            mp.setOnPreparedListener(m -> {
+                preparado = true;
+                reintentos = 0;
+                if (!quiereSonar) return; // se ha pausado mientras cargaba
+                m.start();
+                sonando = true;
+                iniciarIcy(urlActual);
+                actualizar();
+            });
+            mp.setOnErrorListener((m, what, extra) -> { fallo(); return true; });
+            mp.setOnCompletionListener(m -> fallo()); // en directo, si el stream termina, se reintenta
             mp.setDataSource(url);
             mp.prepareAsync();
         } catch (Exception e) {
-            parar();
-            return;
+            fallo();
         }
-        handler.removeCallbacks(apagarAlarma);
-        if (esAlarma) handler.postDelayed(apagarAlarma, MAXIMO_ALARMA_MS);
+    }
+
+    /** Se ha cortado la emisora (p. ej. sin cobertura): reintenta en vez de cerrar el reproductor. */
+    private void fallo() {
+        sonando = false;
+        pararIcy();
+        liberarReproductor();
+        if (quiereSonar && !urlActual.isEmpty() && reintentos < MAX_REINTENTOS) {
+            reintentos++;
+            handler.postDelayed(reintentar, ESPERA_REINTENTO_MS);
+            actualizar();
+        } else {
+            parar();
+        }
     }
 
     private void pausar() {
-        if (mp != null && mp.isPlaying()) mp.pause();
+        quiereSonar = false;
+        handler.removeCallbacks(reintentar);
+        pararIcy();
+        if (mp != null && preparado && mp.isPlaying()) mp.pause();
         sonando = false;
         actualizar();
     }
 
     private void seguir() {
-        if (mp != null) {
+        quiereSonar = true;
+        reintentos = 0;
+        if (mp != null && preparado) {
             if (!mp.isPlaying()) mp.start();
             sonando = true;
+            iniciarIcy(urlActual);
             actualizar();
-        } else if (!urlActual.isEmpty()) {
-            empezar(urlActual, nombreActual);
+        } else if (mp == null && !urlActual.isEmpty()) {
+            abrirStream(urlActual);
         }
+        // si mp existe pero aún no está preparado, el listener de preparación lo arrancará
     }
 
     /** Pasa a la emisora siguiente (+1) o anterior (-1) de la lista guardada. */
@@ -160,6 +218,10 @@ public class RadioServicio extends Service {
 
     private void parar() {
         handler.removeCallbacks(apagarAlarma);
+        handler.removeCallbacks(reintentar);
+        quiereSonar = false;
+        reintentos = 0;
+        pararIcy();
         liberarReproductor();
         sonando = false;
         urlActual = "";
@@ -176,10 +238,67 @@ public class RadioServicio extends Service {
     }
 
     private void liberarReproductor() {
+        preparado = false;
         if (mp != null) {
             try { mp.reset(); } catch (Exception ignored) { }
             try { mp.release(); } catch (Exception ignored) { }
             mp = null;
+        }
+    }
+
+    // ---- Título de la canción (metadatos ICY) ----
+
+    private void iniciarIcy(String url) {
+        pararIcy();
+        icyActivo = true;
+        hiloIcy = new Thread(() -> {
+            while (icyActivo) {
+                leerTitulo(url);
+                try { Thread.sleep(CADA_TITULO_MS); } catch (InterruptedException e) { return; }
+            }
+        });
+        hiloIcy.setDaemon(true);
+        hiloIcy.start();
+    }
+
+    private void pararIcy() {
+        icyActivo = false;
+        if (hiloIcy != null) hiloIcy.interrupt();
+        hiloIcy = null;
+        titulo = "";
+    }
+
+    /** Pide un trozo del stream con Icy-MetaData y lee el título que envía la emisora. */
+    private void leerTitulo(String url) {
+        HttpURLConnection c = null;
+        try {
+            c = (HttpURLConnection) new URL(url).openConnection();
+            c.setRequestProperty("Icy-MetaData", "1");
+            c.setConnectTimeout(8000);
+            c.setReadTimeout(8000);
+            c.connect();
+            String m = c.getHeaderField("icy-metaint");
+            if (m == null) return; // la emisora no envía título
+            int metaint = Integer.parseInt(m.trim());
+            if (metaint <= 0) return;
+            DataInputStream in = new DataInputStream(c.getInputStream());
+            in.readFully(new byte[metaint]);
+            int len = in.read() * 16;
+            if (len <= 0) return;
+            byte[] buf = new byte[len];
+            in.readFully(buf);
+            Matcher mt = TITULO_ICY.matcher(new String(buf, "UTF-8").replace("\0", ""));
+            if (mt.find()) {
+                String t = mt.group(1).trim();
+                if (icyActivo && !t.equals(titulo)) {
+                    titulo = t;
+                    handler.post(() -> { if (sonando) actualizar(); });
+                }
+            }
+        } catch (Exception ignored) {
+            // sin título: se queda el nombre de la emisora
+        } finally {
+            if (c != null) c.disconnect();
         }
     }
 
@@ -201,12 +320,14 @@ public class RadioServicio extends Service {
         if (sesion != null) {
             sesion.setMetadata(new MediaMetadata.Builder()
                     .putString(MediaMetadata.METADATA_KEY_TITLE, nombreActual)
-                    .putString(MediaMetadata.METADATA_KEY_ARTIST, "Juanmi Radio · en directo")
+                    .putString(MediaMetadata.METADATA_KEY_ARTIST,
+                            titulo.isEmpty() ? "Juanmi Radio · en directo" : titulo)
                     .build());
             sesion.setPlaybackState(new PlaybackState.Builder()
                     .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_STOP
                             | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS)
-                    .setState(sonando ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED,
+                    .setState(sonando ? PlaybackState.STATE_PLAYING
+                                    : (quiereSonar ? PlaybackState.STATE_BUFFERING : PlaybackState.STATE_PAUSED),
                             PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f)
                     .build());
         }
@@ -224,13 +345,17 @@ public class RadioServicio extends Service {
         int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
         PendingIntent pAbrir = PendingIntent.getActivity(this, 0, abrir, flags);
 
+        String texto = sonando
+                ? (titulo.isEmpty() ? "Reproduciendo" : titulo)
+                : (quiereSonar ? "Sin conexión, reintentando…" : "En pausa");
+
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
                 ? new Notification.Builder(this, CANAL) : new Notification.Builder(this);
         b.setSmallIcon(android.R.drawable.ic_media_play)
                 .setContentTitle(nombreActual.isEmpty() ? "Juanmi Radio" : nombreActual)
-                .setContentText(sonando ? "Reproduciendo" : "En pausa")
+                .setContentText(texto)
                 .setContentIntent(pAbrir)
-                .setOngoing(sonando)
+                .setOngoing(sonando || quiereSonar)
                 .setVisibility(Notification.VISIBILITY_PUBLIC);
         if (sonando) b.addAction(android.R.drawable.ic_media_pause, "Pausa", accion(ACC_PAUSA, 2));
         else b.addAction(android.R.drawable.ic_media_play, "Seguir", accion(ACC_SIGUE, 3));
@@ -253,6 +378,9 @@ public class RadioServicio extends Service {
     @Override
     public void onDestroy() {
         handler.removeCallbacks(apagarAlarma);
+        handler.removeCallbacks(reintentar);
+        quiereSonar = false;
+        pararIcy();
         liberarReproductor();
         sonando = false;
         if (wakeLock != null && wakeLock.isHeld()) wakeLock.release();
