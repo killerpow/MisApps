@@ -201,7 +201,7 @@ public class RadioServicio extends Service {
         if (sesion != null) {
             sesion.setMetadata(new MediaMetadata.Builder()
                     .putString(MediaMetadata.METADATA_KEY_TITLE, nombreActual)
-                    .putString(MediaMetadata.METADATA_KEY_ARTIST, "Mi Radio · en directo")
+                    .putString(MediaMetadata.METADATA_KEY_ARTIST, "Juanmi Radio · en directo")
                     .build());
             sesion.setPlaybackState(new PlaybackState.Builder()
                     .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_STOP
@@ -227,7 +227,7 @@ public class RadioServicio extends Service {
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
                 ? new Notification.Builder(this, CANAL) : new Notification.Builder(this);
         b.setSmallIcon(android.R.drawable.ic_media_play)
-                .setContentTitle(nombreActual.isEmpty() ? "Mi Radio" : nombreActual)
+                .setContentTitle(nombreActual.isEmpty() ? "Juanmi Radio" : nombreActual)
                 .setContentText(sonando ? "Reproduciendo" : "En pausa")
                 .setContentIntent(pAbrir)
                 .setOngoing(sonando)

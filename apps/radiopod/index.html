@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Mi Radio · Radio y podcast</title>
+<title>Juanmi Radio · Radio y podcast</title>
 <meta name="theme-color" content="#0f1220">
 <style>
 :root{--bg:#0f1220;--bg2:#171c2e;--bg3:#232a40;--ink:#eef0fb;--mute:#9ba3c4;--acc:#818cf8;--acc2:#4f46e5;--line:#2c3350}
@@ -71,7 +71,7 @@ input,select{width:100%;background:var(--bg3);border:0;border-radius:10px;paddin
 <body>
 
 <header>
-  <h1 id="tit">Radio</h1>
+  <h1 id="tit">Juanmi Radio</h1>
   <button class="btn peq sec" id="btnNuevo">+ Añadir</button>
 </header>
 
@@ -414,7 +414,7 @@ $('#mBorrar').onclick=()=>{
     if(actual&&actual.podId===edit.id){au.pause();actual=null}
   }
   guardar();$('#modal').classList.remove('on');pintarListas();pintarReproductor();
-  if($('#tit').textContent!=='Podcast'&&$('#tit').textContent!=='Radio')volverPodcasts();
+  if($('#tit').textContent!=='Podcast'&&$('#tit').textContent!=='Juanmi Radio')volverPodcasts();
 };
 
 /* ---------- eventos de listas ---------- */
@@ -480,7 +480,7 @@ document.addEventListener('click',async e=>{
 });
 
 /* ---------- pestañas ---------- */
-const TIT={vRadio:'Radio',vPod:'Podcast',vFav:'Favoritos',vAjustes:'Ajustes'};
+const TIT={vRadio:'Juanmi Radio',vPod:'Podcast',vFav:'Favoritos',vAjustes:'Ajustes'};
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('nav button').forEach(q=>q.classList.toggle('on',q===b));
   document.querySelectorAll('.vista').forEach(v=>v.classList.toggle('on',v.id===b.dataset.v));
