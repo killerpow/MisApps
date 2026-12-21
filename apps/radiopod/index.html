@@ -207,6 +207,7 @@ function filaEm(e){
   return `<div class="fila${actual&&actual.id===e.id?' on':''}" data-em="${e.id}">
     <div class="logo">${logoHTML(e)}</div>
     <div class="tx"><b>${esc(e.nombre)}</b><small>${e.url?'Emisora en directo':'Sin enlace'}</small></div>
+    <button class="corazon" data-edit-em="${e.id}" aria-label="Editar emisora">✎</button>
     <button class="corazon${e.fav?' on':''}" data-fav-em="${e.id}" aria-label="Favorita">♥</button></div>`;
 }
 function filaPod(p){
@@ -361,6 +362,8 @@ $('#mBorrar').onclick=()=>{
 
 /* ---------- eventos de listas ---------- */
 document.addEventListener('click',e=>{
+  const edEm=e.target.closest('[data-edit-em]');
+  if(edEm){e.stopPropagation();abrir('em',D.em.find(q=>q.id===edEm.dataset.editEm));return}
   const fav=e.target.closest('[data-fav-em]');
   if(fav){e.stopPropagation();const x=D.em.find(q=>q.id===fav.dataset.favEm);x.fav=!x.fav;guardar();pintarListas();return}
   const favp=e.target.closest('[data-fav-pod]');
