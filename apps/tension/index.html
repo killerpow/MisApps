@@ -391,10 +391,11 @@ function pintarCat(){
 /* Sistólica 3 cifras; Diastólica y Pulso 2. Al completarlas pasa al siguiente campo (Sistólica → Diastólica → Pulso) */
 const ORDEN_CAMPOS=['#fS','#fD','#fP'], LARGO_CAMPOS=[3,2,2];
 ORDEN_CAMPOS.forEach((id,i)=>{const el=$(id);
+  /* no se reescribe el valor mientras se escribe (el teclado del móvil lo perdía); el límite lo pone maxlength */
   el.addEventListener('input',()=>{
-    el.value=el.value.replace(/\D/g,'').slice(0,LARGO_CAMPOS[i]);
-    if(el.value.length===LARGO_CAMPOS[i]&&i<ORDEN_CAMPOS.length-1)$(ORDEN_CAMPOS[i+1]).focus();
+    if(el.value.length>=LARGO_CAMPOS[i]&&i<ORDEN_CAMPOS.length-1)setTimeout(()=>$(ORDEN_CAMPOS[i+1]).focus(),0);
   });
+  el.addEventListener('blur',()=>{el.value=el.value.replace(/\D/g,'').slice(0,LARGO_CAMPOS[i]);});
   el.addEventListener('keydown',e=>{if(e.key==='Enter'&&i<ORDEN_CAMPOS.length-1){e.preventDefault();$(ORDEN_CAMPOS[i+1]).focus();}});
 });
 document.querySelectorAll('#fMo button').forEach(b=>b.onclick=()=>{moSel=b.dataset.mo;pintarMo()});
