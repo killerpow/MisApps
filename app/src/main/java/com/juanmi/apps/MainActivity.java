@@ -1342,6 +1342,10 @@ public class MainActivity extends Activity {
             RadioServicio.reproducir(MainActivity.this, url, nombre, false);
         }
 
+        /** Lista de emisoras (JSON [{url,nombre}]) para los botones siguiente/anterior del coche */
+        @JavascriptInterface
+        public void guardarListaRadio(String json) { RadioServicio.guardarLista(MainActivity.this, json); }
+
         @JavascriptInterface
         public void pausarRadio() { RadioServicio.enviar(MainActivity.this, RadioServicio.ACC_PAUSA); }
 

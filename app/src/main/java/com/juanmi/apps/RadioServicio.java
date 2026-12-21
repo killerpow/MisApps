@@ -6,6 +6,7 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.Intent;
 import android.media.AudioAttributes;
 import android.media.MediaMetadata;
@@ -18,6 +19,9 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 /**
  * Reproduce emisoras en segundo plano: servicio en primer plano con notificación
  * de control multimedia (pantalla de bloqueo y persiana de notificaciones).
@@ -29,6 +33,8 @@ public class RadioServicio extends Service {
     public static final String ACC_PAUSA = "com.juanmi.apps.RADIO_PAUSA";
     public static final String ACC_SIGUE = "com.juanmi.apps.RADIO_SIGUE";
     public static final String ACC_PARAR = "com.juanmi.apps.RADIO_PARAR";
+    public static final String ACC_SIGUIENTE = "com.juanmi.apps.RADIO_SIGUIENTE";
+    public static final String ACC_ANTERIOR = "com.juanmi.apps.RADIO_ANTERIOR";
 
     private static final String CANAL = "radio_media";
     private static final long MAXIMO_ALARMA_MS = 60L * 60 * 1000; // la alarma se apaga sola a los 60 min
@@ -47,6 +53,11 @@ public class RadioServicio extends Service {
     private boolean esAlarma = false;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable apagarAlarma = this::parar;
+
+    /** Guarda la lista de emisoras (JSON [{url,nombre}]) para cambiar con los botones del coche. */
+    public static void guardarLista(Context c, String json) {
+        c.getSharedPreferences("radiolista", Context.MODE_PRIVATE).edit().putString("lista", json).apply();
+    }
 
     /** Envía una orden al servicio sin pedirle que sea primer plano (pausa, seguir, parar). */
     public static void enviar(Context c, String accion) {
@@ -67,6 +78,8 @@ public class RadioServicio extends Service {
         if (ACC_PARAR.equals(accion)) { parar(); return START_NOT_STICKY; }
         if (ACC_PAUSA.equals(accion)) { pausar(); return START_NOT_STICKY; }
         if (ACC_SIGUE.equals(accion)) { seguir(); return START_NOT_STICKY; }
+        if (ACC_SIGUIENTE.equals(accion)) { cambiar(1); return START_NOT_STICKY; }
+        if (ACC_ANTERIOR.equals(accion)) { cambiar(-1); return START_NOT_STICKY; }
 
         String url = intent == null ? null : intent.getStringExtra("url");
         if (url == null || url.isEmpty()) { parar(); return START_NOT_STICKY; }
@@ -125,6 +138,26 @@ public class RadioServicio extends Service {
         }
     }
 
+    /** Pasa a la emisora siguiente (+1) o anterior (-1) de la lista guardada. */
+    private void cambiar(int paso) {
+        try {
+            String json = getSharedPreferences("radiolista", Context.MODE_PRIVATE).getString("lista", "[]");
+            JSONArray l = new JSONArray(json);
+            int n = l.length();
+            if (n == 0) return;
+            int idx = -1;
+            for (int i = 0; i < n; i++) {
+                if (urlActual.equals(l.getJSONObject(i).optString("url"))) { idx = i; break; }
+            }
+            int nuevo = ((idx < 0 ? 0 : idx + paso) % n + n) % n;
+            JSONObject e = l.getJSONObject(nuevo);
+            esAlarma = false;
+            empezar(e.getString("url"), e.optString("nombre", "Radio"));
+        } catch (Exception e) {
+            // lista no válida: se ignora el botón
+        }
+    }
+
     private void parar() {
         handler.removeCallbacks(apagarAlarma);
         liberarReproductor();
@@ -157,6 +190,8 @@ public class RadioServicio extends Service {
             @Override public void onPlay() { seguir(); }
             @Override public void onPause() { pausar(); }
             @Override public void onStop() { parar(); }
+            @Override public void onSkipToNext() { cambiar(1); }
+            @Override public void onSkipToPrevious() { cambiar(-1); }
         });
         sesion.setActive(true);
     }
@@ -169,7 +204,8 @@ public class RadioServicio extends Service {
                     .putString(MediaMetadata.METADATA_KEY_ARTIST, "Mi Radio · en directo")
                     .build());
             sesion.setPlaybackState(new PlaybackState.Builder()
-                    .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_STOP)
+                    .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_STOP
+                            | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS)
                     .setState(sonando ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED,
                             PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f)
                     .build());

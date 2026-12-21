@@ -175,6 +175,11 @@ async function resolverUrl(u){
   const l=t.split(/\r?\n/).map(x=>x.trim()).find(x=>/^https?:\/\//i.test(x));
   return l||u;
 }
+function syncLista(){
+  if(!(window.AndroidApp&&AndroidApp.guardarListaRadio))return;
+  Promise.all(D.em.map(e=>resolverUrl(e.url).catch(()=>e.url).then(u=>({url:u,nombre:e.nombre}))))
+    .then(l=>AndroidApp.guardarListaRadio(JSON.stringify(l))).catch(()=>{});
+}
 async function reproducirEm(id){
   const e=buscarEm(id); if(!e)return;
   actual={tipo:'em',id};
@@ -376,7 +381,7 @@ $('#mGuardar').onclick=async()=>{
       if(!nombre){err.textContent='Pon un nombre.';return}
       if(!/^https?:\/\//i.test(url)){err.textContent='El enlace tiene que empezar por http:// o https://';return}
       if(edit.id){const x=D.em.find(q=>q.id===edit.id);Object.assign(x,{nombre,url});if(logo!==null)x.logo=logo}
-      else D.em.push({id:uid(),nombre,url,logo:logo||'',fav:false});
+      else D.em.push({id:uid(),nombre,url,logo:logo||'',fav:false}); syncLista();
     }else{
       if(edit.id){
         const x=D.pods.find(q=>q.id===edit.id);
@@ -402,7 +407,7 @@ $('#mBorrar').onclick=()=>{
   if(!edit||!edit.id)return;
   if(!confirm('¿Eliminar?'))return;
   if(edit.tipo==='em'){
-    D.em=D.em.filter(q=>q.id!==edit.id);D.ult=D.ult.filter(x=>x!==edit.id);
+    D.em=D.em.filter(q=>q.id!==edit.id);D.ult=D.ult.filter(x=>x!==edit.id); syncLista();
     if(actual&&actual.id===edit.id){au.pause();actual=null}
   }else{
     D.pods=D.pods.filter(q=>q.id!==edit.id);
@@ -468,7 +473,7 @@ document.addEventListener('click',async e=>{
   const ad=e.target.closest('[data-add-dir]');
   if(ad){
     const x=dirRes[Number(ad.dataset.addDir)]; if(!x)return;
-    D.em.push({id:uid(),nombre:String(x.name||'Emisora').trim().slice(0,60),url:x.url_resolved||x.url,logo:'',fav:false});
+    D.em.push({id:uid(),nombre:String(x.name||'Emisora').trim().slice(0,60),url:x.url_resolved||x.url,logo:'',fav:false}); syncLista();
     guardar();pintarListas();
     $('#modal').classList.remove('on');
   }
@@ -539,7 +544,7 @@ $('#fImp').onchange=e=>{
   rd.readAsText(f);
 };
 
-pintarTemp();pintarAl();pintarListas();programarAlarmaNativa();
+pintarTemp();pintarAl();pintarListas();programarAlarmaNativa();syncLista();
 /* Al volver a la app, se sincroniza con lo que suena en segundo plano */
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden||!nativaRadio())return;
