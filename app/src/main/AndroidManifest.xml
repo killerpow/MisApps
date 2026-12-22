@@ -2,7 +2,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
@@ -55,15 +54,6 @@
 
         <!-- Alarma de radio: suena la emisora programada aunque la pantalla esté apagada -->
         <receiver android:name=".RadioAlarma" android:exported="false" />
-        <service android:name=".TecladoServicio"
-            android:exported="true"
-            android:label="Mi Teclado"
-            android:permission="android.permission.BIND_INPUT_METHOD">
-            <intent-filter>
-                <action android:name="android.view.InputMethod" />
-            </intent-filter>
-            <meta-data android:name="android.view.im" android:resource="@xml/teclado_metodo" />
-        </service>
         <service android:name=".RadioServicio"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />

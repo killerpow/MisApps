@@ -1346,13 +1346,6 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void guardarListaRadio(String json) { RadioServicio.guardarLista(MainActivity.this, json); }
 
-        /** Ajustes del teclado (JSON) para el servicio de teclado */
-        @JavascriptInterface
-        public void guardarTeclado(String json) { TecladoServicio.guardarAjustes(MainActivity.this, json); }
-
-        @JavascriptInterface
-        public String leerTeclado() { return TecladoServicio.leerAjustes(MainActivity.this); }
-
         @JavascriptInterface
         public void pausarRadio() { RadioServicio.enviar(MainActivity.this, RadioServicio.ACC_PAUSA); }
 
