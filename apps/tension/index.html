@@ -401,6 +401,8 @@ ORDEN_CAMPOS.forEach((id,i)=>{const el=$(id);
     if(i<ORDEN_CAMPOS.length-1&&el.value.length>=LIMITE_CIFRAS[id](el.value))setTimeout(()=>$(ORDEN_CAMPOS[i+1]).focus(),0);
   });
   el.addEventListener('keydown',e=>{if(e.key==='Enter'&&i<ORDEN_CAMPOS.length-1){e.preventDefault();$(ORDEN_CAMPOS[i+1]).focus();}});
+  /* al entrar en el campo se selecciona el valor: lo que se escriba lo sustituye */
+  el.addEventListener('focus',()=>setTimeout(()=>el.select(),0));
   el.addEventListener('blur',()=>{el.value=el.value.replace(/\D/g,'').slice(0,LIMITE_CIFRAS[id](el.value));});
 });
 document.querySelectorAll('#fMo button').forEach(b=>b.onclick=()=>{moSel=b.dataset.mo;pintarMo()});
