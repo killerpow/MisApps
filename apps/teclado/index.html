@@ -24,7 +24,6 @@ input[type=range]{width:150px;accent-color:var(--acc)}
 .pasos{padding:6px 0 10px;font-size:14px;line-height:1.5}
 .pasos li{margin:4px 0}
 .nota{font-size:12px;color:var(--mut);margin:8px 4px}
-.pre{border:0;border-radius:12px;padding:10px 14px;margin:4px 6px 4px 0;font-size:14px;background:var(--acc);color:#fff;font-weight:600;cursor:pointer}
 </style>
 </head>
 <body>
@@ -38,24 +37,9 @@ input[type=range]{width:150px;accent-color:var(--acc)}
   <div class="r" id="vr4"></div>
 </div>
 
-<h2>Estilos listos</h2>
-<div class="card">
-  <div class="fila" style="flex-wrap:wrap;justify-content:flex-start">
-    <button class="pre" data-p="neon">Neón</button>
-    <button class="pre" data-p="fluor">Fluorescente</button>
-    <button class="pre" data-p="pastel">Pastel</button>
-    <button class="pre" data-p="oceano">Océano</button>
-  </div>
-</div>
-
 <h2>Colores</h2>
 <div class="card">
   <div class="fila"><label>Fondo del teclado</label><input type="color" id="fondo"></div>
-  <div class="fila"><label>Degradado del fondo<small>usa el segundo color</small></label><input type="checkbox" id="degradado"></div>
-  <div class="fila"><label>Segundo color del fondo</label><input type="color" id="fondo2"></div>
-  <div class="fila"><label>Borde de las teclas</label><input type="color" id="borde"></div>
-  <div class="fila"><label>Grosor del borde</label><div><input type="range" id="grosor" min="0" max="4"><span class="val" id="grosorV"></span></div></div>
-  <div class="fila"><label>Brillo de las letras<small>efecto neón</small></label><div><input type="range" id="brillo" min="0" max="12"><span class="val" id="brilloV"></span></div></div>
   <div class="fila"><label>Color de las teclas</label><input type="color" id="tecla"></div>
   <div class="fila"><label>Color de las letras</label><input type="color" id="texto"></div>
 </div>
@@ -85,15 +69,9 @@ input[type=range]{width:150px;accent-color:var(--acc)}
 <p class="nota">Los cambios se guardan solos y se aplican al siguiente uso del teclado.</p>
 
 <script>
-const DEF={fondo:'#1f2937',fondo2:'#000000',degradado:false,tecla:'#374151',texto:'#ffffff',borde:'#ffffff',grosor:0,brillo:0,radio:8,altura:48,tamano:18,numeros:false,vibra:true,intensidad:20};
-const CAMPOS=['fondo','fondo2','tecla','texto','borde'];
-const RANGOS=['radio','altura','tamano','intensidad','grosor','brillo'];
-const PRESETS={
-  neon:{fondo:'#07031a',fondo2:'#1d0038',degradado:true,tecla:'#140833',texto:'#39ff14',borde:'#ff00ff',grosor:2,brillo:8,radio:12},
-  fluor:{fondo:'#0b0b0b',fondo2:'#0b0b0b',degradado:false,tecla:'#ccff00',texto:'#111111',borde:'#ff3cac',grosor:0,brillo:0,radio:10},
-  pastel:{fondo:'#fdf2f8',fondo2:'#ede9fe',degradado:true,tecla:'#ffffff',texto:'#7c3aed',borde:'#f0abfc',grosor:1,brillo:0,radio:14},
-  oceano:{fondo:'#04202c',fondo2:'#0b4f6c',degradado:true,tecla:'#0b6e8c',texto:'#eafffb',borde:'#00f5d4',grosor:1,brillo:6,radio:10}
-};
+const DEF={fondo:'#1f2937',tecla:'#374151',texto:'#ffffff',radio:8,altura:48,tamano:18,numeros:false,vibra:true,intensidad:20};
+const CAMPOS=['fondo','tecla','texto'];
+const RANGOS=['radio','altura','tamano','intensidad'];
 let A={...DEF};
 
 function leer(){
@@ -111,14 +89,13 @@ function guardar(){
 }
 function pintarControles(){
   CAMPOS.forEach(c=>document.getElementById(c).value=A[c]);
-  RANGOS.forEach(c=>{document.getElementById(c).value=A[c];document.getElementById(c+'V').textContent=A[c]+(c==='tamano'?' sp':c==='intensidad'?' ms':c==='brillo'?' px':' dp')});
+  RANGOS.forEach(c=>{document.getElementById(c).value=A[c];document.getElementById(c+'V').textContent=A[c]+(c==='tamano'?' sp':c==='intensidad'?' ms':' dp')});
   document.getElementById('numeros').checked=!!A.numeros;
-  document.getElementById('degradado').checked=!!A.degradado;
   document.getElementById('vibra').checked=!!A.vibra;
 }
 function pintarVista(){
   const v=document.getElementById('vista');
-  v.style.background=A.degradado?`linear-gradient(${A.fondo},${A.fondo2})`:A.fondo;
+  v.style.background=A.fondo;
   const filas=[['q','w','e','r','t','y','u','i','o','p'],['a','s','d','f','g','h','j','k','l','ñ'],['⇧','z','x','c','v','b','n','m','⌫'],['?123',',','espacio','.','↵']];
   const ids=['vr1','vr2','vr3','vr4'];
   if(A.numeros){/* la fila de números se muestra sobre las letras */}
@@ -129,8 +106,6 @@ function pintarVista(){
     teclas.forEach(t=>{const k=document.createElement('div');k.className='k';k.textContent=t;
       k.style.background=A.tecla;k.style.color=A.texto;k.style.borderRadius=A.radio+'px';
       k.style.height=Math.round(A.altura*0.8)+'px';k.style.fontSize=A.tamano+'px';
-      k.style.border=A.grosor>0?`${A.grosor}px solid ${A.borde}`:'none';
-      k.style.textShadow=A.brillo>0?`0 0 ${A.brillo}px ${A.texto}`:'none';
       if(t==='espacio'){k.style.flex='3'}
       r.appendChild(k)});
   });
@@ -139,14 +114,10 @@ function cambio(){
   CAMPOS.forEach(c=>A[c]=document.getElementById(c).value);
   RANGOS.forEach(c=>A[c]=Number(document.getElementById(c).value));
   A.numeros=document.getElementById('numeros').checked;
-  A.degradado=document.getElementById('degradado').checked;
   A.vibra=document.getElementById('vibra').checked;
   pintarControles();pintarVista();guardar();
 }
 document.querySelectorAll('input').forEach(i=>i.addEventListener('input',cambio));
-document.querySelectorAll('.pre').forEach(b=>b.addEventListener('click',()=>{
-  Object.assign(A,PRESETS[b.dataset.p]);guardar();pintarControles();pintarVista();
-}));
 document.querySelectorAll('input[type=checkbox]').forEach(i=>i.addEventListener('change',cambio));
 
 A=leer();

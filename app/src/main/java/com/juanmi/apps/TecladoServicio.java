@@ -74,10 +74,7 @@ public class TecladoServicio extends InputMethodService {
     private void pintar() {
         JSONObject a = ajustes();
         raiz.removeAllViews();
-        int fondo1 = color(a, "fondo", "#1f2937");
-        int fondo2 = a.optBoolean("degradado", false) ? color(a, "fondo2", "#000000") : fondo1;
-        GradientDrawable fondo = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{fondo1, fondo2});
-        raiz.setBackground(fondo);
+        raiz.setBackgroundColor(color(a, "fondo", "#1f2937"));
         raiz.setPadding(dp(3), dp(6), dp(3), dp(6));
 
         if (a.optBoolean("numeros", false) && !simbolos) fila(a, NUMEROS, null);
@@ -130,11 +127,7 @@ public class TecladoServicio extends InputMethodService {
         GradientDrawable g = new GradientDrawable();
         g.setColor(color(a, "tecla", "#374151"));
         g.setCornerRadius(dp(a.optInt("radio", 8)));
-        int grosor = a.optInt("grosor", 0);
-        if (grosor > 0) g.setStroke(dp(grosor), color(a, "borde", "#ffffff"));
         b.setBackground(g);
-        int brillo = a.optInt("brillo", 0);
-        if (brillo > 0) b.setShadowLayer(dp(brillo), 0, 0, color(a, "texto", "#ffffff"));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, peso);
         lp.setMargins(dp(3), dp(3), dp(3), dp(3));
         b.setLayoutParams(lp);
