@@ -122,15 +122,17 @@ public class Comprobador extends JobService {
                 try {
                     JSONObject pr = new JSONObject();
                     int st = -1;
+                    String cuerpo = "";
                     for (int k = 0; k < nums.length(); k++) {
                         String n = nums.getJSONObject(k).getString("num");
                         String t = get("https://api.elpais.com/ws/" + api + "?n=" + Integer.parseInt(n));
+                        cuerpo = t.replaceAll("\\s+", " ").trim();
                         JSONObject j = new JSONObject(t.substring(t.indexOf('{'), t.lastIndexOf('}') + 1));
                         st = j.optInt("status", -1);
                         pr.put(n, j.optDouble("premio", 0));
                     }
                     if (st >= 2) { premios = pr; fin = st >= 4; estado = st >= 4 ? "Lista oficial" : "Sorteo terminado (lista provisional)"; }
-                    else error = "El servicio de Lotería aún no tiene el resultado (estado " + st + ")";
+                    else error = "El servicio de Lotería aún no tiene el resultado (estado " + st + "). Respuesta: " + (cuerpo.length() > 160 ? cuerpo.substring(0, 160) + "…" : cuerpo);
                 } catch (Exception e) { error = "No responde el servicio de resultados (" + e.getClass().getSimpleName() + ")"; }
             }
             // 2) Jueves, sábado y extraordinarios: el canal RSS oficial dice si ya hay resultados y el 1er premio
@@ -207,6 +209,7 @@ public class Comprobador extends JobService {
                           : "Gemini: " + m;
                 }
             } else if (premios == null && publicado && gem.isEmpty() && api.isEmpty()) error = "Hay resultados, pero falta la clave de Gemini para comprobarlos todos";
+            else if (premios == null && publicado && !reciente && api.isEmpty()) error = "Sorteo antiguo: confírmalo en la web oficial o pon el premio a mano";
             else if (premios == null && publicado && !gem.isEmpty() && !conCupo(c)) error = "Hay resultados, pero el cupo de Gemini está gastado hasta mañana a las 9:00";
             // Sin comprobación completa pero con el 1er premio oficial: avisar una vez con lo que se sabe
             if (premios == null && primero != null && !r.optBoolean("avisadoPrimero")) {
