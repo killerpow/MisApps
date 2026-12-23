@@ -177,7 +177,8 @@ label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
     <h2>Lista oficial de premios</h2>
     <p>Descarga la lista del PDF de Loterías y pega aquí su texto. La app busca todos tus números y calcula el premio de cada décimo.</p>
     <textarea id="lOficial" rows="5" style="width:100%;font-family:monospace;font-size:13px" placeholder="Pega aquí el texto de la lista oficial"></textarea>
-    <div class="row"><button class="btn gold" id="bLista">Comprobar con esta lista</button></div>
+    <input type="file" id="lPdf" accept="application/pdf" style="display:none">
+    <div class="row"><button class="btn ghost" id="bPdf">Elegir el PDF</button><button class="btn gold" id="bLista">Comprobar con esta lista</button></div>
   </div>
   <div class="box" id="manualBox">
     <h2>Premios principales a mano</h2>
@@ -1197,6 +1198,28 @@ function aplicarListaOficial(){
   toast(ganan.length?'🎉 Premios guardados':'Sin premio en tus números');
 }
 $('bLista').onclick=aplicarListaOficial;
+/* Lee el PDF de la lista oficial directamente (pdf.js desde CDN): agrupa el texto por líneas y comprueba los números */
+async function cargarPdfLista(f){
+  busy('Leyendo el PDF…');
+  try{
+    if(!window.pdfjsLib){
+      await new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js';sc.onload=ok;sc.onerror=ko;document.head.appendChild(sc);});
+      pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+    }
+    const doc=await pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;
+    let out='';
+    for(let p=1;p<=doc.numPages;p++){
+      const tc=await (await doc.getPage(p)).getTextContent(),filas={};
+      tc.items.forEach(it=>{const y=Math.round(it.transform[5]);(filas[y]=filas[y]||[]).push({x:it.transform[4],s:it.str});});
+      Object.keys(filas).map(Number).sort((a,b)=>b-a).forEach(y=>{out+=filas[y].sort((a,b)=>a.x-b.x).map(i=>i.s).join(' ').replace(/\s+/g,' ').trim()+'\n';});
+    }
+    busy('');
+    $('lOficial').value=out;
+    aplicarListaOficial();
+  }catch(e){busy('');toast('No he podido leer el PDF. Copia el texto y pégalo a mano.');}
+}
+$('bPdf').onclick=()=>$('lPdf').click();
+$('lPdf').onchange=e=>{const f=e.target.files[0];if(f)cargarPdfLista(f);e.target.value='';};
 async function comprobar(silencioso){
   const s=sorteoActivo(),nums=[...new Set(D.decimos.filter(d=>d.sorteo===s.id).map(d=>d.num))];
   if(!nums.length){if(!silencioso)toast('No tienes décimos de '+s.nombre);return;}
