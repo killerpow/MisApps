@@ -2,67 +2,287 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Mi Peso</title>
-<meta name="claude:search" content="Registro personal de peso en español. Permite anotar peso, grasa corporal y cintura, fijar una meta, ver una gráfica con tendencia e importar datos en CSV o XML. Es un control de peso o diario de báscula.">
+<meta name="claude:search" content="Registro personal de peso en español. Permite anotar peso, grasa corporal, cintura y cuello, fijar una meta y una fecha objetivo, ver una gráfica con tendencia e importar datos en CSV o XML. Incluye sincronización de pesos con Health Connect. Es un control de peso o diario de báscula.">
 <style>
-:root{--bg:#f3f6f5;--card:#fff;--ink:#14231f;--mut:#5d716b;--acc:#0d7a66;--line:#dbe4e1;--warn:#b3541e}
-@media (prefers-color-scheme:dark){:root{--bg:#0f1715;--card:#18231f;--ink:#e8f1ee;--mut:#99ada6;--acc:#4fc3a8;--line:#2b3a35;--warn:#e8955c}}
-:root[data-theme=dark]{--bg:#0f1715;--card:#18231f;--ink:#e8f1ee;--mut:#99ada6;--acc:#4fc3a8;--line:#2b3a35;--warn:#e8955c}
-:root[data-theme=light]{--bg:#f3f6f5;--card:#fff;--ink:#14231f;--mut:#5d716b;--acc:#0d7a66;--line:#dbe4e1;--warn:#b3541e}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
-main{max-width:560px;margin:auto;padding:14px 14px 90px}h1{font-size:22px;margin:4px 0 12px}h2{font-size:16px;margin:0 0 10px}
-.c{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
-.g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}.g b{display:block;font-size:19px}small,.m{color:var(--mut);font-size:13px}
-.big{font-size:52px;font-weight:700;text-align:center;line-height:1.1}
-progress{width:100%;height:10px;accent-color:var(--acc)}
-label{display:block;font-size:13px;color:var(--mut);margin-bottom:8px}
-input{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
-button{font:inherit;padding:11px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
-button.p{background:var(--acc);border-color:var(--acc);color:var(--bg);width:100%;font-weight:600}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line)}
-nav button{flex:1;border:0;border-radius:0;padding:16px 2px;font-size:14px;color:var(--mut)}nav button[aria-current=true]{color:var(--acc);font-weight:700}
-section{display:none}section.on{display:block}
-li{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:8px 0}ul{list-style:none;padding:0;margin:0}
-svg{width:100%;height:auto;display:block}#msg{color:var(--warn);min-height:20px;font-size:14px}
+:root{--ink:#fff;--mut:rgba(255,255,255,.75);--gold:#fde68a;--line:rgba(255,255,255,.15)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent;background:#1f1530}
+button,input,select{font:inherit}
+#app{position:relative;min-height:100vh;max-width:560px;margin:auto;padding-bottom:70px}
+.theme-purple{background:linear-gradient(160deg,#3b1e6d 0%,#6e4596 45%,#b17bc9 100%)}
+.theme-blue{background:linear-gradient(160deg,#2b4c6f 0%,#4d789f 45%,#84a9c0 100%)}
+.tab{display:none}.tab.on{display:block}
+.top{padding:22px 20px 6px;text-align:center}
+.top .sub{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:1.2px}
+.top h1{font-size:24px;font-weight:300;margin:4px 0 0;letter-spacing:.5px}
+.glass{background:rgba(255,255,255,.12);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.22);border-radius:18px;margin:0 14px 12px;padding:14px}
+.trio{display:grid;grid-template-columns:1fr 1.2fr 1fr;align-items:center;text-align:center;gap:6px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.gold{color:var(--gold);font-size:12px;font-weight:500;text-transform:uppercase;letter-spacing:.8px}
+.side b{display:block;font-size:16px;font-weight:600;margin-top:6px}
+.side small{display:block;font-size:11px;color:var(--mut)}
+.ring{width:128px;height:128px;margin:auto;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(255,255,255,.06);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring .n{font-size:32px;font-weight:700;line-height:1;margin-top:2px}
+.ring .n span{font-size:12px;font-weight:400}
+.bars{display:flex;gap:4px;margin-top:8px}
+.bars i{display:block;width:11px;height:14px;border-radius:2px}
+.line{display:flex;align-items:center;gap:10px;margin:10px 0;font-size:12px}
+.line span:first-child{width:62px;color:rgba(255,255,255,.85)}
+.line .trk{flex:1;height:6px;background:rgba(255,255,255,.25);border-radius:3px;overflow:hidden}
+.line .trk div{height:100%;background:#fff;border-radius:3px;transition:width .5s}
+.line b{width:52px;text-align:right;font-weight:600}
+.row3{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}
+.row3:last-child{border-bottom:0}
+.row3 small{display:block;font-size:11px;color:var(--mut)}
+.row3 b{font-size:18px;font-weight:600}
+.row3 b span{font-size:12px;font-weight:400}
+.stat-title{text-align:center;color:var(--gold);font-size:14px;padding:12px 0;border-bottom:1px solid var(--line)}
+.imc{text-align:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.imc b{font-size:22px;font-weight:700}.imc span{color:var(--gold);margin-left:6px}
+.btns{display:flex;gap:8px;padding-top:12px}
+.btn-main{flex:1;background:rgba(255,255,255,.95);color:#1f2937;font-weight:600;border:0;border-radius:14px;padding:14px;cursor:pointer}
+.btn-ghost{background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:14px;padding:0 16px;cursor:pointer}
+.light{background:#f3f4f6;color:#1f2937;min-height:100vh}
+.card-l{background:#fff;border-radius:14px;box-shadow:0 1px 2px rgba(0,0,0,.06);margin:12px 14px;overflow:hidden}
+.card-h{padding:12px 14px;border-bottom:1px solid #f3f4f6;font-weight:600}
+.graph-top{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;padding:10px 14px;border-bottom:1px solid #e5e7eb}
+.seg{display:inline-flex;background:#e5e7eb;border-radius:8px;padding:2px;font-size:12px}
+.seg button{border:0;background:transparent;padding:6px 10px;border-radius:6px;color:#4b5563;cursor:pointer}
+.seg button[aria-pressed=true]{background:#fff;color:#111827;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.trend-lbl{font-size:12px;color:#2563eb;display:flex;align-items:center;gap:6px}
+.graph-info{text-align:center;padding:12px 14px}
+.graph-info b{display:block;font-size:14px;color:#374151}
+.graph-info small{display:block;color:#4b5563;font-size:12px;margin-top:2px}
+#chart{padding:6px 10px 12px}
+#chart svg{width:100%;height:auto;display:block}
+.m{color:#6b7280;font-size:13px}
+.hrow{display:grid;grid-template-columns:86px 1fr auto 28px;gap:8px;align-items:center;padding:12px 14px;border-bottom:1px solid #f3f4f6}
+.hrow b{display:block;font-size:14px}
+.hrow small{display:block;font-size:11px;color:#6b7280;margin-top:2px}
+.hrow .d{font-size:11px;color:#6b7280;text-align:right}
+.hbars{display:flex;gap:4px;margin-bottom:4px}
+.hbars i{display:block;width:10px;height:12px;border-radius:2px}
+.dif-up{color:#dc2626!important}.dif-down{color:#16a34a!important}
+.del{border:0;background:none;color:#9ca3af;font-size:18px;cursor:pointer;padding:0}
+.del:hover{color:#dc2626}
+.more{display:block;width:calc(100% - 28px);margin:12px 14px;border:1px solid #d1d5db;background:#fff;border-radius:10px;padding:10px;cursor:pointer}
+.grp{font-size:12px;font-weight:600;color:#6b7280;text-transform:uppercase;padding:0 18px;margin:18px 0 6px}
+.set-card{background:#fff;border-radius:14px;margin:0 14px 6px;overflow:hidden}
+.set-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid #f3f4f6}
+.set-row:last-child{border-bottom:0}
+.set-row>span{color:#374151}
+.set-row input[type=text],.set-row input[type=number],.set-row input[type=date],.set-row select{border:0;text-align:right;color:#2563eb;font-weight:500;background:transparent;max-width:58%;outline:none}
+.set-row input[type=text]{width:150px}
+.set-row input[type=number]{width:90px}
+.set-row input[type=checkbox]{width:20px;height:20px;accent-color:#16a34a}
+.set-btn{display:block;width:100%;text-align:left;border:0;background:#fff;padding:12px 16px;color:#2563eb;font-weight:500;border-bottom:1px solid #f3f4f6;cursor:pointer}
+.set-btn:last-child{border-bottom:0}
+.set-note{font-size:12px;color:#6b7280;padding:8px 16px 12px}
+.set-card input[type=file]{padding:12px 16px;font-size:13px}
+#hcCard{padding:12px 16px}
+#hcCard p{margin:0 0 10px;font-size:13px;color:#4b5563}
+#hcCard button{border:1px solid #2563eb;color:#2563eb;background:#fff;border-radius:10px;padding:8px 12px;cursor:pointer}
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:560px;display:flex;background:rgba(0,0,0,.3);border-top:1px solid rgba(255,255,255,.12);z-index:20}
+nav button{flex:1;background:none;border:0;color:var(--mut);padding:10px 2px;font-size:11px;cursor:pointer}
+nav button[aria-current=true]{color:#93c5fd;font-weight:600}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;align-items:flex-end;justify-content:center}
+.modal.on{display:flex}
+.sheet{background:#fff;color:#1f2937;width:100%;max-width:560px;border-radius:18px 18px 0 0;overflow:hidden}
+.sheet>header{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:#f9fafb;border-bottom:1px solid #e5e7eb}
+.sheet>header b{font-size:14px}
+.sheet>header button{border:0;background:none;color:#2563eb;font-size:14px;font-weight:500;cursor:pointer;padding:4px}
+.sheet .body{padding:18px;display:grid;gap:12px}
+.sheet label{font-size:12px;color:#6b7280;display:block;margin-bottom:4px}
+.sheet input{width:100%;padding:11px;border:1px solid #d1d5db;border-radius:10px;color:#1f2937;background:#fff}
+.sheet input.big{font-size:28px;font-weight:700;text-align:center}
+@media (min-width:600px){.modal{align-items:center}.sheet{border-radius:18px}}
+#msg{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:rgba(17,24,39,.95);color:#fff;font-size:13px;padding:9px 16px;border-radius:999px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:60;max-width:92%;text-align:center}
+#msg.on{opacity:1}
 </style>
 </head>
 <body>
-<main>
-<h1>Mi Peso</h1>
+<div id="app" class="theme-purple">
+
+  <!-- ============ DETALLES ============ -->
+  <section id="t-dash" class="tab on">
+    <header class="top"><div class="sub">Control de peso</div><h1 id="hName">Mi Peso</h1></header>
+    <div class="glass">
+      <div class="trio">
+        <div class="side">
+          <div class="gold">Inicio</div>
+          <b><span id="dStart">—</span> <small style="display:inline;font-size:12px;font-weight:400">kg</small></b>
+          <small id="dStartBMI">IMC: —</small>
+          <small id="dStartDate"></small>
+        </div>
+        <div>
+          <div class="ring">
+            <div class="gold" style="font-size:10px">Actual</div>
+            <div class="n"><span id="dCur">—</span> <span>kg</span></div>
+            <div class="bars" id="bars">
+              <i></i><i></i><i></i><i></i><i></i>
+            </div>
+          </div>
+        </div>
+        <div class="side">
+          <div class="gold">Objetivo</div>
+          <b><span id="dGoal">—</span> <small style="display:inline;font-size:12px;font-weight:400">kg</small></b>
+          <small id="dGoalBMI">IMC: —</small>
+          <small id="dGoalDate">—</small>
+        </div>
+      </div>
+
+      <div style="padding:12px 0;border-bottom:1px solid var(--line)">
+        <div class="line"><span>Progreso</span><div class="trk"><div id="pBar" style="width:0%"></div></div><b id="pPct">0 %</b></div>
+        <div class="line"><span>Tiempo</span><div class="trk"><div id="tBar" style="width:0%"></div></div><b id="tPct">0 %</b></div>
+      </div>
+
+      <div class="stat-title">Estadísticas actuales</div>
+      <div class="row3">
+        <div><small>Grasa corp.</small><b><span id="dFat">—</span> <span>%</span></b></div>
+        <div><small id="dLostLbl">Has perdido</small><b><span id="dLost">—</span> <span>kg</span></b></div>
+        <div><small>Restante</small><b><span id="dRem">—</span> <span>kg</span></b></div>
+      </div>
+      <div class="imc">IMC: <b id="dIMC">—</b><span id="dCat"></span></div>
+      <div class="row3">
+        <div><small>Media diaria</small><b><span id="dDaily">—</span> <span>kg</span></b></div>
+        <div><small>Dieta estim.</small><b><span id="dKcal">—</span> <span>kcal/d</span></b></div>
+        <div><small>Media semanal</small><b><span id="dWeek">—</span> <span>kg</span></b></div>
+      </div>
+
+      <div class="btns">
+        <button class="btn-main" onclick="openWeight()">+ Añadir peso</button>
+        <button class="btn-ghost" onclick="openMeas()" title="Medidas corporales" aria-label="Medidas corporales">Medidas</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ GRÁFICO ============ -->
+  <section id="t-graph" class="tab light">
+    <div class="graph-top">
+      <div class="seg" role="group" aria-label="Rango">
+        <button data-range="current" aria-pressed="true">Actual</button>
+        <button data-range="month" aria-pressed="false">Mes</button>
+        <button data-range="full" aria-pressed="false">Todo</button>
+      </div>
+      <label class="trend-lbl">Tendencia <input type="checkbox" id="tTrend" checked onchange="renderChart()"></label>
+    </div>
+    <div class="graph-info">
+      <b id="gName">Mi Peso</b>
+      <small id="gInfo">--</small>
+      <small id="gGoal" style="color:#1d4ed8"></small>
+    </div>
+    <div class="card-l"><div id="chart"></div></div>
+    <p class="m" style="text-align:center;padding:0 16px 16px">Línea azul: tu peso. Naranja discontinua: tendencia. Verde discontinua: tu meta.</p>
+  </section>
+
+  <!-- ============ HISTORIAL ============ -->
+  <section id="t-hist" class="tab light">
+    <div class="graph-top">
+      <b style="font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:#6b7280">Historial</b>
+      <button onclick="openWeight()" style="border:0;background:none;color:#2563eb;font-weight:600;cursor:pointer">+ Nuevo</button>
+    </div>
+    <div class="card-l" style="margin-top:12px"><div id="hist"></div></div>
+  </section>
+
+  <!-- ============ AJUSTES ============ -->
+  <section id="t-set" class="tab light">
+    <div class="graph-top"><b style="width:100%;text-align:center">Ajustes</b></div>
+
+    <div class="grp">Perfil y objetivos</div>
+    <div class="set-card">
+      <div class="set-row"><span>Nombre</span><input type="text" id="sName" onchange="saveSettings()" placeholder="Mi Peso"></div>
+      <div class="set-row"><span>Altura (cm)</span><input type="number" id="sH" inputmode="decimal" onchange="saveSettings()"></div>
+      <div class="set-row"><span>Peso objetivo (kg)</span><input type="number" id="sGoal" inputmode="decimal" step="0.1" onchange="saveSettings()"></div>
+      <div class="set-row"><span>Fecha objetivo</span><input type="date" id="sTd" onchange="saveSettings()"></div>
+      <div class="set-row"><span>Contar desde</span><input type="date" id="sFrom" onchange="saveSettings()"></div>
+    </div>
+
+    <div class="grp">Opciones</div>
+    <div class="set-card">
+      <div class="set-row"><span>Tema visual</span>
+        <select id="sTheme" onchange="saveSettings()" style="border:0;background:transparent;color:#2563eb;font-weight:500">
+          <option value="purple">Morado</option>
+          <option value="blue">Azul</option>
+        </select>
+      </div>
+      <div class="set-row"><span>Barras indicadoras</span><input type="checkbox" id="sBars" onchange="saveSettings()"></div>
+    </div>
+
+    <div class="grp">Health Connect</div>
+    <div class="set-card" id="hcCard" hidden>
+      <p id="hcMsg">Trae tus pesos y tu grasa corporal desde la báscula, sin escribirlos.</p>
+      <button id="hcBtn">Conectar Health Connect</button>
+      <button id="hcSync" hidden>Sincronizar ahora</button>
+    </div>
+
+    <div class="grp">Datos</div>
+    <div class="set-card">
+      <div style="padding:12px 16px;border-bottom:1px solid #f3f4f6">
+        <div style="font-weight:500;margin-bottom:6px">Importar mis datos</div>
+        <p class="m" style="margin:0 0 8px"><b>Samsung Health:</b> menú → Ajustes → Descargar datos personales. Elige el CSV cuyo nombre contiene «weight».<br><b>AiFit:</b> si tiene exportar CSV, súbelo aquí. <b>Apple Salud:</b> descomprime y elige export.xml.</p>
+        <input type="file" id="file" multiple accept=".csv,.txt,.xml,.json">
+        <p id="imp" class="m" style="margin:6px 0 0"></p>
+      </div>
+      <button class="set-btn" id="exp">Exportar historial (CSV)</button>
+    </div>
+
+    <div class="set-note" style="text-align:center;padding:18px 16px 30px">
+      <b style="color:#4b5563">Mi Peso</b><br>Creado by Juanmi · Datos guardados en este dispositivo
+    </div>
+  </section>
+
+</div>
+
+<nav>
+  <button data-tab="dash" aria-current="true">Detalles</button>
+  <button data-tab="graph" aria-current="false">Gráfico</button>
+  <button data-tab="hist" aria-current="false">Historial</button>
+  <button data-tab="set" aria-current="false">Ajustes</button>
+</nav>
+
+<!-- ============ MODAL: AÑADIR PESO ============ -->
+<div id="wModal" class="modal">
+  <div class="sheet">
+    <header><button onclick="closeM('wModal')">Cancelar</button><b>Introducir peso</b><button onclick="saveWeight()">Guardar</button></header>
+    <div class="body">
+      <div><label>Peso (kg)</label><input class="big" id="wIn" type="text" inputmode="decimal"></div>
+      <div><label>Fecha y hora</label><input id="wDate" type="datetime-local"></div>
+      <div><label>Notas (opcional)</label><input id="wNote" type="text" placeholder="Ej: cena ligera, entrenamiento..."></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODAL: MEDIDAS ============ -->
+<div id="mModal" class="modal">
+  <div class="sheet">
+    <header><button onclick="closeM('mModal')">Cancelar</button><b>Medidas corporales</b><button onclick="saveMeas()">Guardar</button></header>
+    <div class="body">
+      <p class="m" style="margin:0">Se guardan en tu último peso registrado.</p>
+      <div><label>Grasa corporal (%)</label><input id="mFat" type="text" inputmode="decimal"></div>
+      <div><label>Cuello (cm)</label><input id="mNeck" type="text" inputmode="decimal"></div>
+      <div><label>Cintura (cm)</label><input id="mWaist" type="text" inputmode="decimal"></div>
+    </div>
+  </div>
+</div>
+
 <div id="msg" role="status">Cargando…</div>
-<section id="s0" class="on">
-<div class="c"><div class="m" style="text-align:center">Peso actual</div><div class="big" id="now">—</div><div class="m" id="when" style="text-align:center">Añade tu primer peso o importa tus datos</div></div>
-<div class="c"><div class="g"><div><small>Inicio</small><b id="ini">—</b></div><div><small>Cambio</small><b id="dif">—</b></div><div><small>Meta</small><b id="met">—</b></div></div>
-<p><small id="pt">Progreso</small><progress id="pr" max="100" value="0"></progress></p>
-<div class="g"><div><small>IMC</small><b id="imc">—</b><small id="cat"></small></div><div><small>Grasa</small><b id="gr">—</b></div><div><small>Por semana</small><b id="sem">—</b><small>últimos 30 días</small></div></div></div>
-<form class="c" id="add"><h2>Anotar</h2>
-<label>Peso (kg)<input id="w" inputmode="decimal" required></label>
-<label>Fecha y hora<input id="d" type="datetime-local"></label>
-<div class="g"><label>Grasa %<input id="f" inputmode="decimal"></label><label>Cintura cm<input id="wa" inputmode="decimal"></label><label>Cuello cm<input id="ne" inputmode="decimal"></label></div>
-<label>Nota<input id="n"></label><button class="p">Guardar</button></form>
-</section>
-<section id="s1"><div class="c"><h2>Evolución</h2><p><button data-r="30">Mes</button> <button data-r="90">3 meses</button> <button data-r="0">Todo</button></p><div id="chart"></div><p class="m">Línea continua: tu peso. Discontinua: tu meta.</p></div></section>
-<section id="s2"><div class="c"><h2>Historial</h2><ul id="hist"></ul></div></section>
-<section id="s3">
-<div class="c"><h2>Importar mis datos</h2>
-<p class="m"><b>Samsung Health:</b> menú → Ajustes → Descargar datos personales. Elige aquí el archivo CSV cuyo nombre contiene «weight».<br><b>AiFit:</b> si tiene opción de exportar CSV, súbelo aquí. Si no, sincronízalo con Samsung Health y exporta desde allí.<br><b>Apple Salud:</b> Exportar datos de salud, descomprime y elige export.xml.</p>
-<input type="file" id="file" multiple accept=".csv,.txt,.xml,.json"><p id="imp" class="m"></p></div>
-<form class="c" id="cfg"><h2>Mi perfil y meta</h2>
-<label>Altura (cm)<input id="h" inputmode="decimal"></label><label>Peso meta (kg)<input id="goal" inputmode="decimal"></label><label>Contar desde (fecha de inicio)<input id="from" type="date"></label><button class="p">Guardar perfil</button></form>
-<div class="c" id="hcCard" hidden><h2>Health Connect</h2><p class="m" id="hcMsg">Trae tus pesos y tu grasa corporal desde la báscula, sin escribirlos.</p><button id="hcBtn">Conectar Health Connect</button> <button id="hcSync" hidden>Sincronizar ahora</button></div>
-<div class="c"><h2>Copia de seguridad</h2><button id="exp">Descargar mis datos (CSV)</button></div>
-</section>
-</main>
-<nav><button aria-current="true">Resumen</button><button>Gráfica</button><button>Historial</button><button>Datos</button></nav>
+
 <script>
 const $=i=>document.getElementById(i),KEY='mipeso';
-let E={},P={},range=90,db=null,col=null,ready=false,dl=null;
+let E={},P={},range='current',db=null,col=null,ready=false,dl=null,shown=60,msgT=0;
 const num=s=>{const v=parseFloat(String(s??'').trim().replace(',','.'));return isFinite(v)?v:null};
-const fmt=(v,d=1)=>v==null?'—':v.toLocaleString('es-ES',{maximumFractionDigits:d});
+const fmt=(v,d=1)=>v==null||!isFinite(v)?'—':v.toLocaleString('es-ES',{minimumFractionDigits:d>1?0:0,maximumFractionDigits:d});
 const day=t=>new Date(t).toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'});
-const msg=t=>$('msg').textContent=t;
+const dateStr=t=>new Date(t).toLocaleDateString('es-ES');
+const ddmm=t=>new Date(t).toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit'});
+const msg=t=>{const m=$('msg');m.textContent=t;m.classList.toggle('on',!!t);clearTimeout(msgT);if(t)msgT=setTimeout(()=>m.classList.remove('on'),2400)};
 const list=()=>Object.values(E).sort((a,b)=>a.t-b.t);
+const startT=()=>P.from?new Date(P.from+'T00:00').getTime():null;
+const tdT=()=>P.td?new Date(P.td+'T00:00').getTime():null;
+const bmi=w=>P.h&&w!=null?w/((P.h/100)**2):null;
+const cat=b=>b==null?'':b<18.5?'Bajo peso':b<25?'Normal':b<30?'Sobrepeso':'Obesidad';
 let chain=Promise.resolve();
 function save(keys){
  if(!ready){msg('Aún cargando, inténtalo en unos segundos.');return false}
@@ -71,40 +291,154 @@ function save(keys){
  return true}
 const year=t=>'y'+new Date(t).getFullYear();
 function put(o){const id=String(Math.floor(o.t/60000));E[id]={...E[id],...o};return year(o.t)}
+function applyTheme(){$('app').className=P.theme==='blue'?'theme-blue':'theme-purple'}
+
+// ============ DETALLES ============
 function render(){
- const a=list(),L=a.at(-1),first=a.find(x=>!P.from||x.t>=new Date(P.from+'T00:00').getTime())||a[0];
- $('now').textContent=L?fmt(L.w)+' kg':'—';$('when').textContent=L?day(L.t):'Añade tu primer peso o importa tus datos';
- $('ini').textContent=first?fmt(first.w):'—';$('met').textContent=fmt(P.goal);
- const df=L?L.w-first.w:null;$('dif').textContent=df==null?'—':(df>0?'+':'')+fmt(df);
- let pc=0;if(L&&P.goal&&first.w!==P.goal)pc=Math.max(0,Math.min(100,(first.w-L.w)/(first.w-P.goal)*100));
- $('pr').value=pc;$('pt').textContent=P.goal&&L?`Progreso ${fmt(pc)} % · faltan ${fmt(Math.abs(L.w-P.goal))} kg`:'Progreso (pon tu meta en Datos)';
- const b=L&&P.h?L.w/(P.h/100)**2:null;$('imc').textContent=fmt(b);$('cat').textContent=b==null?(P.h?'':'falta altura'):b<18.5?'Bajo peso':b<25?'Normal':b<30?'Sobrepeso':'Obesidad';
- const fat=a.findLast(x=>x.f!=null);$('gr').textContent=fat?fmt(fat.f)+' %':'—';
- const rec=a.filter(x=>L&&x.t>=L.t-30*864e5),span=rec.length>1?(L.t-rec[0].t)/864e5:0,s=span>=7?(L.w-rec[0].w)/span*7:null;
- $('sem').textContent=s==null?'—':(s>0?'+':'')+fmt(s,2)+' kg';
+ applyTheme();
+ $('hName').textContent=P.name||'Mi Peso';
+ const a=list(),L=a.at(-1),first=a.find(x=>!startT()||x.t>=startT())||a[0];
+ $('dGoal').textContent=fmt(P.goal);
+ $('dGoalBMI').textContent='IMC: '+fmt(bmi(P.goal));
+ $('dGoalDate').textContent=tdT()?dateStr(tdT()):'—';
+ if(!L){
+  ['dStart','dCur','dLost','dRem','dFat','dIMC','dDaily','dKcal','dWeek'].forEach(id=>$(id).textContent='—');
+  $('dStartBMI').textContent='IMC: —';$('dStartDate').textContent='';$('dCat').textContent='';
+  $('pBar').style.width='0%';$('tBar').style.width='0%';$('pPct').textContent='0 %';$('tPct').textContent='0 %';
+  document.querySelectorAll('#bars i').forEach(i=>i.style.background='rgba(255,255,255,.3)');
+  return}
+ $('dStart').textContent=fmt(first.w);
+ $('dStartBMI').textContent='IMC: '+fmt(bmi(first.w));
+ $('dStartDate').textContent=dateStr(first.t);
+ $('dCur').textContent=fmt(L.w);
+ // Barras indicadoras
+ const bars=document.querySelectorAll('#bars i');
+ $('bars').style.display=P.bars===false?'none':'flex';
+ const prev=a.length>1?a[a.length-2].w:first.w,diff=L.w-prev;
+ bars.forEach((b,k)=>b.style.background=diff<=-0.1?'#4ade80':diff<=0.1?(k<3?'#facc15':'rgba(255,255,255,.3)'):'#f87171');
+ // Progreso y tiempo
+ const total=P.goal!=null?first.w-P.goal:0,lost=first.w-L.w;
+ const pct=Math.max(0,Math.min(100,total!==0?lost/total*100:0));
+ $('pBar').style.width=pct+'%';$('pPct').textContent=fmt(pct)+' %';
+ const end=tdT(),start=first.t;
+ const tp=Math.max(0,Math.min(100,end&&end>start?(L.t-start)/(end-start)*100:0));
+ $('tBar').style.width=tp+'%';$('tPct').textContent=fmt(tp)+' %';
+ // Estadísticas
+ const fat=a.findLast(x=>x.f!=null);
+ $('dFat').textContent=fat?fmt(fat.f):'—';
+ $('dLostLbl').textContent=lost>=0?'Has perdido':'Has ganado';
+ $('dLost').textContent=fmt(Math.abs(lost));
+ $('dRem').textContent=fmt(P.goal!=null?Math.max(0,L.w-P.goal):0);
+ const b=bmi(L.w);
+ $('dIMC').textContent=b==null?'—':fmt(b);
+ $('dCat').textContent=b==null?'falta la altura':cat(b);
+ const days=Math.max(1,(L.t-first.t)/864e5),daily=lost/days;
+ $('dDaily').textContent=fmt(Math.abs(daily),2);
+ $('dWeek').textContent=fmt(Math.abs(daily*7),2);
+ $('dKcal').textContent=Math.max(1200,Math.round(L.w*24-250)).toLocaleString('es-ES');
  chart(a);hist(a)}
+
+// ============ GRÁFICO ============
+function renderChart(){
+ const L=list().at(-1);
+ if(!L){$('chart').innerHTML='<p class="m" style="padding:12px">Añade tu primer peso.</p>';$('gInfo').textContent='--';$('gGoal').textContent='';return}
+ $('gName').textContent=P.name||'Mi Peso';
+ $('gInfo').textContent=`${dateStr(L.t)}: ${fmt(L.w)} kg${bmi(L.w)!=null?' (IMC: '+fmt(bmi(L.w))+')':''}`;
+ $('gGoal').textContent=tdT()?'Fecha objetivo: '+dateStr(tdT()):'Sin fecha objetivo';
+ chart(list())}
 function chart(a){
- const L=a.at(-1),d=range&&L?a.filter(x=>x.t>=L.t-range*864e5):a;
- if(d.length<2){$('chart').textContent='Hacen falta al menos 2 pesos.';return}
- const ys=d.map(x=>x.w).concat(P.goal||[]),lo=Math.min(...ys)-1,hi=Math.max(...ys)+1,t0=d[0].t,t1=d.at(-1).t||t0+1;
+ const L=a.at(-1);
+ if(!L){return}
+ let d=a;
+ if(range==='month')d=a.filter(x=>x.t>=L.t-30*864e5);
+ else if(range==='current'&&startT())d=a.filter(x=>x.t>=startT());
+ if(d.length<2){$('chart').innerHTML='<p class="m" style="padding:12px">Hacen falta al menos 2 pesos en este rango.</p>';return}
+ const ys=d.map(x=>x.w).concat(P.goal!=null?[P.goal]:[]),lo=Math.min(...ys)-1,hi=Math.max(...ys)+1,t0=d[0].t,t1=d.at(-1).t;
  const X=t=>36+(t-t0)/(t1-t0||1)*316,Y=w=>10+(hi-w)/(hi-lo)*220;
  let s='<svg viewBox="0 0 360 260" role="img" aria-label="Gráfica de peso">';
- for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4;s+=`<line x1="36" x2="352" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="0" y="${Y(v)+4}" font-size="11" fill="var(--mut)">${v.toFixed(1)}</text>`}
- if(P.goal)s+=`<line x1="36" x2="352" y1="${Y(P.goal)}" y2="${Y(P.goal)}" stroke="var(--warn)" stroke-width="2" stroke-dasharray="6 5"/>`;
- s+=`<polyline fill="none" stroke="var(--acc)" stroke-width="2.5" points="${d.map(x=>X(x.t).toFixed(1)+','+Y(x.w).toFixed(1)).join(' ')}"/>`;
- s+=`<text x="36" y="252" font-size="11" fill="var(--mut)">${day(t0)}</text><text x="352" y="252" text-anchor="end" font-size="11" fill="var(--mut)">${day(t1)}</text></svg>`;
+ for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4;s+=`<line x1="36" x2="352" y1="${Y(v)}" y2="${Y(v)}" stroke="#e5e7eb"/><text x="0" y="${Y(v)+4}" font-size="11" fill="#6b7280">${v.toFixed(1)}</text>`}
+ if(P.goal!=null)s+=`<line x1="36" x2="352" y1="${Y(P.goal)}" y2="${Y(P.goal)}" stroke="#16a34a" stroke-width="2" stroke-dasharray="6 5"/>`;
+ if($('tTrend').checked)s+=`<line x1="${X(t0)}" y1="${Y(d[0].w)}" x2="${X(t1)}" y2="${Y(d.at(-1).w)}" stroke="#f97316" stroke-width="2" stroke-dasharray="5 5"/>`;
+ s+=`<polyline fill="none" stroke="#3b82f6" stroke-width="2.5" points="${d.map(x=>X(x.t).toFixed(1)+','+Y(x.w).toFixed(1)).join(' ')}"/>`;
+ s+=d.map(x=>`<circle cx="${X(x.t).toFixed(1)}" cy="${Y(x.w).toFixed(1)}" r="3.5" fill="#f97316"/>`).join('');
+ s+=`<text x="36" y="252" font-size="11" fill="#6b7280">${ddmm(t0)}</text><text x="352" y="252" text-anchor="end" font-size="11" fill="#6b7280">${ddmm(t1)}</text></svg>`;
  $('chart').innerHTML=s}
-let shown=60;
+document.querySelectorAll('[data-range]').forEach(b=>b.onclick=()=>{range=b.dataset.range;document.querySelectorAll('[data-range]').forEach(x=>x.setAttribute('aria-pressed',x===b));renderChart()});
+
+// ============ HISTORIAL ============
 function hist(a){
  const u=$('hist');u.textContent='';const r=[...a].reverse();
- r.slice(0,shown).forEach((x,i)=>{const li=document.createElement('li'),p=r[i+1],t=document.createElement('div'),s=document.createElement('small'),b=document.createElement('button');
-  t.textContent=fmt(x.w)+' kg'+(p?`  (${x.w-p.w>0?'+':''}${fmt(x.w-p.w)})`:'');
-  s.textContent=[day(x.t),x.f!=null&&'grasa '+fmt(x.f)+' %',x.wa&&'cintura '+fmt(x.wa),x.ne&&'cuello '+fmt(x.ne),x.n].filter(Boolean).join(' · ');
-  s.style.display='block';t.append(s);b.textContent='Borrar';
-  b.onclick=()=>{if(b.textContent==='Borrar'){b.textContent='¿Seguro?';return}if(!ready)return;delete E[String(Math.floor(x.t/60000))];save([year(x.t)]);render()};
-  li.append(t,b);u.append(li)});
- if(r.length>shown){const b=document.createElement('button');b.textContent='Ver más';b.onclick=()=>{shown+=100;hist(a)};u.append(b)}}
-// importación
+ r.slice(0,shown).forEach((x,i)=>{
+  const p=r[i+1],diff=p?x.w-p.w:0;
+  const row=document.createElement('div');row.className='hrow';
+  const w=document.createElement('div');
+  const bb=document.createElement('b');bb.textContent=fmt(x.w)+' kg';
+  const df=document.createElement('small');df.textContent=p?(diff>0?'+':'')+fmt(diff)+' kg':'';
+  df.className=diff<=-0.05?'dif-down':diff>=0.05?'dif-up':'';
+  w.append(bb,df);
+  const mid=document.createElement('div');
+  const bars=document.createElement('div');bars.className='hbars';
+  for(let k=0;k<5;k++){const q=document.createElement('i');q.style.background=diff<=-0.1?'#22c55e':diff<=0.1?(k<3?'#facc15':'#e5e7eb'):'#f87171';bars.append(q)}
+  const nt=document.createElement('small');nt.className='m';nt.style.fontSize='11px';
+  nt.textContent=[x.f!=null&&'grasa '+fmt(x.f)+' %',x.wa&&'cintura '+fmt(x.wa),x.ne&&'cuello '+fmt(x.ne),x.n].filter(Boolean).join(' · ');
+  mid.append(bars,nt);
+  const d=document.createElement('div');d.className='d';
+  d.textContent=day(x.t)+' '+new Date(x.t).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+  const del=document.createElement('button');del.className='del';del.textContent='×';del.setAttribute('aria-label','Borrar');
+  del.onclick=()=>{if(del.textContent==='×'){del.textContent='¿?';del.style.width='auto';del.style.fontSize='12px';return}if(!ready)return;delete E[String(Math.floor(x.t/60000))];save([year(x.t)]);render()};
+  row.append(w,mid,d,del);u.append(row)});
+ if(r.length>shown){const b=document.createElement('button');b.className='more';b.textContent='Ver más';b.onclick=()=>{shown+=100;hist(a)};u.append(b)}}
+
+// ============ MODALES ============
+function closeM(id){$(id).classList.remove('on')}
+function localISO(t){const d=new Date(t-new Date(t).getTimezoneOffset()*6e4);return d.toISOString().slice(0,16)}
+function openWeight(){
+ const L=list().at(-1);
+ $('wIn').value=L?fmt(L.w):'';$('wDate').value=localISO(Date.now());$('wNote').value='';
+ $('wModal').classList.add('on')}
+function saveWeight(){
+ if(!ready)return msg('Aún cargando.');
+ const w=num($('wIn').value);
+ if(!(w>20&&w<400))return msg('Escribe un peso en kg.');
+ const t=$('wDate').value?new Date($('wDate').value).getTime():Date.now();
+ const o={t,w:Math.round(w*100)/100};
+ const n=$('wNote').value.trim().slice(0,200);if(n)o.n=n;
+ save([put(o)]);closeM('wModal');render();msg('Peso guardado')}
+function openMeas(){
+ const L=list().at(-1);
+ $('mFat').value=L&&L.f!=null?L.f:'';$('mNeck').value=L&&L.ne!=null?L.ne:'';$('mWaist').value=L&&L.wa!=null?L.wa:'';
+ $('mModal').classList.add('on')}
+function saveMeas(){
+ if(!ready)return msg('Aún cargando.');
+ const L=list().at(-1);
+ if(!L)return msg('Añade primero un peso.');
+ const o={...L};
+ const f=num($('mFat').value),ne=num($('mNeck').value),wa=num($('mWaist').value);
+ if(f>0)o.f=f;if(ne>0)o.ne=ne;if(wa>0)o.wa=wa;
+ save([put(o)]);closeM('mModal');render();msg('Medidas guardadas')}
+document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('on')}));
+
+// ============ AJUSTES ============
+function fill(){
+ $('sName').value=P.name||'';$('sH').value=P.h??'';$('sGoal').value=P.goal??'';
+ $('sTd').value=P.td||'';$('sFrom').value=P.from||'';
+ $('sTheme').value=P.theme==='blue'?'blue':'purple';$('sBars').checked=P.bars!==false;
+ applyTheme()}
+function saveSettings(){
+ P={...P,name:$('sName').value.trim()||'Mi Peso',h:num($('sH').value),goal:num($('sGoal').value),
+  td:$('sTd').value||null,from:$('sFrom').value||null,theme:$('sTheme').value,bars:$('sBars').checked};
+ save(['profile']);render();msg('Ajustes guardados')}
+
+// ============ TABS ============
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-current',x===b));
+ document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('on',s.id==='t-'+b.dataset.tab));
+ window.scrollTo(0,0);
+ if(b.dataset.tab==='graph')renderChart();
+ if(b.dataset.tab==='hist')hist(list());
+ if(b.dataset.tab==='set')fill()});
+
+// ============ IMPORTACIÓN ============
 function when(s,off){
  s=String(s).trim();if(/^\d{12,13}$/.test(s))return +s;
  let m=s.match(/^(\d{4})-(\d\d?)-(\d\d?)(?:[ T](\d\d?):(\d\d))?/);
@@ -124,7 +458,7 @@ function parseCSV(txt){
   if(iw<0||it<0)continue;
   const io=find(/^time_offset/),ih=find(/^(hora|time)$/),iff=find(/^(body_fat$|body ?fat|grasa|fat)(?!.*mass)/),lb=/lb/.test(H[iw]);
   return lines.slice(k+1).map(l=>{const c=split(l,sep);let ds=c[it];if(ih>=0&&ih!==it&&c[ih])ds+=' '+c[ih];
-   const off=String(c[io]||'').match(/UTC([+-])(\d\d)(\d\d)/);let t=when(ds,c[io]);
+   const t=when(ds,c[io]);
    let w=num(c[iw]);if(w!=null&&(lb||/\d\s*lb/i.test(c[iw])))w*=0.45359237;
    const f=iff>=0?num(c[iff]):null;return{t,w,...(f>0?{f}:{})}})}
  return[]}
@@ -142,19 +476,14 @@ $('file').onchange=async e=>{
  e.target.value='';
  if(n){save(keys);render();$('imp').textContent=`Importadas ${n} mediciones.`}
  else $('imp').textContent='No encontré columnas de fecha y peso. Mándale a Claude las primeras líneas del archivo para adaptarlo.'};
-$('add').onsubmit=e=>{e.preventDefault();const w=num($('w').value);if(!(w>20&&w<400))return msg('Escribe un peso en kg.');
- const o={t:$('d').value?new Date($('d').value).getTime():Date.now(),w};
- for(const [i,k] of [['f','f'],['wa','wa'],['ne','ne']]){const v=num($(i).value);if(v>0)o[k]=v}
- if($('n').value)o.n=$('n').value.slice(0,200);
- if(!ready)return msg('Aún cargando.');save([put(o)]);e.target.reset();render();msg('Guardado.')};
-$('cfg').onsubmit=e=>{e.preventDefault();if(!ready)return msg('Aún cargando.');P={h:num($('h').value),goal:num($('goal').value),from:$('from').value};save(['profile']);render();msg('Perfil guardado.')};
-const fill=()=>{$('h').value=P.h??'';$('goal').value=P.goal??'';$('from').value=P.from??''};
-document.querySelectorAll('nav button').forEach((b,i,all)=>b.onclick=()=>{all.forEach(x=>x.setAttribute('aria-current',x===b));document.querySelectorAll('section').forEach((s,j)=>s.classList.toggle('on',i===j));msg('');scrollTo(0,0)});
-document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{range=+b.dataset.r;chart(list())});
+
+// ============ EXPORTACIÓN ============
 $('exp').onclick=async()=>{const data='fecha;peso;grasa;cintura;cuello;nota\n'+list().map(x=>{const d=new Date(x.t-new Date(x.t).getTimezoneOffset()*6e4).toISOString().slice(0,16).replace('T',' ');return[d,x.w,x.f??'',x.wa??'',x.ne??'',(x.n||'').replace(/[;\n"]/g,' ')].join(';')}).join('\n');
  if(window.AndroidApp&&AndroidApp.saveText){AndroidApp.saveText('mi-peso.csv',data);msg('Guardado en Descargas: mi-peso.csv');return}
  if(!dl)return msg('La descarga no está disponible en esta vista.');try{await dl.save({filename:'mi-peso.csv',data})}catch(e){msg('Descarga cancelada.')}};
-function local(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s){E=s.E||{};P=s.P||{}}}catch(e){}ready=true;msg('Los datos se guardan solo en este navegador.');fill();render()}
+
+// ============ ARRANQUE Y NUBE ============
+function local(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s){E=s.E||{};P=s.P||{}}}catch(e){}ready=true;msg('Los datos se guardan solo en este dispositivo.');fill();render()}
 (async()=>{
  if(!window.claude?.use)return local();
  claude.use('downloads').then(x=>dl=x);
@@ -164,7 +493,8 @@ function local(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s){E=s.E||
    chain.then(()=>{E=n;P=p;if(!ready){ready=true;fill();msg('')}render()})},()=>msg('No se pudieron cargar tus datos.'))
  }catch(e){local()}
 })();
-// Health Connect (solo en la app Android): pesos y grasa corporal de la báscula
+
+// ============ HEALTH CONNECT (solo en la app Android) ============
 function hcSync(manual){
  if(!window.Salud||!ready)return;
  let ok=false;try{ok=!!Salud.pesoPermitido()}catch(e){}
