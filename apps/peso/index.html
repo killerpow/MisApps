@@ -11,39 +11,39 @@
 html,body{margin:0;height:100%}
 body{font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent;background:#1f1530}
 button,input,select{font:inherit}
-#app{position:relative;min-height:100vh;max-width:560px;margin:auto;padding-bottom:70px}
+#app{position:relative;min-height:100vh;max-width:448px;margin:auto;padding-bottom:70px}
 .theme-purple{background:linear-gradient(160deg,#3b1e6d 0%,#6e4596 45%,#b17bc9 100%)}
 .theme-blue{background:linear-gradient(160deg,#2b4c6f 0%,#4d789f 45%,#84a9c0 100%)}
 .tab{display:none}.tab.on{display:block}
-.top{padding:22px 20px 6px;text-align:center}
-.top .sub{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:1.2px}
-.top h1{font-size:24px;font-weight:300;margin:4px 0 0;letter-spacing:.5px}
-.glass{background:rgba(255,255,255,.12);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.22);border-radius:18px;margin:0 14px 12px;padding:14px}
+.top{padding:26px 20px 8px;text-align:center}
+.top .sub{font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:1.2px;display:flex;justify-content:space-between;align-items:center}.top .sub span{font-style:italic;text-transform:none;letter-spacing:0;background:rgba(255,255,255,.1);padding:2px 10px;border-radius:999px}
+.top h1{font-size:30px;font-weight:300;margin:4px 0 0;letter-spacing:.5px}
+.glass{background:rgba(255,255,255,.12);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.22);border-radius:18px;margin:0 12px 12px;padding:18px}
 .trio{display:grid;grid-template-columns:1fr 1.2fr 1fr;align-items:center;text-align:center;gap:6px;padding-bottom:14px;border-bottom:1px solid var(--line)}
-.gold{color:var(--gold);font-size:12px;font-weight:500;text-transform:uppercase;letter-spacing:.8px}
-.side b{display:block;font-size:16px;font-weight:600;margin-top:6px}
-.side small{display:block;font-size:11px;color:var(--mut)}
-.ring{width:128px;height:128px;margin:auto;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(255,255,255,.06);display:flex;flex-direction:column;align-items:center;justify-content:center}
-.ring .n{font-size:32px;font-weight:700;line-height:1;margin-top:2px}
-.ring .n span{font-size:12px;font-weight:400}
-.bars{display:flex;gap:4px;margin-top:8px}
-.bars i{display:block;width:11px;height:14px;border-radius:2px}
-.line{display:flex;align-items:center;gap:10px;margin:10px 0;font-size:12px}
-.line span:first-child{width:62px;color:rgba(255,255,255,.85)}
+.gold{color:var(--gold);font-size:14px;font-weight:500;text-transform:uppercase;letter-spacing:.8px}
+.side b{display:block;font-size:22px;font-weight:600;margin-top:6px}
+.side small{display:block;font-size:13px;color:var(--mut);margin-top:2px}
+.ring{width:150px;height:150px;margin:auto;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(255,255,255,.06);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring .n{font-size:42px;font-weight:700;line-height:1;margin-top:2px}
+.ring .n .u{font-size:16px;font-weight:400}
+.bars{display:flex;gap:6px;margin-top:10px}
+.bars i{display:block;width:14px;height:18px;border-radius:3px}
+.line{display:flex;align-items:center;gap:10px;margin:12px 0;font-size:15px}
+.line span:first-child{width:80px;color:rgba(255,255,255,.85)}
 .line .trk{flex:1;height:6px;background:rgba(255,255,255,.25);border-radius:3px;overflow:hidden}
 .line .trk div{height:100%;background:#fff;border-radius:3px;transition:width .5s}
-.line b{width:52px;text-align:right;font-weight:600}
+.line b{width:64px;text-align:right;font-weight:600;font-size:16px}
 .row3{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}
 .row3:last-child{border-bottom:0}
-.row3 small{display:block;font-size:11px;color:var(--mut)}
-.row3 b{font-size:18px;font-weight:600}
-.row3 b span{font-size:12px;font-weight:400}
-.stat-title{text-align:center;color:var(--gold);font-size:14px;padding:12px 0;border-bottom:1px solid var(--line)}
+.row3 small{display:block;font-size:13px;color:var(--mut)}
+.row3 b{font-size:24px;font-weight:600}
+.row3 b .u{font-size:16px;font-weight:400}
+.stat-title{text-align:center;color:var(--gold);font-size:18px;padding:12px 0;border-bottom:1px solid var(--line)}
 .imc{text-align:center;padding:14px 0;border-bottom:1px solid var(--line)}
-.imc b{font-size:22px;font-weight:700}.imc span{color:var(--gold);margin-left:6px}
+.imc{font-size:17px}.imc b{font-size:32px;font-weight:700}.imc span{color:var(--gold);margin-left:8px;font-size:18px}
 .btns{display:flex;gap:8px;padding-top:12px}
-.btn-main{flex:1;background:rgba(255,255,255,.95);color:#1f2937;font-weight:600;border:0;border-radius:14px;padding:14px;cursor:pointer}
-.btn-ghost{background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:14px;padding:0 16px;cursor:pointer}
+.btn-main{flex:1;background:rgba(255,255,255,.95);color:#1f2937;font-weight:600;font-size:18px;border:0;border-radius:14px;padding:18px;cursor:pointer}
+.btn-ghost{background:rgba(255,255,255,.2);color:#fff;font-size:16px;border:1px solid rgba(255,255,255,.3);border-radius:14px;padding:0 18px;cursor:pointer}
 .light{background:#f3f4f6;color:#1f2937;min-height:100vh}
 .card-l{background:#fff;border-radius:14px;box-shadow:0 1px 2px rgba(0,0,0,.06);margin:12px 14px;overflow:hidden}
 .card-h{padding:12px 14px;border-bottom:1px solid #f3f4f6;font-weight:600}
@@ -85,7 +85,7 @@ button,input,select{font:inherit}
 #hcCard p{margin:0 0 10px;font-size:13px;color:#4b5563}
 #hcCard button{border:1px solid #2563eb;color:#2563eb;background:#fff;border-radius:10px;padding:8px 12px;cursor:pointer}
 nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:560px;display:flex;background:rgba(0,0,0,.3);border-top:1px solid rgba(255,255,255,.12);z-index:20}
-nav button{flex:1;background:none;border:0;color:var(--mut);padding:10px 2px;font-size:11px;cursor:pointer}
+nav button{flex:1;background:none;border:0;color:var(--mut);padding:12px 2px;font-size:13px;cursor:pointer}
 nav button[aria-current=true]{color:#93c5fd;font-weight:600}
 .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;align-items:flex-end;justify-content:center}
 .modal.on{display:flex}
@@ -107,19 +107,19 @@ nav button[aria-current=true]{color:#93c5fd;font-weight:600}
 
   <!-- ============ DETALLES ============ -->
   <section id="t-dash" class="tab on">
-    <header class="top"><div class="sub">Control de peso</div><h1 id="hName">Mi Peso</h1></header>
+    <header class="top"><div class="sub"><span>Control de peso</span><span>by Juanmi</span></div><h1 id="hName">Juanmi</h1></header>
     <div class="glass">
       <div class="trio">
         <div class="side">
           <div class="gold">Inicio</div>
-          <b><span id="dStart">—</span> <small style="display:inline;font-size:12px;font-weight:400">kg</small></b>
+          <b><span id="dStart">—</span> <small style="display:inline;font-size:15px;font-weight:400">kg</small></b>
           <small id="dStartBMI">IMC: —</small>
           <small id="dStartDate"></small>
         </div>
         <div>
           <div class="ring">
-            <div class="gold" style="font-size:10px">Actual</div>
-            <div class="n"><span id="dCur">—</span> <span>kg</span></div>
+            <div class="gold" style="font-size:14px">Actual</div>
+            <div class="n"><span id="dCur">—</span> <span class="u">kg</span></div>
             <div class="bars" id="bars">
               <i></i><i></i><i></i><i></i><i></i>
             </div>
@@ -127,7 +127,7 @@ nav button[aria-current=true]{color:#93c5fd;font-weight:600}
         </div>
         <div class="side">
           <div class="gold">Objetivo</div>
-          <b><span id="dGoal">—</span> <small style="display:inline;font-size:12px;font-weight:400">kg</small></b>
+          <b><span id="dGoal">—</span> <small style="display:inline;font-size:15px;font-weight:400">kg</small></b>
           <small id="dGoalBMI">IMC: —</small>
           <small id="dGoalDate">—</small>
         </div>
@@ -140,15 +140,15 @@ nav button[aria-current=true]{color:#93c5fd;font-weight:600}
 
       <div class="stat-title">Estadísticas actuales</div>
       <div class="row3">
-        <div><small>Grasa corp.</small><b><span id="dFat">—</span> <span>%</span></b></div>
-        <div><small id="dLostLbl">Has perdido</small><b><span id="dLost">—</span> <span>kg</span></b></div>
-        <div><small>Restante</small><b><span id="dRem">—</span> <span>kg</span></b></div>
+        <div><small>Grasa corp.</small><b><span id="dFat">—</span> <span class="u">%</span></b></div>
+        <div><small id="dLostLbl">Has perdido</small><b><span id="dLost">—</span> <span class="u">kg</span></b></div>
+        <div><small>Restante</small><b><span id="dRem">—</span> <span class="u">kg</span></b></div>
       </div>
       <div class="imc">IMC: <b id="dIMC">—</b><span id="dCat"></span></div>
       <div class="row3">
-        <div><small>Media diaria</small><b><span id="dDaily">—</span> <span>kg</span></b></div>
-        <div><small>Dieta estim.</small><b><span id="dKcal">—</span> <span>kcal/d</span></b></div>
-        <div><small>Media semanal</small><b><span id="dWeek">—</span> <span>kg</span></b></div>
+        <div><small>Media diaria</small><b><span id="dDaily">—</span> <span class="u">kg</span></b></div>
+        <div><small>Dieta estim.</small><b><span id="dKcal">—</span> <span class="u">kcal/d</span></b></div>
+        <div><small>Media semanal</small><b><span id="dWeek">—</span> <span class="u">kg</span></b></div>
       </div>
 
       <div class="btns">
@@ -192,7 +192,7 @@ nav button[aria-current=true]{color:#93c5fd;font-weight:600}
 
     <div class="grp">Perfil y objetivos</div>
     <div class="set-card">
-      <div class="set-row"><span>Nombre</span><input type="text" id="sName" onchange="saveSettings()" placeholder="Mi Peso"></div>
+      <div class="set-row"><span>Nombre</span><input type="text" id="sName" onchange="saveSettings()" placeholder="Juanmi"></div>
       <div class="set-row"><span>Altura (cm)</span><input type="number" id="sH" inputmode="decimal" onchange="saveSettings()"></div>
       <div class="set-row"><span>Peso objetivo (kg)</span><input type="number" id="sGoal" inputmode="decimal" step="0.1" onchange="saveSettings()"></div>
       <div class="set-row"><span>Fecha objetivo</span><input type="date" id="sTd" onchange="saveSettings()"></div>
@@ -296,7 +296,7 @@ function applyTheme(){$('app').className=P.theme==='blue'?'theme-blue':'theme-pu
 // ============ DETALLES ============
 function render(){
  applyTheme();
- $('hName').textContent=P.name||'Mi Peso';
+ $('hName').textContent=P.name||'Juanmi';
  const a=list(),L=a.at(-1),first=a.find(x=>!startT()||x.t>=startT())||a[0];
  $('dGoal').textContent=fmt(P.goal);
  $('dGoalBMI').textContent='IMC: '+fmt(bmi(P.goal));
@@ -342,7 +342,7 @@ function render(){
 function renderChart(){
  const L=list().at(-1);
  if(!L){$('chart').innerHTML='<p class="m" style="padding:12px">Añade tu primer peso.</p>';$('gInfo').textContent='--';$('gGoal').textContent='';return}
- $('gName').textContent=P.name||'Mi Peso';
+ $('gName').textContent=P.name||'Juanmi';
  $('gInfo').textContent=`${dateStr(L.t)}: ${fmt(L.w)} kg${bmi(L.w)!=null?' (IMC: '+fmt(bmi(L.w))+')':''}`;
  $('gGoal').textContent=tdT()?'Fecha objetivo: '+dateStr(tdT()):'Sin fecha objetivo';
  chart(list())}
@@ -425,7 +425,7 @@ function fill(){
  $('sTheme').value=P.theme==='blue'?'blue':'purple';$('sBars').checked=P.bars!==false;
  applyTheme()}
 function saveSettings(){
- P={...P,name:$('sName').value.trim()||'Mi Peso',h:num($('sH').value),goal:num($('sGoal').value),
+ P={...P,name:$('sName').value.trim()||'Juanmi',h:num($('sH').value),goal:num($('sGoal').value),
   td:$('sTd').value||null,from:$('sFrom').value||null,theme:$('sTheme').value,bars:$('sBars').checked};
  save(['profile']);render();msg('Ajustes guardados')}
 
