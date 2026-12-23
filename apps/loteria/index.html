@@ -173,6 +173,12 @@ label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
     <div id="hTot"></div>
     <div id="hist" class="res"></div>
   </div>
+  <div class="box">
+    <h2>Lista oficial de premios</h2>
+    <p>Descarga la lista del PDF de Loterías y pega aquí su texto. La app busca todos tus números y calcula el premio de cada décimo.</p>
+    <textarea id="lOficial" rows="5" style="width:100%;font-family:monospace;font-size:13px" placeholder="Pega aquí el texto de la lista oficial"></textarea>
+    <div class="row"><button class="btn gold" id="bLista">Comprobar con esta lista</button></div>
+  </div>
   <div class="box" id="manualBox">
     <h2>Premios principales a mano</h2>
     <p>Por si la comprobación automática no responde: escribe los premios grandes y la app calcula aproximaciones, centenas, terminaciones y reintegro. La pedrea no se incluye.</p>
@@ -1161,6 +1167,36 @@ function renderRes(){
   $('manualBox').style.display=s.tipo==='navidad'?'':'none';
 }
 function ponPremio(s,num,premio,det){D.decimos.forEach(d=>{if(d.sorteo===s.id&&d.num===num){d.premio=premio;d.det=det||null;}});}
+/* Lista oficial: cada línea "NNNNN . . t . . 1000" da el premio por billete (10 décimos).
+   Los importes grandes vienen en la línea de abajo ("4.000.000"). Terminadas en 6: reintegro de 200 € por billete. */
+function leerListaOficial(t){
+  const P={},lineas=t.split(/\r?\n/);let ultimo=null,filas=0;
+  for(const l of lineas){
+    const x=l.trim();
+    let m=x.match(/^(\d{5})\s*(?:\.\s*)*(?:[cat]\s*)?(?:\.\s*)*(\d+(?:\.\d{3})*)\s*$/);
+    if(m){P[m[1]]=(P[m[1]]||0)+ +m[2].replace(/\./g,'');filas++;ultimo=null;continue;}
+    m=x.match(/^(\d{5})\s*$/);if(m){ultimo=m[1];continue;}
+    m=x.match(/^(\d{1,3}(?:\.\d{3})+)\s*$/);if(m&&ultimo){P[ultimo]=(P[ultimo]||0)+ +m[1].replace(/\./g,'');filas++;ultimo=null;continue;}
+    ultimo=null;
+  }
+  Object.keys(P).forEach(n=>{if(n.endsWith('6')&&P[n]<1000000)P[n]+=200;});
+  return {P,filas};
+}
+function aplicarListaOficial(){
+  const s=sorteoActivo(),texto=$('lOficial').value;
+  const {P,filas}=leerListaOficial(texto);
+  if(filas<100){toast('La lista parece incompleta. Copia todo el texto del PDF.');return;}
+  const nums=[...new Set(D.decimos.filter(d=>d.sorteo===s.id).map(d=>d.num))];
+  if(!nums.length){toast('No tienes décimos de '+s.nombre);return;}
+  const ganan=nums.filter(n=>(P[n]||0)>0);
+  const resumen=ganan.length?ganan.map(n=>n+': '+eur((P[n]||0)/10)+' por décimo').join('\n'):'Ninguno de tus números tiene premio.';
+  if(!confirm('Premios según la lista oficial:\n'+resumen+'\n\n¿Lo guardo en '+s.nombre+'?'))return;
+  nums.forEach(n=>ponPremio(s,n,(P[n]||0)/10,'lista oficial'));
+  D.estado[s.id]='Comprobado con la lista oficial';
+  save();render();
+  toast(ganan.length?'🎉 Premios guardados':'Sin premio en tus números');
+}
+$('bLista').onclick=aplicarListaOficial;
 async function comprobar(silencioso){
   const s=sorteoActivo(),nums=[...new Set(D.decimos.filter(d=>d.sorteo===s.id).map(d=>d.num))];
   if(!nums.length){if(!silencioso)toast('No tienes décimos de '+s.nombre);return;}
