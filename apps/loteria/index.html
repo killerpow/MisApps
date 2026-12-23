@@ -1171,16 +1171,10 @@ function ponPremio(s,num,premio,det){D.decimos.forEach(d=>{if(d.sorteo===s.id&&d
 /* Lista oficial: cada línea "NNNNN . . t . . 1000" da el premio por billete (10 décimos).
    Los importes grandes vienen en la línea de abajo ("4.000.000"). Terminadas en 6: reintegro de 200 € por billete. */
 function leerListaOficial(t){
-  const P={},lineas=t.split(/\r?\n/);let ultimo=null,filas=0;
-  for(const l of lineas){
-    const x=l.trim();
-    let m=x.match(/^(\d{5})\s*(?:\.\s*)*(?:[cat]\s*)?(?:\.\s*)*(\d+(?:\.\d{3})*)\s*$/);
-    if(m){P[m[1]]=(P[m[1]]||0)+ +m[2].replace(/\./g,'');filas++;ultimo=null;continue;}
-    m=x.match(/^(\d{5})\s*$/);if(m){ultimo=m[1];continue;}
-    m=x.match(/^(\d{1,3}(?:\.\d{3})+)\s*$/);if(m&&ultimo){P[ultimo]=(P[ultimo]||0)+ +m[1].replace(/\./g,'');filas++;ultimo=null;continue;}
-    ultimo=null;
-  }
-  Object.keys(P).forEach(n=>{if(n.endsWith('6')&&P[n]<1000000)P[n]+=200;});
+  /* El PDF trae varias columnas por línea: buscamos cada "NNNNN . . t . . 1000" en todo el texto */
+  const P={},s=t.replace(/\s+/g,' ');let filas=0;
+  for(const m of s.matchAll(/(\d{5}) (?:[.cat]\s*)+?(\d{4,5})(?![\d.])/g)){P[m[1]]=(P[m[1]]||0)+ +m[2];filas++;}
+  for(const m of s.matchAll(/(\d{5}) (\d{1,3}(?:\.\d{3})+)(?![\d.])/g)){P[m[1]]=(P[m[1]]||0)+ +m[2].replace(/\./g,'');filas++;}
   return {P,filas};
 }
 function aplicarListaOficial(){
@@ -1189,10 +1183,12 @@ function aplicarListaOficial(){
   if(filas<100){toast('La lista parece incompleta. Copia todo el texto del PDF.');return;}
   const nums=[...new Set(D.decimos.filter(d=>d.sorteo===s.id).map(d=>d.num))];
   if(!nums.length){toast('No tienes décimos de '+s.nombre);return;}
-  const ganan=nums.filter(n=>(P[n]||0)>0);
-  const resumen=ganan.length?ganan.map(n=>n+': '+eur((P[n]||0)/10)+' por décimo').join('\n'):'Ninguno de tus números tiene premio.';
-  if(!confirm('Premios según la lista oficial:\n'+resumen+'\n\n¿Lo guardo en '+s.nombre+'?'))return;
-  nums.forEach(n=>ponPremio(s,n,(P[n]||0)/10,'lista oficial'));
+  /* Por billete (10 décimos). Reintegro de 200 € por billete a los que terminan en 6, salvo el premio mayor */
+  const tot=n=>{let v=P[n]||0;if(n.endsWith('6')&&v<1000000)v+=200;return v;};
+  const ganan=nums.filter(n=>tot(n)>0);
+  const resumen=ganan.length?ganan.map(n=>n+': '+eur(tot(n)/10)+' por décimo').join('\n'):'Ninguno de tus números tiene premio.';
+  if(!confirm('Premios según la lista oficial:\n'+resumen+'\n\nLos premios grandes (Gordo, 2º y 3º) no siempre se leen bien del PDF: confírmalos en la web oficial.\n\n¿Lo guardo en '+s.nombre+'?'))return;
+  nums.forEach(n=>ponPremio(s,n,tot(n)/10,'lista oficial'));
   D.estado[s.id]='Comprobado con la lista oficial';
   save();render();
   toast(ganan.length?'🎉 Premios guardados':'Sin premio en tus números');
