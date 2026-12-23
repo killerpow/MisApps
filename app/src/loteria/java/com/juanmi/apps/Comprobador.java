@@ -39,7 +39,7 @@ public class Comprobador extends JobService {
     static final String PREFS = "comprobador";
     static final String CANAL = "premios";
     static final long REINTENTO = 30 * 60 * 1000L;
-    static final int MAX_INTENTOS = 30;
+    static final int MAX_INTENTOS = 96;   // 96 × 30 min = 48 horas, por si los resultados tardan en publicarse
     static final String[] MODELOS = {"gemini-flash-latest", "gemini-2.5-flash", "gemini-flash-lite-latest", "gemini-2.5-flash-lite", "gemini-2.0-flash"};
 
     // ---------- Lo que llama la página ----------
@@ -130,8 +130,8 @@ public class Comprobador extends JobService {
                         pr.put(n, j.optDouble("premio", 0));
                     }
                     if (st >= 2) { premios = pr; fin = st >= 4; estado = st >= 4 ? "Lista oficial" : "Sorteo terminado (lista provisional)"; }
-                    else error = "El sorteo aún no ha terminado";
-                } catch (Exception e) { error = "No responde el servicio de resultados"; }
+                    else error = "El servicio de Lotería aún no tiene el resultado (estado " + st + ")";
+                } catch (Exception e) { error = "No responde el servicio de resultados (" + e.getClass().getSimpleName() + ")"; }
             }
             // 2) Jueves, sábado y extraordinarios: el canal RSS oficial dice si ya hay resultados y el 1er premio
             String primero = null;
@@ -142,7 +142,8 @@ public class Comprobador extends JobService {
                 if (primero != null) r.put("primero", primero);
                 else if (!rssFallo) error = "Loterías aún no ha publicado este sorteo";
             }
-            boolean publicado = !api.isEmpty() || primero != null || rssFallo;
+            // Con servicio de resultados (Navidad, Niño) solo cuenta como publicado si ya ha dado el premio
+            boolean publicado = premios != null || primero != null || (api.isEmpty() && rssFallo);
             // 3) Con el sorteo publicado: la tabla completa de premios que publican las administraciones (sin Gemini)
             if (premios == null && api.isEmpty() && publicado) {
                 TablaPremios tb = TablaPremios.buscar(s.getString("fecha"));
@@ -160,7 +161,9 @@ public class Comprobador extends JobService {
                 } else if (primero != null) error = "La tabla completa de premios aún no está publicada";
             }
             // 4) Si no hay tabla: Gemini, como mucho una vez por hora y 4 veces por sorteo (para no gastar cupo)
-            boolean tocaGemini = forzar || (r.optInt("intentosGemini") < 4 && ahora - r.optLong("ultimoGemini") > 55 * 60 * 1000L);
+            // Solo sorteos de la última semana: los antiguos no gastan el cupo de Gemini
+            boolean reciente = ahora - s.getLong("cuando") < 7L * 24 * 3600 * 1000L;
+            boolean tocaGemini = (forzar || (r.optInt("intentosGemini") < 4 && ahora - r.optLong("ultimoGemini") > 55 * 60 * 1000L)) && reciente;
             if (premios == null && !gem.isEmpty() && conCupo(c) && publicado && tocaGemini) {
                 r.put("intentosGemini", r.optInt("intentosGemini") + 1);
                 r.put("ultimoGemini", ahora);
