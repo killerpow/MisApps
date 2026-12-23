@@ -50,6 +50,7 @@ svg{width:100%;height:auto;display:block}#msg{color:var(--warn);min-height:20px;
 <input type="file" id="file" multiple accept=".csv,.txt,.xml,.json"><p id="imp" class="m"></p></div>
 <form class="c" id="cfg"><h2>Mi perfil y meta</h2>
 <label>Altura (cm)<input id="h" inputmode="decimal"></label><label>Peso meta (kg)<input id="goal" inputmode="decimal"></label><label>Contar desde (fecha de inicio)<input id="from" type="date"></label><button class="p">Guardar perfil</button></form>
+<div class="c" id="hcCard" hidden><h2>Health Connect</h2><p class="m" id="hcMsg">Trae tus pesos y tu grasa corporal desde la báscula, sin escribirlos.</p><button id="hcBtn">Conectar Health Connect</button> <button id="hcSync" hidden>Sincronizar ahora</button></div>
 <div class="c"><h2>Copia de seguridad</h2><button id="exp">Descargar mis datos (CSV)</button></div>
 </section>
 </main>
@@ -163,6 +164,31 @@ function local(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s){E=s.E||
    chain.then(()=>{E=n;P=p;if(!ready){ready=true;fill();msg('')}render()})},()=>msg('No se pudieron cargar tus datos.'))
  }catch(e){local()}
 })();
+// Health Connect (solo en la app Android): pesos y grasa corporal de la báscula
+function hcSync(manual){
+ if(!window.Salud||!ready)return;
+ let ok=false;try{ok=!!Salud.pesoPermitido()}catch(e){}
+ $('hcCard').hidden=false;$('hcBtn').hidden=ok;$('hcSync').hidden=!ok;
+ if(!ok){$('hcMsg').textContent='Permite a Mi Peso leer tus pesos de Health Connect.';return}
+ $('hcMsg').textContent='Conectado. Los pesos de la báscula llegan solos.';
+ const desde=Date.now()-365*864e5;
+ try{Salud.leerPesos(desde);Salud.leerGrasa(desde)}catch(e){}
+ if(manual)msg('Sincronizando…')}
+$('hcBtn').onclick=()=>{try{Salud.pedirPermisos()}catch(e){}};
+$('hcSync').onclick=()=>hcSync(true);
+window.saludPermisos=e=>{hcSync(false);if(e==='ok')msg('Health Connect conectado.');else{msg('Activa el permiso de peso en Health Connect.');try{Salud.abrirAjustes()}catch(x){}}};
+window.saludError=m=>msg('No se pudo leer Health Connect'+(m?': '+m:''));
+// Un peso por día: si ya hay uno ese día (a mano o de otra sincronización), no se duplica
+window.saludPesos=lista=>{
+ const dias=new Set(list().map(x=>new Date(x.t).toDateString())),cambios=[];
+ lista.forEach(w=>{if(!(w.v>=20&&w.v<=400))return;const d=new Date(w.t).toDateString();if(dias.has(d))return;dias.add(d);put({t:w.t,w:Math.round(w.v*10)/10});cambios.push(year(w.t))});
+ if(cambios.length){save([...new Set(cambios)]);render();msg(cambios.length+(cambios.length===1?' peso nuevo':' pesos nuevos')+' de Health Connect.')}};
+// Grasa corporal: se añade al último peso del mismo día, si no tiene grasa
+window.saludGrasa=lista=>{
+ const cambios=[];
+ lista.forEach(g=>{if(!(g.v>0&&g.v<70))return;const d=new Date(g.t).toDateString(),x=list().filter(y=>new Date(y.t).toDateString()===d).pop();if(!x||x.f!=null)return;put({...x,f:Math.round(g.v*10)/10});cambios.push(year(x.t))});
+ if(cambios.length){save([...new Set(cambios)]);render()}};
+(function esperar(){if(ready)hcSync(false);else setTimeout(esperar,500)})();
 </script>
 </body>
 </html>
