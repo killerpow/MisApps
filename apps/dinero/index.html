@@ -387,7 +387,7 @@ function leerTicket(lineas){
     else if(/tarjeta|visa|mastercard|master card|contactless|maestro|datafono|\btpv\b/.test(n))p=5;
     else if(/efectivo|entregado/.test(n))p=3;
     if(!p)return;
-    let v=tkNums(filas[i]);if(!v.length&&filas[i+1]&&!NO.test(N[i+1]))v=tkNums(filas[i+1]);
+    let v=tkNums(filas[i]);if(!v.length&&filas[i+1]&&!NO.test(N[i+1])&&!/entreg|efectivo|devol|cambio|tarjeta|pago/.test(N[i+1]))v=tkNums(filas[i+1]);
     if(!v.length)return;const x=v[v.length-1];
     if(!mejor||p>mejor.p||(p===mejor.p&&p>=8&&x>mejor.v))mejor={p,v:x};});
   let imp=mejor?mejor.v:0;
@@ -423,6 +423,14 @@ function leerTicket(lineas){
   /* descuentos que trae el propio ticket (ya están restados del total) */
   let dto=0;N.forEach((n,i)=>{if(/descuento|\bdto\b|cupon|cheque|ahorro|promocion|\bvale\b/.test(n)&&!/total (ahorr|desc)/.test(n)){const v=tkNums(filas[i]);if(v.length)dto+=v[v.length-1]}});
   if(!dto){N.forEach((n,i)=>{if(/total (ahorr|desc)|has ahorrado|ahorro total/.test(n)){const v=tkNums(filas[i]);if(v.length)dto=Math.max(dto,v[v.length-1])}})}
+  /* si el total sale de una línea de pago (entrega en efectivo, tarjeta) y la suma de los artículos da otra cosa, manda la suma */
+  let sumA=0;filas.slice(iniA,finA<0?filas.length:finA).forEach((f,k)=>{const n=N[iniA+k];
+    if(!tkNums(f).length||MAL.test(n)||/descripcion|importe|cant|uds|precio|pvp|op:|caja|nif|cif|descuento|\bdto\b|cupon|cheque|ahorro|promocion|vale\b/.test(n))return;
+    const v=tkNums(f);sumA=Math.round((sumA+v[v.length-1])*100)/100});
+  /* solo se usa si cuadra con algún importe del ticket, o con entregado menos devolución */
+  const todos=filas.flatMap(f=>tkNums(f));
+  const cuadra=todos.some(x=>Math.abs(x-sumA)<=0.011)||todos.some(x=>todos.some(y=>Math.abs(x-y-sumA)<=0.011));
+  if(sumA>0&&!dto&&cuadra&&Math.abs(sumA-imp)>0.01)imp=sumA;
   const concepto=nom?('Compra en '+nom+(arts.length?': '+arts.slice(0,4).join(', ')+(arts.length>4?' y '+(arts.length-4)+' más':''):'')):(arts.length?arts.slice(0,4).join(', '):'');
   /* categoría */
   let cat=catAuto(nom+' '+N.slice(0,4).join(' '),'g');
