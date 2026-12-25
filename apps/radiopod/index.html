@@ -175,10 +175,12 @@ async function resolverUrl(u){
   const l=t.split(/\r?\n/).map(x=>x.trim()).find(x=>/^https?:\/\//i.test(x));
   return l||u;
 }
+/* URL que suena en el móvil (ya resuelta) -> id de la emisora, para saber qué se está reproduciendo */
+let urlEm={};
 function syncLista(){
-  if(!(window.AndroidApp&&AndroidApp.guardarListaRadio))return;
-  Promise.all(D.em.map(e=>resolverUrl(e.url).catch(()=>e.url).then(u=>({url:u,nombre:e.nombre}))))
-    .then(l=>AndroidApp.guardarListaRadio(JSON.stringify(l))).catch(()=>{});
+  if(!(window.AndroidApp&&AndroidApp.guardarListaRadio))return Promise.resolve();
+  return Promise.all(D.em.map(e=>resolverUrl(e.url).catch(()=>e.url).then(u=>({url:u,nombre:e.nombre,id:e.id}))))
+    .then(l=>{urlEm={};l.forEach(x=>urlEm[x.url]=x.id);AndroidApp.guardarListaRadio(JSON.stringify(l.map(x=>({url:x.url,nombre:x.nombre}))))}).catch(()=>{});
 }
 async function reproducirEm(id){
   const e=buscarEm(id); if(!e)return;
@@ -544,14 +546,18 @@ $('#fImp').onchange=e=>{
   rd.readAsText(f);
 };
 
-pintarTemp();pintarAl();pintarListas();programarAlarmaNativa();syncLista();
+pintarTemp();pintarAl();pintarListas();programarAlarmaNativa();syncLista().then(()=>{if(nativaRadio())sincronizarNativa(JSON.parse(AndroidApp.estadoRadio()))});
 /* Al volver a la app, se sincroniza con lo que suena en segundo plano */
+/* Lo que suena en el móvil manda: si el servicio cambió de emisora (botones del coche, bloqueo), se muestra esa */
+function sincronizarNativa(e){
+  radioSonando=!!e.sonando;
+  if(!e.url){if(actual&&actual.tipo==='em')actual=null}
+  else{const id=urlEm[e.url];if(id&&!(actual&&actual.tipo==='em'&&actual.id===id))actual={tipo:'em',id}}
+  pintarReproductor();pintarListas();
+}
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden||!nativaRadio())return;
-  const e=JSON.parse(AndroidApp.estadoRadio());
-  radioSonando=!!e.sonando;
-  if(actual&&actual.tipo==='em'&&!e.url){actual=null}
-  pintarReproductor();pintarListas();
+  sincronizarNativa(JSON.parse(AndroidApp.estadoRadio()));
 });
 $('#bRadio').oninput=pintarListas;
 </script>
