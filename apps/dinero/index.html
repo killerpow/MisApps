@@ -1281,7 +1281,14 @@ const ACT={
   pDias:d=>{V.pDias=+d.k;render()},
   pendSi:d=>{const p=(S.pend||[]).find(x=>x.id===d.id);if(!p)return;
     form('¿Cuánto y cuándo se cobró?',[{k:'imp',l:'Importe',t:'number',req:1,half:1},{k:'fecha',l:'Fecha',t:'date',req:1,half:1}],{imp:p.imp,fecha:hoy()},
-      o=>{S.tx.push({id:uid(),t:p.t,imp:o.imp,cat:p.cat,cart:p.cart,dest:p.dest||'',fecha:o.fecha,nota:p.nota||'',rec:p.rid});S.pend=S.pend.filter(x=>x!==p);syncAvisos();toast('✔ Apuntado: '+(p.nota||catOf(p.cat).nom)+' · '+fmt(o.imp))})},
+      o=>{
+        const apuntar=()=>{S.tx.push({id:uid(),t:p.t,imp:o.imp,cat:p.cat,cart:p.cart,dest:p.dest||'',fecha:o.fecha,nota:p.nota||'',rec:p.rid});S.pend=S.pend.filter(x=>x!==p);syncAvisos();toast('✔ Apuntado: '+(p.nota||catOf(p.cat).nom)+' · '+fmt(o.imp))};
+        /* si el banco ya trajo este pago (mismo importe, misma cartera y fecha cercana), no se apunta dos veces */
+        const dup=S.tx.find(t=>t.cart===p.cart&&t.t===p.t&&Math.abs((+t.imp)-(+o.imp))<0.01&&Math.abs(new Date(t.fecha)-new Date(o.fecha))<=5*864e5);
+        if(!dup)return apuntar();
+        abrir(`<h2>${esc('Ya hay un movimiento de '+fmt(o.imp)+' el '+new Date(dup.fecha).toLocaleDateString('es-ES')+' en esta cartera. ¿Es el mismo pago?')}</h2><div class="brow"><button class="btn sec" id="qNo">No, apuntarlo también</button><button class="btn" id="qSi">Sí, es el mismo</button></div>`);
+        $('#qNo').onclick=()=>{cerrar();apuntar()};
+        $('#qSi').onclick=()=>{cerrar();S.pend=S.pend.filter(x=>x!==p);save();render();syncAvisos();toast('Quitado de pendientes, ya estaba apuntado')}})},
   pendNo:d=>{const p=(S.pend||[]).find(x=>x.id===d.id);if(!p)return;p.pospuesto=hoy();save();toast('Vale, queda pendiente. Te lo vuelvo a preguntar mañana')},
   pendX:d=>{const p=(S.pend||[]).find(x=>x.id===d.id);if(!p)return;pregunta('¿Quitar «'+(p.nota||catOf(p.cat).nom)+'» de pendientes sin apuntarlo?',()=>{S.pend=S.pend.filter(x=>x!==p);save();render();syncAvisos()},'Quitar')},
   verCart:d=>go({tab:'movs',page:null,fCart:d.id,fT:'',fCat:'',mes:mesAct(),q:''}),
