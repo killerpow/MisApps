@@ -174,7 +174,9 @@ function procesarRec(){let n=0;const h=hoy();
   S.pend=S.pend||[];let np=0;
   for(const r of S.rec){let guard=0;while(r.prox&&r.prox<=h&&guard++<400){if(!r.pausa){
     if(r.preg){if(!S.pend.some(p=>p.rid===r.id&&p.fecha===r.prox)){S.pend.push({id:uid(),rid:r.id,t:r.t,imp:r.imp,cat:r.cat,cart:r.cart,dest:r.dest||'',fecha:r.prox,nota:r.nota||''});np++}}
-    else{S.tx.push({id:uid(),t:r.t,imp:r.imp,cat:r.cat,cart:r.cart,dest:r.dest||'',fecha:r.prox,nota:r.nota||'',rec:r.id});n++}}r.prox=avanzar(r.prox,r.freq)}}
+    else{/* si el banco ya trajo este cargo (o ya se confirmó), no se anota otra vez */
+      const ya=S.tx.some(t=>t.cart===r.cart&&t.t===r.t&&(t.bk||t.rec)&&Math.abs((+t.imp)-(+r.imp))<0.01&&Math.abs(new Date(t.fecha)-new Date(r.prox))<=5*864e5);
+      if(!ya){S.tx.push({id:uid(),t:r.t,imp:r.imp,cat:r.cat,cart:r.cart,dest:r.dest||'',fecha:r.prox,nota:r.nota||'',rec:r.id});n++}}}r.prox=avanzar(r.prox,r.freq)}}
   if(np){save();setTimeout(()=>toast(np>1?np+' pagos fijos por confirmar en Inicio':'Tienes un pago fijo por confirmar en Inicio'),700)}
   if(n){save();setTimeout(()=>toast(`Se han anotado ${n} movimiento${n>1?'s':''} programado${n>1?'s':''}`),500)}}
 function deudaPend(d){return r2((+d.imp||0)-(d.pagos||[]).reduce((s,p)=>s+(+p.imp||0),0))}
@@ -1032,7 +1034,10 @@ function importarBanco(cid){
     let r;try{r=await leerExtracto(f)}catch(err){abrir(`<h2>No se pudo leer<button class="x" data-a="cerrar">✕</button></h2><p>${esc(err.message||err)}</p>${ayudaBanco()}`);return}
     const ya=new Set(S.tx.filter(t=>t.cart===cid&&t.bk).map(t=>t.bk)),veces={},nuevos=[];let rep=0;
     for(const m of r.movs){const base=m.fecha+'|'+m.imp.toFixed(2)+'|'+normC(m.concepto);veces[base]=(veces[base]||0)+1;const bk=base+'#'+veces[base];
-      if(ya.has(bk)){rep++;continue}const t=m.imp<0?'g':'i';nuevos.push({id:uid(),t,imp:Math.abs(m.imp),cat:catAuto(m.concepto,t),cart:cid,fecha:m.fecha,nota:bonito(m.concepto),bk})}
+      if(ya.has(bk)){rep++;continue}const t=m.imp<0?'g':'i';
+      /* ya anotado por un programado o un pago confirmado: no se repite */
+      if(S.tx.some(x=>x.cart===cid&&x.rec&&x.t===t&&Math.abs((+x.imp)-Math.abs(m.imp))<0.01&&Math.abs(new Date(x.fecha)-new Date(m.fecha))<=5*864e5)){rep++;continue}
+      nuevos.push({id:uid(),t,imp:Math.abs(m.imp),cat:catAuto(m.concepto,t),cart:cid,fecha:m.fecha,nota:bonito(m.concepto),bk})}
     const fs=r.movs.map(m=>m.fecha).sort(),saldoB=r.saldo!=null&&!isNaN(r.saldo)?r2(r.saldo):null;
     const ing=nuevos.filter(x=>x.t==='i').reduce((s,x)=>s+x.imp,0),gas=nuevos.filter(x=>x.t==='g').reduce((s,x)=>s+x.imp,0);
     abrir(`<h2>${icoH(c)} ${esc(c.nom)}<button class="x" data-a="cerrar">✕</button></h2>
