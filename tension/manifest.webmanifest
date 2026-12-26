@@ -1,0 +1,1 @@
+{"name": "Mi Tensión", "short_name": "Mi Tensión", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#ffffff", "theme_color": "#2b2f3d", "icons": [{"src": "icono-ios.png", "sizes": "192x192", "type": "image/png", "purpose": "any"}]}

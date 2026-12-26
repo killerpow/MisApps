@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<link rel="apple-touch-icon" href="icono-ios.png"><link rel="icon" href="icono-ios.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Mi Tensión"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#2b2f3d">
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mi Tensión · Registro de tensión arterial</title>
+<meta name="theme-color" content="#2b2f3d">
+<style>
+:root{--bg:#2b2f3d;--bg2:#343947;--ink:#fff;--mute:#a7adbd;--acc:#3dadad;--line:#4a5063;--card:#f3f4f6;--cardInk:#1f2330}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{min-height:100vh;padding:env(safe-area-inset-top) 0 calc(74px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;padding:18px 18px 8px}
+header h1{font-size:26px;margin:0;letter-spacing:.5px;text-transform:uppercase}
+header .link{color:var(--acc);font-weight:700;background:none;border:0;font-size:16px;cursor:pointer;padding:6px}
+.vista{display:none}.vista.on{display:block}
+.marco{padding:0 18px}
+.ult{display:flex;justify-content:space-around;text-align:left;margin:10px 0 0}
+.ult div{flex:1}
+.ult small{display:block;color:var(--mute);font-size:15px;font-weight:600}
+.ult b{font-size:48px;line-height:1;font-weight:800}
+.ult span{font-size:15px;color:var(--mute);margin-left:4px}
+.punto{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.etiq{font-weight:800;font-size:15px;letter-spacing:.5px;text-transform:uppercase;margin:6px 0 0}
+.grafico{background:var(--bg);margin:14px 0 0}
+.grafico svg{width:100%;height:auto;display:block}
+.boton{display:block;margin:6px auto 0;background:var(--acc);color:#fff;border:0;border-radius:40px;padding:16px 0;width:calc(100% - 36px);font-weight:800;font-size:20px;letter-spacing:.5px;text-transform:uppercase;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.3)}
+.hoja{background:var(--card);color:var(--cardInk);border-radius:26px 26px 0 0;margin-top:-6px;padding:20px 16px 8px;min-height:50vh}
+.hoja h3{margin:4px 2px 8px;font-size:15px;color:#5b6172;text-transform:uppercase;letter-spacing:.4px}
+.reg{display:flex;align-items:center;gap:14px;padding:10px 4px;border-bottom:1px solid #d9dce3;cursor:pointer}
+.reg:last-child{border-bottom:0}
+.circ{width:72px;height:72px;border-radius:50%;border:3px solid;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:19px;flex:none;background:#fff}
+.circ i{display:block;width:44px;border-top:2px solid #c3c8d3;margin:2px 0}
+.reg .tx{flex:1;min-width:0}
+.reg .tx b{display:block;font-size:17px}
+.reg .tx small{color:#5b6172;font-size:14px}
+.vacio{color:#5b6172;text-align:center;padding:30px 10px}
+.tarjeta{background:var(--card);color:var(--cardInk);border-radius:18px;padding:14px 16px 12px;margin:0 0 14px;border-left:8px solid}
+.tarjeta h4{margin:0 0 4px;font-size:16px;text-transform:uppercase;letter-spacing:.4px}
+.tarjeta .cifras{display:flex;gap:0}
+.tarjeta .cifras div{flex:1;padding:0 6px;border-left:1px solid #d9dce3}
+.tarjeta .cifras div:first-child{border-left:0;padding-left:0}
+.tarjeta .cifras small{display:block;color:#5b6172;font-size:14px}
+.tarjeta .cifras b{font-size:32px;font-weight:800;line-height:1.1}
+.tarjeta .cifras em{font-style:normal;font-size:13px;color:#5b6172}
+select,input,textarea{font:inherit;font-size:16px;padding:12px;border-radius:12px;border:1px solid #c7ccd6;background:#fff;color:#1f2330;width:100%}
+label{display:block;font-weight:700;color:#4a5063;margin:12px 0 6px;font-size:14px}
+.fila{display:flex;gap:10px}.fila>*{flex:1}
+.btn2{border:0;border-radius:14px;padding:14px;font-weight:800;font-size:16px;cursor:pointer;width:100%;margin-top:14px}
+.azul{background:var(--acc);color:#fff}
+.gris{background:#e2e5ec;color:#1f2330}
+.rojo{background:#ef4444;color:#fff}
+.err{color:#b91c1c;font-weight:700;min-height:20px;margin-top:8px}
+.ayuda{color:#5b6172;font-size:14px;margin:6px 0}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#fff;border-top:1px solid #ddd;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;border:0;background:none;padding:10px 0 12px;font-weight:700;color:#8a8f9c;cursor:pointer;font-size:14px}
+nav button.on{color:#1f2330}
+nav button i{display:block;font-style:normal;font-size:22px;margin-bottom:2px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:10}
+.modal.on{display:flex}
+.hoja-m{background:#fff;color:#1f2330;width:100%;max-width:560px;border-radius:24px 24px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+.hoja-m h2{margin:0 0 4px;font-size:22px}
+.lista-pe{display:flex;gap:6px;margin:6px 0 4px}
+.lista-pe button{flex:1;border:1px solid #c7ccd6;background:#fff;border-radius:10px;padding:10px 4px;font-weight:700;cursor:pointer;color:#4a5063}
+.lista-pe button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.barra{height:12px;border-radius:6px;display:inline-block;vertical-align:middle}
+table.pdf{width:100%;border-collapse:collapse;font-size:14px}
+table.pdf td,table.pdf th{padding:6px 4px;border-bottom:1px solid #d9dce3;text-align:left}
+table.pdf th{color:#5b6172;font-size:13px;text-transform:uppercase}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Mi Tensión</h1>
+  <button class="link" id="btnExp" hidden>Exportar</button>
+</header>
+
+<!-- SEGUIMIENTO -->
+<section id="vSeg" class="vista on">
+  <div class="marco">
+    <div class="etiq" id="etUlt"><span class="punto" style="background:#9ca3af"></span>Último</div>
+    <div class="ult" id="ult"></div>
+  </div>
+  <div class="grafico"><svg id="svgG" viewBox="0 0 360 240" preserveAspectRatio="xMidYMid meet" aria-label="Gráfico de tensión"></svg></div>
+  <button class="boton" id="btnAdd">+ Añadir</button>
+  <div class="hoja" id="hojaSeg"></div>
+</section>
+
+<!-- REGISTROS -->
+<section id="vReg" class="vista">
+  <div class="hoja" style="margin-top:0;border-radius:0;min-height:calc(100vh - 80px)">
+    <div class="fila" style="margin-bottom:10px">
+      <select id="periodo">
+        <option value="1">Últimas 24 horas</option>
+        <option value="7" selected>Últimos 7 días</option>
+        <option value="30">Últimos 30 días</option>
+        <option value="0">Todo</option>
+      </select>
+    </div>
+    <div id="resumen"></div>
+    <button class="btn2 azul" id="btnPdf">📄 Generar PDF para el médico</button>
+    <div class="ayuda" id="pdfMsg"></div>
+  </div>
+</section>
+
+<!-- AJUSTES -->
+<section id="vAjustes" class="vista">
+  <div class="hoja" style="margin-top:0;border-radius:0;min-height:calc(100vh - 80px)">
+    <h3>Copia de seguridad</h3>
+    <button class="btn2 gris" id="btnExp2">Guardar copia (archivo)</button>
+    <label for="fImp">Restaurar desde una copia</label>
+    <input type="file" id="fImp" accept=".json,application/json">
+    <label for="fCsv">Importar un CSV de otra app</label>
+    <input type="file" id="fCsv" accept=".csv,text/csv">
+    <div class="ayuda" id="ajMsg"></div>
+    <h3 style="margin-top:22px">Datos</h3>
+    <button class="btn2 rojo" id="btnBorrar">Borrar todas las mediciones</button>
+    <div class="ayuda" style="margin-top:20px">Esta app orienta sobre tus cifras según la guía de la AHA. No sustituye la opinión de tu médico.</div>
+  </div>
+</section>
+
+<nav>
+  <button data-v="vSeg" class="on"><i>♥</i>Seguimiento</button>
+  <button data-v="vReg"><i>≡</i>Registros</button>
+  <button data-v="vAjustes"><i>⚙</i>Ajustes</button>
+</nav>
+
+<!-- FORMULARIO -->
+<div class="modal" id="modal">
+  <div class="hoja-m">
+    <h2 id="mTit">Nueva medición</h2>
+    <div id="mCat" class="ayuda"></div>
+    <div class="fila">
+      <div><label for="fS">Sistólica</label><input id="fS" type="text" inputmode="numeric" maxlength="3" autocomplete="off" enterkeyhint="next"></div>
+      <div><label for="fD">Diastólica</label><input id="fD" type="text" inputmode="numeric" maxlength="3" autocomplete="off" enterkeyhint="next"></div>
+      <div><label for="fP">Pulso</label><input id="fP" type="text" inputmode="numeric" maxlength="3" autocomplete="off" enterkeyhint="done"></div>
+    </div>
+    <label>Momento del día</label>
+    <div class="lista-pe" id="fMo"><button data-mo="M">Mañana</button><button data-mo="T">Tarde</button><button data-mo="N">Noche</button></div>
+    <label for="fF">Fecha y hora</label>
+    <input id="fF" type="datetime-local">
+    <label for="fN">Nota (opcional)</label>
+    <input id="fN" placeholder="Ej: después de caminar">
+    <div class="err" id="fErr"></div>
+    <button class="btn2 azul" id="fGuardar">Guardar</button>
+    <button class="btn2 gris" id="fCancelar">Cancelar</button>
+    <button class="btn2 rojo" id="fBorrar" hidden>Eliminar esta medición</button>
+  </div>
+</div>
+
+<script>
+/* ---------- datos ---------- */
+const CLAVE='tension_v1';
+let T={m:[]};
+try{const g=JSON.parse(localStorage.getItem(CLAVE)||'null');if(g&&Array.isArray(g.m))T=g}catch(e){}
+function guardar(){try{localStorage.setItem(CLAVE,JSON.stringify(T))}catch(e){}}
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const fechaCorta=t=>{const d=new Date(t);return pad(d.getDate())+'-'+pad(d.getMonth()+1)};
+const fechaLarga=t=>{const d=new Date(t);return pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear()+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const hora=()=>new Date().getHours();
+
+/* ---------- categorías (guía AHA) ---------- */
+const CATS=[
+  {k:'baja',n:'Baja',col:'#60a5fa'},
+  {k:'normal',n:'Normal',col:'#4ade80'},
+  {k:'elev',n:'Elevada',col:'#facc15'},
+  {k:'f1',n:'Hipertensión · Fase 1',col:'#fb923c'},
+  {k:'f2',n:'Hipertensión · Fase 2',col:'#f97316'},
+  {k:'cri',n:'Crisis hipertensiva',col:'#ef4444'}
+];
+function cat(s,d){
+  if(s>180||d>120)return CATS[5];
+  if(s>=140||d>=90)return CATS[4];
+  if(s>=130||d>=80)return CATS[3];
+  if(s>=120)return CATS[2];
+  if(s<90||d<60)return CATS[0];
+  return CATS[1];
+}
+const ordenadas=()=>T.m.slice().sort((a,b)=>a.t-b.t);
+const media=arr=>arr.length?Math.round(arr.reduce((a,b)=>a+b,0)/arr.length):null;
+function resumenDe(arr){
+  return {n:arr.length,s:media(arr.map(x=>x.s)),d:media(arr.map(x=>x.d)),p:media(arr.map(x=>x.p))};
+}
+
+/* ---------- seguimiento ---------- */
+function pintarSeguimiento(){
+  const o=ordenadas();
+  const u=o[o.length-1];
+  if(u){
+    const c=cat(u.s,u.d);
+    $('#etUlt').innerHTML=`<span class="punto" style="background:${c.col}"></span>Último · ${esc(c.n)}`;
+    $('#ult').innerHTML=`<div><small>Sistólica</small><b>${u.s}</b><span>mmHg</span></div><div><small>Diastólica</small><b>${u.d}</b><span>mmHg</span></div><div><small>Pulso</small><b>${u.p}</b><span>BPM</span></div>`;
+  }else{
+    $('#etUlt').innerHTML='<span class="punto" style="background:#9ca3af"></span>Sin mediciones';
+    $('#ult').innerHTML='<div class="ayuda" style="color:#a7adbd">Pulsa «Añadir» para tu primera medición.</div>';
+  }
+  pintarGrafico(o.slice(-10));
+  const rec=o.slice().reverse().slice(0,40);
+  $('#hojaSeg').innerHTML=`<h3>Mediciones</h3>`+(rec.length?rec.map(x=>{
+    const c=cat(x.s,x.d);
+    return `<div class="reg" data-id="${x.id}"><div class="circ" style="border-color:${c.col}">${x.s}<i></i>${x.d}</div><div class="tx"><b><span class="punto" style="background:${c.col}"></span>${esc(c.n)}</b><small>${fechaLarga(x.t)} · ${x.p} BPM${x.mo&&x.mo!=='T'?' · '+(x.mo==='M'?'mañana':'noche'):''}${x.nota?' · '+esc(x.nota):''}</small></div></div>`;
+  }).join(''):'<div class="vacio">Aún no hay mediciones.</div>');
+}
+function pintarGrafico(arr){
+  const W=360,H=240,L=44,R=12,Tp=14,B=34;
+  const y=v=>Tp+(H-Tp-B)*(1-(Math.min(200,Math.max(40,v))-40)/160);
+  let g='';
+  for(const v of [40,80,120,160,200]){
+    g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#7a8193" stroke-dasharray="4 5" stroke-width="1"/>`;
+    g+=`<text x="${L-8}" y="${y(v)+5}" fill="#c9cedb" font-size="13" text-anchor="end">${v}</text>`;
+  }
+  if(!arr.length){
+    g+=`<text x="${W/2}" y="${H/2}" fill="#a7adbd" font-size="14" text-anchor="middle">Sin datos todavía</text>`;
+  }else{
+    const n=arr.length, ancho=Math.min(26,(W-L-R)/Math.max(n,6)*0.55);
+    const paso=(W-L-R)/Math.max(n,6);
+    arr.forEach((x,i)=>{
+      const cx=L+paso*(i+0.5), c=cat(x.s,x.d);
+      const y1=y(x.s), y2=y(x.d);
+      g+=`<rect x="${cx-ancho/2}" y="${y1}" width="${ancho}" height="${Math.max(4,y2-y1)}" rx="${ancho/2}" fill="${c.col}"/>`;
+      if(i===n-1){
+        g+=`<text x="${cx}" y="${y1-6}" fill="#fff" font-size="15" font-weight="800" text-anchor="middle">${x.s}</text>`;
+        g+=`<text x="${cx}" y="${y2+16}" fill="#fff" font-size="14" font-weight="800" text-anchor="middle">${x.d}</text>`;
+      }
+      g+=`<text x="${cx}" y="${H-10}" fill="#c9cedb" font-size="10" text-anchor="middle">${fechaCorta(x.t)}</text>`;
+    });
+  }
+  $('#svgG').innerHTML=g;
+}
+
+/* ---------- registros ---------- */
+function periodoArr(){
+  const dias=Number($('#periodo').value);
+  const ahora=Date.now();
+  return ordenadas().filter(x=>!dias||x.t>=ahora-dias*86400000);
+}
+function tarjeta(titulo,r,col){
+  const c=r.n?cat(r.s,r.d):null;
+  return `<div class="tarjeta" style="border-left-color:${col}"><h4>${titulo}</h4><div class="cifras">`+
+    `<div><small>Sistólica</small><b>${r.n?r.s:'–'}</b><em>mmHg</em></div>`+
+    `<div><small>Diastólica</small><b>${r.n?r.d:'–'}</b><em>mmHg</em></div>`+
+    `<div><small>Pulso</small><b>${r.n?r.p:'–'}</b><em>BPM</em></div></div>`+
+    `${r.n?`<div class="ayuda" style="margin:6px 0 0">${r.n} ${r.n>1?'mediciones':'medición'} · ${c.n}</div>`:'<div class="ayuda" style="margin:6px 0 0">Sin mediciones en este periodo</div>'}</div>`;
+}
+function pintarRegistros(){
+  const arr=periodoArr();
+  const ahora=Date.now();
+  const d1=ordenadas().filter(x=>x.t>=ahora-86400000);
+  const ult=arr[arr.length-1];
+  const max=arr.length?{s:Math.max(...arr.map(x=>x.s)),d:Math.max(...arr.map(x=>x.d)),p:Math.max(...arr.map(x=>x.p))}:null;
+  const min=arr.length?{s:Math.min(...arr.map(x=>x.s)),d:Math.min(...arr.map(x=>x.d)),p:Math.min(...arr.map(x=>x.p))}:null;
+  const m=resumenDe(arr);
+  const r24=resumenDe(d1);
+  const r={n:arr.length,s:m.s,d:m.d,p:m.p};
+  let h='';
+  h+=tarjeta('Media de 24 horas',resumenDe(d1),'#fb923c');
+  h+=tarjeta('Media del periodo',r,'#fb923c');
+  h+=tarjeta('Último',ult?{n:1,s:ult.s,d:ult.d,p:ult.p}:{n:0},'#fb923c');
+  h+=tarjeta('Máximo',max?{n:arr.length,...max}:{n:0},'#ff7f50');
+  h+=tarjeta('Mínimo',min?{n:arr.length,...min}:{n:0},'#4ade80');
+  if(arr.length){
+    h+=`<h3>Reparto por categoría</h3>`;
+    h+=CATS.map((c,i)=>{
+      const k=arr.filter(x=>cat(x.s,x.d).k===c.k).length;
+      const pct=Math.round(k*100/arr.length);
+      return k?`<div style="margin:6px 0"><span class="punto" style="background:${c.col}"></span><b>${esc(c.n)}</b>: ${k} (${pct}%)</div>`:'';
+    }).join('');
+  }
+  $('#resumen').innerHTML=h;
+  void r24;
+}
+
+/* ---------- PDF (sin librerías externas) ---------- */
+function pdfDesdeDatos(arr,titulo){
+  const esc2=s=>String(s).replace(/[\\()]/g,'\\$&');
+  const lat=s=>String(s).replace(/[^\x20-\x7e\u00a0-\u00ff]/g,'?');
+  const ahora=new Date();
+  const dias=Number($('#periodo').value);
+  const rango=dias?`Periodo: últimos ${dias} días`:'Periodo: todas las mediciones';
+  let c='';
+  const txt=(x,y,t,size=11,bold=false)=>{c+=`BT /${bold?'F2':'F1'} ${size} Tf ${x} ${y} Td (${esc2(lat(t))}) Tj ET\n`};
+  const rect=(x,y,w,h,rgb)=>{c+=`${rgb} rg ${x} ${y} ${w} ${h} re f\n0.1 0.1 0.1 rg\n`};
+  const hex=h=>{const n=parseInt(h.slice(1),16);return [((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255].map(v=>v.toFixed(3)).join(' ')};
+  // Cabecera
+  rect(0,780,595,62,'0.169 0.184 0.239');
+  c+=`1 1 1 rg\n`;
+  txt(40,812,'Registro de tension arterial',20,true);
+  txt(40,792,`${titulo} · generado el ${pad(ahora.getDate())}/${pad(ahora.getMonth()+1)}/${ahora.getFullYear()} · ${rango}`,10);
+  // Resumen
+  const m=resumenDe(arr);
+  c+='0.1 0.1 0.1 rg\n';
+  txt(40,748,'Resumen',14,true);
+  if(arr.length){
+    const mx=Math.max(...arr.map(x=>x.s)),mn=Math.min(...arr.map(x=>x.s));
+    txt(40,728,`Mediciones: ${arr.length}      Media: ${m.s}/${m.d} mmHg, pulso ${m.p} BPM      Maxima sistolica: ${mx}      Minima sistolica: ${mn}`,10);
+    // Gráfico de barras (últimas 20)
+    const ult=arr.slice(-20);
+    const X0=40,Y0=520,AW=515,AH=170;
+    const yy=v=>Y0+AH*(Math.min(200,Math.max(40,v))-40)/160;
+    for(const v of [40,80,120,160,200]){
+      c+=`0.8 0.8 0.8 RG 0.5 w ${X0} ${yy(v)} m ${X0+AW} ${yy(v)} l S\n`;
+      txt(X0-30,yy(v)-3,String(v),8);
+    }
+    const paso=AW/Math.max(ult.length,20);
+    ult.forEach((x,i)=>{
+      const cc=cat(x.s,x.d),bx=X0+paso*(i+0.5)-paso*0.22;
+      rect(bx,yy(x.d),paso*0.44,Math.max(3,yy(x.s)-yy(x.d)),hex(cc.col));
+      txt(bx-2,Y0-14,fechaCorta(x.t),7);
+    });
+    txt(X0,Y0+AH+12,'Barras: de diastolica a sistolica, color segun la categoria. Ultimas '+ult.length+' mediciones.',8);
+    // Tabla
+    let y=480;
+    txt(40,y,'Fecha y hora',10,true);txt(190,y,'Sist.',10,true);txt(240,y,'Diast.',10,true);txt(290,y,'Pulso',10,true);txt(345,y,'Categoria',10,true);txt(480,y,'Nota',10,true);
+    y-=6;c+='0.6 0.6 0.6 RG 0.5 w 40 '+y+' m 555 '+y+' l S\n';y-=14;
+    const filas=arr.slice().reverse().slice(0,30);
+    for(const x of filas){
+      if(y<40)break;
+      const cc=cat(x.s,x.d);
+      txt(40,y,fechaLarga(x.t),9);txt(190,y,String(x.s),9);txt(240,y,String(x.d),9);txt(290,y,String(x.p),9);
+      txt(345,y,cc.n,9);txt(480,y,(x.nota||'').slice(0,18),8);
+      y-=14;
+    }
+    if(arr.length>filas.length)txt(40,Math.max(y,30),`Se muestran las ${filas.length} mediciones mas recientes de ${arr.length}.`,8);
+  }else{
+    txt(40,728,'Sin mediciones en este periodo.',11);
+  }
+  txt(40,22,'Orientativo, segun la guia AHA. No sustituye la valoracion de tu medico.',8);
+  const pdf=[];
+  const objs=[];
+  objs.push('<< /Type /Catalog /Pages 2 0 R >>');
+  objs.push('<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+  objs.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >>');
+  objs.push(`<< /Length ${c.length} >>\nstream\n${c}endstream`);
+  objs.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+  objs.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+  let out='%PDF-1.4\n';
+  const off=[];
+  objs.forEach((o,i)=>{off.push(out.length);out+=`${i+1} 0 obj\n${o}\nendobj\n`});
+  const xref=out.length;
+  out+=`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`;
+  off.forEach(o=>{out+=String(o).padStart(10,'0')+' 00000 n \n'});
+  out+=`trailer\n<< /Size ${objs.length+1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+  const bytes=new Uint8Array(out.length);
+  for(let i=0;i<out.length;i++)bytes[i]=out.charCodeAt(i)&255;
+  return bytes;
+}
+function bytesABase64(b){let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(s)}
+function entregar(nombre,mime,bytes){
+  const b64=bytesABase64(bytes);
+  const url='data:'+mime+';base64,'+b64;
+  if(window.AndroidApp&&AndroidApp.saveDataUrl){AndroidApp.saveDataUrl(nombre,url);return 'Guardado en Descargas: '+nombre}
+  const a=document.createElement('a');a.href=url;a.download=nombre;document.body.appendChild(a);a.click();a.remove();
+  return 'Descargando '+nombre;
+}
+$('#btnPdf').onclick=()=>{
+  const arr=periodoArr();
+  const nombre='tension-'+new Date().toISOString().slice(0,10)+'.pdf';
+  const bytes=pdfDesdeDatos(arr,'Mi Tensión');
+  $('#pdfMsg').textContent=entregar(nombre,'application/pdf',bytes);
+};
+
+/* ---------- formulario ---------- */
+let editId=null, moSel='M';
+function moDe(h){return h<13?'M':h<20?'T':'N'}
+function abrirForm(x){
+  editId=x?x.id:null;
+  $('#mTit').textContent=x?'Editar medición':'Nueva medición';
+  $('#fS').value=x?x.s:'';$('#fD').value=x?x.d:'';$('#fP').value=x?x.p:'';
+  $('#fN').value=x?(x.nota||''):'';
+  const f=x?new Date(x.t):new Date();
+  $('#fF').value=f.getFullYear()+'-'+pad(f.getMonth()+1)+'-'+pad(f.getDate())+'T'+pad(f.getHours())+':'+pad(f.getMinutes());
+  moSel=x?(x.mo||'M'):moDe(f.getHours());
+  setTimeout(()=>$('#fS').focus(),250);
+  pintarMo();
+  $('#fErr').textContent='';
+  $('#fBorrar').hidden=!x;
+  $('#modal').classList.add('on');
+  pintarCat();
+}
+function pintarMo(){document.querySelectorAll('#fMo button').forEach(b=>b.classList.toggle('on',b.dataset.mo===moSel))}
+function pintarCat(){
+  const s=Number($('#fS').value),d=Number($('#fD').value);
+  if(s>0&&d>0){const c=cat(s,d);$('#mCat').innerHTML=`<span class="punto" style="background:${c.col}"></span><b>${esc(c.n)}</b> · orientativo`}
+  else $('#mCat').textContent='';
+}
+['#fS','#fD'].forEach(id=>$(id).addEventListener('input',pintarCat));
+/* Cifras según la primera: Sistólica 3 si empieza por 1-6 (si no, 2); Diastólica 3 si empieza por 1 (si no, 2); Pulso 3 si empieza por 1-2 (si no, 2). Al completarlas pasa al siguiente campo */
+const ORDEN_CAMPOS=['#fS','#fD','#fP'];
+const SIGUIENTE_CAMPO=i=>ORDEN_CAMPOS[i+1]||'#fN'; /* tras el pulso pasa a la nota */
+const LIMITE_CIFRAS={
+  '#fS':v=>(v[0]>='1'&&v[0]<='6')?3:2,
+  '#fD':v=>v[0]==='1'?3:2,
+  '#fP':v=>(v[0]==='1'||v[0]==='2')?3:2
+};
+ORDEN_CAMPOS.forEach((id,i)=>{const el=$(id);
+  /* no se reescribe el valor mientras se escribe (el teclado del móvil lo perdía) */
+  el.addEventListener('input',()=>{
+    if(el.value.length>=LIMITE_CIFRAS[id](el.value))setTimeout(()=>$(SIGUIENTE_CAMPO(i)).focus(),0);
+  });
+  el.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$(SIGUIENTE_CAMPO(i)).focus();}});
+  /* al entrar en el campo se selecciona el valor: lo que se escriba lo sustituye */
+  el.addEventListener('focus',()=>el.select());
+  el.addEventListener('click',()=>setTimeout(()=>el.select(),100)); /* al tocar, el móvil coloca el cursor después */
+  el.addEventListener('blur',()=>{el.value=el.value.replace(/\D/g,'').slice(0,LIMITE_CIFRAS[id](el.value));});
+});
+document.querySelectorAll('#fMo button').forEach(b=>b.onclick=()=>{moSel=b.dataset.mo;pintarMo()});
+$('#btnAdd').onclick=()=>abrirForm(null);
+$('#fCancelar').onclick=()=>$('#modal').classList.remove('on');
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')$('#modal').classList.remove('on')});
+$('#fGuardar').onclick=()=>{
+  const s=Number($('#fS').value),d=Number($('#fD').value),p=Number($('#fP').value);
+  const f=$('#fF').value;
+  if(!(s>=60&&s<=260)){$('#fErr').textContent='La sistólica debe estar entre 60 y 260.';return}
+  if(!(d>=30&&d<=160)){$('#fErr').textContent='La diastólica debe estar entre 30 y 160.';return}
+  if(!(p>=30&&p<=220)){$('#fErr').textContent='El pulso debe estar entre 30 y 220.';return}
+  if(!f){$('#fErr').textContent='Pon la fecha y la hora.';return}
+  if(d>=s){$('#fErr').textContent='La diastólica tiene que ser menor que la sistólica.';return}
+  const t=new Date(f).getTime();
+  const datos={s,d,p,t,mo:moSel,nota:$('#fN').value.trim().slice(0,80)};
+  if(editId){const x=T.m.find(q=>q.id===editId);if(x)Object.assign(x,datos)}
+  else T.m.push({id:uid(),...datos});
+  guardar();
+  $('#modal').classList.remove('on');
+  pintarTodo();
+};
+$('#fBorrar').onclick=()=>{
+  if(!editId)return;
+  if(!confirm('¿Eliminar esta medición?'))return;
+  T.m=T.m.filter(q=>q.id!==editId);guardar();
+  $('#modal').classList.remove('on');pintarTodo();
+};
+$('#hojaSeg').addEventListener('click',e=>{
+  const r=e.target.closest('.reg');if(!r)return;
+  const x=T.m.find(q=>q.id===r.dataset.id);if(x)abrirForm(x);
+});
+
+/* ---------- pestañas y ajustes ---------- */
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(q=>q.classList.toggle('on',q===b));
+  document.querySelectorAll('.vista').forEach(v=>v.classList.toggle('on',v.id===b.dataset.v));
+  window.scrollTo(0,0);
+  pintarTodo();
+});
+$('#periodo').onchange=pintarRegistros;
+$('#btnExp2').onclick=()=>{
+  const txt=JSON.stringify(T,null,1);
+  const nombre='tension-copia-'+new Date().toISOString().slice(0,10)+'.json';
+  if(window.AndroidApp&&AndroidApp.saveText){AndroidApp.saveText(nombre,txt);$('#ajMsg').textContent='Guardado en Descargas: '+nombre;return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=nombre;document.body.appendChild(a);a.click();a.remove();
+  $('#ajMsg').textContent='Descargando '+nombre;
+};
+$('#fImp').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const rd=new FileReader();
+  rd.onload=()=>{
+    try{
+      const g=JSON.parse(rd.result);
+      if(!g||!Array.isArray(g.m))throw new Error('formato');
+      const ids=new Set(T.m.map(x=>x.id));
+      let n=0;
+      g.m.forEach(x=>{if(x&&!ids.has(x.id)&&x.s&&x.d&&x.t){T.m.push(x);n++}});
+      guardar();pintarTodo();
+      $('#ajMsg').textContent='Restauradas '+n+' mediciones nuevas.';
+    }catch(err){$('#ajMsg').textContent='Ese archivo no es una copia válida.'}
+  };
+  rd.readAsText(f);
+};
+/* Importación de CSV (columnas Fecha, Hora, Sistólica, Diastólica, Pulso y, opcional, Mis notas) */
+function leerCSV(txt){
+  const filas=[];
+  for(const linea of txt.replace(/^\uFEFF/,'').split(/\r?\n/)){
+    if(!linea.trim())continue;
+    const celdas=[];let cur='',q=false;
+    for(let i=0;i<linea.length;i++){
+      const ch=linea[i];
+      if(q){if(ch==='"'){if(linea[i+1]==='"'){cur+='"';i++}else q=false}else cur+=ch}
+      else if(ch==='"')q=true;
+      else if(ch===','){celdas.push(cur);cur=''}
+      else cur+=ch;
+    }
+    celdas.push(cur);filas.push(celdas);
+  }
+  return filas;
+}
+$('#fCsv').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const rd=new FileReader();
+  rd.onload=()=>{
+    try{
+      const filas=leerCSV(rd.result);
+      const cab=filas.shift().map(x=>x.trim().toLowerCase());
+      const col=(...n)=>cab.findIndex(c=>n.includes(c));
+      const iF=col('fecha'),iH=col('hora'),iS=col('sistólica','sistolica'),iD=col('diastólica','diastolica'),iP=col('pulso'),iN=col('mis notas','notas','nota');
+      if([iF,iH,iS,iD,iP].some(i=>i<0))throw new Error('cabecera');
+      const ids=new Set(T.m.map(x=>x.id));
+      let n=0,omit=0;
+      for(const c of filas){
+        const m=/^(\d{4})[.\-\/](\d{1,2})[.\-\/](\d{1,2})$/.exec((c[iF]||'').trim());
+        const h=/^(\d{1,2}):(\d{2})/.exec((c[iH]||'').trim());
+        const s=Number(c[iS]),d=Number(c[iD]),p=Number(c[iP]);
+        if(!m||!h||!(s>0)||!(d>0)||!(p>0)){omit++;continue}
+        const t=new Date(+m[1],+m[2]-1,+m[3],+h[1],+h[2]).getTime();
+        const id='csv'+t+'_'+s+'_'+d;
+        if(ids.has(id)){omit++;continue}
+        T.m.push({id,s,d,p,t,mo:moDe(+h[1]),nota:(iN>=0?(c[iN]||''):'').trim().slice(0,80)});
+        ids.add(id);n++;
+      }
+      guardar();pintarTodo();
+      $('#ajMsg').textContent=`Importadas ${n} mediciones. ${omit} omitidas (ya estaban o no eran válidas).`;
+    }catch(err){$('#ajMsg').textContent='No reconozco ese CSV. Debe tener columnas Fecha, Hora, Sistólica, Diastólica y Pulso.'}
+  };
+  rd.readAsText(f);
+};
+$('#btnBorrar').onclick=()=>{
+  if(!confirm('¿Borrar todas las mediciones? Esta acción no se puede deshacer.'))return;
+  T={m:[]};guardar();pintarTodo();$('#ajMsg').textContent='Mediciones borradas.';
+};
+
+function pintarTodo(){pintarSeguimiento();pintarRegistros()}
+pintarTodo();
+</script>
+</body>
+</html>
