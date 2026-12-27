@@ -75,7 +75,15 @@ nav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2}
     </div>
     <div class="card"><h2>Recordatorios de hoy</h2><div id="recHoy"></div></div>
     <div class="card"><h2>Cumpleaños próximos</h2><div id="cumpleHoy"></div></div>
-    <div class="card"><h2>Radio</h2><div id="radioHoy" class="mut"></div></div>
+    <div class="card">
+      <h2>Radio</h2>
+      <div id="radioHoy" class="mut"></div>
+      <div class="row" style="margin-top:10px">
+        <button class="sm" id="hoyPlay">▶ Reproducir</button>
+        <button class="ghost sm" id="hoyPausa">⏸ Pausa</button>
+        <button class="ghost sm" id="hoyParar">■ Parar</button>
+      </div>
+    </div>
     <div class="card"><h2>Próxima carrera (F1)</h2><div id="f1Hoy" class="mut">Cargando…</div></div>
     <div class="card"><h2>Precio de la luz ahora</h2><div id="luzHoy" class="mut">Cargando…</div></div>
     <div class="card"><h2>LaLiga · próximos partidos</h2><div id="ligaHoy" class="mut">Pon tu clave en Más › Ajustes</div></div>
@@ -503,6 +511,7 @@ let emisoras = load('hoy-radio-v1', []);
 const nativa = () => !!(window.AndroidApp && AndroidApp.reproducirRadio);
 let audio = null, timerDormir = null;
 function reproducir(e){
+  save('hoy-radio-ultima-v1', e.id);
   if(nativa()){
     AndroidApp.guardarListaRadio(JSON.stringify(emisoras.map(x => ({url:x.url, nombre:x.nombre}))));
     AndroidApp.reproducirRadio(e.url, e.nombre);
@@ -517,7 +526,8 @@ function pintarRadio(){
   $('listaRadio').innerHTML = emisoras.length ? emisoras.map(e =>
     '<div class="item"><div class="grow">'+esc(e.nombre)+'</div><button class="sm" data-play="'+e.id+'">▶</button><button class="ghost sm" data-quitar="'+e.id+'">Quitar</button></div>').join('')
     : '<div class="empty">Añade una emisora abajo</div>';
-  if(!$('radioHoy').textContent.startsWith('Reproduciendo')) $('radioHoy').textContent = emisoras.length ? emisoras.length+' emisoras guardadas' : 'Añade emisoras en la pestaña Radio';
+  const ult = emisoras.find(x => x.id === load('hoy-radio-ultima-v1', null));
+  $('radioHoy').textContent = ult ? 'Última emisora: '+ult.nombre : (emisoras.length ? emisoras.length+' emisoras guardadas' : 'Añade emisoras en la pestaña Radio');
 }
 $('listaRadio').addEventListener('click', e => {
   const p = e.target.getAttribute('data-play'), q = e.target.getAttribute('data-quitar');
@@ -532,6 +542,12 @@ $('rAdd').onclick = () => {
 };
 function pausarRadio(){ if(nativa()) AndroidApp.pausarRadio(); else if(audio) audio.pause(); }
 function pararRadio(){ if(nativa()) AndroidApp.pararRadio(); else if(audio){ audio.pause(); audio.src=''; } $('rMsg').textContent = ''; }
+$('hoyPlay').onclick = () => {
+  const ult = emisoras.find(x => x.id === load('hoy-radio-ultima-v1', null)) || emisoras[0];
+  if(ult) reproducir(ult); else $('radioHoy').textContent = 'Añade una emisora en la pestaña Radio';
+};
+$('hoyPausa').onclick = pausarRadio;
+$('hoyParar').onclick = pararRadio;
 $('rPausa').onclick = pausarRadio;
 $('rParar').onclick = pararRadio;
 $('rDormirOk').onclick = () => {
