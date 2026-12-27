@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hoy</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--ink:#111827;--mut:#6b7280;--line:#e5e7eb;--ac:#0ea5e9;--ac2:#38bdf8;--ok:#16a34a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:17px;padding-bottom:88px}
+header{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;padding:20px 20px 26px}
+header h1{margin:0;font-size:26px}
+header p{margin:4px 0 0;opacity:.9;font-size:15px}
+main{padding:14px 14px 0}
+.card{background:var(--card);border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.card h2{margin:0 0 10px;font-size:17px}
+.big{font-size:56px;font-weight:700;line-height:1}
+.row{display:flex;align-items:center;gap:12px}
+.grow{flex:1;min-width:0}
+.mut{color:var(--mut);font-size:15px}
+.hr{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.hr div{background:#f8fafc;border-radius:12px;padding:8px 4px;text-align:center;font-size:14px}
+.day{display:flex;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line);font-size:16px}
+.day:first-child{border-top:0}
+button{font:inherit;border:0;border-radius:12px;padding:12px 16px;background:var(--ac);color:#fff;cursor:pointer}
+button.ghost{background:#eef2f6;color:var(--ink)}
+button.sm{padding:8px 12px;font-size:15px}
+input,select{font:inherit;width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+.f{margin-bottom:10px}
+.f label{display:block;font-size:14px;color:var(--mut);margin-bottom:4px}
+.item{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+.done{text-decoration:line-through;color:var(--mut)}
+.empty{color:var(--mut);text-align:center;padding:12px 0}
+nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:6px 0 max(6px,env(safe-area-inset-bottom))}
+nav button{background:none;color:var(--mut);padding:8px 0;font-size:13px;border-radius:0;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button.on{color:var(--ac);font-weight:600}
+nav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2}
+.hide{display:none}
+.msg{font-size:14px;color:var(--mut);margin-top:8px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Hoy</h1>
+  <p id="sub">Cargando el tiempo…</p>
+</header>
+
+<main>
+  <!-- HOY -->
+  <section id="s-hoy">
+    <div class="card">
+      <div class="row">
+        <div class="grow">
+          <div class="mut" id="ciudad">—</div>
+          <div class="big" id="temp">--°</div>
+          <div id="cielo" class="mut">—</div>
+        </div>
+        <div style="font-size:52px" id="icoHoy">🌡️</div>
+      </div>
+      <div class="hr" id="hrHoy"></div>
+    </div>
+    <div class="card">
+      <h2>Recordatorios de hoy</h2>
+      <div id="recHoy"></div>
+    </div>
+    <div class="card">
+      <h2>Radio</h2>
+      <div id="radioHoy" class="mut"></div>
+    </div>
+  </section>
+
+  <!-- TIEMPO -->
+  <section id="s-tiempo" class="hide">
+    <div class="card">
+      <h2>Próximas horas</h2>
+      <div class="hr" id="hrTiempo" style="grid-template-columns:repeat(4,1fr)"></div>
+    </div>
+    <div class="card">
+      <h2>Próximos 7 días</h2>
+      <div id="dias"></div>
+    </div>
+  </section>
+
+  <!-- RADIO -->
+  <section id="s-radio" class="hide">
+    <div class="card">
+      <h2>Emisoras</h2>
+      <div id="listaRadio"></div>
+      <div class="row" style="margin-top:10px">
+        <button class="ghost sm" id="rPausa">Pausa</button>
+        <button class="ghost sm" id="rParar">Parar</button>
+      </div>
+      <p class="msg" id="rMsg"></p>
+    </div>
+    <div class="card">
+      <h2>Añadir emisora</h2>
+      <div class="f"><label>Nombre</label><input id="rNom" placeholder="Ej.: Cadena SER"></div>
+      <div class="f"><label>Enlace de streaming</label><input id="rUrl" placeholder="https://..."></div>
+      <button id="rAdd">Guardar emisora</button>
+    </div>
+  </section>
+
+  <!-- RECORDATORIOS -->
+  <section id="s-rec" class="hide">
+    <div class="card">
+      <h2>Nuevo recordatorio</h2>
+      <div class="f"><label>Texto</label><input id="recTxt" placeholder="Ej.: Pagar la luz"></div>
+      <div class="f"><label>Fecha</label><input id="recFecha" type="date"></div>
+      <button id="recAdd">Añadir</button>
+    </div>
+    <div class="card">
+      <h2>Todos</h2>
+      <div id="recTodos"></div>
+    </div>
+  </section>
+</main>
+
+<nav id="nav">
+  <button data-s="hoy" class="on"><svg viewBox="0 0 24 24"><path d="M3 12l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>Hoy</button>
+  <button data-s="tiempo"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/></svg>Tiempo</button>
+  <button data-s="radio"><svg viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="11" rx="2"/><path d="M7 9l10-5"/></svg>Radio</button>
+  <button data-s="rec"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 21h4"/></svg>Recordar</button>
+</nav>
+
+<script>
+(function(){
+'use strict';
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY_REC = 'hoy-recordatorios-v1';
+const KEY_RADIO = 'hoy-radio-v1';
+const MADRID = {lat: 40.4168, lon: -3.7038, nombre: 'Madrid (por defecto)'};
+
+// ---------- Tiempo ----------
+const CIELO = {0:['Despejado','☀️'],1:['Casi despejado','🌤️'],2:['Parcialmente nublado','⛅'],3:['Nublado','☁️'],
+  45:['Niebla','🌫️'],48:['Niebla','🌫️'],51:['Llovizna','🌦️'],53:['Llovizna','🌦️'],55:['Llovizna','🌦️'],
+  61:['Lluvia','🌧️'],63:['Lluvia','🌧️'],65:['Lluvia fuerte','🌧️'],71:['Nieve','🌨️'],73:['Nieve','🌨️'],75:['Nieve','🌨️'],
+  80:['Chubascos','🌦️'],81:['Chubascos','🌧️'],82:['Chubascos fuertes','⛈️'],95:['Tormenta','⛈️'],96:['Tormenta','⛈️'],99:['Tormenta','⛈️']};
+const cielo = c => CIELO[c] || ['—','🌡️'];
+
+function pedirUbicacion(){
+  return new Promise(res => {
+    if(!navigator.geolocation) return res(MADRID);
+    navigator.geolocation.getCurrentPosition(
+      p => res({lat:p.coords.latitude, lon:p.coords.longitude, nombre:'Tu ubicación'}),
+      () => res(MADRID),
+      {timeout:8000, maximumAge:600000});
+  });
+}
+
+async function cargarTiempo(){
+  const u = await pedirUbicacion();
+  $('ciudad').textContent = u.nombre;
+  const url = 'https://api.open-meteo.com/v1/forecast?latitude='+u.lat+'&longitude='+u.lon+
+    '&current=temperature_2m,weather_code,apparent_temperature,wind_speed_10m'+
+    '&hourly=temperature_2m,weather_code,precipitation_probability'+
+    '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max'+
+    '&timezone=auto&forecast_days=7';
+  try{
+    const r = await fetch(url);
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const d = await r.json();
+    pintarTiempo(d);
+  }catch(e){
+    $('sub').textContent = 'No se pudo cargar el tiempo. Comprueba la conexión.';
+  }
+}
+
+function pintarTiempo(d){
+  const c = d.current, [txt, ico] = cielo(c.weather_code);
+  $('temp').textContent = Math.round(c.temperature_2m)+'°';
+  $('cielo').textContent = txt+' · sensación '+Math.round(c.apparent_temperature)+'° · viento '+Math.round(c.wind_speed_10m)+' km/h';
+  $('icoHoy').textContent = ico;
+  $('sub').textContent = new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
+
+  // próximas 8 horas desde la hora actual
+  const ahora = new Date(c.time).getTime();
+  const idx = d.hourly.time.findIndex(t => new Date(t).getTime() >= ahora);
+  const horas = [];
+  for(let i = idx < 0 ? 0 : idx; i < d.hourly.time.length && horas.length < 8; i++){
+    horas.push(i);
+  }
+  const celdaHora = i => {
+    const h = new Date(d.hourly.time[i]).getHours();
+    return '<div><div class="mut">'+String(h).padStart(2,'0')+'h</div><div>'+cielo(d.hourly.weather_code[i])[1]+'</div><b>'+Math.round(d.hourly.temperature_2m[i])+'°</b><div class="mut">💧'+d.hourly.precipitation_probability[i]+'%</div></div>';
+  };
+  $('hrHoy').innerHTML = horas.slice(0,4).map(celdaHora).join('');
+  $('hrTiempo').innerHTML = horas.map(celdaHora).join('');
+
+  // 7 días
+  $('dias').innerHTML = d.daily.time.map((f,i) => {
+    const nombre = i === 0 ? 'Hoy' : new Date(f+'T12:00').toLocaleDateString('es-ES',{weekday:'long'});
+    return '<div class="day"><span style="text-transform:capitalize">'+esc(nombre)+' '+cielo(d.daily.weather_code[i])[1]+'</span>'+
+      '<span><b>'+Math.round(d.daily.temperature_2m_max[i])+'°</b> <span class="mut">'+Math.round(d.daily.temperature_2m_min[i])+'°</span> <span class="mut">💧'+d.daily.precipitation_probability_max[i]+'%</span></span></div>';
+  }).join('');
+}
+
+// ---------- Recordatorios ----------
+const hoyISO = () => { const d = new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+let recs = [];
+try{ recs = JSON.parse(localStorage.getItem(KEY_REC) || '[]'); }catch(e){ recs = []; }
+const guardarRecs = () => { try{ localStorage.setItem(KEY_REC, JSON.stringify(recs)); }catch(e){} };
+
+function pintarRecs(){
+  const hoy = hoyISO();
+  const del = r => '<div class="item"><button class="ghost sm" data-ok="'+r.id+'">'+(r.hecho?'✓':'○')+'</button>'+
+    '<div class="grow '+(r.hecho?'done':'')+'">'+esc(r.txt)+'<div class="mut">'+esc(r.fecha||'Sin fecha')+'</div></div>'+
+    '<button class="ghost sm" data-del="'+r.id+'">Quitar</button></div>';
+  const deHoy = recs.filter(r => r.fecha === hoy);
+  $('recHoy').innerHTML = deHoy.length ? deHoy.map(del).join('') : '<div class="empty">Nada para hoy</div>';
+  $('recTodos').innerHTML = recs.length ? recs.slice().sort((a,b)=>(a.fecha||'9').localeCompare(b.fecha||'9')).map(del).join('') : '<div class="empty">Sin recordatorios</div>';
+}
+
+$('recAdd').onclick = () => {
+  const txt = $('recTxt').value.trim();
+  if(!txt) return;
+  recs.push({id:Date.now().toString(36), txt, fecha:$('recFecha').value, hecho:false});
+  guardarRecs(); $('recTxt').value = ''; pintarRecs();
+};
+$('recTodos').addEventListener('click', e => manejarRec(e));
+$('recHoy').addEventListener('click', e => manejarRec(e));
+function manejarRec(e){
+  const ok = e.target.getAttribute('data-ok'), del = e.target.getAttribute('data-del');
+  if(ok){ const r = recs.find(x => x.id === ok); if(r) r.hecho = !r.hecho; }
+  if(del){ recs = recs.filter(x => x.id !== del); }
+  guardarRecs(); pintarRecs();
+}
+
+// ---------- Radio ----------
+let emisoras = [];
+try{ emisoras = JSON.parse(localStorage.getItem(KEY_RADIO) || '[]'); }catch(e){ emisoras = []; }
+const guardarRadio = () => { try{ localStorage.setItem(KEY_RADIO, JSON.stringify(emisoras)); }catch(e){} };
+const nativa = () => !!(window.AndroidApp && AndroidApp.reproducirRadio);
+let audio = null;
+
+function reproducir(e){
+  if(nativa()){
+    AndroidApp.guardarListaRadio(JSON.stringify(emisoras.map(x => ({url:x.url, nombre:x.nombre}))));
+    AndroidApp.reproducirRadio(e.url, e.nombre);
+  } else {
+    if(!audio) audio = new Audio();
+    audio.src = e.url; audio.play().catch(()=>{});
+  }
+  $('rMsg').textContent = 'Reproduciendo: '+e.nombre;
+  $('radioHoy').textContent = 'Reproduciendo: '+e.nombre;
+}
+function pintarRadio(){
+  $('listaRadio').innerHTML = emisoras.length ? emisoras.map(e =>
+    '<div class="item"><div class="grow">'+esc(e.nombre)+'</div>'+
+    '<button class="sm" data-play="'+e.id+'">▶</button>'+
+    '<button class="ghost sm" data-quitar="'+e.id+'">Quitar</button></div>').join('')
+    : '<div class="empty">Añade una emisora abajo</div>';
+  $('radioHoy').textContent = emisoras.length ? emisoras.length+' emisoras guardadas' : 'Añade emisoras en la pestaña Radio';
+}
+$('listaRadio').addEventListener('click', e => {
+  const p = e.target.getAttribute('data-play'), q = e.target.getAttribute('data-quitar');
+  if(p){ const em = emisoras.find(x => x.id === p); if(em) reproducir(em); }
+  if(q){ emisoras = emisoras.filter(x => x.id !== q); guardarRadio(); pintarRadio(); }
+});
+$('rAdd').onclick = () => {
+  const nombre = $('rNom').value.trim(), url = $('rUrl').value.trim();
+  if(!nombre || !/^https?:\/\//.test(url)) { $('rMsg').textContent = 'Pon un nombre y un enlace que empiece por https://'; return; }
+  emisoras.push({id:Date.now().toString(36), nombre, url});
+  guardarRadio(); $('rNom').value = ''; $('rUrl').value = ''; pintarRadio();
+};
+$('rPausa').onclick = () => { if(nativa()) AndroidApp.pausarRadio(); else if(audio) audio.pause(); };
+$('rParar').onclick = () => { if(nativa()) AndroidApp.pararRadio(); else if(audio){ audio.pause(); audio.src=''; } $('rMsg').textContent = ''; };
+
+// ---------- Navegación ----------
+$('nav').addEventListener('click', e => {
+  const b = e.target.closest('button[data-s]'); if(!b) return;
+  ['hoy','tiempo','radio','rec'].forEach(s => $('s-'+s).classList.toggle('hide', s !== b.dataset.s));
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
+  window.scrollTo(0,0);
+});
+
+pintarRecs(); pintarRadio(); cargarTiempo();
+})();
+</script>
+</body>
+</html>
