@@ -47,6 +47,10 @@ nav button{background:none;color:var(--mut);padding:6px 0;font-size:12px;border-
 nav button.on{color:var(--ac);font-weight:600}
 nav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2}
 .hide{display:none}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.tile{background:var(--card);border:0;border-radius:18px;padding:14px 6px;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:6px;font-size:14px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.tile i{font-style:normal;font-size:26px;width:52px;height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff}
+.tile:active{transform:scale(.97)}
 </style>
 </head>
 <body>
@@ -151,24 +155,35 @@ nav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2}
 
   <!-- MÁS: herramientas -->
   <section id="s-mas" class="hide">
-    <div class="card">
+    <div class="grid" id="gridMas">
+      <button class="tile" data-ir="cardAs"><i>💬</i>Asistente</button>
+      <button class="tile" data-ir="cardTm"><i>⏱️</i>Temporizador</button>
+      <button class="tile" data-ir="cardCr"><i>⏲️</i>Cronómetro</button>
+      <button class="tile" data-ir="cardAj"><i>♟️</i>Ajedrez</button>
+      <button class="tile" data-ir="cardCalc"><i>🧮</i>Calculadoras</button>
+      <button class="tile" data-ir="cardPa"><i>🥾</i>Paseo GPS</button>
+      <button class="tile" data-ir="cardWeb"><i>🔗</i>Mis webs</button>
+      <button class="tile" data-ir="cardLetra"><i>🔠</i>Letra grande</button>
+      <button class="tile" data-ir="cardAjustes"><i>⚙️</i>Ajustes</button>
+    </div>
+    <div class="card" id="cardAs">
       <h2>Asistente</h2>
       <div class="f"><input id="asIn" placeholder="Ej.: temporizador 5 minutos"></div>
       <button id="asOk">Enviar</button>
       <p class="msg" id="asOut">Prueba: "temporizador 5", "recordatorio pagar luz", "nota llamar al fontanero", "tiempo", "radio".</p>
     </div>
-    <div class="card">
+    <div class="card" id="cardTm">
       <h2>Temporizador</h2>
       <div class="num" id="tmNum">00:00</div>
       <div class="row"><input id="tmMin" type="number" min="1" placeholder="Minutos" style="width:auto;flex:1"><button id="tmGo" class="sm">Iniciar</button><button id="tmStop" class="ghost sm">Parar</button></div>
     </div>
-    <div class="card">
+    <div class="card" id="cardCr">
       <h2>Cronómetro</h2>
       <div class="num" id="crNum">00:00.00</div>
       <div class="row"><button id="crGo" class="sm">Iniciar</button><button id="crLap" class="ghost sm">Vuelta</button><button id="crReset" class="ghost sm">Reiniciar</button></div>
       <div id="crVueltas" class="mut" style="margin-top:8px"></div>
     </div>
-    <div class="card">
+    <div class="card" id="cardAj">
       <h2>Reloj de ajedrez</h2>
       <div class="row" style="justify-content:space-between">
         <div class="grow" style="text-align:center"><div class="mut">Jugador 1</div><div class="num" id="ajA" style="font-size:34px">10:00</div></div>
@@ -177,7 +192,7 @@ nav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2}
       <div class="row"><input id="ajMin" type="number" min="1" value="10" style="width:auto;flex:1" placeholder="Minutos"><button id="ajPulsa" class="sm">Cambiar turno</button><button id="ajReset" class="ghost sm">Reiniciar</button></div>
       <p class="msg" id="ajMsg">Pulsa "Cambiar turno" al terminar tu jugada.</p>
     </div>
-    <div class="card">
+    <div class="card" id="cardCalc">
       <h2>Calculadora</h2>
       <div class="f"><input id="calc" placeholder="Ej.: (12+3)*4"></div>
       <button id="calcOk">Calcular</button>
@@ -219,7 +234,7 @@ nav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2}
       <button id="imcOk" style="margin-top:8px">Calcular</button>
       <p class="msg" id="imcRes"></p>
     </div>
-    <div class="card">
+    <div class="card" id="cardPa">
       <h2>Paseo con GPS</h2>
       <div class="num" id="paKm">0.00 km</div>
       <div class="mut" id="paTiempo" style="text-align:center">00:00:00</div>
@@ -227,18 +242,18 @@ nav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2}
       <div class="row" style="margin-top:8px"><button id="paGo" class="sm">Empezar</button><button id="paStop" class="ghost sm">Parar</button></div>
       <p class="msg" id="paMsg">Necesita permiso de ubicación.</p>
     </div>
-    <div class="card">
+    <div class="card" id="cardLetra">
       <h2>Letra grande</h2>
       <div class="row"><button id="letraBtn" class="sm">Activar letra grande</button></div>
     </div>
-    <div class="card">
+    <div class="card" id="cardWeb">
       <h2>Mis sitios web</h2>
       <div class="f"><input id="webNom" placeholder="Nombre (Ej.: Banco)"></div>
       <div class="f"><input id="webUrl" placeholder="https://..."></div>
       <button class="sm" id="webAdd">Guardar sitio</button>
       <div id="webs" style="margin-top:10px"></div>
     </div>
-    <div class="card">
+    <div class="card" id="cardAjustes">
       <h2>Ajustes</h2>
       <div class="f"><label>Clave de football-data.org (para LaLiga)</label><input id="fdKey" placeholder="Pega tu clave"></div>
       <button class="sm" id="fdOk">Guardar clave</button>
@@ -660,6 +675,12 @@ $('asOk').onclick = () => {
   else { $('asOut').textContent = 'No entiendo esa orden. Prueba: "temporizador 5", "recordatorio pagar luz", "nota llamar al fontanero", "tiempo", "radio".'; }
   $('asIn').value = '';
 };
+
+// ---------- Cuadrícula de Más ----------
+$('gridMas').addEventListener('click', e => {
+  const b = e.target.closest('button[data-ir]'); if(!b) return;
+  const card = $(b.dataset.ir); if(card) card.scrollIntoView({behavior:'smooth', block:'start'});
+});
 
 // ---------- Navegación ----------
 $('nav').addEventListener('click', e => {
