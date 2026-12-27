@@ -203,6 +203,14 @@ nav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2}
       <p class="msg" id="hipRes"></p>
     </div>
     <div class="card">
+      <h2>Sueldo neto (Andalucía, soltero)</h2>
+      <div class="f"><label>Sueldo bruto al año (€)</label><input id="snBruto" inputmode="decimal" placeholder="Ej.: 28000"></div>
+      <div class="f"><label>Pagas</label><select id="snPagas"><option value="14">14 pagas</option><option value="12">12 pagas</option></select></div>
+      <button id="snOk">Calcular</button>
+      <div id="snRes" class="msg" style="line-height:1.5"></div>
+      <p class="msg">Cálculo orientativo para 2026: contrato indefinido, sin hijos, sin otras deducciones. Tu nómina real puede variar.</p>
+    </div>
+    <div class="card">
       <h2>IMC</h2>
       <div class="row">
         <input id="imcKg" inputmode="decimal" placeholder="Peso (kg)" style="flex:1">
@@ -576,6 +584,33 @@ $('imcOk').onclick = () => {
   const imc = kg/Math.pow(cm/100,2);
   const cat = imc < 18.5 ? 'bajo peso' : imc < 25 ? 'normal' : imc < 30 ? 'sobrepeso' : 'obesidad';
   $('imcRes').textContent = 'IMC: '+imc.toFixed(1).replace('.',',')+' ('+cat+')';
+};
+
+
+// ---------- Sueldo neto (Andalucía 2026, soltero, orientativo) ----------
+const TRAMOS_ESTATAL = [[12450,.095],[20200,.12],[35200,.15],[60000,.185],[300000,.225],[1e12,.245]];
+const TRAMOS_ANDALUCIA = [[13000,.095],[21100,.12],[35200,.15],[60000,.185],[1e12,.225]];
+function cuotaTramos(base, tramos){
+  let c = 0, prev = 0;
+  for(const [hasta, tipo] of tramos){
+    if(base <= prev) break;
+    c += (Math.min(base, hasta) - prev) * tipo;
+    prev = hasta;
+  }
+  return c;
+}
+$('snOk').onclick = () => {
+  const B = parseFloat(String($('snBruto').value).replace(',','.'));
+  if(!(B > 0)) return toastMsg($('snRes'), 'Pon el sueldo bruto anual.');
+  const n = +$('snPagas').value;
+  const ss = B * 0.065;                       // cotización del trabajador 2026
+  const rend = B - ss - 2000;                 // reducción por rendimientos del trabajo
+  const irpf = cuotaTramos(Math.max(0, rend - 5550), TRAMOS_ESTATAL)
+             + cuotaTramos(Math.max(0, rend - 5790), TRAMOS_ANDALUCIA);
+  const neto = B - ss - irpf;
+  const eur = x => x.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+  $('snRes').innerHTML = '<b style="font-size:22px;color:var(--ink)">'+eur(neto/n)+' al mes ('+n+' pagas)</b><br>'+
+    'Neto al año: '+eur(neto)+'<br>Seguridad Social (6,5 %): '+eur(ss)+'<br>IRPF estimado: '+eur(irpf)+' ('+(irpf/B*100).toFixed(1).replace('.',',')+' %)';
 };
 
 // ---------- Paseo con GPS ----------
