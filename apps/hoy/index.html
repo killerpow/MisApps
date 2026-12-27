@@ -429,11 +429,24 @@ async function cargarLuz(){
     const r = await fetch(url, {headers:{'Accept':'application/json'}});
     if(!r.ok) throw new Error('HTTP '+r.status);
     const d = await r.json();
-    const vals = (d.included && d.included[0] && d.included[0].attributes.values) || [];
-    const ahora = new Date(), actual = vals.find(v => new Date(v.datetime).getHours() === ahora.getHours());
-    if(!actual) return $('luzHoy').textContent = 'Sin precio para esta hora.';
-    const kwh = actual.value / 1000;
-    $('luzHoy').innerHTML = '<b>'+kwh.toFixed(3).replace('.',',')+' €/kWh</b> (sin impuestos ni peaje) · '+pad(ahora.getHours())+'h';
+    const vals = ((d.included && d.included[0] && d.included[0].attributes.values) || []).map(v => ({h:new Date(v.datetime).getHours(), kwh:v.value/1000}));
+    if(!vals.length) return $('luzHoy').textContent = 'Sin precios para hoy.';
+    const ahora = new Date().getHours();
+    const actual = vals.find(v => v.h === ahora) || vals[vals.length-1];
+    const min = Math.min(...vals.map(v=>v.kwh)), max = Math.max(...vals.map(v=>v.kwh));
+    const pos = max > min ? (actual.kwh - min) / (max - min) : 0.5;   // 0 = la más barata del día, 1 = la más cara
+    const [etiqueta, color] = pos <= 0.33 ? ['Barata','#16a34a'] : pos <= 0.66 ? ['Media','#f59e0b'] : ['Cara','#dc2626'];
+    const barras = vals.map(v => {
+      const p = max > min ? (v.kwh - min) / (max - min) : 0.5;
+      const c = p <= 0.33 ? '#16a34a' : p <= 0.66 ? '#f59e0b' : '#dc2626';
+      return '<div title="'+pad(v.h)+'h · '+v.kwh.toFixed(3).replace('.',',')+' €/kWh" style="flex:1;background:'+c+';border-radius:3px;height:'+(18+p*42)+'px;'+(v.h===ahora?'outline:2px solid #111827':'opacity:.85')+'"></div>';
+    }).join('');
+    $('luzHoy').innerHTML =
+      '<div class="row" style="justify-content:space-between"><span style="background:'+color+';color:#fff;border-radius:10px;padding:6px 12px;font-weight:700">'+etiqueta+'</span>'+
+      '<b style="font-size:20px;color:var(--ink)">'+actual.kwh.toFixed(3).replace('.',',')+' €/kWh</b></div>'+
+      '<div class="mut" style="margin-top:6px">Ahora ('+pad(actual.h)+'h). Más barata hoy: '+pad(vals.reduce((a,b)=>a.kwh<b.kwh?a:b).h)+'h · más cara: '+pad(vals.reduce((a,b)=>a.kwh>b.kwh?a:b).h)+'h</div>'+
+      '<div class="row" style="align-items:flex-end;gap:2px;margin-top:10px;height:60px;flex-wrap:nowrap">'+barras+'</div>'+
+      '<div class="mut" style="font-size:12px">Precio sin impuestos. Verde: barata · Ámbar: media · Rojo: cara.</div>';
   }catch(e){ $('luzHoy').textContent = 'No se pudo cargar el precio de la luz.'; }
 }
 
