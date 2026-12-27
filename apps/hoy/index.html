@@ -73,6 +73,7 @@ nav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2}
     <div class="card"><h2>Cumpleaños próximos</h2><div id="cumpleHoy"></div></div>
     <div class="card"><h2>Radio</h2><div id="radioHoy" class="mut"></div></div>
     <div class="card"><h2>Próxima carrera (F1)</h2><div id="f1Hoy" class="mut">Cargando…</div></div>
+    <div class="card"><h2>Precio de la luz ahora</h2><div id="luzHoy" class="mut">Cargando…</div></div>
     <div class="card"><h2>LaLiga · próximos partidos</h2><div id="ligaHoy" class="mut">Pon tu clave en Más › Ajustes</div></div>
     <div class="card">
       <h2>Accesos rápidos</h2>
@@ -108,7 +109,13 @@ nav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2}
       <p class="msg" id="rDormirMsg"></p>
     </div>
     <div class="card">
-      <h2>Añadir emisora</h2>
+      <h2>Buscar emisora</h2>
+      <div class="row"><input id="dBusc" placeholder="Ej.: Los 40, Radio Nacional" style="flex:1"><button class="sm" id="dBtn">Buscar</button></div>
+      <div id="dRes" style="margin-top:8px"></div>
+      <p class="msg">Directorio abierto radio-browser.info.</p>
+    </div>
+    <div class="card">
+      <h2>Añadir emisora a mano</h2>
       <div class="f"><label>Nombre</label><input id="rNom" placeholder="Ej.: Cadena SER"></div>
       <div class="f"><label>Enlace de streaming</label><input id="rUrl" placeholder="https://..."></div>
       <button id="rAdd">Guardar emisora</button>
@@ -214,6 +221,13 @@ nav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2}
     <div class="card">
       <h2>Letra grande</h2>
       <div class="row"><button id="letraBtn" class="sm">Activar letra grande</button></div>
+    </div>
+    <div class="card">
+      <h2>Mis sitios web</h2>
+      <div class="f"><input id="webNom" placeholder="Nombre (Ej.: Banco)"></div>
+      <div class="f"><input id="webUrl" placeholder="https://..."></div>
+      <button class="sm" id="webAdd">Guardar sitio</button>
+      <div id="webs" style="margin-top:10px"></div>
     </div>
     <div class="card">
       <h2>Ajustes</h2>
@@ -326,6 +340,69 @@ async function cargarLiga(){
     const p = (d.matches || []).slice(0,4);
     $('ligaHoy').innerHTML = p.length ? p.map(m => '<div class="item"><div class="grow">'+esc(m.homeTeam.shortName||m.homeTeam.name)+' – '+esc(m.awayTeam.shortName||m.awayTeam.name)+'</div><span class="mut">'+esc(new Date(m.utcDate).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))+'</span></div>').join('') : 'Sin partidos programados.';
   }catch(e){ $('ligaHoy').textContent = 'No se pudo cargar LaLiga. Revisa la clave.'; }
+}
+
+
+// ---------- Directorio de radio (radio-browser.info, como Juanmi Radio) ----------
+const DIR_HOSTS = ['https://de1.api.radio-browser.info','https://nl1.api.radio-browser.info','https://at1.api.radio-browser.info'];
+let dirRes = [];
+async function buscarDir(q){
+  for(const h of DIR_HOSTS){
+    try{
+      const r = await fetch(h+'/json/stations/byname/'+encodeURIComponent(q)+'?limit=15&hidebroken=true&order=clickcount&reverse=true');
+      if(r.ok) return await r.json();
+    }catch(e){}
+  }
+  throw new Error('No se pudo consultar el directorio. Revisa la conexión.');
+}
+$('dBtn').onclick = async () => {
+  const q = $('dBusc').value.trim(); if(!q) return;
+  $('dRes').innerHTML = '<div class="mut">Buscando…</div>';
+  try{
+    dirRes = (await buscarDir(q)).filter(x => x.url_resolved || x.url).slice(0,15);
+    $('dRes').innerHTML = dirRes.length ? dirRes.map((x,i) =>
+      '<div class="item"><div class="grow"><b>'+esc(x.name)+'</b><div class="mut">'+esc([x.country,x.codec,x.bitrate?x.bitrate+' kbps':''].filter(Boolean).join(' · '))+'</div></div><button class="sm" data-add-dir="'+i+'">Añadir</button></div>').join('')
+      : '<div class="mut">Sin resultados.</div>';
+  }catch(err){ $('dRes').textContent = err.message; }
+};
+$('dRes').addEventListener('click', e => {
+  const i = e.target.getAttribute('data-add-dir'); if(i == null) return;
+  const x = dirRes[+i]; if(!x) return;
+  emisoras.push({id:uid(), nombre:String(x.name||'Emisora').trim().slice(0,60), url:x.url_resolved||x.url});
+  save('hoy-radio-v1', emisoras); pintarRadio();
+  $('rMsg').textContent = 'Emisora añadida: '+x.name;
+});
+
+// ---------- Mis sitios web ----------
+let webs = load('hoy-webs-v1', []);
+function pintarWebs(){
+  $('webs').innerHTML = webs.length ? webs.map(w => '<div class="item"><a class="grow" style="color:var(--ac);text-decoration:none;font-weight:600" href="'+esc(w.url)+'" target="_blank" rel="noopener">'+esc(w.nombre)+'</a><button class="ghost sm" data-web="'+w.id+'">Quitar</button></div>').join('') : '<div class="empty">Sin sitios guardados</div>';
+}
+$('webAdd').onclick = () => {
+  const nombre = $('webNom').value.trim(), url = $('webUrl').value.trim();
+  if(!nombre || !/^https?:\/\//.test(url)) return;
+  webs.push({id:uid(), nombre, url}); save('hoy-webs-v1', webs);
+  $('webNom').value = ''; $('webUrl').value = ''; pintarWebs();
+};
+$('webs').addEventListener('click', e => {
+  const id = e.target.getAttribute('data-web'); if(!id) return;
+  webs = webs.filter(w => w.id !== id); save('hoy-webs-v1', webs); pintarWebs();
+});
+
+// ---------- Precio de la luz (REE, PVPC) ----------
+async function cargarLuz(){
+  const hoy = hoyISO();
+  const url = 'https://apidatos.ree.es/es/datos/mercados/precios-mercados-tiempo-real?time_trunc=hour&start_date='+hoy+'T00:00&end_date='+hoy+'T23:59';
+  try{
+    const r = await fetch(url, {headers:{'Accept':'application/json'}});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const d = await r.json();
+    const vals = (d.included && d.included[0] && d.included[0].attributes.values) || [];
+    const ahora = new Date(), actual = vals.find(v => new Date(v.datetime).getHours() === ahora.getHours());
+    if(!actual) return $('luzHoy').textContent = 'Sin precio para esta hora.';
+    const kwh = actual.value / 1000;
+    $('luzHoy').innerHTML = '<b>'+kwh.toFixed(3).replace('.',',')+' €/kWh</b> (sin impuestos ni peaje) · '+pad(ahora.getHours())+'h';
+  }catch(e){ $('luzHoy').textContent = 'No se pudo cargar el precio de la luz.'; }
 }
 
 // ---------- Recordatorios ----------
@@ -550,8 +627,8 @@ $('nav').addEventListener('click', e => {
   window.scrollTo(0,0);
 });
 
-pintarRecs(); pintarNotas(); pintarCumples(); pintarRadio();
-cargarTiempo(); cargarF1(); cargarLiga();
+pintarRecs(); pintarNotas(); pintarCumples(); pintarRadio(); pintarWebs();
+cargarTiempo(); cargarF1(); cargarLiga(); cargarLuz();
 })();
 </script>
 </body>
