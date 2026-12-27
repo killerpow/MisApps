@@ -215,6 +215,7 @@ nav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2}
       <h2>Paseo con GPS</h2>
       <div class="num" id="paKm">0.00 km</div>
       <div class="mut" id="paTiempo" style="text-align:center">00:00:00</div>
+      <div class="row" style="justify-content:space-around;margin-top:8px;text-align:center"><div><b id="paVel">0,0 km/h</b><div class="mut">Velocidad media</div></div><div><b id="paRit">--:--</b><div class="mut">Ritmo (min/km)</div></div></div>
       <div class="row" style="margin-top:8px"><button id="paGo" class="sm">Empezar</button><button id="paStop" class="ghost sm">Parar</button></div>
       <p class="msg" id="paMsg">Necesita permiso de ubicación.</p>
     </div>
@@ -580,7 +581,13 @@ $('imcOk').onclick = () => {
 // ---------- Paseo con GPS ----------
 let paId = null, paPrev = null, paKm_ = 0, paIni = 0, paInt = null;
 const haversine = (a,b) => { const R=6371, t=x=>x*Math.PI/180; const dLat=t(b.lat-a.lat), dLon=t(b.lon-a.lon); const h=Math.sin(dLat/2)**2+Math.cos(t(a.lat))*Math.cos(t(b.lat))*Math.sin(dLon/2)**2; return 2*R*Math.asin(Math.sqrt(h)); };
-function paTick(){ const s = Math.floor((Date.now()-paIni)/1000); $('paTiempo').textContent = pad(Math.floor(s/3600))+':'+pad(Math.floor(s/60)%60)+':'+pad(s%60); }
+function paMetricas(){
+  const s = Math.max(1, (Date.now()-paIni)/1000), vel = paKm_/(s/3600);
+  $('paVel').textContent = (vel||0).toFixed(1).replace('.',',')+' km/h';
+  if(paKm_ > 0.01){ const m = 60/vel, mm = Math.floor(m), ss = Math.round((m-mm)*60); $('paRit').textContent = mm+':'+pad(ss===60?0:ss); }
+  else $('paRit').textContent = '--:--';
+}
+function paTick(){ const s = Math.floor((Date.now()-paIni)/1000); $('paTiempo').textContent = pad(Math.floor(s/3600))+':'+pad(Math.floor(s/60)%60)+':'+pad(s%60); paMetricas(); }
 $('paGo').onclick = () => {
   if(!navigator.geolocation) return toastMsg($('paMsg'), 'Este móvil no da la ubicación.');
   if(paId) return;
