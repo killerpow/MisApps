@@ -1,0 +1,1539 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Enlaces JuanMi</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#fff7ed',
+              100: '#ffedd5',
+              500: '#f97316',
+              600: '#ea580c',
+              700: '#c2410c',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Estilos base y scrollbar oculto para carruseles */
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* Animación suave de entrada de vistas */
+    .view-enter {
+      animation: slideUpFade 0.22s ease-out forwards;
+    }
+    @keyframes slideUpFade {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    /* Barras animadas de radio en directo */
+    @keyframes eqBar {
+      0%, 100% { height: 4px; }
+      50% { height: 14px; }
+    }
+    .eq-bar-1 { animation: eqBar 0.7s ease-in-out infinite; }
+    .eq-bar-2 { animation: eqBar 0.5s ease-in-out infinite 0.15s; }
+    .eq-bar-3 { animation: eqBar 0.8s ease-in-out infinite 0.3s; }
+  </style>
+</head>
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-h-screen transition-colors duration-200">
+
+  <!-- Contenedor principal tipo app móvil centrada en pantallas grandes -->
+  <div id="app" class="max-w-md mx-auto min-h-screen bg-[#f4f6f9] dark:bg-slate-900 shadow-2xl relative overflow-x-hidden pb-8">
+
+    <!-- ==================== VISTA: INICIO ==================== -->
+    <main id="view-home" class="view-enter px-4 pt-5 pb-6">
+      <!-- Cabecera superior -->
+      <header class="flex items-center justify-between mb-3">
+        <h1 id="greeting-text" class="text-[22px] font-extrabold tracking-tight text-slate-900 dark:text-white">
+          Buenas tardes
+        </h1>
+        <div class="flex items-center gap-2 relative">
+          <span class="font-extrabold text-[15px] tracking-tight">
+            <span class="text-slate-900 dark:text-white">Enlaces </span><span class="text-orange-600">Juanmi</span>
+          </span>
+          <button id="menu-btn" onclick="toggleHomeMenu(event)" class="p-2 rounded-full hover:bg-slate-200/70 dark:hover:bg-slate-800 transition" aria-label="Menú">
+            <svg class="w-5 h-5 text-slate-700 dark:text-slate-300" fill="currentColor" viewBox="0 0 24 24">
+              <circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/>
+            </svg>
+          </button>
+          <!-- Menú desplegable de 3 puntos -->
+          <div id="home-menu" class="hidden absolute right-0 top-10 w-56 bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-700 py-2 z-50">
+            <button onclick="toggleDarkMode(); toggleHomeMenu();" class="w-full text-left px-4 py-2.5 text-sm font-medium flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-700/60">
+              <span>Modo oscuro</span>
+              <span id="dark-mode-badge" class="text-xs px-2 py-0.5 rounded-full bg-slate-200 dark:bg-orange-600 text-slate-700 dark:text-white font-semibold">Off</span>
+            </button>
+            <button onclick="exportLocalData(); toggleHomeMenu();" class="w-full text-left px-4 py-2.5 text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-700/60">
+              Exportar mis datos (JSON)
+            </button>
+            <hr class="my-1 border-slate-100 dark:border-slate-700">
+            <button onclick="confirmClearData(); toggleHomeMenu();" class="w-full text-left px-4 py-2.5 text-sm font-medium text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40">
+              Borrar datos locales
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Fecha, efeméride y santoral -->
+      <div class="mb-3">
+        <p id="current-date" class="text-[15px] font-bold text-slate-900 dark:text-white capitalize">Lunes, 28 de diciembre</p>
+        <p id="daily-ephemeris" class="text-[13px] text-slate-500 dark:text-slate-400">Hoy, Día de los Santos Inocentes</p>
+        <p id="daily-saint" class="text-[13px] text-slate-500 dark:text-slate-400">Santoral: Santos Inocentes, San Gaspar</p>
+      </div>
+
+      <!-- Burbuja farmacia de guardia -->
+      <div class="mb-3 flex items-center">
+        <div class="inline-flex items-center gap-2 bg-white dark:bg-slate-800 px-3.5 py-2 rounded-2xl shadow-sm border border-slate-200/70 dark:border-slate-700 text-[13px] font-medium text-slate-700 dark:text-slate-200">
+          <span>¿Buscamos una farmacia de guardia?</span>
+          <a href="https://www.google.com/maps/search/farmacia+de+guardia+abierta+ahora/" target="_blank" rel="noopener" class="bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold px-2.5 py-1 rounded-full transition">
+            Sí
+          </a>
+        </div>
+      </div>
+
+      <!-- Fila superior: Asistente, Efemérides, Aplicaciones -->
+      <div class="grid grid-cols-3 gap-3 mb-5">
+        <button onclick="openView('assistant')" class="bg-white dark:bg-slate-800 rounded-2xl p-3 shadow-sm border border-slate-200/60 dark:border-slate-700/60 flex flex-col items-center justify-center gap-2 active:scale-95 transition">
+          <div class="w-12 h-12 rounded-full bg-gradient-to-br from-amber-500 to-orange-600 text-white flex items-center justify-center shadow-md shadow-orange-500/20">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
+            </svg>
+          </div>
+          <span class="text-xs font-bold text-slate-800 dark:text-slate-100">Asistente</span>
+        </button>
+
+        <button onclick="openView('ephemeris')" class="bg-white dark:bg-slate-800 rounded-2xl p-3 shadow-sm border border-slate-200/60 dark:border-slate-700/60 flex flex-col items-center justify-center gap-2 active:scale-95 transition">
+          <div class="w-12 h-12 rounded-xl bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 flex flex-col items-center justify-center overflow-hidden shadow-sm">
+            <div class="w-full h-2.5 bg-orange-600"></div>
+            <span id="calendar-day-num" class="text-lg font-extrabold text-slate-900 dark:text-white leading-none mt-0.5">28</span>
+          </div>
+          <span class="text-xs font-bold text-slate-800 dark:text-slate-100">Efemérides</span>
+        </button>
+
+        <button onclick="openView('today')" class="bg-white dark:bg-slate-800 rounded-2xl p-3 shadow-sm border border-slate-200/60 dark:border-slate-700/60 flex flex-col items-center justify-center gap-2 active:scale-95 transition">
+          <div class="w-12 h-12 rounded-full bg-indigo-950 dark:bg-blue-700 text-white flex items-center justify-center shadow-md">
+            <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M4 4h4v4H4V4zm6 0h4v4h-4V4zm6 0h4v4h-4V4zM4 10h4v4H4v-4zm6 0h4v4h-4v-4zm6 0h4v4h-4v-4zM4 16h4v4H4v-4zm6 0h4v4h-4v-4zm6 0h4v4h-4v-4z"/>
+            </svg>
+          </div>
+          <span class="text-xs font-bold text-slate-800 dark:text-slate-100">Mis apps</span>
+        </button>
+      </div>
+
+      <!-- Sección Accesos -->
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-[17px] font-extrabold text-slate-900 dark:text-white">Accesos</h2>
+        <button onclick="openView('today')" class="bg-orange-600 hover:bg-orange-700 text-white text-sm font-bold px-4 py-1.5 rounded-full shadow-sm active:scale-95 transition flex items-center gap-1">
+          <span>Hoy</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Cuadrícula 3x5 de módulos -->
+      <div id="home-grid" class="grid grid-cols-3 gap-3">
+        <!-- Se genera dinámicamente desde JS para mantenerlo limpio y mantenible -->
+      </div>
+    </main>
+
+    <!-- ==================== VISTA: HOY (HUB) ==================== -->
+    <section id="view-today" class="hidden view-enter min-h-screen bg-[#eef2f6] dark:bg-slate-900 pb-10">
+      <div class="sticky top-0 z-30 bg-[#eef2f6]/90 dark:bg-slate-900/90 backdrop-blur-md px-4 py-3 flex items-center justify-between border-b border-slate-200/60 dark:border-slate-800">
+        <button onclick="openView('home')" class="flex items-center gap-1.5 text-slate-900 dark:text-white font-bold text-lg p-1 -ml-1 rounded-xl hover:bg-slate-200/60 dark:hover:bg-slate-800">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+          </svg>
+          <span>Hoy</span>
+        </button>
+        <button onclick="openView('weather')" class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold px-3.5 py-2 rounded-full shadow-sm flex items-center gap-1.5">
+          <span>⚙️</span> Ajustes
+        </button>
+      </div>
+
+      <div class="px-4 pt-4 space-y-4">
+        <!-- Bloque: Mis ciudades -->
+        <div class="bg-white/80 dark:bg-slate-800/90 rounded-3xl p-4 shadow-sm border border-white dark:border-slate-700/60">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold text-[15px]">Mis ciudades</h3>
+            <button onclick="openView('weather')" class="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 font-bold hover:bg-orange-100 hover:text-orange-600 transition">+</button>
+          </div>
+          <div id="today-weather-carousel" class="flex gap-3 overflow-x-auto no-scrollbar pb-1">
+            <!-- Tarjetas de ciudades dinámicas -->
+          </div>
+        </div>
+
+        <!-- Bloque: Titulares -->
+        <div class="bg-white/80 dark:bg-slate-800/90 rounded-3xl p-4 shadow-sm border border-white dark:border-slate-700/60">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold text-[15px]">Titulares</h3>
+            <button onclick="openView('headlines')" class="text-orange-600 text-xs font-bold">Ver todos ›</button>
+          </div>
+          <div class="flex gap-3 overflow-x-auto no-scrollbar pb-1">
+            <a href="https://elpais.com" target="_blank" rel="noopener" class="min-w-[210px] bg-white dark:bg-slate-900 rounded-2xl overflow-hidden border border-slate-100 dark:border-slate-700 shadow-sm">
+              <div class="h-24 bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center text-white font-extrabold text-xl">EL PAÍS</div>
+              <div class="p-3">
+                <p class="text-[11px] font-bold text-orange-600 mb-1">El País · Portada</p>
+                <p class="text-xs font-semibold leading-snug">Última hora, España, economía y cultura en directo</p>
+              </div>
+            </a>
+            <a href="https://www.20minutos.es" target="_blank" rel="noopener" class="min-w-[210px] bg-white dark:bg-slate-900 rounded-2xl overflow-hidden border border-slate-100 dark:border-slate-700 shadow-sm">
+              <div class="h-24 bg-gradient-to-br from-blue-900 to-sky-700 flex items-center justify-center text-white font-extrabold text-xl">20m</div>
+              <div class="p-3">
+                <p class="text-[11px] font-bold text-orange-600 mb-1">20minutos · Actualidad</p>
+                <p class="text-xs font-semibold leading-snug">Las noticias más leídas de hoy en España</p>
+              </div>
+            </a>
+            <a href="https://as.com" target="_blank" rel="noopener" class="min-w-[210px] bg-white dark:bg-slate-900 rounded-2xl overflow-hidden border border-slate-100 dark:border-slate-700 shadow-sm">
+              <div class="h-24 bg-gradient-to-br from-red-600 to-rose-700 flex items-center justify-center text-white font-extrabold text-xl">AS</div>
+              <div class="p-3">
+                <p class="text-[11px] font-bold text-orange-600 mb-1">AS · Deportes</p>
+                <p class="text-xs font-semibold leading-snug">Resultados, directos y toda la actualidad deportiva</p>
+              </div>
+            </a>
+          </div>
+        </div>
+
+        <!-- Bloque: Deportes -->
+        <div class="bg-white/80 dark:bg-slate-800/90 rounded-3xl p-4 shadow-sm border border-white dark:border-slate-700/60">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold text-[15px]">Deportes</h3>
+            <button onclick="openView('sports')" class="text-orange-600 text-xs font-bold">Más ›</button>
+          </div>
+          <div class="flex gap-3 overflow-x-auto no-scrollbar pb-1">
+            <a href="https://www.flashscore.es/futbol/espana/laliga/" target="_blank" rel="noopener" class="min-w-[190px] bg-slate-50 dark:bg-slate-900 rounded-2xl p-3 border border-slate-100 dark:border-slate-700">
+              <span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-white mb-2">⚽ LaLiga EA Sports</span>
+              <p class="text-xs font-bold">Resultados y clasificación en directo</p>
+              <p class="text-[11px] text-slate-500 mt-1">Flashscore.es</p>
+            </a>
+            <a href="https://www.marca.com/" target="_blank" rel="noopener" class="min-w-[190px] bg-slate-50 dark:bg-slate-900 rounded-2xl p-3 border border-slate-100 dark:border-slate-700">
+              <span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-600 text-white mb-2">📰 MARCA</span>
+              <p class="text-xs font-bold">Última hora del fútbol, F1, tenis y ACB</p>
+              <p class="text-[11px] text-slate-500 mt-1">Marca.com</p>
+            </a>
+          </div>
+        </div>
+
+        <!-- Bloque: Tus notas -->
+        <div class="bg-white/80 dark:bg-slate-800/90 rounded-3xl p-4 shadow-sm border border-white dark:border-slate-700/60">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold text-[15px]">Notas</h3>
+            <button onclick="openView('notes')" class="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 font-bold">+</button>
+          </div>
+          <div id="today-notes-preview" class="space-y-2">
+            <!-- Vista previa dinámica de notas -->
+          </div>
+        </div>
+
+        <!-- Bloque: Mini reproductor de radio -->
+        <div class="bg-white/80 dark:bg-slate-800/90 rounded-3xl p-4 shadow-sm border border-white dark:border-slate-700/60">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold text-[15px]">Radio</h3>
+            <button onclick="openView('radio')" class="text-orange-600 text-xs font-bold">Abrir radio ›</button>
+          </div>
+          <div class="bg-[#2c1509] text-white rounded-2xl p-3 flex items-center justify-between">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-xl bg-white text-slate-900 font-extrabold flex items-center justify-center text-sm shrink-0">SER</div>
+              <div class="truncate">
+                <p id="mini-radio-name" class="text-sm font-bold truncate">Cadena SER</p>
+                <p id="mini-radio-status" class="text-[11px] text-orange-300">Toca para escuchar</p>
+              </div>
+            </div>
+            <button onclick="openView('radio')" class="w-9 h-9 rounded-full bg-orange-600 flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VISTA: EL TIEMPO ==================== -->
+    <section id="view-weather" class="hidden view-enter min-h-screen bg-gradient-to-b from-sky-100 via-indigo-50 to-slate-100 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950 pb-10">
+      <div class="sticky top-0 z-30 bg-sky-100/90 dark:bg-slate-900/90 backdrop-blur-md px-4 py-3 flex items-center justify-between border-b border-sky-200/50 dark:border-slate-800">
+        <div class="flex items-center gap-2">
+          <button onclick="openView('home')" class="p-1.5 rounded-full hover:bg-white/60 dark:hover:bg-slate-800">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+          <h2 class="font-extrabold text-base">El tiempo · <span id="weather-header-city" class="font-medium text-slate-600 dark:text-slate-300">Almería</span></h2>
+        </div>
+      </div>
+
+      <div class="px-4 pt-3 space-y-4">
+        <!-- Botones superiores -->
+        <div class="flex flex-wrap gap-2">
+          <button onclick="getWeatherByGPS()" class="bg-white dark:bg-slate-800 text-xs font-bold px-3.5 py-2 rounded-full shadow-sm border border-slate-200/70 dark:border-slate-700 flex items-center gap-1.5">
+            📍 Mi ubicación
+          </button>
+          <button onclick="toggleSearchCityBox()" class="bg-white dark:bg-slate-800 text-xs font-bold px-3.5 py-2 rounded-full shadow-sm border border-slate-200/70 dark:border-slate-700 flex items-center gap-1.5">
+            🔍 Buscar ciudad
+          </button>
+        </div>
+
+        <!-- Buscador de ciudad (oculto por defecto) -->
+        <div id="city-search-box" class="hidden flex gap-2">
+          <input id="city-search-input" type="text" placeholder="Ej: Granada, Bilbao, Málaga..." class="flex-1 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <button onclick="searchAndAddCity()" class="bg-blue-600 text-white text-sm font-bold px-4 py-2 rounded-xl">Añadir</button>
+        </div>
+
+        <!-- Chips de ciudades fijadas -->
+        <div id="weather-city-chips" class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+          <!-- Dinámico -->
+        </div>
+
+        <!-- Tarjeta principal del tiempo -->
+        <div class="bg-white/75 dark:bg-slate-800/80 backdrop-blur-md rounded-3xl p-5 shadow-sm border border-white dark:border-slate-700">
+          <div class="flex items-center justify-between">
+            <div>
+              <p id="weather-city-name" class="text-sm font-semibold text-slate-600 dark:text-slate-300">Almería</p>
+              <p id="weather-temp" class="text-5xl font-extrabold tracking-tight my-1">--°</p>
+              <p id="weather-desc" class="text-sm text-slate-600 dark:text-slate-300">Cargando previsión...</p>
+            </div>
+            <div id="weather-icon" class="text-6xl">⛅</div>
+          </div>
+
+          <div class="flex items-center gap-2 mt-3 text-xs font-medium">
+            <span class="bg-slate-100 dark:bg-slate-700 px-2.5 py-1 rounded-full">💧 Humedad <span id="weather-humidity">--</span>%</span>
+            <span class="bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300 px-2.5 py-1 rounded-full">UV Max <span id="weather-uv">--</span></span>
+          </div>
+
+          <div class="mt-4 pt-4 border-t border-slate-200/70 dark:border-slate-700 grid grid-cols-2 gap-y-2.5 text-xs text-slate-700 dark:text-slate-300">
+            <div>☀️ Sol: <strong id="weather-sun">--:-- – --:--</strong></div>
+            <div>🌡️ Sensación: <strong id="weather-feels">--°</strong></div>
+            <div>💨 Viento: <strong id="weather-wind">-- km/h</strong></div>
+            <div>🌧️ Lluvia hoy: <strong id="weather-rain">-- mm</strong></div>
+          </div>
+
+          <!-- Enlaces rápidos -->
+          <div class="grid grid-cols-3 gap-2 mt-4">
+            <a href="https://www.windy.com/" target="_blank" rel="noopener" class="bg-slate-100 dark:bg-slate-700 py-2 rounded-full text-center text-xs font-bold">🗺️ Mapa</a>
+            <a href="https://www.aemet.es/es/eltiempo/observacion/radar" target="_blank" rel="noopener" class="bg-slate-100 dark:bg-slate-700 py-2 rounded-full text-center text-xs font-bold">📡 Radar</a>
+            <a href="https://www.aemet.es/es/eltiempo/prediccion/avisos" target="_blank" rel="noopener" class="bg-slate-100 dark:bg-slate-700 py-2 rounded-full text-center text-xs font-bold">⚠️ Avisos</a>
+          </div>
+        </div>
+
+        <!-- Carrusel Próximas horas -->
+        <div>
+          <h3 class="text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">Próximas horas</h3>
+          <div id="weather-hourly" class="flex gap-2.5 overflow-x-auto no-scrollbar pb-2">
+            <!-- Dinámico -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VISTA: ASISTENTE ==================== -->
+    <section id="view-assistant" class="hidden view-enter min-h-screen bg-white dark:bg-slate-900 flex flex-col">
+      <div class="bg-gradient-to-r from-orange-600 to-amber-600 text-white px-4 py-3.5 flex items-center justify-between shadow-sm">
+        <div class="flex items-center gap-2">
+          <button onclick="openView('home')" class="p-1 rounded-full hover:bg-white/20">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+          <span class="font-bold text-base">💬 Asistente</span>
+        </div>
+        <button onclick="openView('home')" class="bg-white/20 hover:bg-white/30 text-xs font-bold px-3 py-1.5 rounded-full">🏠 Inicio</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto px-4 py-4 space-y-4">
+        <p class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+          Hola. Puedo poner la radio, abrir el tiempo en tu ciudad, mostrarte la calculadora o guardar una nota rápida. Escribe o pulsa <strong>🎤</strong> para hablarme.
+        </p>
+
+        <!-- Chips rápidos -->
+        <div class="flex flex-wrap gap-2">
+          <button onclick="runAssistantCommand('Pon la radio')" class="bg-orange-50 dark:bg-orange-950/50 text-orange-800 dark:text-orange-300 border border-orange-200 dark:border-orange-800 text-xs font-semibold px-3 py-1.5 rounded-full">Pon la radio</button>
+          <button onclick="runAssistantCommand('Mi resumen del día')" class="bg-orange-50 dark:bg-orange-950/50 text-orange-800 dark:text-orange-300 border border-orange-200 dark:border-orange-800 text-xs font-semibold px-3 py-1.5 rounded-full">Mi resumen del día</button>
+          <button onclick="runAssistantCommand('El tiempo en Almería')" class="bg-orange-50 dark:bg-orange-950/50 text-orange-800 dark:text-orange-300 border border-orange-200 dark:border-orange-800 text-xs font-semibold px-3 py-1.5 rounded-full">El tiempo en Almería</button>
+          <button onclick="runAssistantCommand('Abre calculadora')" class="bg-orange-50 dark:bg-orange-950/50 text-orange-800 dark:text-orange-300 border border-orange-200 dark:border-orange-800 text-xs font-semibold px-3 py-1.5 rounded-full">Abre calculadora</button>
+        </div>
+
+        <!-- Historial del chat -->
+        <div id="assistant-chat" class="space-y-2.5"></div>
+
+        <!-- Búsquedas útiles -->
+        <div class="pt-2">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-orange-700 dark:text-orange-400 mb-2.5">Búsquedas útiles</h3>
+          <div class="space-y-2">
+            <a href="https://www.loteriasyapuestas.es/" target="_blank" rel="noopener" class="flex items-start gap-3 p-3 rounded-2xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">
+              <span class="text-orange-600 font-bold text-xs mt-0.5">1</span>
+              <div><p class="text-sm font-bold">Resultados de las loterías</p><p class="text-[11px] text-slate-500">Comprobar Euromillones, Primitiva y Lotería</p></div>
+            </a>
+            <a href="https://www.seg-social.es/" target="_blank" rel="noopener" class="flex items-start gap-3 p-3 rounded-2xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">
+              <span class="text-orange-600 font-bold text-xs mt-0.5">2</span>
+              <div><p class="text-sm font-bold">Pensión de jubilación (Seguridad Social)</p><p class="text-[11px] text-slate-500">Trámites y simulador oficial</p></div>
+            </a>
+            <a href="https://tarifaluzhora.es/" target="_blank" rel="noopener" class="flex items-start gap-3 p-3 rounded-2xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">
+              <span class="text-orange-600 font-bold text-xs mt-0.5">3</span>
+              <div><p class="text-sm font-bold">Precio de la luz por horas</p><p class="text-[11px] text-slate-500">Consulta las horas más baratas hoy</p></div>
+            </a>
+            <a href="https://www.juegosonce.es/" target="_blank" rel="noopener" class="flex items-start gap-3 p-3 rounded-2xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">
+              <span class="text-orange-600 font-bold text-xs mt-0.5">4</span>
+              <div><p class="text-sm font-bold">Resultado de la ONCE</p></div>
+            </a>
+            <a href="https://www.google.com/maps/search/gasolineras+baratas+cerca/" target="_blank" rel="noopener" class="flex items-start gap-3 p-3 rounded-2xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">
+              <span class="text-orange-600 font-bold text-xs mt-0.5">5</span>
+              <div><p class="text-sm font-bold">Precio de la gasolina hoy</p></div>
+            </a>
+            <a href="https://www.google.com/maps/search/farmacia+de+guardia/" target="_blank" rel="noopener" class="flex items-start gap-3 p-3 rounded-2xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">
+              <span class="text-orange-600 font-bold text-xs mt-0.5">6</span>
+              <div><p class="text-sm font-bold">Farmacias de guardia</p></div>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra de entrada inferior -->
+      <div class="p-3 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center gap-2">
+        <input id="assistant-input" type="text" placeholder="Ej.: pon la radio, abre notas..." class="flex-1 bg-slate-100 dark:bg-slate-800 rounded-full px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" onkeydown="if(event.key==='Enter') sendAssistantInput()" />
+        <button onclick="startVoiceRecognition()" class="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200" title="Hablar">🎤</button>
+        <button onclick="sendAssistantInput()" class="w-10 h-10 rounded-full bg-orange-600 text-white flex items-center justify-center shadow-sm">
+          <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M2 21l21-9L2 3v7l15 2-15 2v7z"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== VISTA: CRONÓMETROS ==================== -->
+    <section id="view-timer" class="hidden view-enter min-h-screen bg-white dark:bg-slate-900 pb-10">
+      <div class="bg-rose-50 dark:bg-slate-800 px-4 py-3 flex items-center justify-between border-b border-rose-100 dark:border-slate-700">
+        <div class="flex items-center gap-2">
+          <button onclick="openView('home')" class="p-1.5 rounded-full hover:bg-white/60 dark:hover:bg-slate-700">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+          <h2 class="font-extrabold text-base">Paseos y tiempo</h2>
+        </div>
+        <label class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300 cursor-pointer">
+          <input id="sim-mode-toggle" type="checkbox" checked class="accent-rose-600" />
+          Simular GPS
+        </label>
+      </div>
+
+      <div class="px-5 pt-5">
+        <!-- Selector Caminar / Correr -->
+        <div class="flex gap-2 mb-6">
+          <button id="mode-walk" onclick="setActivityMode('Caminar')" class="bg-rose-600 text-white text-xs font-bold px-4 py-2 rounded-full">Caminar</button>
+          <button id="mode-run" onclick="setActivityMode('Correr')" class="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold px-4 py-2 rounded-full">Correr</button>
+        </div>
+
+        <!-- Pantalla grande del cronómetro -->
+        <div class="text-center my-4">
+          <div id="timer-display" class="text-6xl font-light tracking-tight text-slate-900 dark:text-white tabular-nums">00:00</div>
+          <div id="timer-distance" class="text-3xl font-extrabold mt-2 tabular-nums">0,00 km</div>
+
+          <div class="grid grid-cols-2 gap-4 mt-5 max-w-xs mx-auto">
+            <div>
+              <p id="timer-speed" class="text-lg font-bold tabular-nums">0,0 km/h</p>
+              <p class="text-xs text-slate-500">Velocidad media</p>
+            </div>
+            <div>
+              <p id="timer-pace" class="text-lg font-bold tabular-nums">--'--"/km</p>
+              <p class="text-xs text-slate-500">Ritmo</p>
+            </div>
+          </div>
+
+          <!-- Botones circulares grandes -->
+          <div class="flex items-center justify-center gap-6 mt-8">
+            <button onclick="finishWorkout()" class="w-24 h-24 rounded-full bg-red-600 hover:bg-red-700 text-white font-bold text-sm shadow-lg shadow-red-600/25 active:scale-95 transition">
+              Terminar
+            </button>
+            <button id="timer-toggle-btn" onclick="toggleWorkout()" class="w-24 h-24 rounded-full bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm shadow-lg shadow-orange-500/25 active:scale-95 transition">
+              Iniciar
+            </button>
+          </div>
+          <p id="gps-status" class="text-xs text-slate-500 mt-4">GPS en espera</p>
+        </div>
+
+        <!-- Historial de paseos -->
+        <div class="mt-8 pt-5 border-t border-slate-100 dark:border-slate-800">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold text-sm">Historial de paseos</h3>
+            <button onclick="clearWorkouts()" class="text-xs text-slate-500 hover:text-red-600 font-semibold">Borrar</button>
+          </div>
+          <div id="workouts-list" class="space-y-2 text-xs">
+            <!-- Dinámico -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VISTA: NOTAS ==================== -->
+    <section id="view-notes" class="hidden view-enter min-h-screen bg-[#f4f6f9] dark:bg-slate-900 pb-10">
+      <div class="sticky top-0 z-30 bg-amber-50 dark:bg-slate-800 px-4 py-3 flex items-center justify-between border-b border-amber-100 dark:border-slate-700">
+        <div class="flex items-center gap-2">
+          <button onclick="openView('home')" class="p-1.5 rounded-full hover:bg-white/60 dark:hover:bg-slate-700">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+          <h2 class="font-extrabold text-base">Notas</h2>
+        </div>
+        <button onclick="openNoteModal()" class="bg-orange-600 text-white text-xs font-bold px-3 py-1.5 rounded-full">+ Nueva</button>
+      </div>
+
+      <div class="px-4 pt-4 space-y-4">
+        <!-- Próximamente -->
+        <div class="bg-orange-100/80 dark:bg-orange-950/40 rounded-3xl p-4 border border-orange-200/70 dark:border-orange-900/50">
+          <h3 class="text-sm font-bold text-orange-800 dark:text-orange-300 mb-3">Próximos avisos</h3>
+          <div id="reminders-list" class="space-y-2.5">
+            <!-- Dinámico -->
+          </div>
+        </div>
+
+        <!-- Cuadrícula de notas de colores -->
+        <div id="sticky-notes-grid" class="grid grid-cols-2 gap-3">
+          <!-- Dinámico -->
+        </div>
+      </div>
+
+      <!-- Modal crear nota -->
+      <div id="note-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-800 rounded-3xl p-5 w-full max-w-sm shadow-2xl space-y-3">
+          <h3 class="font-bold text-base">Nueva nota o recordatorio</h3>
+          <input id="note-title-input" type="text" placeholder="Título (ej: Lista de la compra)" class="w-full bg-slate-100 dark:bg-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none" />
+          <textarea id="note-body-input" rows="3" placeholder="Escribe los detalles..." class="w-full bg-slate-100 dark:bg-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none"></textarea>
+          <div class="flex items-center gap-2 text-xs">
+            <label class="font-semibold">Tipo:</label>
+            <select id="note-type-input" class="bg-slate-100 dark:bg-slate-700 rounded-lg px-2 py-1">
+              <option value="note">Nota adhesiva</option>
+              <option value="reminder">Recordatorio (Próximamente)</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold">Color:</span>
+            <button type="button" onclick="selectNoteColor('yellow')" class="w-6 h-6 rounded-full bg-amber-200 border-2 border-amber-500"></button>
+            <button type="button" onclick="selectNoteColor('pink')" class="w-6 h-6 rounded-full bg-pink-200 border border-pink-400"></button>
+            <button type="button" onclick="selectNoteColor('blue')" class="w-6 h-6 rounded-full bg-sky-200 border border-sky-400"></button>
+            <button type="button" onclick="selectNoteColor('green')" class="w-6 h-6 rounded-full bg-emerald-200 border border-emerald-400"></button>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button onclick="closeNoteModal()" class="px-4 py-2 text-xs font-bold text-slate-500">Cancelar</button>
+            <button onclick="saveNewNote()" class="px-4 py-2 text-xs font-bold bg-orange-600 text-white rounded-full">Guardar</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VISTA: RADIO Y ENLACES ==================== -->
+    <section id="view-radio" class="hidden view-enter min-h-screen bg-[#f4f6f9] dark:bg-slate-900 pb-10">
+      <div class="sticky top-0 z-30 bg-pink-50 dark:bg-slate-800 px-4 py-3 flex items-center justify-between border-b border-pink-100 dark:border-slate-700">
+        <div class="flex items-center gap-2">
+          <button onclick="openView('home')" class="p-1.5 rounded-full hover:bg-white/60 dark:hover:bg-slate-700">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+          <h2 class="font-extrabold text-base">Radio y enlaces</h2>
+        </div>
+      </div>
+
+      <div class="px-4 pt-4 space-y-4">
+        <!-- Reproductor principal -->
+        <div class="bg-[#2c1509] text-white rounded-3xl p-4 shadow-lg">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3 min-w-0">
+              <div id="radio-logo" class="w-12 h-12 rounded-2xl bg-white text-slate-900 font-extrabold flex items-center justify-center text-sm shrink-0">SER</div>
+              <div class="truncate">
+                <p id="radio-title" class="font-bold text-base truncate">Cadena SER</p>
+                <div class="flex items-center gap-1.5 mt-0.5">
+                  <div id="radio-eq" class="hidden flex items-end gap-0.5 h-3.5">
+                    <span class="w-1 bg-orange-400 rounded-full eq-bar-1"></span>
+                    <span class="w-1 bg-orange-400 rounded-full eq-bar-2"></span>
+                    <span class="w-1 bg-orange-400 rounded-full eq-bar-3"></span>
+                  </div>
+                  <p id="radio-status" class="text-xs text-orange-300">Listo para reproducir</p>
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="toggleRadioPlay()" id="radio-play-btn" class="w-12 h-12 rounded-full bg-orange-600 hover:bg-orange-500 flex items-center justify-center transition">
+                <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+              </button>
+              <button onclick="stopRadio()" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center">
+                <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="flex items-center justify-between mt-4 pt-3 border-t border-white/10 text-xs">
+            <span id="sleep-timer-label" class="text-orange-200">Temporizador: desactivado</span>
+            <button onclick="cycleSleepTimer()" class="text-orange-400 font-bold">Temporizador ›</button>
+          </div>
+          <audio id="radio-audio" preload="none"></audio>
+        </div>
+
+        <!-- Cuadrícula de emisoras -->
+        <div class="bg-white dark:bg-slate-800 rounded-3xl p-4 shadow-sm">
+          <h3 class="font-bold text-sm mb-3">Emisoras de España</h3>
+          <div id="stations-grid" class="grid grid-cols-3 gap-2.5">
+            <!-- Dinámico -->
+          </div>
+        </div>
+
+        <!-- Gestor de Tus enlaces -->
+        <div class="bg-white dark:bg-slate-800 rounded-3xl p-4 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold text-sm">Mis enlaces</h3>
+          </div>
+          <div class="flex gap-2 mb-3">
+            <input id="link-name-input" type="text" placeholder="Nombre" class="w-1/3 bg-slate-100 dark:bg-slate-700 rounded-xl px-3 py-2 text-xs focus:outline-none" />
+            <input id="link-url-input" type="url" placeholder="https://..." class="flex-1 bg-slate-100 dark:bg-slate-700 rounded-xl px-3 py-2 text-xs focus:outline-none" />
+            <button onclick="addCustomLink()" class="bg-orange-600 text-white text-xs font-bold px-3 rounded-xl">+</button>
+          </div>
+          <div id="custom-links-list" class="space-y-2">
+            <!-- Dinámico -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VISTA: CALCULADORAS ==================== -->
+    <section id="view-calc" class="hidden view-enter min-h-screen bg-white dark:bg-slate-900 pb-10">
+      <div class="bg-blue-50 dark:bg-slate-800 px-4 py-3 flex items-center gap-2 border-b border-blue-100 dark:border-slate-700">
+        <button onclick="openView('home')" class="p-1.5 rounded-full hover:bg-white/60 dark:hover:bg-slate-700">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+        <h2 class="font-extrabold text-base">Calculadoras</h2>
+      </div>
+
+      <div class="px-4 pt-4">
+        <!-- Pestañas -->
+        <div class="flex gap-2 mb-5">
+          <button onclick="switchCalcTab('neto')" id="tab-neto" class="bg-blue-700 text-white text-xs font-bold px-4 py-2 rounded-full">Sueldo neto</button>
+          <button onclick="switchCalcTab('iva')" id="tab-iva" class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold px-4 py-2 rounded-full">IVA</button>
+          <button onclick="switchCalcTab('hipoteca')" id="tab-hipoteca" class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold px-4 py-2 rounded-full">Hipoteca</button>
+        </div>
+
+        <!-- TAB: SUELDO NETO -->
+        <div id="calc-neto" class="space-y-4">
+          <div class="relative border-2 border-orange-500 rounded-2xl px-4 py-2.5">
+            <label class="absolute -top-2.5 left-3 bg-white dark:bg-slate-900 px-1 text-[11px] font-bold text-orange-600">Sueldo bruto al año (€)</label>
+            <input id="neto-bruto" type="number" value="28000" oninput="calcSueldoNeto()" class="w-full bg-transparent text-lg font-bold focus:outline-none" />
+          </div>
+
+          <div>
+            <p class="text-xs font-semibold text-slate-500 mb-2">Pagas</p>
+            <div class="flex gap-2">
+              <button onclick="setPagas(12)" id="pagas-12" class="bg-slate-100 dark:bg-slate-800 text-xs font-bold px-4 py-2 rounded-full">12 pagas</button>
+              <button onclick="setPagas(14)" id="pagas-14" class="bg-blue-700 text-white text-xs font-bold px-4 py-2 rounded-full">14 pagas</button>
+            </div>
+          </div>
+
+          <!-- Resultado -->
+          <div class="bg-indigo-50/70 dark:bg-slate-800 rounded-3xl p-5 border border-indigo-100 dark:border-slate-700">
+            <p class="text-xs text-slate-500 dark:text-slate-400">Sueldo neto por paga (<span id="res-pagas-label">14</span> pagas)</p>
+            <p id="res-neto-paga" class="text-3xl font-extrabold text-blue-700 dark:text-blue-400 mt-1 mb-4">1.558,21 €</p>
+            <div class="space-y-2 text-xs">
+              <div class="flex justify-between"><span>Neto al año</span><strong id="res-neto-anual">21.815,00 €</strong></div>
+              <div class="flex justify-between"><span>Seguridad Social (6,5 %)</span><strong id="res-ss">1.820,00 €</strong></div>
+              <div class="flex justify-between"><span>IRPF estimado (<span id="res-irpf-pct">15,59</span> %)</span><strong id="res-irpf">4.365,00 €</strong></div>
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-400">Cálculo orientativo para 2026 (Andalucía, soltero, contrato indefinido). La retención real puede variar.</p>
+        </div>
+
+        <!-- TAB: IVA -->
+        <div id="calc-iva" class="hidden space-y-4">
+          <div class="border border-slate-300 dark:border-slate-700 rounded-2xl px-4 py-2.5">
+            <label class="text-[11px] font-bold text-slate-500">Importe (€)</label>
+            <input id="iva-amount" type="number" value="100" oninput="calcIVA()" class="w-full bg-transparent text-lg font-bold focus:outline-none" />
+          </div>
+          <div class="flex gap-2">
+            <button onclick="setIvaRate(21)" id="iva-21" class="bg-blue-700 text-white text-xs font-bold px-4 py-2 rounded-full">21%</button>
+            <button onclick="setIvaRate(10)" id="iva-10" class="bg-slate-100 dark:bg-slate-800 text-xs font-bold px-4 py-2 rounded-full">10%</button>
+            <button onclick="setIvaRate(4)" id="iva-4" class="bg-slate-100 dark:bg-slate-800 text-xs font-bold px-4 py-2 rounded-full">4%</button>
+          </div>
+          <div class="bg-indigo-50/70 dark:bg-slate-800 rounded-3xl p-5 space-y-2 text-sm">
+            <div class="flex justify-between"><span>Con IVA (+<span id="iva-rate-lbl">21</span>%)</span><strong id="iva-con" class="text-blue-700 dark:text-blue-400 text-lg">121,00 €</strong></div>
+            <div class="flex justify-between text-xs text-slate-500"><span>Cuota de IVA</span><strong id="iva-cuota">21,00 €</strong></div>
+            <hr class="border-slate-200 dark:border-slate-700 my-2">
+            <div class="flex justify-between"><span>Si ya incluía IVA (Base)</span><strong id="iva-sin">82,64 €</strong></div>
+          </div>
+        </div>
+
+        <!-- TAB: HIPOTECA -->
+        <div id="calc-hipoteca" class="hidden space-y-3">
+          <div class="border border-slate-300 dark:border-slate-700 rounded-2xl px-4 py-2">
+            <label class="text-[11px] font-bold text-slate-500">Importe del préstamo (€)</label>
+            <input id="hip-amount" type="number" value="150000" oninput="calcHipoteca()" class="w-full bg-transparent text-base font-bold focus:outline-none" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="border border-slate-300 dark:border-slate-700 rounded-2xl px-4 py-2">
+              <label class="text-[11px] font-bold text-slate-500">Plazo (años)</label>
+              <input id="hip-years" type="number" value="30" oninput="calcHipoteca()" class="w-full bg-transparent text-base font-bold focus:outline-none" />
+            </div>
+            <div class="border border-slate-300 dark:border-slate-700 rounded-2xl px-4 py-2">
+              <label class="text-[11px] font-bold text-slate-500">Interés anual (%)</label>
+              <input id="hip-rate" type="number" step="0.1" value="3.2" oninput="calcHipoteca()" class="w-full bg-transparent text-base font-bold focus:outline-none" />
+            </div>
+          </div>
+          <div class="bg-indigo-50/70 dark:bg-slate-800 rounded-3xl p-5 mt-2">
+            <p class="text-xs text-slate-500">Cuota mensual estimada</p>
+            <p id="hip-cuota" class="text-3xl font-extrabold text-blue-700 dark:text-blue-400 my-1">648,70 €</p>
+            <div class="flex justify-between text-xs mt-3"><span>Total intereses</span><strong id="hip-intereses">83.532 €</strong></div>
+            <div class="flex justify-between text-xs mt-1"><span>Total a pagar</span><strong id="hip-total">233.532 €</strong></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VISTA GENÉRICA (TITULARES, DEPORTES, JUEGOS, ETC.) ==================== -->
+    <section id="view-generic" class="hidden view-enter min-h-screen bg-[#f4f6f9] dark:bg-slate-900 pb-10">
+      <div class="sticky top-0 z-30 bg-white dark:bg-slate-800 px-4 py-3 flex items-center gap-2 border-b border-slate-200 dark:border-slate-700">
+        <button onclick="openView('home')" class="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+        <h2 id="generic-title" class="font-extrabold text-base">Sección</h2>
+      </div>
+      <div id="generic-content" class="px-4 pt-4 space-y-3">
+        <!-- Contenido dinámico -->
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    // ==================== ESTADO Y PERSISTENCIA ====================
+    const STORAGE_KEY = 'enlaces_juanmi_hoy_v1';
+    const DEFAULT_STATE = {
+      darkMode: false,
+      cities: [
+        { name: 'Almería', lat: 36.834, lon: -2.463 },
+        { name: 'Madrid', lat: 40.4168, lon: -3.7038 },
+        { name: 'Sevilla', lat: 37.3891, lon: -5.9845 },
+        { name: 'Valencia', lat: 39.4699, lon: -0.3763 }
+      ],
+      selectedCityIndex: 0,
+      notes: [
+        { id: 1, type: 'reminder', title: '18:30 · Recoger a Lucía', body: 'Natación', color: 'yellow' },
+        { id: 2, type: 'reminder', title: '10:00 · Médico de cabecera', body: 'Centro de salud', color: 'yellow' },
+        { id: 3, type: 'note', title: 'Lista de la compra', body: 'Leche, pan, huevos, tomates, café y plátanos', color: 'yellow' },
+        { id: 4, type: 'note', title: 'Llamar al fontanero', body: 'El lunes por la mañana', color: 'pink' },
+        { id: 5, type: 'note', title: 'Regalos', body: 'Libro para papá y bufanda para Ana', color: 'blue' }
+      ],
+      links: [
+        { id: 1, name: 'Ayuntamiento', url: 'https://www.almeriaciudad.es/' },
+        { id: 2, name: 'AEMET Tiempo', url: 'https://www.aemet.es/' }
+      ],
+      workouts: [
+        { id: 1, date: 'Dom 27 dic, 11:15', mode: 'Caminar', dist: 2.45, time: '28:10', speed: '5,2' }
+      ]
+    };
+
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || structuredClone(DEFAULT_STATE);
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    // ==================== MÓDULOS DE INICIO (3x5) ====================
+    const HOME_MODULES = [
+      { id: 'weather', label: 'El tiempo', icon: '⛅', bg: 'bg-sky-50 dark:bg-sky-900/30', action: () => openView('weather') },
+      { id: 'headlines', label: 'Titulares', icon: '📰', bg: 'bg-amber-50 dark:bg-amber-900/30', action: () => openGeneric('headlines') },
+      { id: 'sports', label: 'Deportes', icon: '⚽', bg: 'bg-slate-100 dark:bg-slate-700/50', action: () => openGeneric('sports') },
+      { id: 'press', label: 'Prensa', icon: '🗞️', bg: 'bg-slate-100 dark:bg-slate-700/50', action: () => openGeneric('press') },
+      { id: 'radio', label: 'Radio', icon: '📻', bg: 'bg-pink-50 dark:bg-pink-900/30', action: () => openView('radio') },
+      { id: 'tv', label: 'Televisión', icon: '📺', bg: 'bg-purple-50 dark:bg-purple-900/30', action: () => openGeneric('tv') },
+      { id: 'cinema', label: 'Cine', icon: '🎬', bg: 'bg-rose-50 dark:bg-rose-900/30', action: () => openGeneric('cinema') },
+      { id: 'games', label: 'Juegos', icon: '🎮', bg: 'bg-indigo-50 dark:bg-indigo-900/30', action: () => openGeneric('games') },
+      { id: 'lottery', label: 'Sorteos', icon: '🍀', bg: 'bg-emerald-50 dark:bg-emerald-900/30', action: () => openGeneric('lottery') },
+      { id: 'notes', label: 'Notas', icon: '📝', bg: 'bg-yellow-50 dark:bg-yellow-900/30', action: () => openView('notes') },
+      { id: 'calc', label: 'Calculadoras', icon: '🧮', bg: 'bg-blue-50 dark:bg-blue-900/30', action: () => openView('calc') },
+      { id: 'timer', label: 'Paseos', icon: '⏱️', bg: 'bg-rose-50 dark:bg-rose-900/30', action: () => openView('timer') },
+      { id: 'links', label: 'Mis enlaces', icon: '🔗', bg: 'bg-orange-50 dark:bg-orange-900/30', action: () => openView('radio') },
+      { id: 'utils', label: 'Útiles', icon: '🧰', bg: 'bg-slate-100 dark:bg-slate-700/50', action: () => openGeneric('utils') },
+      { id: 'webcams', label: 'Webcams', icon: '📹', bg: 'bg-teal-50 dark:bg-teal-900/30', action: () => openGeneric('webcams') }
+    ];
+
+    // ==================== INICIALIZACIÓN ====================
+    function initApp() {
+      applyDarkMode();
+      updateGreetingAndDate();
+      renderHomeGrid();
+      renderNotes();
+      renderStations();
+      renderCustomLinks();
+      renderWorkouts();
+      calcSueldoNeto();
+      calcIVA();
+      calcHipoteca();
+      renderCityChips();
+      loadWeatherForCity(state.selectedCityIndex);
+      loadAllCitiesSummary();
+    }
+
+    function updateGreetingAndDate() {
+      const now = new Date();
+      const h = now.getHours();
+      let greet = 'Buenas noches';
+      if (h >= 6 && h < 12) greet = 'Buenos días';
+      else if (h >= 12 && h < 20) greet = 'Buenas tardes';
+      document.getElementById('greeting-text').textContent = greet;
+
+      const options = { weekday: 'long', day: 'numeric', month: 'long' };
+      document.getElementById('current-date').textContent = now.toLocaleDateString('es-ES', options);
+      document.getElementById('calendar-day-num').textContent = now.getDate();
+    }
+
+    function renderHomeGrid() {
+      const grid = document.getElementById('home-grid');
+      grid.innerHTML = '';
+      HOME_MODULES.forEach(m => {
+        const btn = document.createElement('button');
+        btn.className = 'bg-white dark:bg-slate-800 rounded-2xl p-3 shadow-sm border border-slate-200/60 dark:border-slate-700/60 flex flex-col items-center justify-center gap-2 active:scale-95 transition';
+        btn.innerHTML = `
+          <div class="w-11 h-11 rounded-2xl ${m.bg} flex items-center justify-center text-2xl">${m.icon}</div>
+          <span class="text-[11px] font-bold text-slate-800 dark:text-slate-100 leading-tight text-center">${m.label}</span>
+        `;
+        btn.onclick = m.action;
+        grid.appendChild(btn);
+      });
+    }
+
+    // ==================== NAVEGACIÓN ENTRE VISTAS ====================
+    const ALL_VIEWS = ['home', 'today', 'weather', 'assistant', 'timer', 'notes', 'radio', 'calc', 'generic'];
+    function openView(id) {
+      if (id === 'ephemeris') { openGeneric('ephemeris'); return; }
+      if (id === 'headlines') { openGeneric('headlines'); return; }
+      if (id === 'sports') { openGeneric('sports'); return; }
+      ALL_VIEWS.forEach(v => {
+        const el = document.getElementById('view-' + v);
+        if (el) el.classList.add('hidden');
+      });
+      const target = document.getElementById('view-' + id);
+      if (target) {
+        target.classList.remove('hidden');
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+      if (id === 'today') {
+        loadAllCitiesSummary();
+        renderNotes();
+      }
+    }
+
+    // Menú 3 puntos
+    function toggleHomeMenu(e) {
+      if (e) e.stopPropagation();
+      document.getElementById('home-menu').classList.toggle('hidden');
+    }
+    document.addEventListener('click', () => {
+      document.getElementById('home-menu')?.classList.add('hidden');
+    });
+
+    function toggleDarkMode() {
+      state.darkMode = !state.darkMode;
+      saveState();
+      applyDarkMode();
+    }
+    function applyDarkMode() {
+      document.documentElement.classList.toggle('dark', state.darkMode);
+      const badge = document.getElementById('dark-mode-badge');
+      if (badge) badge.textContent = state.darkMode ? 'On' : 'Off';
+    }
+
+    function exportLocalData() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'enlaces-juanmi-datos.json';
+      a.click();
+    }
+
+    function confirmClearData() {
+      localStorage.removeItem(STORAGE_KEY);
+      state = structuredClone(DEFAULT_STATE);
+      initApp();
+    }
+
+    // ==================== EL TIEMPO (OPEN-METEO) ====================
+    function wmoToInfo(code) {
+      if (code === 0) return { label: 'Despejado', icon: '☀️' };
+      if (code <= 3) return { label: 'Nublado', icon: '⛅' };
+      if (code <= 48) return { label: 'Niebla', icon: '🌫️' };
+      if (code <= 67) return { label: 'Lluvia', icon: '🌧️' };
+      if (code <= 77) return { label: 'Nieve', icon: '❄️' };
+      return { label: 'Tormenta', icon: '⛈️' };
+    }
+
+    function renderCityChips() {
+      const cont = document.getElementById('weather-city-chips');
+      cont.innerHTML = '';
+      state.cities.forEach((c, idx) => {
+        const active = idx === state.selectedCityIndex;
+        const chip = document.createElement('div');
+        chip.className = `flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap cursor-pointer border ${active ? 'bg-amber-200 dark:bg-orange-600 text-slate-900 dark:text-white border-amber-300 dark:border-orange-500' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700'}`;
+        chip.innerHTML = `<span onclick="selectCity(${idx})">${c.name}</span>${state.cities.length > 1 ? `<button onclick="removeCity(${idx})" class="opacity-60 hover:opacity-100">×</button>` : ''}`;
+        cont.appendChild(chip);
+      });
+    }
+
+    function selectCity(idx) {
+      state.selectedCityIndex = idx;
+      saveState();
+      renderCityChips();
+      loadWeatherForCity(idx);
+    }
+
+    function removeCity(idx) {
+      state.cities.splice(idx, 1);
+      if (state.selectedCityIndex >= state.cities.length) state.selectedCityIndex = 0;
+      saveState();
+      renderCityChips();
+      loadWeatherForCity(state.selectedCityIndex);
+    }
+
+    function toggleSearchCityBox() {
+      document.getElementById('city-search-box').classList.toggle('hidden');
+    }
+
+    async function searchAndAddCity() {
+      const q = document.getElementById('city-search-input').value.trim();
+      if (!q) return;
+      try {
+        const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1&language=es&format=json`);
+        const data = await res.json();
+        if (data.results && data.results.length) {
+          const r = data.results[0];
+          state.cities.push({ name: r.name, lat: r.latitude, lon: r.longitude });
+          state.selectedCityIndex = state.cities.length - 1;
+          saveState();
+          document.getElementById('city-search-input').value = '';
+          document.getElementById('city-search-box').classList.add('hidden');
+          renderCityChips();
+          loadWeatherForCity(state.selectedCityIndex);
+        }
+      } catch (e) { console.warn(e); }
+    }
+
+    function getWeatherByGPS() {
+      if (!navigator.geolocation) return;
+      navigator.geolocation.getCurrentPosition(pos => {
+        state.cities.unshift({ name: 'Mi ubicación', lat: pos.coords.latitude, lon: pos.coords.longitude });
+        state.selectedCityIndex = 0;
+        saveState();
+        renderCityChips();
+        loadWeatherForCity(0);
+      });
+    }
+
+    async function loadWeatherForCity(idx) {
+      const city = state.cities[idx] || state.cities[0];
+      document.getElementById('weather-header-city').textContent = city.name;
+      document.getElementById('weather-city-name').textContent = city.name;
+      try {
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m&hourly=temperature_2m,apparent_temperature,precipitation_probability,wind_speed_10m,weather_code&daily=uv_index_max,sunrise,sunset,precipitation_sum&timezone=auto`;
+        const res = await fetch(url);
+        const data = await res.json();
+        const cur = data.current;
+        const info = wmoToInfo(cur.weather_code);
+        document.getElementById('weather-temp').textContent = `${Math.round(cur.temperature_2m)}°`;
+        document.getElementById('weather-desc').textContent = `${info.label} · viento ${Math.round(cur.wind_speed_10m)} km/h`;
+        document.getElementById('weather-icon').textContent = info.icon;
+        document.getElementById('weather-humidity').textContent = cur.relative_humidity_2m;
+        document.getElementById('weather-feels').textContent = `${Math.round(cur.apparent_temperature)}°`;
+        document.getElementById('weather-wind').textContent = `${Math.round(cur.wind_speed_10m)} km/h`;
+        document.getElementById('weather-uv').textContent = Math.round(data.daily.uv_index_max[0] || 2);
+        document.getElementById('weather-rain').textContent = `${data.daily.precipitation_sum[0] || 0} mm`;
+        const sr = (data.daily.sunrise[0] || '').split('T')[1] || '--:--';
+        const ss = (data.daily.sunset[0] || '').split('T')[1] || '--:--';
+        document.getElementById('weather-sun').textContent = `${sr} – ${ss}`;
+
+        // Carrusel próximas horas
+        const hourlyCont = document.getElementById('weather-hourly');
+        hourlyCont.innerHTML = '';
+        const nowHour = new Date().getHours();
+        for (let i = nowHour; i < nowHour + 12; i++) {
+          if (!data.hourly.time[i]) break;
+          const hStr = data.hourly.time[i].split('T')[1].slice(0, 5);
+          const hInfo = wmoToInfo(data.hourly.weather_code[i]);
+          const card = document.createElement('div');
+          card.className = 'min-w-[92px] bg-white dark:bg-slate-800 rounded-2xl p-3 text-center shadow-sm border border-slate-100 dark:border-slate-700';
+          card.innerHTML = `
+            <p class="text-[11px] font-bold text-slate-500">${i === nowHour ? 'Ahora' : hStr}</p>
+            <div class="text-2xl my-1">${hInfo.icon}</div>
+            <p class="text-base font-extrabold">${Math.round(data.hourly.temperature_2m[i])}°</p>
+            <p class="text-[10px] text-sky-600 font-semibold mt-1">💧 ${data.hourly.precipitation_probability[i] || 0}%</p>
+            <p class="text-[10px] text-slate-400">💨 ${Math.round(data.hourly.wind_speed_10m[i])} km/h</p>
+          `;
+          hourlyCont.appendChild(card);
+        }
+      } catch (err) {
+        document.getElementById('weather-desc').textContent = 'Sin conexión (datos no disponibles)';
+      }
+    }
+
+    async function loadAllCitiesSummary() {
+      const cont = document.getElementById('today-weather-carousel');
+      if (!cont) return;
+      cont.innerHTML = '';
+      for (const [idx, c] of state.cities.entries()) {
+        const card = document.createElement('div');
+        card.onclick = () => { selectCity(idx); openView('weather'); };
+        card.className = 'min-w-[125px] bg-slate-50 dark:bg-slate-900 rounded-2xl p-3 border border-slate-100 dark:border-slate-700 cursor-pointer active:scale-95 transition';
+        card.innerHTML = `<div class="text-xl mb-1" id="sum-ic-${idx}">⛅</div><p class="text-xl font-extrabold" id="sum-t-${idx}">--°</p><p class="text-xs font-bold mt-1 truncate">${idx === 0 ? '★ ' : ''}${c.name}</p>`;
+        cont.appendChild(card);
+        fetch(`https://api.open-meteo.com/v1/forecast?latitude=${c.lat}&longitude=${c.lon}&current=temperature_2m,weather_code&timezone=auto`)
+          .then(r => r.json()).then(d => {
+            const inf = wmoToInfo(d.current.weather_code);
+            const ic = document.getElementById(`sum-ic-${idx}`);
+            const t = document.getElementById(`sum-t-${idx}`);
+            if (ic) ic.textContent = inf.icon;
+            if (t) t.textContent = `${Math.round(d.current.temperature_2m)}°`;
+          }).catch(() => {});
+      }
+    }
+
+    // ==================== NOTAS Y RECORDATORIOS ====================
+    let newNoteColor = 'yellow';
+    function openNoteModal() { document.getElementById('note-modal').classList.remove('hidden'); }
+    function closeNoteModal() { document.getElementById('note-modal').classList.add('hidden'); }
+    function selectNoteColor(c) { newNoteColor = c; }
+
+    function saveNewNote() {
+      const title = document.getElementById('note-title-input').value.trim();
+      const body = document.getElementById('note-body-input').value.trim();
+      const type = document.getElementById('note-type-input').value;
+      if (!title && !body) return;
+      state.notes.unshift({ id: Date.now(), type, title: title || 'Nota', body, color: newNoteColor });
+      saveState();
+      renderNotes();
+      document.getElementById('note-title-input').value = '';
+      document.getElementById('note-body-input').value = '';
+      closeNoteModal();
+    }
+
+    function deleteNote(id) {
+      state.notes = state.notes.filter(n => n.id !== id);
+      saveState();
+      renderNotes();
+    }
+
+    const COLOR_MAP = {
+      yellow: 'bg-amber-200/90 text-amber-950 border-amber-300',
+      pink: 'bg-pink-200/90 text-pink-950 border-pink-300',
+      blue: 'bg-sky-200/90 text-sky-950 border-sky-300',
+      green: 'bg-emerald-200/90 text-emerald-950 border-emerald-300'
+    };
+
+    function renderNotes() {
+      const remCont = document.getElementById('reminders-list');
+      const stickyCont = document.getElementById('sticky-notes-grid');
+      const prevCont = document.getElementById('today-notes-preview');
+
+      const rems = state.notes.filter(n => n.type === 'reminder');
+      const stickies = state.notes.filter(n => n.type === 'note');
+
+      if (remCont) {
+        remCont.innerHTML = rems.length ? rems.map(r => `
+          <div class="bg-white/90 dark:bg-slate-800 rounded-2xl p-3 flex items-center justify-between gap-2 shadow-sm">
+            <div>
+              <p class="text-xs font-bold">🔔 ${r.title}</p>
+              ${r.body ? `<p class="text-[11px] text-slate-500">${r.body}</p>` : ''}
+            </div>
+            <button onclick="deleteNote(${r.id})" class="text-slate-400 hover:text-red-500 text-sm px-1">×</button>
+          </div>
+        `).join('') : '<p class="text-xs text-slate-500">No hay recordatorios próximos.</p>';
+      }
+
+      if (stickyCont) {
+        stickyCont.innerHTML = stickies.map(n => `
+          <div class="${COLOR_MAP[n.color] || COLOR_MAP.yellow} rounded-2xl p-3.5 border shadow-sm relative min-h-[110px]">
+            <button onclick="deleteNote(${n.id})" class="absolute top-2 right-2 opacity-50 hover:opacity-100 font-bold text-sm">×</button>
+            <p class="font-bold text-xs mb-1 pr-4">${n.title}</p>
+            <p class="text-xs leading-snug opacity-90 whitespace-pre-line">${n.body}</p>
+          </div>
+        `).join('');
+      }
+
+      if (prevCont) {
+        prevCont.innerHTML = state.notes.slice(0, 3).map(n => `
+          <div class="bg-amber-50 dark:bg-slate-900 rounded-2xl px-3 py-2 text-xs flex justify-between items-center border border-amber-100 dark:border-slate-700">
+            <span class="font-semibold truncate">${n.type === 'reminder' ? '🔔 ' : '📝 '}${n.title}</span>
+          </div>
+        `).join('');
+      }
+    }
+
+    // ==================== RADIO Y ENLACES ====================
+    const STATIONS = [
+      { id: 'ser', name: 'Cadena SER', short: 'SER', color: 'bg-slate-900 text-white', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/CADENASER.mp3' },
+      { id: 'c100', name: 'Cadena 100', short: '100', color: 'bg-pink-600 text-white', url: 'https://cadena100-cope-rrcast.flumotion.com/cope/cadena100-low.mp3' },
+      { id: 'dial', name: 'Cadena Dial', short: 'Dial', color: 'bg-emerald-600 text-white', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/CADENADIAL.mp3' },
+      { id: 'europafm', name: 'Europa FM', short: 'EFM', color: 'bg-orange-500 text-white', url: 'https://atres-live.europafm.com/live/europafm/bitrate_1.m3u8' },
+      { id: 'los40', name: 'LOS40', short: '40', color: 'bg-red-600 text-white', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/LOS40.mp3' },
+      { id: 'rne', name: 'RNE Nacional', short: 'RNE', color: 'bg-blue-800 text-white', url: 'https://dispatcher.rndfnk.com/crtve/rne1/main/mp3/high' }
+    ];
+    let currentStation = STATIONS[0];
+    let isRadioPlaying = false;
+    let sleepMinutes = 0;
+    let sleepTimeout = null;
+
+    function renderStations() {
+      const grid = document.getElementById('stations-grid');
+      grid.innerHTML = STATIONS.map(s => `
+        <button onclick="selectStation('${s.id}')" class="bg-slate-50 dark:bg-slate-900 rounded-2xl p-2.5 flex flex-col items-center gap-1.5 border ${currentStation.id === s.id ? 'border-orange-500 ring-1 ring-orange-500' : 'border-slate-200 dark:border-slate-700'}">
+          <div class="w-10 h-10 rounded-xl ${s.color} font-extrabold text-xs flex items-center justify-center">${s.short}</div>
+          <span class="text-[10px] font-bold truncate w-full text-center">${s.name}</span>
+        </button>
+      `).join('');
+    }
+
+    function selectStation(id) {
+      currentStation = STATIONS.find(s => s.id === id) || STATIONS[0];
+      document.getElementById('radio-logo').textContent = currentStation.short;
+      document.getElementById('radio-title').textContent = currentStation.name;
+      document.getElementById('mini-radio-name').textContent = currentStation.name;
+      renderStations();
+      playRadio();
+    }
+
+    function playRadio() {
+      const audio = document.getElementById('radio-audio');
+      audio.src = currentStation.url;
+      audio.play().then(() => {
+        isRadioPlaying = true;
+        updateRadioUI();
+      }).catch(() => {
+        document.getElementById('radio-status').textContent = 'Stream no disponible en navegador';
+      });
+    }
+
+    function toggleRadioPlay() {
+      if (isRadioPlaying) stopRadio();
+      else playRadio();
+    }
+
+    function stopRadio() {
+      const audio = document.getElementById('radio-audio');
+      audio.pause();
+      isRadioPlaying = false;
+      updateRadioUI();
+    }
+
+    function updateRadioUI() {
+      document.getElementById('radio-status').textContent = isRadioPlaying ? 'En directo' : 'Detenido';
+      document.getElementById('mini-radio-status').textContent = isRadioPlaying ? 'En directo' : 'Toca para escuchar';
+      document.getElementById('radio-eq').classList.toggle('hidden', !isRadioPlaying);
+      document.getElementById('radio-play-btn').innerHTML = isRadioPlaying
+        ? '<svg class="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>'
+        : '<svg class="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+    }
+
+    function cycleSleepTimer() {
+      const options = [0, 15, 30, 60];
+      sleepMinutes = options[(options.indexOf(sleepMinutes) + 1) % options.length];
+      clearTimeout(sleepTimeout);
+      document.getElementById('sleep-timer-label').textContent = sleepMinutes ? `Apagar en ${sleepMinutes} min` : 'Temporizador: desactivado';
+      if (sleepMinutes > 0) {
+        sleepTimeout = setTimeout(() => { stopRadio(); sleepMinutes = 0; document.getElementById('sleep-timer-label').textContent = 'Temporizador: desactivado'; }, sleepMinutes * 60 * 1000);
+      }
+    }
+
+    function addCustomLink() {
+      const name = document.getElementById('link-name-input').value.trim();
+      let url = document.getElementById('link-url-input').value.trim();
+      if (!name || !url) return;
+      if (!url.startsWith('http')) url = 'https://' + url;
+      state.links.unshift({ id: Date.now(), name, url });
+      saveState();
+      document.getElementById('link-name-input').value = '';
+      document.getElementById('link-url-input').value = '';
+      renderCustomLinks();
+    }
+
+    function deleteCustomLink(id) {
+      state.links = state.links.filter(l => l.id !== id);
+      saveState();
+      renderCustomLinks();
+    }
+
+    function renderCustomLinks() {
+      const cont = document.getElementById('custom-links-list');
+      cont.innerHTML = state.links.map(l => `
+        <div class="flex items-center justify-between bg-slate-50 dark:bg-slate-900 rounded-xl px-3 py-2.5 border border-slate-100 dark:border-slate-700">
+          <a href="${l.url}" target="_blank" rel="noopener" class="text-xs font-bold text-blue-700 dark:text-blue-400 truncate flex-1">🔗 ${l.name}</a>
+          <button onclick="deleteCustomLink(${l.id})" class="text-slate-400 hover:text-red-500 ml-2 font-bold">×</button>
+        </div>
+      `).join('');
+    }
+
+    // ==================== CRONÓMETRO / GPS ====================
+    let activityMode = 'Caminar';
+    let timerRunning = false;
+    let timerInterval = null;
+    let elapsedSec = 0;
+    let distanceKm = 0;
+    let watchId = null;
+    let lastPos = null;
+
+    function setActivityMode(mode) {
+      activityMode = mode;
+      document.getElementById('mode-walk').className = mode === 'Caminar' ? 'bg-rose-600 text-white text-xs font-bold px-4 py-2 rounded-full' : 'bg-slate-100 dark:bg-slate-800 text-xs font-bold px-4 py-2 rounded-full';
+      document.getElementById('mode-run').className = mode === 'Correr' ? 'bg-rose-600 text-white text-xs font-bold px-4 py-2 rounded-full' : 'bg-slate-100 dark:bg-slate-800 text-xs font-bold px-4 py-2 rounded-full';
+    }
+
+    function toggleWorkout() {
+      const btn = document.getElementById('timer-toggle-btn');
+      if (timerRunning) {
+        timerRunning = false;
+        clearInterval(timerInterval);
+        if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+        btn.textContent = 'Reanudar';
+        document.getElementById('gps-status').textContent = 'En pausa';
+      } else {
+        timerRunning = true;
+        btn.textContent = 'Pausar';
+        const sim = document.getElementById('sim-mode-toggle').checked;
+        document.getElementById('gps-status').textContent = sim ? 'Modo simulación activo' : 'Buscando señal GPS...';
+        if (!sim && navigator.geolocation) {
+          watchId = navigator.geolocation.watchPosition(pos => {
+            document.getElementById('gps-status').textContent = `GPS ±${Math.round(pos.coords.accuracy)} m`;
+            if (lastPos) {
+              const d = haversine(lastPos.lat, lastPos.lon, pos.coords.latitude, pos.coords.longitude);
+              if (d > 0.003) distanceKm += d;
+            }
+            lastPos = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+          }, () => { document.getElementById('gps-status').textContent = 'Error GPS'; }, { enableHighAccuracy: true });
+        }
+        timerInterval = setInterval(() => {
+          elapsedSec++;
+          if (sim) distanceKm += (activityMode === 'Correr' ? 0.0028 : 0.0014);
+          updateTimerDisplay();
+        }, 1000);
+      }
+    }
+
+    function haversine(lat1, lon1, lat2, lon2) {
+      const R = 6371, dLat = (lat2 - lat1) * Math.PI / 180, dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function updateTimerDisplay() {
+      const m = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
+      const s = String(elapsedSec % 60).padStart(2, '0');
+      document.getElementById('timer-display').textContent = `${m}:${s}`;
+      document.getElementById('timer-distance').textContent = `${distanceKm.toFixed(2).replace('.', ',')} km`;
+      const speed = elapsedSec > 0 ? (distanceKm / (elapsedSec / 3600)) : 0;
+      document.getElementById('timer-speed').textContent = `${speed.toFixed(1).replace('.', ',')} km/h`;
+      if (distanceKm > 0.01) {
+        const paceSec = elapsedSec / distanceKm;
+        const pm = Math.floor(paceSec / 60);
+        const ps = String(Math.floor(paceSec % 60)).padStart(2, '0');
+        document.getElementById('timer-pace').textContent = `${pm}'${ps}"/km`;
+      }
+    }
+
+    function finishWorkout() {
+      if (elapsedSec === 0) return;
+      clearInterval(timerInterval);
+      if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+      timerRunning = false;
+      const timeStr = document.getElementById('timer-display').textContent;
+      const speedStr = (elapsedSec > 0 ? (distanceKm / (elapsedSec / 3600)) : 0).toFixed(1).replace('.', ',');
+      state.workouts.unshift({
+        id: Date.now(),
+        date: new Date().toLocaleString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }),
+        mode: activityMode,
+        dist: Number(distanceKm.toFixed(2)),
+        time: timeStr,
+        speed: speedStr
+      });
+      saveState();
+      elapsedSec = 0; distanceKm = 0; lastPos = null;
+      document.getElementById('timer-toggle-btn').textContent = 'Iniciar';
+      document.getElementById('gps-status').textContent = 'Guardado en Historial de paseos';
+      updateTimerDisplay();
+      renderWorkouts();
+    }
+
+    function clearWorkouts() {
+      state.workouts = [];
+      saveState();
+      renderWorkouts();
+    }
+
+    function renderWorkouts() {
+      const cont = document.getElementById('workouts-list');
+      cont.innerHTML = state.workouts.length ? state.workouts.map(w => `
+        <div class="flex justify-between py-2 border-b border-slate-100 dark:border-slate-800">
+          <span class="text-slate-600 dark:text-slate-300">${w.date}</span>
+          <strong>${String(w.dist).replace('.', ',')} km · ${w.time} · ${w.speed} km/h</strong>
+        </div>
+      `).join('') : '<p class="text-slate-400">Aún no hay paseos guardados.</p>';
+    }
+
+    // ==================== CALCULADORAS ====================
+    let calcPagas = 14, ivaRate = 21;
+    function switchCalcTab(tab) {
+      ['neto', 'iva', 'hipoteca'].forEach(t => {
+        document.getElementById('calc-' + t).classList.toggle('hidden', t !== tab);
+        document.getElementById('tab-' + t).className = t === tab
+          ? 'bg-blue-700 text-white text-xs font-bold px-4 py-2 rounded-full'
+          : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold px-4 py-2 rounded-full';
+      });
+    }
+
+    function setPagas(p) {
+      calcPagas = p;
+      document.getElementById('pagas-12').className = p === 12 ? 'bg-blue-700 text-white text-xs font-bold px-4 py-2 rounded-full' : 'bg-slate-100 dark:bg-slate-800 text-xs font-bold px-4 py-2 rounded-full';
+      document.getElementById('pagas-14').className = p === 14 ? 'bg-blue-700 text-white text-xs font-bold px-4 py-2 rounded-full' : 'bg-slate-100 dark:bg-slate-800 text-xs font-bold px-4 py-2 rounded-full';
+      calcSueldoNeto();
+    }
+
+    function fmtEUR(n) {
+      return n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+    }
+
+    const TRAMOS_ESTATAL = [[12450,.095],[20200,.12],[35200,.15],[60000,.185],[300000,.225],[1e12,.245]];
+    const TRAMOS_ANDALUCIA = [[13000,.095],[21100,.12],[35200,.15],[60000,.185],[1e12,.225]];
+    function cuotaTramos(base, tramos) {
+      let c = 0, prev = 0;
+      for (const [hasta, tipo] of tramos) {
+        if (base <= prev) break;
+        c += (Math.min(base, hasta) - prev) * tipo;
+        prev = hasta;
+      }
+      return c;
+    }
+    function calcSueldoNeto() {
+      const bruto = Math.max(0, Number(document.getElementById('neto-bruto').value) || 0);
+      const ss = bruto * 0.065;
+      const rend = bruto - ss - 2000;
+      const irpf = cuotaTramos(Math.max(0, rend - 5550), TRAMOS_ESTATAL) + cuotaTramos(Math.max(0, rend - 5790), TRAMOS_ANDALUCIA);
+      const irpfPct = bruto > 0 ? irpf / bruto : 0;
+      const neto = bruto - ss - irpf;
+      document.getElementById('res-pagas-label').textContent = calcPagas;
+      document.getElementById('res-neto-paga').textContent = fmtEUR(neto / calcPagas);
+      document.getElementById('res-neto-anual').textContent = fmtEUR(neto);
+      document.getElementById('res-ss').textContent = fmtEUR(ss);
+      document.getElementById('res-irpf-pct').textContent = (irpfPct * 100).toFixed(2).replace('.', ',');
+      document.getElementById('res-irpf').textContent = fmtEUR(irpf);
+    }
+
+    function setIvaRate(r) {
+      ivaRate = r;
+      [21, 10, 4].forEach(x => {
+        document.getElementById('iva-' + x).className = x === r ? 'bg-blue-700 text-white text-xs font-bold px-4 py-2 rounded-full' : 'bg-slate-100 dark:bg-slate-800 text-xs font-bold px-4 py-2 rounded-full';
+      });
+      calcIVA();
+    }
+
+    function calcIVA() {
+      const amount = Number(document.getElementById('iva-amount').value) || 0;
+      const cuota = amount * (ivaRate / 100);
+      document.getElementById('iva-rate-lbl').textContent = ivaRate;
+      document.getElementById('iva-con').textContent = fmtEUR(amount + cuota);
+      document.getElementById('iva-cuota').textContent = fmtEUR(cuota);
+      document.getElementById('iva-sin').textContent = fmtEUR(amount / (1 + ivaRate / 100));
+    }
+
+    function calcHipoteca() {
+      const p = Number(document.getElementById('hip-amount').value) || 0;
+      const n = (Number(document.getElementById('hip-years').value) || 1) * 12;
+      const r = (Number(document.getElementById('hip-rate').value) || 0) / 100 / 12;
+      const cuota = r > 0 ? (p * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1) : p / n;
+      const total = cuota * n;
+      document.getElementById('hip-cuota').textContent = fmtEUR(cuota);
+      document.getElementById('hip-intereses').textContent = Math.round(total - p).toLocaleString('es-ES') + ' €';
+      document.getElementById('hip-total').textContent = Math.round(total).toLocaleString('es-ES') + ' €';
+    }
+
+    // ==================== ASISTENTE ====================
+    function sendAssistantInput() {
+      const inp = document.getElementById('assistant-input');
+      const txt = inp.value.trim();
+      if (!txt) return;
+      inp.value = '';
+      runAssistantCommand(txt);
+    }
+
+    function runAssistantCommand(text) {
+      const chat = document.getElementById('assistant-chat');
+      chat.innerHTML += `<div class="flex justify-end"><div class="bg-orange-600 text-white text-xs px-3.5 py-2 rounded-2xl rounded-tr-sm max-w-[80%]">${text}</div></div>`;
+      const q = text.toLowerCase();
+      let reply = 'Entendido. Puedes pedirme abrir la radio, el tiempo, las notas o la calculadora.';
+      if (q.includes('radio')) { reply = 'Abriendo la radio...'; setTimeout(() => openView('radio'), 450); }
+      else if (q.includes('calcula')) { reply = 'Abriendo las calculadoras...'; setTimeout(() => openView('calc'), 450); }
+      else if (q.includes('nota')) { reply = 'Abriendo tus notas...'; setTimeout(() => openView('notes'), 450); }
+      else if (q.includes('tiempo')) { reply = 'Mostrando el tiempo...'; setTimeout(() => openView('weather'), 450); }
+      else if (q.includes('resumen')) {
+        reply = `Tienes ${state.notes.length} notas/recordatorios guardados y ${state.cities.length} ciudades en El tiempo. ¡Que tengas un buen día!`;
+      }
+      chat.innerHTML += `<div class="flex justify-start"><div class="bg-slate-100 dark:bg-slate-800 text-xs px-3.5 py-2 rounded-2xl rounded-tl-sm max-w-[85%]">${reply}</div></div>`;
+    }
+
+    function startVoiceRecognition() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        runAssistantCommand('Mi resumen del día');
+        return;
+      }
+      const rec = new SR();
+      rec.lang = 'es-ES';
+      rec.onresult = e => runAssistantCommand(e.results[0][0].transcript);
+      rec.start();
+    }
+
+    // ==================== VISTAS GENÉRICAS (PRENSA, JUEGOS, ÚTILES, ETC.) ====================
+    const GENERIC_SECTIONS = {
+      headlines: {
+        title: 'Titulares',
+        links: [
+          ['El País', 'https://elpais.com'],
+          ['El Mundo', 'https://www.elmundo.es'],
+          ['20minutos', 'https://www.20minutos.es'],
+          ['ABC', 'https://www.abc.es'],
+          ['RTVE Noticias', 'https://www.rtve.es/noticias/']
+        ]
+      },
+      sports: {
+        title: 'Deportes',
+        links: [
+          ['Flashscore (Directo)', 'https://www.flashscore.es/'],
+          ['MARCA', 'https://www.marca.com/'],
+          ['AS', 'https://as.com/'],
+          ['Mundo Deportivo', 'https://www.mundodeportivo.com/']
+        ]
+      },
+      press: {
+        title: 'Prensa',
+        links: [
+          ['La Vanguardia', 'https://www.lavanguardia.com/'],
+          ['El Confidencial', 'https://www.elconfidencial.com/'],
+          ['Ideal (Andalucía)', 'https://www.ideal.es/'],
+          ['Diario de Almería', 'https://www.diariodealmeria.es/']
+        ]
+      },
+      tv: {
+        title: 'Televisión',
+        links: [
+          ['RTVE Play', 'https://www.rtve.es/play/'],
+          ['atresplayer', 'https://www.atresplayer.com/'],
+          ['Mitele', 'https://www.mitele.es/'],
+          ['Programación TV', 'https://www.formulatv.com/programacion/']
+        ]
+      },
+      cinema: {
+        title: 'Cine y cartelera',
+        links: [
+          ['SensaCine Cartelera', 'https://www.sensacine.com/cines/'],
+          ['FilmAffinity', 'https://www.filmaffinity.com/es/'],
+          ['IMDb', 'https://www.imdb.com/']
+        ]
+      },
+      lottery: {
+        title: 'Sorteos y loterías',
+        links: [
+          ['Loterías y Apuestas', 'https://www.loteriasyapuestas.es/'],
+          ['Juegos ONCE', 'https://www.juegosonce.es/']
+        ]
+      },
+      webcams: {
+        title: 'Webcams',
+        links: [
+          ['SkylineWebcams España', 'https://www.skylinewebcams.com/es/webcam/espana.html'],
+          ['Cámaras DGT Tráfico', 'https://infocar.dgt.es/etraffic/']
+        ]
+      },
+      ephemeris: {
+        title: 'Efemérides y santoral',
+        custom: `
+          <div class="bg-white dark:bg-slate-800 rounded-3xl p-4 shadow-sm space-y-2 text-sm">
+            <p class="font-bold text-orange-600">Hoy, 28 de diciembre</p>
+            <p><strong>Santoral:</strong> Santos Inocentes, San Gaspar.</p>
+            <p class="text-slate-600 dark:text-slate-300 text-xs leading-relaxed">• 1895: Los hermanos Lumière realizan la primera proyección pública de cine en París.</p>
+            <p class="text-slate-600 dark:text-slate-300 text-xs leading-relaxed">• 1908: Un fuerte terremoto sacude la ciudad de Mesina (Italia).</p>
+          </div>`
+      }
+    };
+
+    function openGeneric(key) {
+      openView('generic');
+      const sec = GENERIC_SECTIONS[key];
+      const titleEl = document.getElementById('generic-title');
+      const cont = document.getElementById('generic-content');
+
+      if (key === 'games') {
+        titleEl.textContent = 'Juegos · Tres en raya';
+        renderTicTacToe(cont);
+        return;
+      }
+      if (key === 'utils') {
+        titleEl.textContent = 'Útiles · Conversor rápido';
+        cont.innerHTML = `
+          <div class="bg-white dark:bg-slate-800 rounded-3xl p-4 shadow-sm space-y-3">
+            <p class="text-xs font-bold text-slate-500">Kilómetros a Millas</p>
+            <input type="number" id="conv-km" value="10" oninput="document.getElementById('conv-mi').textContent=(this.value*0.621371).toFixed(2)+' mi'" class="w-full bg-slate-100 dark:bg-slate-700 rounded-xl px-3 py-2 text-sm font-bold" />
+            <p id="conv-mi" class="text-lg font-extrabold text-orange-600">6.21 mi</p>
+          </div>
+          <div class="bg-white dark:bg-slate-800 rounded-3xl p-4 shadow-sm space-y-3">
+            <p class="text-xs font-bold text-slate-500">Grados Celsius a Fahrenheit</p>
+            <input type="number" id="conv-c" value="20" oninput="document.getElementById('conv-f').textContent=((this.value*9/5)+32).toFixed(1)+' °F'" class="w-full bg-slate-100 dark:bg-slate-700 rounded-xl px-3 py-2 text-sm font-bold" />
+            <p id="conv-f" class="text-lg font-extrabold text-blue-600">68.0 °F</p>
+          </div>`;
+        return;
+      }
+
+      if (!sec) return;
+      titleEl.textContent = sec.title;
+      if (sec.custom) {
+        cont.innerHTML = sec.custom;
+      } else {
+        cont.innerHTML = sec.links.map(([name, url]) => `
+          <a href="${url}" target="_blank" rel="noopener" class="flex items-center justify-between bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 font-bold text-sm">
+            <span>${name}</span>
+            <span class="text-orange-600">↗</span>
+          </a>
+        `).join('');
+      }
+    }
+
+    // Mini juego: Tres en raya
+    let tttBoard = Array(9).fill('');
+    let tttTurn = 'X';
+    function renderTicTacToe(cont) {
+      cont.innerHTML = `
+        <div class="bg-white dark:bg-slate-800 rounded-3xl p-5 shadow-sm text-center">
+          <p class="text-sm font-bold mb-3" id="ttt-status">Turno de: ${tttTurn}</p>
+          <div class="grid grid-cols-3 gap-2 max-w-[240px] mx-auto">
+            ${tttBoard.map((c, i) => `<button onclick="playTTT(${i})" class="h-18 aspect-square bg-slate-100 dark:bg-slate-700 rounded-2xl text-2xl font-extrabold flex items-center justify-center">${c}</button>`).join('')}
+          </div>
+          <button onclick="tttBoard=Array(9).fill('');tttTurn='X';renderTicTacToe(document.getElementById('generic-content'))" class="mt-4 bg-orange-600 text-white text-xs font-bold px-4 py-2 rounded-full">Reiniciar</button>
+        </div>`;
+    }
+    function playTTT(i) {
+      if (tttBoard[i]) return;
+      tttBoard[i] = tttTurn;
+      tttTurn = tttTurn === 'X' ? 'O' : 'X';
+      renderTicTacToe(document.getElementById('generic-content'));
+    }
+
+    // Arrancar
+    initApp();
+  </script>
+</body>
+</html>

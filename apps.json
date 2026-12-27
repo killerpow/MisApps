@@ -292,5 +292,6 @@
   {"id": "tension", "name": "Mi Tensión", "color": "#2b2f3d", "letra": "T", "emoji": "🩺", "color2": "#3dadad"},
   {"id": "radiopod", "name": "Juanmi Radio", "color": "#0b0f0c", "letra": "R", "emoji": "📻", "color2": "#22c55e"},
   {"id": "peso", "name": "Mi Peso", "color": "#0d7a66", "letra": "P", "emoji": "⚖️", "color2": "#4fc3a8"},
-  {"id": "hoy", "name": "Hoy", "color": "#0ea5e9", "letra": "H", "emoji": "☀️", "color2": "#38bdf8"}
+  {"id": "hoy", "name": "Hoy", "color": "#0ea5e9", "letra": "H", "emoji": "☀️", "color2": "#38bdf8"},
+  {"id": "enlacesjuanmi", "name": "Enlaces JuanMi", "color": "#ea580c", "letra": "E", "emoji": "🔗", "color2": "#fb923c"}
 ]
