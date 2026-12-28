@@ -145,7 +145,7 @@
           <span class="text-xs font-bold text-slate-800 dark:text-slate-100">Efemérides</span>
         </button>
 
-        <button onclick="openView('today')" class="bg-white dark:bg-slate-800 rounded-2xl p-3 shadow-sm border border-slate-200/60 dark:border-slate-700/60 flex flex-col items-center justify-center gap-2 active:scale-95 transition">
+        <button onclick="abrirMisApps()" class="bg-white dark:bg-slate-800 rounded-2xl p-3 shadow-sm border border-slate-200/60 dark:border-slate-700/60 flex flex-col items-center justify-center gap-2 active:scale-95 transition">
           <div class="w-12 h-12 rounded-full bg-indigo-950 dark:bg-blue-700 text-white flex items-center justify-center shadow-md">
             <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
               <path d="M4 4h4v4H4V4zm6 0h4v4h-4V4zm6 0h4v4h-4V4zM4 10h4v4H4v-4zm6 0h4v4h-4v-4zm6 0h4v4h-4v-4zM4 16h4v4H4v-4zm6 0h4v4h-4v-4zm6 0h4v4h-4v-4z"/>
@@ -779,6 +779,20 @@
       </div>
     </section>
 
+    <!-- ==================== VISTA: MIS APPS (apps del móvil) ==================== -->
+    <section id="view-misapps" class="hidden view-enter min-h-screen bg-white dark:bg-slate-900 pb-10">
+      <div class="bg-slate-50 dark:bg-slate-800 px-4 py-3 flex items-center gap-2 border-b border-slate-200 dark:border-slate-700">
+        <button onclick="openView('home')" class="p-1.5 rounded-full hover:bg-white/60 dark:hover:bg-slate-700">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+        <h2 class="font-extrabold text-base">Mis apps</h2>
+      </div>
+      <div class="px-4 pt-4">
+        <p id="misapps-info" class="text-xs text-slate-500 mb-4"></p>
+        <div id="misapps-grid" class="grid grid-cols-4 gap-3"></div>
+      </div>
+    </section>
+
     <!-- ==================== VISTA GENÉRICA (TITULARES, DEPORTES, JUEGOS, ETC.) ==================== -->
     <section id="view-generic" class="hidden view-enter min-h-screen bg-[#f4f6f9] dark:bg-slate-900 pb-10">
       <div class="sticky top-0 z-30 bg-white dark:bg-slate-800 px-4 py-3 flex items-center gap-2 border-b border-slate-200 dark:border-slate-700">
@@ -892,7 +906,7 @@
     }
 
     // ==================== NAVEGACIÓN ENTRE VISTAS ====================
-    const ALL_VIEWS = ['home', 'today', 'weather', 'assistant', 'timer', 'notes', 'radio', 'calc', 'generic'];
+    const ALL_VIEWS = ['home', 'today', 'weather', 'assistant', 'timer', 'notes', 'radio', 'calc', 'misapps', 'generic'];
     function openView(id) {
       if (id === 'ephemeris') { openGeneric('ephemeris'); return; }
       if (id === 'headlines') { openGeneric('headlines'); return; }
@@ -1450,6 +1464,31 @@
         </div>
       `).join('') : '<p class="text-slate-400">Aún no hay paseos guardados.</p>';
     }
+
+    // ==================== MIS APPS (apps instaladas en el móvil) ====================
+    function abrirMisApps() {
+      const grid = document.getElementById('misapps-grid');
+      const info = document.getElementById('misapps-info');
+      const nativo = !!(window.AndroidApp && AndroidApp.listarApps && AndroidApp.abrirApp);
+      let lista = [];
+      if (nativo) { try { lista = JSON.parse(AndroidApp.listarApps()) || []; } catch (e) { lista = []; } }
+      lista.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+      info.textContent = !nativo
+        ? 'Esta pantalla muestra tus apps dentro de la aplicación instalada en el móvil.'
+        : (lista.length ? lista.length + ' aplicaciones. Toca una para abrirla.' : 'No he encontrado aplicaciones.');
+      grid.innerHTML = lista.map(a => `
+        <button data-pkg="${esc(a.pkg)}" class="flex flex-col items-center gap-1.5 active:scale-95 transition">
+          <span class="w-12 h-12 rounded-2xl bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300 font-extrabold flex items-center justify-center">${esc(a.nombre.slice(0, 1).toUpperCase())}</span>
+          <span class="text-[11px] font-semibold text-center leading-tight">${esc(a.nombre)}</span>
+        </button>`).join('');
+      openView('misapps');
+    }
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('misapps-grid').addEventListener('click', e => {
+        const b = e.target.closest('[data-pkg]');
+        if (b && window.AndroidApp && AndroidApp.abrirApp) AndroidApp.abrirApp(b.dataset.pkg);
+      });
+    });
 
     // ==================== CALCULADORAS ====================
     let calcPagas = 14, ivaRate = 21;

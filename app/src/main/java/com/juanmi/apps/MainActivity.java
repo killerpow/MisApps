@@ -15,6 +15,7 @@ import android.database.Cursor;
 import android.graphics.drawable.Icon;
 import android.app.AlertDialog;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.net.Uri;
@@ -42,6 +43,7 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 import org.json.JSONTokener;
 
@@ -54,6 +56,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Date;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.List;
 import java.util.Locale;
 import java.io.FileOutputStream;
@@ -1387,6 +1391,39 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void toast(String msg) {
             MainActivity.this.toast(msg);
+        }
+
+        // Lista de apps del móvil que se pueden abrir: [{pkg, nombre}, ...]
+        public String listarApps() {
+            try {
+                PackageManager pm = MainActivity.this.getPackageManager();
+                Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+                List<ResolveInfo> lista = pm.queryIntentActivities(i, 0);
+                JSONArray arr = new JSONArray();
+                Set<String> vistos = new HashSet<>();
+                for (ResolveInfo ri : lista) {
+                    String pkg = ri.activityInfo.packageName;
+                    if (pkg.equals(MainActivity.this.getPackageName()) || !vistos.add(pkg)) continue;
+                    JSONObject o = new JSONObject();
+                    o.put("pkg", pkg);
+                    o.put("nombre", ri.loadLabel(pm).toString());
+                    arr.put(o);
+                }
+                return arr.toString();
+            } catch (Exception e) {
+                return "[]";
+            }
+        }
+
+        public boolean abrirApp(String pkg) {
+            try {
+                Intent i = MainActivity.this.getPackageManager().getLaunchIntentForPackage(pkg);
+                if (i == null) return false;
+                MainActivity.this.startActivity(i);
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
         }
     }
 }
