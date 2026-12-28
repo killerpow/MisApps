@@ -1470,12 +1470,16 @@
       const grid = document.getElementById('misapps-grid');
       const info = document.getElementById('misapps-info');
       const nativo = !!(window.AndroidApp && AndroidApp.listarApps && AndroidApp.abrirApp);
-      let lista = [];
-      if (nativo) { try { lista = JSON.parse(AndroidApp.listarApps()) || []; } catch (e) { lista = []; } }
+      let lista = [], err = '';
+      if (nativo) { try { lista = JSON.parse(AndroidApp.listarApps()) || []; } catch (e) { err = String((e && e.message) || e); } }
       lista.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
-      info.textContent = !nativo
-        ? 'Esta pantalla muestra tus apps dentro de la aplicación instalada en el móvil.'
-        : (lista.length ? lista.length + ' aplicaciones. Toca una para abrirla.' : 'No he encontrado aplicaciones.');
+      if (!nativo) {
+        info.textContent = 'Diagnóstico: AndroidApp = ' + typeof window.AndroidApp + ', listarApps = ' + typeof (window.AndroidApp && AndroidApp.listarApps) + ', abrirApp = ' + typeof (window.AndroidApp && AndroidApp.abrirApp) + '.';
+      } else if (err) {
+        info.textContent = 'Error al leer las apps: ' + err;
+      } else {
+        info.textContent = lista.length ? lista.length + ' aplicaciones. Toca una para abrirla.' : 'No he encontrado aplicaciones.';
+      }
       grid.innerHTML = lista.map(a => `
         <button data-pkg="${esc(a.pkg)}" class="flex flex-col items-center gap-1.5 active:scale-95 transition">
           <span class="w-12 h-12 rounded-2xl bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300 font-extrabold flex items-center justify-center">${esc(a.nombre.slice(0, 1).toUpperCase())}</span>
