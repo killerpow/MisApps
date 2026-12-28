@@ -138,7 +138,7 @@ if(!S.cat.some(c=>c.id==='compras'))S.cat.splice(Math.max(0,S.cat.findIndex(c=>c
 let tSA;function save(){clearTimeout(tSA);tSA=setTimeout(()=>{try{syncAvisos()}catch(e){}},1500);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('No queda espacio: quita alguna foto adjunta')}syncAvisos()}
 const fmt=(n,sig)=>{let s;try{s=(+n||0).toLocaleString('es-ES',{style:'currency',currency:S.cfg.mon})}catch(e){s=num(n,2)+' '+S.cfg.mon}return sig&&n>0?'+'+s:s};
 const num=(n,d=0)=>(+n||0).toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d});
-const catOf=id=>S.cat.find(c=>c.id===id)||{ico:'❔',nom:'Sin categoría',t:'g'};
+const catOf=id=>id==='__tr'?{ico:'🔄',nom:'Traspasos',t:'g'}:S.cat.find(c=>c.id===id)||{ico:'❔',nom:'Sin categoría',t:'g'};
 const cartOf=id=>S.cart.find(c=>c.id===id);
 const COLORES=[['#1e3a8a','Azul marino'],['#2563eb','Azul'],['#0891b2','Turquesa'],['#0f766e','Verde azulado'],['#15803d','Verde'],['#65a30d','Verde lima'],['#ca8a04','Mostaza'],['#ea580c','Naranja'],['#b91c1c','Rojo'],['#be185d','Fucsia'],['#6d28d9','Morado'],['#374151','Gris oscuro'],['#111827','Negro']];
 const colOk=c=>/^#[0-9a-f]{6}$/i.test(c||'')?c:'#374151';
@@ -566,13 +566,13 @@ function vInicio(){
   if(ult.length)h+=`<div class="card"><h3>Últimos movimientos<button class="lnk" data-a="tab" data-t="movs">Ver todos</button></h3><ul class="list">${ult.map(txRow).join('')}</ul></div>`;
   return h;
 }
-function gastoCats(l){const g={};l.filter(t=>t.t==='g').forEach(t=>g[t.cat]=(g[t.cat]||0)+(+t.imp||0));return Object.entries(g).sort((a,b)=>b[1]-a[1])}
+function gastoCats(l,cid){const g={};l.forEach(t=>{if(t.t==='g')g[t.cat]=(g[t.cat]||0)+(+t.imp||0);else if(t.t==='tr'&&(!cid||t.cart===cid))g.__tr=(g.__tr||0)+(+t.imp||0)});return Object.entries(g).sort((a,b)=>b[1]-a[1])}
 const COLS=['#d97706','#2563eb','#db2777','#059669','#7c3aed','#dc2626','#0891b2','#65a30d','#a8a29e'];
 function donut(cats,tipo){
   const tot=cats.reduce((s,x)=>s+x[1],0)||1;let top=cats.slice(0,8);if(cats.length>8)top.push(['__otros',cats.slice(8).reduce((s,x)=>s+x[1],0)]);
   const C=2*Math.PI*52;let off=0;
   const arcs=top.map(([id,v],i)=>{const len=v/tot*C,a=`<circle r="52" cx="70" cy="70" fill="none" stroke="${COLS[i%COLS.length]}" stroke-width="22" stroke-dasharray="${Math.max(0,len-1.5)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 70 70)"/>`;off+=len;return a}).join('');
-  return `<div class="donut"><svg viewBox="0 0 140 140" role="img" aria-label="Reparto por categoría">${arcs}<text x="70" y="66" text-anchor="middle" font-size="11" fill="currentColor" opacity=".6">Total</text><text x="70" y="82" text-anchor="middle" font-size="13" font-weight="800" fill="currentColor">${esc(num(tot,0))}</text></svg><div class="leg">${top.map(([id,v],i)=>{const c=id==='__otros'?{ico:'',nom:'Resto'}:catOf(id);return `<div${id!=='__otros'?` data-a="verCat" data-id="${id}" style="cursor:pointer"`:''}><i style="background:${COLS[i%COLS.length]}"></i><span>${icoH(c)} ${esc(c.nom)}</span><b class="num">${num(v/tot*100)}%</b></div>`}).join('')}</div></div>`;
+  return `<div class="donut"><svg viewBox="0 0 140 140" role="img" aria-label="Reparto por categoría">${arcs}<text x="70" y="66" text-anchor="middle" font-size="11" fill="currentColor" opacity=".6">Total</text><text x="70" y="82" text-anchor="middle" font-size="13" font-weight="800" fill="currentColor">${esc(num(tot,0))}</text></svg><div class="leg">${top.map(([id,v],i)=>{const c=id==='__otros'?{ico:'',nom:'Resto'}:catOf(id);return `<div${id!=='__otros'&&id!=='__tr'?` data-a="verCat" data-id="${id}" style="cursor:pointer"`:''}><i style="background:${COLS[i%COLS.length]}"></i><span>${icoH(c)} ${esc(c.nom)}</span><b class="num">${num(v/tot*100)}%</b></div>`}).join('')}</div></div>`;
 }
 function presHTML(p){
   const i=presInfo(p),c=p.cat?catOf(p.cat):{ico:'📊',nom:'Gasto total'};
@@ -681,7 +681,7 @@ function vInformes(){
   return `<div class="mnav"><button data-a="rmes" data-k="-1" aria-label="Mes anterior">‹</button><b>${nomMes(m)}</b><button data-a="rmes" data-k="1" aria-label="Mes siguiente">›</button></div>
   <div class="chips"><button class="chip${!V.rCart?' on':''}" data-a="rCart" data-id="">Todas las carteras</button>${S.cart.map(c=>`<button class="chip${V.rCart===c.id?' on':''}" data-a="rCart" data-id="${c.id}">${icoH(c)} ${esc(c.nom)}</button>`).join('')}</div>
   <div class="stats"><div class="stat"><small>Ingresos</small><strong class="in">${fmt(ing)}</strong></div><div class="stat"><small>Gastos</small><strong class="out">${fmt(gas)}</strong></div><div class="stat"><small>Ahorro del mes</small><strong>${fmt(ing-gas)}</strong>${ing>0?`<small>${num((ing-gas)/ing*100)}% de lo ingresado</small>`:''}</div><div class="stat"><small>Gasto medio al día</small><strong>${fmt(gas/Math.max(1,dm))}</strong>${gAnt>0?`<small class="${gas>gAnt?'out':'in'}">${gas>gAnt?'▲':'▼'} ${num(Math.abs(gas-gAnt)/gAnt*100)}% vs mes anterior</small>`:''}</div></div>
-  <div class="card"><h3>Gastos por categoría</h3>${gas>0?donut(gastoCats(l)):'<p class="mut">Sin gastos este mes.</p>'}</div>
+  <div class="card"><h3>Gastos por categoría</h3>${gas>0?donut(gastoCats(l,V.rCart)):'<p class="mut">Sin gastos este mes.</p>'}</div>
   <div class="card"><h3>Últimos 6 meses</h3><div class="bars">${meses.map(x=>`<div><div class="pair"><i style="height:${x.i/mx*100}%;background:var(--in)" title="Ingresos"></i><i style="height:${x.g/mx*100}%;background:var(--out)" title="Gastos"></i></div>${x.l}</div>`).join('')}</div><div class="sm mut" style="margin-top:8px"><span class="in">■</span> Ingresos &nbsp; <span class="out">■</span> Gastos</div></div>
   ${ic.length?`<div class="card"><h3>Ingresos por categoría</h3>${ic.map(([id,v])=>{const c=catOf(id);return `<div style="display:flex;justify-content:space-between;padding:6px 0"><span>${icoH(c)} ${esc(c.nom)}</span><b class="num in">${fmt(v)}</b></div>`}).join('')}</div>`:''}
   <div class="brow"><button class="btn sec" data-a="csv">Exportar CSV</button><button class="btn sec" data-a="compartirRes">Compartir resumen</button></div>`;
@@ -1239,7 +1239,7 @@ function csv(){
   guardarArchivo('mi-dinero-movimientos.csv','\ufeff'+rows.map(r=>r.map(c=>{c=String(c);return /[;"\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(';')).join('\r\n'),'text/csv');
 }
 function resumen(){const m=V.rMes,l=delMes(m,V.rCart),i=suma(l,'i',V.rCart),g=suma(l,'g',V.rCart);
-  return `Resumen de ${nomMes(m)}\nIngresos: ${fmt(i)}\nGastos: ${fmt(g)}\nAhorro: ${fmt(i-g)}\n\nGastos por categoría:\n`+gastoCats(l).map(([id,v])=>`• ${catOf(id).nom}: ${fmt(v)}`).join('\n')+'\n\nEnviado desde Mi Dinero'}
+  return `Resumen de ${nomMes(m)}\nIngresos: ${fmt(i)}\nGastos: ${fmt(g)}\nAhorro: ${fmt(i-g)}\n\nGastos por categoría:\n`+gastoCats(l,V.rCart).map(([id,v])=>`• ${catOf(id).nom}: ${fmt(v)}`).join('\n')+'\n\nEnviado desde Mi Dinero'}
 
 /* ---------- Ejemplo ---------- */
 function demo(){
