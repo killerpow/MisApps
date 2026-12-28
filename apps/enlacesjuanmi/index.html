@@ -1820,6 +1820,7 @@
       tv: {
         title: 'Televisión',
         links: [
+          ['TDT Spain', 'app:tdtspain'],
           ['RTVE Play', 'https://www.rtve.es/play/'],
           ['atresplayer', 'https://www.atresplayer.com/'],
           ['Mitele', 'https://www.mitele.es/'],
@@ -1893,12 +1894,21 @@
         cont.innerHTML = sec.custom;
       } else {
         cont.innerHTML = sec.links.map(([name, url]) => `
-          <a href="${url}" target="_blank" rel="noopener" class="flex items-center justify-between bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 font-bold text-sm">
+          <a href="${url.startsWith('app:') ? '#' : url}" ${url.startsWith('app:') ? 'onclick="abrirTdtSpain(); return false;"' : 'target="_blank" rel="noopener"'} class="flex items-center justify-between bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 font-bold text-sm">
             <span>${name}</span>
             <span class="text-orange-600">↗</span>
           </a>
         `).join('');
       }
+    }
+
+    // Abre la app TDT Spain instalada en el móvil; si no está, la busca en Google Play
+    function abrirTdtSpain() {
+      try {
+        const app = JSON.parse(AndroidApp.listarApps()).find(a => /tdt\s*spain/i.test(a.nombre));
+        if (app && AndroidApp.abrirApp(app.pkg)) return;
+      } catch (e) {}
+      window.open('https://play.google.com/store/search?q=TDT%20Spain&c=apps', '_blank');
     }
 
     // Mini juego: Tres en raya
