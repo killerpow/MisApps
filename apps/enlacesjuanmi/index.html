@@ -1771,10 +1771,14 @@
       chat.innerHTML += `<div class="flex justify-start"><div class="bg-slate-100 dark:bg-slate-800 text-xs px-3.5 py-2 rounded-2xl rounded-tl-sm max-w-[85%]">${reply}</div></div>`;
     }
 
+    window.__vozFin = t => { if (t) runAssistantCommand(t); };
+
     function startVoiceRecognition() {
+      // En la app Android se usa el dictado del móvil
+      if (window.AndroidApp && AndroidApp.escuchar) { AndroidApp.escuchar(); return; }
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SR) {
-        runAssistantCommand('Mi resumen del día');
+        alert('Aquí no se puede usar el micrófono. Escribe tu petición.');
         return;
       }
       const rec = new SR();

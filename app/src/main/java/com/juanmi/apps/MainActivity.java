@@ -930,6 +930,15 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == 7301) { // Dictado por voz
+            String dicho = "";
+            if (resultCode == RESULT_OK && data != null) {
+                java.util.ArrayList<String> r = data.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS);
+                if (r != null && !r.isEmpty()) dicho = r.get(0);
+            }
+            web.evaluateJavascript("window.__vozFin && window.__vozFin(" + org.json.JSONObject.quote(dicho) + ")", null);
+            return;
+        }
         if (despertador != null) {
             try {
                 Object ok = despertador.getClass().getMethod("resultado", int.class, int.class, Intent.class).invoke(despertador, requestCode, resultCode, data);
@@ -1391,6 +1400,22 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void toast(String msg) {
             MainActivity.this.toast(msg);
+        }
+
+        /** Abre el dictado del móvil; el texto llega a window.__vozFin(texto). */
+        @JavascriptInterface
+        public void escuchar() {
+            runOnUiThread(() -> {
+                try {
+                    Intent i = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                    i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+                    i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "es-ES");
+                    i.putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Dime qué quieres");
+                    startActivityForResult(i, 7301);
+                } catch (Exception e) {
+                    MainActivity.this.toast("Este móvil no tiene dictado por voz");
+                }
+            });
         }
 
         // Lista de apps del móvil que se pueden abrir: [{pkg, nombre}, ...]
