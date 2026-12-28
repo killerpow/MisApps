@@ -594,6 +594,24 @@
           </div>
         </div>
 
+        <!-- Buscar y añadir emisoras -->
+        <div class="bg-white dark:bg-slate-800 rounded-3xl p-4 shadow-sm">
+          <h3 class="font-bold text-sm mb-3">Buscar emisoras</h3>
+          <div class="flex gap-2 mb-3">
+            <input id="dBusc" type="text" placeholder="Ej.: Los 40, Radio Nacional" class="flex-1 bg-slate-100 dark:bg-slate-700 rounded-xl px-3 py-2 text-xs focus:outline-none" />
+            <button id="dBtn" class="bg-orange-600 text-white text-xs font-bold px-3 rounded-xl">Buscar</button>
+          </div>
+          <div id="dRes" class="space-y-2"></div>
+          <p class="text-[11px] text-slate-500 mt-2">Directorio abierto radio-browser.info.</p>
+          <h3 class="font-bold text-sm mt-4 mb-2">Añadir emisora a mano</h3>
+          <div class="flex gap-2">
+            <input id="stNom" type="text" placeholder="Nombre" class="w-1/3 bg-slate-100 dark:bg-slate-700 rounded-xl px-3 py-2 text-xs focus:outline-none" />
+            <input id="stUrl" type="url" placeholder="https://..." class="flex-1 bg-slate-100 dark:bg-slate-700 rounded-xl px-3 py-2 text-xs focus:outline-none" />
+            <button id="stAdd" class="bg-orange-600 text-white text-xs font-bold px-3 rounded-xl">+</button>
+          </div>
+          <p id="stMsg" class="text-[11px] text-slate-500 mt-2"></p>
+        </div>
+
         <!-- Gestor de Tus enlaces -->
         <div class="bg-white dark:bg-slate-800 rounded-3xl p-4 shadow-sm">
           <div class="flex items-center justify-between mb-3">
@@ -843,16 +861,24 @@
       document.getElementById('home-menu')?.classList.add('hidden');
     });
 
+    // Tema: sigue el modo claro/oscuro del móvil (día/noche). El botón del menú lo fija a mano.
+    const mqOscuro = window.matchMedia('(prefers-color-scheme: dark)');
+    function modoOscuro() {
+      return state.themeManual ? !!state.darkMode : mqOscuro.matches;
+    }
     function toggleDarkMode() {
-      state.darkMode = !state.darkMode;
+      state.themeManual = true;
+      state.darkMode = !modoOscuro();
       saveState();
       applyDarkMode();
     }
     function applyDarkMode() {
-      document.documentElement.classList.toggle('dark', state.darkMode);
+      const oscuro = modoOscuro();
+      document.documentElement.classList.toggle('dark', oscuro);
       const badge = document.getElementById('dark-mode-badge');
-      if (badge) badge.textContent = state.darkMode ? 'On' : 'Off';
+      if (badge) badge.textContent = oscuro ? 'On' : 'Off';
     }
+    mqOscuro.addEventListener('change', () => { if (!state.themeManual) applyDarkMode(); });
 
     function exportLocalData() {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
@@ -1091,19 +1117,21 @@
     let sleepMinutes = 0;
     let sleepTimeout = null;
 
+    const nativa = () => !!(window.AndroidApp && AndroidApp.reproducirRadio);
+    function allStations() { return STATIONS.concat(state.stations || []); }
     function renderStations() {
       const grid = document.getElementById('stations-grid');
-      grid.innerHTML = STATIONS.map(s => `
+      grid.innerHTML = allStations().map(s => `
         <button onclick="selectStation('${s.id}')" class="bg-slate-50 dark:bg-slate-900 rounded-2xl p-2.5 flex flex-col items-center gap-1.5 border ${currentStation.id === s.id ? 'border-orange-500 ring-1 ring-orange-500' : 'border-slate-200 dark:border-slate-700'}">
-          <div class="w-10 h-10 rounded-xl ${s.color} font-extrabold text-xs flex items-center justify-center">${s.short}</div>
+          <div class="w-10 h-10 rounded-xl ${s.color || 'bg-slate-700 text-white'} font-extrabold text-xs flex items-center justify-center">${s.short || String(s.name).slice(0,3).toUpperCase()}</div>
           <span class="text-[10px] font-bold truncate w-full text-center">${s.name}</span>
         </button>
       `).join('');
     }
 
     function selectStation(id) {
-      currentStation = STATIONS.find(s => s.id === id) || STATIONS[0];
-      document.getElementById('radio-logo').textContent = currentStation.short;
+      currentStation = allStations().find(s => s.id === id) || STATIONS[0];
+      document.getElementById('radio-logo').textContent = currentStation.short || String(currentStation.name).slice(0,3).toUpperCase();
       document.getElementById('radio-title').textContent = currentStation.name;
       document.getElementById('mini-radio-name').textContent = currentStation.name;
       renderStations();
@@ -1111,6 +1139,12 @@
     }
 
     function playRadio() {
+      if (nativa()) {
+        AndroidApp.reproducirRadio(currentStation.url, currentStation.name);
+        isRadioPlaying = true;
+        updateRadioUI();
+        return;
+      }
       const audio = document.getElementById('radio-audio');
       audio.src = currentStation.url;
       audio.play().then(() => {
@@ -1127,8 +1161,8 @@
     }
 
     function stopRadio() {
-      const audio = document.getElementById('radio-audio');
-      audio.pause();
+      if (nativa()) AndroidApp.pararRadio();
+      else document.getElementById('radio-audio').pause();
       isRadioPlaying = false;
       updateRadioUI();
     }
@@ -1531,6 +1565,64 @@
       tttTurn = tttTurn === 'X' ? 'O' : 'X';
       renderTicTacToe(document.getElementById('generic-content'));
     }
+
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+    // ==================== DIRECTORIO DE RADIOS (radio-browser.info) ====================
+    const DIR_HOSTS = ['https://de1.api.radio-browser.info','https://nl1.api.radio-browser.info','https://at1.api.radio-browser.info'];
+    let dirRes = [];
+    async function buscarDir(q) {
+      for (const h of DIR_HOSTS) {
+        try {
+          const r = await fetch(h + '/json/stations/byname/' + encodeURIComponent(q) + '?limit=15&hidebroken=true&order=clickcount&reverse=true');
+          if (r.ok) return await r.json();
+        } catch (e) {}
+      }
+      throw new Error('No se pudo consultar el directorio. Revisa la conexión.');
+    }
+    function addStation(nombre, url) {
+      state.stations = state.stations || [];
+      const s = { id: 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2,5), name: String(nombre).trim().slice(0,60), url, color: 'bg-slate-700 text-white' };
+      s.short = s.name.slice(0,3).toUpperCase();
+      state.stations.push(s);
+      saveState();
+      renderStations();
+      return s;
+    }
+    document.getElementById('dBtn').onclick = async () => {
+      const q = document.getElementById('dBusc').value.trim(); if (!q) return;
+      const cont = document.getElementById('dRes');
+      cont.innerHTML = '<p class="text-xs text-slate-500">Buscando…</p>';
+      try {
+        dirRes = (await buscarDir(q)).filter(x => x.url_resolved || x.url).slice(0,15);
+        cont.innerHTML = dirRes.length ? dirRes.map((x,i) =>
+          '<div class="flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-900 rounded-xl px-3 py-2 border border-slate-100 dark:border-slate-700"><div class="min-w-0"><p class="text-xs font-bold truncate">' + esc(x.name) + '</p><p class="text-[10px] text-slate-500 truncate">' + esc([x.country, x.codec, x.bitrate ? x.bitrate + ' kbps' : ''].filter(Boolean).join(' · ')) + '</p></div><button data-add-dir="' + i + '" class="bg-orange-600 text-white text-xs font-bold px-3 py-1.5 rounded-xl shrink-0">Añadir</button></div>').join('')
+          : '<p class="text-xs text-slate-500">Sin resultados.</p>';
+      } catch (err) { cont.textContent = err.message; }
+    };
+    document.getElementById('dRes').addEventListener('click', e => {
+      const i = e.target.getAttribute('data-add-dir'); if (i == null) return;
+      const x = dirRes[+i]; if (!x) return;
+      addStation(x.name || 'Emisora', x.url_resolved || x.url);
+      document.getElementById('stMsg').textContent = 'Emisora añadida: ' + (x.name || '');
+    });
+    document.getElementById('stAdd').onclick = () => {
+      const nombre = document.getElementById('stNom').value.trim(), url = document.getElementById('stUrl').value.trim();
+      if (!nombre || !/^https?:\/\//.test(url)) { document.getElementById('stMsg').textContent = 'Pon un nombre y un enlace que empiece por https://'; return; }
+      addStation(nombre, url);
+      document.getElementById('stNom').value = ''; document.getElementById('stUrl').value = '';
+      document.getElementById('stMsg').textContent = 'Emisora añadida.';
+    };
+
+    // ==================== BOTÓN ATRÁS ====================
+    // La app llama a esta función al pulsar atrás: si hay una pantalla abierta, vuelve a Inicio y no sale.
+    window.atrasApp = function() {
+      const modal = document.getElementById('note-modal');
+      if (modal && !modal.classList.contains('hidden')) { closeNoteModal(); return true; }
+      const abierta = ALL_VIEWS.find(v => v !== 'home' && document.getElementById('view-' + v) && !document.getElementById('view-' + v).classList.contains('hidden'));
+      if (abierta) { openView('home'); return true; }
+      return false;
+    };
 
     // Arrancar
     initApp();
