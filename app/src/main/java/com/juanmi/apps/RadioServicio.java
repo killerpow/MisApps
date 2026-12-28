@@ -12,6 +12,12 @@ import android.media.MediaMetadata;
 import android.media.MediaPlayer;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
+import androidx.media3.common.C;
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.PlaybackException;
+import androidx.media3.common.Player;
+import androidx.media3.exoplayer.DefaultLoadControl;
+import androidx.media3.exoplayer.ExoPlayer;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
@@ -59,6 +65,7 @@ public class RadioServicio extends Service {
     public static String urlSonando() { return urlActual; }
 
     private MediaPlayer mp;
+    private ExoPlayer ex;
     private boolean preparado = false;
     private PowerManager.WakeLock wakeLock;
     private MediaSession sesion;
@@ -130,11 +137,53 @@ public class RadioServicio extends Service {
     }
 
     /** Abre la emisora (o la reabre si se ha cortado la conexión). */
+    /** Motor elegido en Ajustes de la app: "nativo" (MediaPlayer, por defecto) o "exoplayer" (con buffer). */
+    private boolean usarExo() {
+        return "exoplayer".equals(getSharedPreferences("radioajustes", Context.MODE_PRIVATE).getString("motor", "nativo"));
+    }
+
+    private boolean hayReproductor() { return mp != null || ex != null; }
+
+    private void abrirExo(String url) {
+        DefaultLoadControl control = new DefaultLoadControl.Builder()
+                .setBufferDurationsMs(
+                        20000,  // mínimo que se guarda por delante mientras suena
+                        60000,  // máximo que se guarda por delante
+                        2500,   // cuánto hace falta para empezar a sonar
+                        5000)   // cuánto hace falta para seguir tras un corte
+                .build();
+        ex = new ExoPlayer.Builder(this).setLoadControl(control).build();
+        ex.setAudioAttributes(new androidx.media3.common.AudioAttributes.Builder()
+                .setUsage(esAlarma ? C.USAGE_ALARM : C.USAGE_MEDIA)
+                .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+                .build(), true);
+        ex.addListener(new Player.Listener() {
+            @Override public void onPlaybackStateChanged(int estado) {
+                if (estado == Player.STATE_READY) {
+                    preparado = true;
+                    reintentos = 0;
+                    if (!quiereSonar) { ex.setPlayWhenReady(false); return; }
+                    if (!sonando) { sonando = true; iniciarIcy(urlActual); }
+                    actualizar();
+                } else if (estado == Player.STATE_ENDED) {
+                    handler.post(() -> fallo()); // en directo, si el stream termina, se reintenta
+                }
+            }
+            @Override public void onPlayerError(PlaybackException error) {
+                handler.post(() -> fallo());
+            }
+        });
+        ex.setMediaItem(MediaItem.fromUri(url));
+        ex.setPlayWhenReady(quiereSonar);
+        ex.prepare();
+    }
+
     private void abrirStream(String url) {
         handler.removeCallbacks(reintentar);
         pararIcy();
         liberarReproductor();
         try {
+            if (usarExo()) { abrirExo(url); return; }
             mp = new MediaPlayer();
             mp.setAudioAttributes(new AudioAttributes.Builder()
                     .setUsage(esAlarma ? AudioAttributes.USAGE_ALARM : AudioAttributes.USAGE_MEDIA)
@@ -178,6 +227,7 @@ public class RadioServicio extends Service {
         handler.removeCallbacks(reintentar);
         pararIcy();
         if (mp != null && preparado && mp.isPlaying()) mp.pause();
+        if (ex != null && preparado) ex.setPlayWhenReady(false);
         sonando = false;
         actualizar();
     }
@@ -185,12 +235,17 @@ public class RadioServicio extends Service {
     private void seguir() {
         quiereSonar = true;
         reintentos = 0;
-        if (mp != null && preparado) {
+        if (ex != null && preparado) {
+            ex.setPlayWhenReady(true);
+            sonando = true;
+            iniciarIcy(urlActual);
+            actualizar();
+        } else if (mp != null && preparado) {
             if (!mp.isPlaying()) mp.start();
             sonando = true;
             iniciarIcy(urlActual);
             actualizar();
-        } else if (mp == null && !urlActual.isEmpty()) {
+        } else if (!hayReproductor() && !urlActual.isEmpty()) {
             abrirStream(urlActual);
         }
         // si mp existe pero aún no está preparado, el listener de preparación lo arrancará
@@ -243,6 +298,10 @@ public class RadioServicio extends Service {
             try { mp.reset(); } catch (Exception ignored) { }
             try { mp.release(); } catch (Exception ignored) { }
             mp = null;
+        }
+        if (ex != null) {
+            try { ex.release(); } catch (Exception ignored) { }
+            ex = null;
         }
     }
 

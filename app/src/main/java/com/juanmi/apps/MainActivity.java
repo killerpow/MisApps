@@ -1418,6 +1418,19 @@ public class MainActivity extends Activity {
             });
         }
 
+        // Motor de radio elegido en Ajustes: "nativo" o "exoplayer"
+        @JavascriptInterface
+        public void guardarMotorRadio(String motor) {
+            MainActivity.this.getSharedPreferences("radioajustes", android.content.Context.MODE_PRIVATE).edit()
+                    .putString("motor", "exoplayer".equals(motor) ? "exoplayer" : "nativo").apply();
+        }
+
+        @JavascriptInterface
+        public String motorRadio() {
+            return MainActivity.this.getSharedPreferences("radioajustes", android.content.Context.MODE_PRIVATE)
+                    .getString("motor", "nativo");
+        }
+
         // Lista de apps del móvil que se pueden abrir: [{pkg, nombre}, ...]
         @JavascriptInterface
         public String listarApps() {

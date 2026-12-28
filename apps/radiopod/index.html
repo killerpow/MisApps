@@ -81,6 +81,7 @@ input,select{width:100%;background:var(--bg3);border:0;border-radius:10px;paddin
   <h2>Últimas escuchadas</h2>
   <div id="listaUlt"></div>
   <h2>Todas las emisoras</h2>
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;margin:8px 0"><span>Motor de radio</span><select id="selMotor" onchange="cambiarMotorRadio(this.value)"><option value="nativo">Nativo (ligero)</option><option value="exoplayer">ExoPlayer (con buffer)</option></select></div>
   <div id="listaRadio"></div>
 </section>
 
@@ -560,6 +561,10 @@ document.addEventListener('visibilitychange',()=>{
   sincronizarNativa(JSON.parse(AndroidApp.estadoRadio()));
 });
 $('#bRadio').oninput=pintarListas;
+</script>
+<script>
+function cambiarMotorRadio(v){ if(window.AndroidApp&&AndroidApp.guardarMotorRadio) AndroidApp.guardarMotorRadio(v); }
+document.addEventListener('DOMContentLoaded',function(){ var s=document.getElementById('selMotor'); if(s&&window.AndroidApp&&AndroidApp.motorRadio) s.value=AndroidApp.motorRadio(); });
 </script>
 </body>
 </html>

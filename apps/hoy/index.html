@@ -105,6 +105,7 @@ nav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2}
   <section id="s-radio" class="hide">
     <div class="card">
       <h2>Emisoras</h2>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;margin:8px 0"><span>Motor de radio</span><select id="selMotor" onchange="cambiarMotorRadio(this.value)"><option value="nativo">Nativo (ligero)</option><option value="exoplayer">ExoPlayer (con buffer)</option></select></div>
       <div id="listaRadio"></div>
       <div class="row" style="margin-top:10px">
         <button class="ghost sm" id="rPausa">Pausa</button>
@@ -722,6 +723,10 @@ $('nav').addEventListener('click', e => {
 pintarRecs(); pintarNotas(); pintarCumples(); pintarRadio(); pintarWebs();
 cargarTiempo(); cargarF1(); cargarLiga(); cargarLuz();
 })();
+</script>
+<script>
+function cambiarMotorRadio(v){ if(window.AndroidApp&&AndroidApp.guardarMotorRadio) AndroidApp.guardarMotorRadio(v); }
+document.addEventListener('DOMContentLoaded',function(){ var s=document.getElementById('selMotor'); if(s&&window.AndroidApp&&AndroidApp.motorRadio) s.value=AndroidApp.motorRadio(); });
 </script>
 </body>
 </html>

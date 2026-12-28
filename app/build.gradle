@@ -58,6 +58,8 @@ android {
 }
 
 dependencies {
+    // Motor de radio opcional (buffer): lo usa RadioServicio cuando se elige "exoplayer" en Ajustes
+    implementation 'androidx.media3:media3-exoplayer:1.4.1'
     // Escáner de documentos de Google, solo para Mis Décimos
     loteriaImplementation 'com.google.android.gms:play-services-mlkit-document-scanner:16.0.0-beta1'
     // Mis Boletos: escanear el cupón de la ONCE y leer su número y serie en el móvil
