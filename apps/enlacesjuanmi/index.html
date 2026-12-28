@@ -650,7 +650,6 @@
         <div class="flex gap-2 mb-5 overflow-x-auto no-scrollbar pb-1">
           <button onclick="switchCalcTab('normal')" id="tab-normal" class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold px-4 py-2 rounded-full shrink-0">Normal</button>
           <button onclick="switchCalcTab('cientifica')" id="tab-cientifica" class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold px-4 py-2 rounded-full shrink-0">Científica</button>
-          <button onclick="switchCalcTab('gastos')" id="tab-gastos" class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold px-4 py-2 rounded-full shrink-0">Gastos</button>
           <button onclick="switchCalcTab('imc')" id="tab-imc" class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold px-4 py-2 rounded-full shrink-0">IMC</button>
           <button onclick="switchCalcTab('neto')" id="tab-neto" class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold px-4 py-2 rounded-full shrink-0">Sueldo neto</button>
           <button onclick="switchCalcTab('iva')" id="tab-iva" class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold px-4 py-2 rounded-full shrink-0">IVA</button>
@@ -677,23 +676,6 @@
           <p class="text-[11px] text-slate-400">DEG: los ángulos van en grados. RAD: en radianes.</p>
         </div>
 
-        <!-- TAB: GASTOS (dividir entre personas) -->
-        <div id="calc-gastos" class="hidden space-y-4">
-          <div class="relative border-2 border-orange-500 rounded-2xl px-4 py-2.5">
-            <label class="absolute -top-2.5 left-3 bg-white dark:bg-slate-900 px-1 text-[11px] font-bold text-orange-600">Importe total (€)</label>
-            <input id="gas-total" type="number" value="100" oninput="calcGastos()" class="w-full bg-transparent text-lg font-bold focus:outline-none" />
-          </div>
-          <div class="border border-slate-300 dark:border-slate-700 rounded-2xl px-4 py-2.5">
-            <label class="text-[11px] font-bold text-slate-500">Personas</label>
-            <input id="gas-personas" type="number" min="1" value="2" oninput="calcGastos()" class="w-full bg-transparent text-lg font-bold focus:outline-none" />
-          </div>
-          <div class="bg-indigo-50/70 dark:bg-slate-800 rounded-3xl p-5">
-            <p class="text-xs text-slate-500 dark:text-slate-400">Cada uno pone</p>
-            <p id="gas-cada" class="text-3xl font-extrabold text-blue-700 dark:text-blue-400 mt-1">50,00 €</p>
-            <p id="gas-nota" class="text-xs text-slate-500 mt-2"></p>
-          </div>
-        </div>
-
         <!-- TAB: IMC -->
         <div id="calc-imc" class="hidden space-y-4">
           <div class="border border-slate-300 dark:border-slate-700 rounded-2xl px-4 py-2.5">
@@ -714,9 +696,17 @@
 
         <!-- TAB: SUELDO NETO -->
         <div id="calc-neto" class="space-y-4">
-          <div class="relative border-2 border-orange-500 rounded-2xl px-4 py-2.5">
+          <div class="flex gap-2">
+            <button onclick="setNetoModo('bruto')" id="modo-bruto" class="bg-blue-700 text-white text-xs font-bold px-4 py-2 rounded-full">Tengo el bruto</button>
+            <button onclick="setNetoModo('neto')" id="modo-neto" class="bg-slate-100 dark:bg-slate-800 text-xs font-bold px-4 py-2 rounded-full">Tengo el neto</button>
+          </div>
+          <div id="neto-bruto-box" class="relative border-2 border-orange-500 rounded-2xl px-4 py-2.5">
             <label class="absolute -top-2.5 left-3 bg-white dark:bg-slate-900 px-1 text-[11px] font-bold text-orange-600">Sueldo bruto al año (€)</label>
             <input id="neto-bruto" type="number" value="28000" oninput="calcSueldoNeto()" class="w-full bg-transparent text-lg font-bold focus:outline-none" />
+          </div>
+          <div id="neto-neto-box" class="hidden relative border-2 border-orange-500 rounded-2xl px-4 py-2.5">
+            <label class="absolute -top-2.5 left-3 bg-white dark:bg-slate-900 px-1 text-[11px] font-bold text-orange-600">Lo que cobras al mes, neto (€)</label>
+            <input id="neto-mensual" type="number" value="1598.13" oninput="calcSueldoNeto()" class="w-full bg-transparent text-lg font-bold focus:outline-none" />
           </div>
 
           <div>
@@ -732,6 +722,7 @@
             <p class="text-xs text-slate-500 dark:text-slate-400">Sueldo neto por paga (<span id="res-pagas-label">14</span> pagas)</p>
             <p id="res-neto-paga" class="text-3xl font-extrabold text-blue-700 dark:text-blue-400 mt-1 mb-4">1.558,21 €</p>
             <div class="space-y-2 text-xs">
+              <div class="flex justify-between"><span>Sueldo bruto al año</span><strong id="res-bruto">28.000,00 €</strong></div>
               <div class="flex justify-between"><span>Neto al año</span><strong id="res-neto-anual">21.815,00 €</strong></div>
               <div class="flex justify-between"><span>Seguridad Social (6,5 %)</span><strong id="res-ss">1.820,00 €</strong></div>
               <div class="flex justify-between"><span>IRPF estimado (<span id="res-irpf-pct">15,59</span> %)</span><strong id="res-irpf">4.365,00 €</strong></div>
@@ -1454,7 +1445,7 @@
     // ==================== CALCULADORAS ====================
     let calcPagas = 14, ivaRate = 21;
     function switchCalcTab(tab) {
-      ['normal', 'cientifica', 'gastos', 'imc', 'neto', 'iva', 'hipoteca'].forEach(t => {
+      ['normal', 'cientifica', 'imc', 'neto', 'iva', 'hipoteca'].forEach(t => {
         document.getElementById('calc-' + t).classList.toggle('hidden', t !== tab);
         document.getElementById('tab-' + t).className = t === tab
           ? 'bg-blue-700 text-white text-xs font-bold px-4 py-2 rounded-full'
@@ -1586,14 +1577,6 @@
       }
     }
 
-    // ---- Gastos: dividir entre personas ----
-    function calcGastos() {
-      const total = parseFloat(document.getElementById('gas-total').value) || 0;
-      const n = Math.max(1, Math.floor(+document.getElementById('gas-personas').value) || 1);
-      document.getElementById('gas-cada').textContent = fmtEUR(total / n);
-      document.getElementById('gas-nota').textContent = n === 1 ? 'Sin dividir.' : 'Dividido entre ' + n + ' personas.';
-    }
-
     // ---- IMC ----
     function calcIMC() {
       const p = parseFloat(document.getElementById('imc-peso').value);
@@ -1614,7 +1597,6 @@
       pintarTeclas('teclas-n', 'n', TECLAS_NUM);
       pintarTeclas('teclas-cf', 'c', TECLAS_FN);
       pintarTeclas('teclas-cn', 'c', TECLAS_NUM);
-      calcGastos();
       calcIMC();
       switchCalcTab('normal');
     });
@@ -1641,15 +1623,40 @@
       }
       return c;
     }
-    function calcSueldoNeto() {
-      const bruto = Math.max(0, Number(document.getElementById('neto-bruto').value) || 0);
+    let netoModo = 'bruto';
+    function netoDeBruto(bruto) {
       const ss = bruto * 0.065;
       const rend = bruto - ss - 2000;
       const irpf = cuotaTramos(Math.max(0, rend - 5550), TRAMOS_ESTATAL) + cuotaTramos(Math.max(0, rend - 5790), TRAMOS_ANDALUCIA);
+      return { ss, irpf, neto: bruto - ss - irpf };
+    }
+    // El neto sube con el bruto, así que se busca el bruto por bisección
+    function brutoDeNeto(netoAnual) {
+      let lo = 0, hi = 1e7;
+      for (let k = 0; k < 100; k++) {
+        const mid = (lo + hi) / 2;
+        if (netoDeBruto(mid).neto < netoAnual) lo = mid; else hi = mid;
+      }
+      return (lo + hi) / 2;
+    }
+    function setNetoModo(m) {
+      netoModo = m;
+      document.getElementById('modo-bruto').className = m === 'bruto' ? 'bg-blue-700 text-white text-xs font-bold px-4 py-2 rounded-full' : 'bg-slate-100 dark:bg-slate-800 text-xs font-bold px-4 py-2 rounded-full';
+      document.getElementById('modo-neto').className = m === 'neto' ? 'bg-blue-700 text-white text-xs font-bold px-4 py-2 rounded-full' : 'bg-slate-100 dark:bg-slate-800 text-xs font-bold px-4 py-2 rounded-full';
+      document.getElementById('neto-bruto-box').classList.toggle('hidden', m !== 'bruto');
+      document.getElementById('neto-neto-box').classList.toggle('hidden', m !== 'neto');
+      calcSueldoNeto();
+    }
+    function calcSueldoNeto() {
+      // Neto anual = neto mensual x pagas (así cuadra con el neto por paga de abajo)
+      const bruto = netoModo === 'neto'
+        ? brutoDeNeto(Math.max(0, Number(document.getElementById('neto-mensual').value) || 0) * calcPagas)
+        : Math.max(0, Number(document.getElementById('neto-bruto').value) || 0);
+      const { ss, irpf, neto } = netoDeBruto(bruto);
       const irpfPct = bruto > 0 ? irpf / bruto : 0;
-      const neto = bruto - ss - irpf;
       document.getElementById('res-pagas-label').textContent = calcPagas;
       document.getElementById('res-neto-paga').textContent = fmtEUR(neto / calcPagas);
+      document.getElementById('res-bruto').textContent = fmtEUR(bruto);
       document.getElementById('res-neto-anual').textContent = fmtEUR(neto);
       document.getElementById('res-ss').textContent = fmtEUR(ss);
       document.getElementById('res-irpf-pct').textContent = (irpfPct * 100).toFixed(2).replace('.', ',');
