@@ -95,6 +95,9 @@
               <span>Modo oscuro</span>
               <span id="dark-mode-badge" class="text-xs px-2 py-0.5 rounded-full bg-slate-200 dark:bg-orange-600 text-slate-700 dark:text-white font-semibold">Off</span>
             </button>
+            <button onclick="modoAutomatico(); toggleHomeMenu();" class="w-full text-left px-4 py-2.5 text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-700/60">
+              Automático (según el móvil)
+            </button>
             <button onclick="exportLocalData(); toggleHomeMenu();" class="w-full text-left px-4 py-2.5 text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-700/60">
               Exportar mis datos (JSON)
             </button>
@@ -923,9 +926,15 @@
     function modoOscuro() {
       return state.themeManual ? !!state.darkMode : mqOscuro.matches;
     }
+    function modoAutomatico() {
+      state.themeManual = false;
+      saveState();
+      applyDarkMode();
+    }
     function toggleDarkMode() {
+      const ahora = modoOscuro();
       state.themeManual = true;
-      state.darkMode = !modoOscuro();
+      state.darkMode = !ahora;
       saveState();
       applyDarkMode();
     }
@@ -933,7 +942,7 @@
       const oscuro = modoOscuro();
       document.documentElement.classList.toggle('dark', oscuro);
       const badge = document.getElementById('dark-mode-badge');
-      if (badge) badge.textContent = oscuro ? 'On' : 'Off';
+      if (badge) badge.textContent = !state.themeManual ? 'Auto' : (oscuro ? 'On' : 'Off');
     }
     mqOscuro.addEventListener('change', () => { if (!state.themeManual) applyDarkMode(); });
 
