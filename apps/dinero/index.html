@@ -157,7 +157,7 @@ const visibles=()=>S.cart.filter(c=>!c.oculta);
 const total=()=>r2(visibles().reduce((s,c)=>s+saldo(c.id),0));
 const ym=d=>d.slice(0,7);
 const delMes=(m,cart)=>S.tx.filter(t=>!t.excl&&ym(t.fecha)===m&&(!cart||t.cart===cart||t.dest===cart));
-const suma=(l,tp)=>r2(l.filter(t=>t.t===tp).reduce((s,t)=>s+(+t.imp||0),0));
+const suma=(l,tp,cid)=>r2(l.filter(t=>t.t===tp||(t.t==="tr"&&(tp==="g"?(!cid||t.cart===cid):(!cid||t.dest===cid)))).reduce((s,t)=>s+(+t.imp||0),0));
 const mesAct=()=>hoy().slice(0,7);
 const mesMas=(m,k)=>{const d=new Date(m+'-01T00:00');d.setMonth(d.getMonth()+k);return d.getFullYear()+'-'+p2(d.getMonth()+1)};
 const nomMes=m=>{const [y,mm]=m.split('-');return MES[+mm-1]+' '+y};
@@ -673,10 +673,10 @@ function vPlanes(){
   return h;
 }
 function vInformes(){
-  const m=V.rMes,l=delMes(m,V.rCart),ing=suma(l,'i'),gas=suma(l,'g'),dm=m===mesAct()?new Date().getDate():diasMes(m);
-  const meses=[];for(let k=5;k>=0;k--){const mm=mesMas(m,-k),x=delMes(mm,V.rCart);meses.push({l:MES[+mm.slice(5)-1].slice(0,3),i:suma(x,'i'),g:suma(x,'g')})}
+  const m=V.rMes,l=delMes(m,V.rCart),ing=suma(l,'i',V.rCart),gas=suma(l,'g',V.rCart),dm=m===mesAct()?new Date().getDate():diasMes(m);
+  const meses=[];for(let k=5;k>=0;k--){const mm=mesMas(m,-k),x=delMes(mm,V.rCart);meses.push({l:MES[+mm.slice(5)-1].slice(0,3),i:suma(x,'i',V.rCart),g:suma(x,'g',V.rCart)})}
   const mx=Math.max(1,...meses.map(x=>Math.max(x.i,x.g)));
-  const ant=delMes(mesMas(m,-1),V.rCart),gAnt=suma(ant,'g');
+  const ant=delMes(mesMas(m,-1),V.rCart),gAnt=suma(ant,'g',V.rCart);
   const ic=Object.entries(l.filter(t=>t.t==='i').reduce((o,t)=>(o[t.cat]=(o[t.cat]||0)+(+t.imp||0),o),{})).sort((a,b)=>b[1]-a[1]);
   return `<div class="mnav"><button data-a="rmes" data-k="-1" aria-label="Mes anterior">‹</button><b>${nomMes(m)}</b><button data-a="rmes" data-k="1" aria-label="Mes siguiente">›</button></div>
   <div class="chips"><button class="chip${!V.rCart?' on':''}" data-a="rCart" data-id="">Todas las carteras</button>${S.cart.map(c=>`<button class="chip${V.rCart===c.id?' on':''}" data-a="rCart" data-id="${c.id}">${icoH(c)} ${esc(c.nom)}</button>`).join('')}</div>
@@ -1238,7 +1238,7 @@ function csv(){
   S.tx.slice().sort((a,b)=>a.fecha.localeCompare(b.fecha)).forEach(t=>rows.push([t.fecha,{g:'Gasto',i:'Ingreso',tr:'Transferencia'}[t.t],t.t==='tr'?'':catOf(t.cat).nom,(cartOf(t.cart)||{}).nom||'',(cartOf(t.dest)||{}).nom||'',String(t.t==='g'?-t.imp:t.imp).replace('.',','),t.nota||'',t.con||'']));
   guardarArchivo('mi-dinero-movimientos.csv','\ufeff'+rows.map(r=>r.map(c=>{c=String(c);return /[;"\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(';')).join('\r\n'),'text/csv');
 }
-function resumen(){const m=V.rMes,l=delMes(m,V.rCart),i=suma(l,'i'),g=suma(l,'g');
+function resumen(){const m=V.rMes,l=delMes(m,V.rCart),i=suma(l,'i',V.rCart),g=suma(l,'g',V.rCart);
   return `Resumen de ${nomMes(m)}\nIngresos: ${fmt(i)}\nGastos: ${fmt(g)}\nAhorro: ${fmt(i-g)}\n\nGastos por categoría:\n`+gastoCats(l).map(([id,v])=>`• ${catOf(id).nom}: ${fmt(v)}`).join('\n')+'\n\nEnviado desde Mi Dinero'}
 
 /* ---------- Ejemplo ---------- */
@@ -1469,7 +1469,7 @@ window.widgetDatos=()=>{
   S.rec.filter(r=>!r.pausa&&r.prox&&dias(r.prox)<=7).sort((a,b)=>a.prox.localeCompare(b.prox)).slice(0,2).forEach(r=>L.push({t:'🔁 '+(r.nota||catOf(r.cat).nom)+' '+(r.t==='i'?'+':'−')+fmt(r.imp),d:r.prox}));
   S.deudas.filter(d=>d.fecha&&deudaPend(d)>0&&dias(d.fecha)<=14).forEach(d=>L.push({t:'🤝 '+(d.tipo==='debo'?'Pagar a ':'Cobrar a ')+d.persona+' '+fmt(deudaPend(d)),d:d.fecha,c:'auto'}));
   const wc=S.cfg.widCart&&cartOf(S.cfg.widCart);
-  if(wc){const lc=delMes(m,wc.id);return {t:'Mi Dinero · '+wc.nom,g:fmt(saldo(wc.id)),gs:MES[+m.slice(5)-1][0].toUpperCase()+MES[+m.slice(5)-1].slice(1)+': +'+fmt(suma(lc.filter(t=>t.cart===wc.id),'i'))+' · −'+fmt(suma(lc.filter(t=>t.cart===wc.id),'g')),b:'+ Anotar',ba:'anotar',l:L.slice(0,4)}}
+  if(wc){const lc=delMes(m,wc.id);return {t:'Mi Dinero · '+wc.nom,g:fmt(saldo(wc.id)),gs:MES[+m.slice(5)-1][0].toUpperCase()+MES[+m.slice(5)-1].slice(1)+': +'+fmt(suma(lc,'i',wc.id))+' · −'+fmt(suma(lc,'g',wc.id)),b:'+ Anotar',ba:'anotar',l:L.slice(0,4)}}
   return {g:fmt(total()),gs:MES[+m.slice(5)-1][0].toUpperCase()+MES[+m.slice(5)-1].slice(1)+': +'+fmt(ing)+' · −'+fmt(gas),b:'+ Anotar',ba:'anotar',l:L.slice(0,4)};
 };
 window.widgetAccion=a=>{if(a==='anotar'){cerrar();editTx(null)}
