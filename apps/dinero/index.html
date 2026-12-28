@@ -542,8 +542,8 @@ let V={tab:'inicio',sub:null,mes:mesAct(),fT:'',q:'',rCart:'',rMes:mesAct()};
 function go(o){Object.assign(V,o);render();scrollTo(0,0)}
 const txRow=t=>{const c=t.t==='tr'?{ico:'🔄',nom:'Transferencia'}:catOf(t.cat),ca=cartOf(t.cart),de=cartOf(t.dest);
   return `<li class="it" data-a="tx" data-id="${t.id}"><span class="ic">${icoH(c)}</span><span class="tx"><b>${esc(t.nota||c.nom)}</b><span class="sm mut">${t.nota?esc(c.nom)+' · ':''}${t.t==='tr'?esc((ca?ca.nom:'?')+' → '+(de?de.nom:'?')):esc(ca?ca.nom:'')}${t.con?' · con '+esc(t.con):''}${t.rec?' · 🔁':''}${t.ajuste?' · ⚖️ ajuste':''}${t.excl?' · 🚫 no cuenta en informes':''}${t.adj?' · 📎':''}</span></span><span class="am ${t.t==='i'?'in':t.t==='g'?'out':''}">${t.t==='g'?'−':t.t==='i'?'+':''}${fmt(t.imp)}</span></li>`};
-function porDias(l){const g={};l.forEach(t=>(g[t.fecha]=g[t.fecha]||[]).push(t));
-  return Object.keys(g).sort().reverse().map(f=>{const n=suma(g[f],'i')-suma(g[f],'g');return `<div class="day"><span>${fDia(f)}</span><span class="num">${fmt(n,1)}</span></div><ul class="list">${g[f].slice().sort((a,b)=>String(b.id).localeCompare(String(a.id))).map(txRow).join('')}</ul>`}).join('')}
+function porDias(l){const cidL=V.q.trim()?null:(V.fCart||null);const g={};l.forEach(t=>(g[t.fecha]=g[t.fecha]||[]).push(t));
+  return Object.keys(g).sort().reverse().map(f=>{const n=suma(g[f],'i',cidL)-suma(g[f],'g',cidL);return `<div class="day"><span>${fDia(f)}</span><span class="num">${fmt(n,1)}</span></div><ul class="list">${g[f].slice().sort((a,b)=>String(b.id).localeCompare(String(a.id))).map(txRow).join('')}</ul>`}).join('')}
 
 function vInicio(){
   const m=mesAct(),l=delMes(m),ing=suma(l,'i'),gas=suma(l,'g');
@@ -583,7 +583,8 @@ function vMovs(){
   const l=S.tx.filter(t=>ym(t.fecha)===V.mes&&(!V.fT||t.t===V.fT)&&(!V.fCart||t.cart===V.fCart||t.dest===V.fCart)&&(!V.fCat||t.cat===V.fCat));
   const q=V.q.trim().toLowerCase();
   const lq=q?S.tx.filter(t=>[(t.nota||''),(t.con||''),catOf(t.cat).nom,String(t.imp).replace('.',',')].join(' ').toLowerCase().includes(q)):null;
-  const show=lq||l,ing=suma(show,'i'),gas=suma(show,'g');
+  const cidT=lq?null:(V.fCart||null);
+  const show=lq||l,ing=suma(show,'i',cidT),gas=suma(show,'g',cidT);
   const cf=V.fCart&&cartOf(V.fCart);
   const barra=cf&&!lq?`<div class="card" style="display:flex;align-items:center;gap:10px;padding:10px 12px"><span class="ic">${icoH(cf)}</span><span class="tx"><b>${esc(cf.nom)}</b><span class="sm mut">Saldo ${fmt(saldo(cf.id))}</span></span><button class="btn sec" style="min-height:40px;padding:8px 12px" data-a="ajCart" data-id="${cf.id}">⚖️ Ajustar</button></div>`:'';
   return barra+`<input class="search" id="q" type="search" placeholder="🔍 Buscar en todos los movimientos" value="${esc(V.q)}" style="margin-bottom:12px">
