@@ -717,6 +717,7 @@
             <div class="flex gap-2">
               <button onclick="setPagas(12)" id="pagas-12" class="bg-slate-100 dark:bg-slate-800 text-xs font-bold px-4 py-2 rounded-full">12 pagas</button>
               <button onclick="setPagas(14)" id="pagas-14" class="bg-blue-700 text-white text-xs font-bold px-4 py-2 rounded-full">14 pagas</button>
+              <button onclick="setPagas(15)" id="pagas-15" class="bg-slate-100 dark:bg-slate-800 text-xs font-bold px-4 py-2 rounded-full">15 pagas</button>
             </div>
           </div>
 
@@ -1659,6 +1660,7 @@
       calcPagas = p;
       document.getElementById('pagas-12').className = p === 12 ? 'bg-blue-700 text-white text-xs font-bold px-4 py-2 rounded-full' : 'bg-slate-100 dark:bg-slate-800 text-xs font-bold px-4 py-2 rounded-full';
       document.getElementById('pagas-14').className = p === 14 ? 'bg-blue-700 text-white text-xs font-bold px-4 py-2 rounded-full' : 'bg-slate-100 dark:bg-slate-800 text-xs font-bold px-4 py-2 rounded-full';
+      document.getElementById('pagas-15').className = p === 15 ? 'bg-blue-700 text-white text-xs font-bold px-4 py-2 rounded-full' : 'bg-slate-100 dark:bg-slate-800 text-xs font-bold px-4 py-2 rounded-full';
       calcSueldoNeto();
     }
 
