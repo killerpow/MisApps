@@ -1408,6 +1408,17 @@ public class MainActivity extends Activity {
                     JSONObject o = new JSONObject();
                     o.put("pkg", pkg);
                     o.put("nombre", ri.loadLabel(pm).toString());
+                    // Icono en PNG pequeño (base64); si falla, la web pinta la inicial
+                    try {
+                        android.graphics.drawable.Drawable d = ri.loadIcon(pm);
+                        android.graphics.Bitmap bmp = android.graphics.Bitmap.createBitmap(96, 96, android.graphics.Bitmap.Config.ARGB_8888);
+                        d.setBounds(0, 0, 96, 96);
+                        d.draw(new android.graphics.Canvas(bmp));
+                        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+                        bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out);
+                        o.put("icono", android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP));
+                        bmp.recycle();
+                    } catch (Throwable ignored) { }
                     arr.put(o);
                 }
                 return arr.toString();

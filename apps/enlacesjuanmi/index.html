@@ -1482,7 +1482,9 @@
       }
       grid.innerHTML = lista.map(a => `
         <button data-pkg="${esc(a.pkg)}" class="flex flex-col items-center gap-1.5 active:scale-95 transition">
-          <span class="w-12 h-12 rounded-2xl bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300 font-extrabold flex items-center justify-center">${esc(a.nombre.slice(0, 1).toUpperCase())}</span>
+          ${a.icono
+            ? `<img src="data:image/png;base64,${a.icono}" alt="" class="w-12 h-12">`
+            : `<span class="w-12 h-12 rounded-2xl bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300 font-extrabold flex items-center justify-center">${esc(a.nombre.slice(0, 1).toUpperCase())}</span>`}
           <span class="text-[11px] font-semibold text-center leading-tight">${esc(a.nombre)}</span>
         </button>`).join('');
       openView('misapps');
