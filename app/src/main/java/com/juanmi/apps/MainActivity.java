@@ -1394,6 +1394,7 @@ public class MainActivity extends Activity {
         }
 
         // Lista de apps del móvil que se pueden abrir: [{pkg, nombre}, ...]
+        @JavascriptInterface
         public String listarApps() {
             try {
                 PackageManager pm = MainActivity.this.getPackageManager();
@@ -1415,6 +1416,7 @@ public class MainActivity extends Activity {
             }
         }
 
+        @JavascriptInterface
         public boolean abrirApp(String pkg) {
             try {
                 Intent i = MainActivity.this.getPackageManager().getLaunchIntentForPackage(pkg);
