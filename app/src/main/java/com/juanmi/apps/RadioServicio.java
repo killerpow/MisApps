@@ -5,7 +5,11 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.bluetooth.BluetoothDevice;
+import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.IntentFilter;
+import android.os.Build;
 import android.content.Intent;
 import android.media.AudioAttributes;
 import android.media.MediaMetadata;
@@ -71,6 +75,21 @@ public class RadioServicio extends Service {
     private MediaSession sesion;
     private boolean esAlarma = false;
     private boolean quiereSonar = false;
+
+    // Si se desconecta un dispositivo Bluetooth (coche, auriculares) mientras suena la radio, se para
+    private BroadcastReceiver receptorBt;
+
+    private void registrarBt() {
+        if (receptorBt != null) return;
+        receptorBt = new BroadcastReceiver() {
+            @Override public void onReceive(Context ctx, Intent intent) {
+                if (BluetoothDevice.ACTION_ACL_DISCONNECTED.equals(intent.getAction()) && quiereSonar) pausar();
+            }
+        };
+        IntentFilter filtro = new IntentFilter(BluetoothDevice.ACTION_ACL_DISCONNECTED);
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(receptorBt, filtro, Context.RECEIVER_EXPORTED);
+        else registerReceiver(receptorBt, filtro);
+    }
     private int reintentos = 0;
     private volatile String titulo = "";
     private volatile boolean icyActivo = false;
@@ -101,6 +120,7 @@ public class RadioServicio extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        registrarBt();
         String accion = intent == null ? null : intent.getAction();
         if (ACC_PARAR.equals(accion)) { parar(); return START_NOT_STICKY; }
         if (ACC_PAUSA.equals(accion)) { pausar(); return START_NOT_STICKY; }
@@ -436,6 +456,10 @@ public class RadioServicio extends Service {
 
     @Override
     public void onDestroy() {
+        if (receptorBt != null) {
+            try { unregisterReceiver(receptorBt); } catch (Exception ignored) { }
+            receptorBt = null;
+        }
         handler.removeCallbacks(apagarAlarma);
         handler.removeCallbacks(reintentar);
         quiereSonar = false;
