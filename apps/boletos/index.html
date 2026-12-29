@@ -52,6 +52,10 @@ input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:
   <button class="bAdd" id="bAdd">＋ Añadir boleto</button>
 </header>
 <main>
+  <div class="chips" id="pestanas" style="margin-bottom:12px">
+    <button data-pestana="pendientes" class="on">Pendientes (<span id="nPend">0</span>)</button>
+    <button data-pestana="comprobados">Comprobados (<span id="nComp">0</span>)</button>
+  </div>
   <div id="pendientes"></div>
   <div id="comprobados"></div>
 </main>
@@ -100,9 +104,25 @@ function pintar() {
 
   const pend = B.filter(b => b.premio == null).sort((a, b) => a.fecha.localeCompare(b.fecha));
   const comp = B.filter(b => b.premio != null).sort((a, b) => b.fecha.localeCompare(a.fecha));
-  $('#pendientes').innerHTML = pend.length ? '<h2>Pendientes</h2>' + pend.map(tarjeta).join('') : '';
-  $('#comprobados').innerHTML = comp.length ? '<h2>Comprobados</h2>' + comp.map(tarjeta).join('') : (B.length ? '' : '<div class="vacio">Aún no tienes boletos.<br>Pulsa «Añadir boleto».</div>');
+  $('#nPend').textContent = pend.length;
+  $('#nComp').textContent = comp.length;
+  $('#pendientes').innerHTML = pend.length ? '<h2>Pendientes</h2>' + pend.map(tarjeta).join('')
+    : (B.length ? '<div class="vacio">No tienes boletos por comprobar.</div>' : '');
+  $('#comprobados').innerHTML = comp.length ? '<h2>Comprobados</h2>' + comp.map(tarjeta).join('')
+    : (B.length ? '<div class="vacio">Todavía no hay boletos comprobados.</div>' : '<div class="vacio">Aún no tienes boletos.<br>Pulsa «Añadir boleto».</div>');
+  // Sin boletos se ve el aviso de «Aún no tienes boletos»; con boletos, solo la pestaña elegida
+  $('#pestanas').hidden = !B.length;
+  $('#pendientes').hidden = B.length ? pestana !== 'pendientes' : true;
+  $('#comprobados').hidden = B.length ? pestana !== 'comprobados' : false;
+  document.querySelectorAll('#pestanas button').forEach(b => b.classList.toggle('on', b.dataset.pestana === pestana));
 }
+let pestana = 'pendientes';
+document.querySelector('#pestanas').addEventListener('click', e => {
+  const b = e.target.closest('[data-pestana]');
+  if (!b) return;
+  pestana = b.dataset.pestana;
+  pintar();
+});
 
 function tarjeta(b) {
   let estado;
