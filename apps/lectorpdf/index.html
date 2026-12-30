@@ -37,6 +37,11 @@ input[type=search]{padding:6px;width:150px}
 .esc-pag{position:relative;flex:none}
 .esc-pag canvas{height:90px;display:block;border:1px solid #555}
 .esc-pag button{position:absolute;top:-8px;right:-8px;width:26px;height:26px;padding:0;border-radius:50%;background:#dc2626;font-size:16px;line-height:26px}
+#recorte{position:fixed;inset:0;z-index:20;background:#000;display:flex;flex-direction:column}
+#recorte[hidden]{display:none}
+#recWrap{flex:1;min-height:0;position:relative}
+#recCanvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#recInfo{color:#fff;text-align:center;padding:8px;background:#111;font-size:15px}
 #escInfo{color:#fff;text-align:center;padding:8px;font-size:16px;background:#111}
 .esc-botones{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:10px;background:#111}
 @media print{
@@ -98,6 +103,16 @@ input[type=search]{padding:6px;width:150px}
     <button id="escGaleria">Galería</button>
     <button id="escDisparo">Capturar</button>
     <button id="escListo" disabled>Listo (0)</button>
+  </div>
+</div>
+
+<div id="recorte" hidden>
+  <div id="recWrap"><canvas id="recCanvas"></canvas></div>
+  <div id="recInfo">Arrastra las esquinas verdes sobre el documento y pulsa Aplicar</div>
+  <div class="esc-botones">
+    <button id="recCancelar">Cancelar</button>
+    <button id="recCompleta">Sin recortar</button>
+    <button id="recAplicar">Aplicar</button>
   </div>
 </div>
 
@@ -405,7 +420,15 @@ function detectar(id) {
     area += a.x * b.y - b.x * a.y;
   }
   area = Math.abs(area) / 2;
-  if (area < w * h * 0.12 || area > w * h * 0.95) return null;
+  if (area < w * h * 0.10 || area > w * h * 0.90) return null;
+  // Cada esquina debe ser casi un ángulo recto (entre 50 y 130 grados); si no, no es un documento.
+  for (let i = 0; i < 4; i++) {
+    const p = q[i], a = q[(i + 3) % 4], b = q[(i + 1) % 4];
+    const ux = a.x - p.x, uy = a.y - p.y, vx = b.x - p.x, vy = b.y - p.y;
+    const cos = (ux * vx + uy * vy) / ((Math.hypot(ux, uy) * Math.hypot(vx, vy)) || 1);
+    const ang = Math.acos(Math.max(-1, Math.min(1, cos))) * 180 / Math.PI;
+    if (ang < 50 || ang > 130) return null;
+  }
   return q;
 }
 
@@ -542,7 +565,7 @@ function tick() {
     escPrev = q;
     texto = escEst < 4 ? 'Mantén el móvil quieto…' : 'Capturando…';
     const nueva = !escCap || q.some((p, i) => Math.hypot(p.x - escCap[i].x, p.y - escCap[i].y) > 40);
-    if (escEst >= 5 && Date.now() > escFrio && nueva) capturarEscaner(q);
+    if (escEst >= 8 && Date.now() > escFrio && nueva) capturarEscaner(q);
   } else {
     escEst = 0; escPrev = null;
   }
@@ -595,14 +618,7 @@ function actualizarEsc() {
 
 // Fotos de la galería: se añaden a la lista del escáner (con recorte automático) y vuelve a abrirse.
 async function anadirGaleria(files) {
-  for (const f of files) {
-    const bmp = await createImageBitmap(f);
-    const c = document.createElement('canvas');
-    c.width = bmp.width; c.height = bmp.height;
-    c.getContext('2d').drawImage(bmp, 0, 0);
-    escPags.push(autoEnderezar(c));
-  }
-  await abrirEscaner();
+  recorteAbrir(await fotosACanvas(files), 'escaner');
 }
 
 async function generarPdf(fuentes, nombrePdf, escaneo) {
@@ -615,28 +631,114 @@ async function generarPdf(fuentes, nombrePdf, escaneo) {
 }
 
 // Fotos o imágenes de la galería. En modo escaneo se intenta recortar el papel de cada una.
-async function convertirImagenes(files, escaneo = false, previas = []) {
-  if (!files || !files.length) return;
-  let fuentes = [...files];
-  if (escaneo) {
-    fuentes = [];
-    for (const f of files) {
-      const bmp = await createImageBitmap(f);
-      const c = document.createElement('canvas');
-      c.width = bmp.width; c.height = bmp.height;
-      c.getContext('2d').drawImage(bmp, 0, 0);
-      fuentes.push(autoEnderezar(c));
-    }
+async function fotosACanvas(files) {
+  const out = [];
+  for (const f of files) {
+    const bmp = await createImageBitmap(f);
+    const c = document.createElement('canvas');
+    c.width = bmp.width; c.height = bmp.height;
+    c.getContext('2d').drawImage(bmp, 0, 0);
+    out.push(c);
   }
-  fuentes = [...previas, ...fuentes];
-  const nombrePdf = escaneo ? 'escaneo.pdf'
-    : files.length === 1 ? files[0].name.replace(/\.[^.]+$/, '') + '.pdf' : 'imagenes.pdf';
-  await generarPdf(fuentes, nombrePdf, escaneo);
+  return out;
 }
+
+// Imágenes → PDF: cada imagen pasa por la pantalla de recorte antes de crear el PDF.
+async function convertirImagenes(files) {
+  if (!files || !files.length) return;
+  const cv = await fotosACanvas(files);
+  recorteAbrir(cv, 'pdf', files.length === 1 ? files[0].name.replace(/\.[^.]+$/, '') + '.pdf' : 'imagenes.pdf');
+}
+
+// ---------- Pantalla de recorte: esquinas arrastrables sobre la foto ----------
+let recCola = [], recSalida = [], recDestino = '', recNombre = '', recImg = null, recPts = null, recArrastre = -1;
+
+function detectarEnImagen(img) {
+  const aw = 160, ah = Math.round(160 * img.height / img.width);
+  analisis.width = aw; analisis.height = ah;
+  const ac = analisis.getContext('2d');
+  ac.drawImage(img, 0, 0, aw, ah);
+  const q = detectar(ac.getImageData(0, 0, aw, ah));
+  if (q) {
+    const f = img.width / aw;
+    return q.map(p => ({ x: p.x * f, y: p.y * f }));
+  }
+  const W = img.width, H = img.height;
+  return [{ x: W * 0.05, y: H * 0.05 }, { x: W * 0.95, y: H * 0.05 }, { x: W * 0.95, y: H * 0.95 }, { x: W * 0.05, y: H * 0.95 }];
+}
+
+function recorteAbrir(canvases, destino, nombre = 'documento.pdf') {
+  recCola = [...canvases];
+  recSalida = [];
+  recDestino = destino;
+  recNombre = nombre;
+  recSiguiente();
+}
+
+function recSiguiente() {
+  if (!recCola.length) { recTerminar(); return; }
+  recImg = recCola.shift();
+  recPts = detectarEnImagen(recImg);
+  $('#recorte').hidden = false;
+  recDibujar();
+}
+
+function recTerminar() {
+  $('#recorte').hidden = true;
+  if (recDestino === 'escaner') {
+    escPags.push(...recSalida);
+    abrirEscaner();
+  } else if (recSalida.length) {
+    generarPdf(recSalida, recNombre, false);
+  }
+}
+
+function recMapa() {
+  const cv = $('#recCanvas');
+  cv.width = cv.clientWidth; cv.height = cv.clientHeight;
+  const s = Math.min(cv.width / recImg.width, cv.height / recImg.height);
+  return { cv, s, ox: (cv.width - recImg.width * s) / 2, oy: (cv.height - recImg.height * s) / 2 };
+}
+
+function recDibujar() {
+  const { cv, s, ox, oy } = recMapa();
+  const c = cv.getContext('2d');
+  c.fillStyle = '#000';
+  c.fillRect(0, 0, cv.width, cv.height);
+  c.drawImage(recImg, ox, oy, recImg.width * s, recImg.height * s);
+  c.strokeStyle = '#22c55e'; c.lineWidth = 3;
+  c.beginPath();
+  recPts.forEach((p, i) => { const x = ox + p.x * s, y = oy + p.y * s; if (i) c.lineTo(x, y); else c.moveTo(x, y); });
+  c.closePath(); c.stroke();
+  c.fillStyle = '#22c55e';
+  recPts.forEach(p => { c.beginPath(); c.arc(ox + p.x * s, oy + p.y * s, 14, 0, 7); c.fill(); });
+}
+
+$('#recCanvas').onpointerdown = e => {
+  const { s, ox, oy } = recMapa();
+  const r = e.target.getBoundingClientRect();
+  const px = e.clientX - r.left, py = e.clientY - r.top;
+  let best = -1, bd = 1e9;
+  recPts.forEach((p, i) => { const d = Math.hypot(ox + p.x * s - px, oy + p.y * s - py); if (d < bd) { bd = d; best = i; } });
+  if (bd < 48) { recArrastre = best; e.target.setPointerCapture(e.pointerId); }
+};
+$('#recCanvas').onpointermove = e => {
+  if (recArrastre < 0) return;
+  const { s, ox, oy } = recMapa();
+  const r = e.target.getBoundingClientRect();
+  const x = (e.clientX - r.left - ox) / s, y = (e.clientY - r.top - oy) / s;
+  recPts[recArrastre] = { x: Math.max(0, Math.min(recImg.width, x)), y: Math.max(0, Math.min(recImg.height, y)) };
+  recDibujar();
+};
+$('#recCanvas').onpointerup = () => { recArrastre = -1; };
+$('#recCanvas').onpointercancel = () => { recArrastre = -1; };
+$('#recAplicar').onclick = () => { recSalida.push(enderezar(recImg, recPts)); recSiguiente(); };
+$('#recCompleta').onclick = () => { recSalida.push(recImg); recSiguiente(); };
+$('#recCancelar').onclick = () => { recCola = []; recSalida = []; recTerminar(); };
 
 $('#btnImg').onclick = () => $('#fichImg').click();
 $('#btnVacioImg').onclick = () => $('#fichImg').click();
-$('#fichImg').onchange = e => { convertirImagenes(e.target.files); e.target.value = ''; };
+$('#fichImg').onchange = e => { convertirImagenes([...e.target.files]); e.target.value = ''; };
 $('#btnScan').onclick = abrirEscaner;
 $('#btnVacioScan').onclick = abrirEscaner;
 $('#escDisparo').onclick = () => capturarEscaner(escPrev);
