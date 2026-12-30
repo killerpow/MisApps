@@ -42,7 +42,11 @@ input[type=search]{padding:6px;width:150px}
 <body>
 <header>
   <input type="file" id="fichero" accept="application/pdf,.pdf" hidden>
+  <input type="file" id="fichImg" accept="image/*" multiple hidden>
+  <input type="file" id="fichScan" accept="image/*" capture="environment" multiple hidden>
   <button id="btnAbrir">Abrir PDF</button>
+  <button id="btnImg">Imágenes → PDF</button>
+  <button id="btnScan">Escanear → PDF</button>
   <button id="btnMini" disabled>Miniaturas</button>
   <span class="sep"></span>
   <button id="ant" disabled>&#9664;</button>
@@ -68,6 +72,8 @@ input[type=search]{padding:6px;width:150px}
     <div id="vacio">
       <div>Arrastra aquí un PDF o pulsa el botón</div>
       <button id="btnVacio">Elegir archivo</button>
+      <button id="btnVacioImg">Convertir imágenes en PDF</button>
+      <button id="btnVacioScan">Escanear con la cámara</button>
     </div>
   </div>
 </div>
@@ -271,6 +277,81 @@ async function descargar() {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+// Convierte imágenes (JPG, PNG, WebP…) en un PDF: una página A4 por imagen, centrada.
+// Las imágenes se pasan a JPEG en un canvas y se incrustan con DCTDecode.
+// escaneo=true: pasa a escala de grises y sube el contraste, como un escáner de documentos.
+async function imagenesAPdf(files, escaneo = false) {
+  const paginasImg = [];
+  for (const f of files) {
+    const bmp = await createImageBitmap(f);
+    const c = document.createElement('canvas');
+    c.width = bmp.width; c.height = bmp.height;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.filter = escaneo ? 'grayscale(1) contrast(1.6) brightness(1.08)' : 'none';
+    ctx.drawImage(bmp, 0, 0);
+    ctx.filter = 'none';
+    bmp.close && bmp.close();
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.9));
+    paginasImg.push({ jpg: new Uint8Array(await blob.arrayBuffer()), w: c.width, h: c.height });
+  }
+  const enc = new TextEncoder();
+  const partes = [];
+  let len = 0;
+  const offs = [];
+  const push = x => { const b = typeof x === 'string' ? enc.encode(x) : x; partes.push(b); len += b.length; };
+  const N = 2 + 3 * paginasImg.length;
+  const W = 595, H = 842;
+
+  push('%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n');
+  offs[1] = len; push('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+  const kids = paginasImg.map((_, i) => (3 + 3 * i) + ' 0 R').join(' ');
+  offs[2] = len; push(`2 0 obj\n<< /Type /Pages /Kids [${kids}] /Count ${paginasImg.length} >>\nendobj\n`);
+
+  paginasImg.forEach((im, i) => {
+    const s = Math.min((W - 40) / im.w, (H - 40) / im.h);
+    const dw = im.w * s, dh = im.h * s;
+    const x = (W - dw) / 2, y = (H - dh) / 2;
+    const pag = 3 + 3 * i, cont = 4 + 3 * i, img = 5 + 3 * i;
+    const flujo = `q ${dw.toFixed(2)} 0 0 ${dh.toFixed(2)} ${x.toFixed(2)} ${y.toFixed(2)} cm /Im${i} Do Q`;
+    offs[pag] = len;
+    push(`${pag} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im${i} ${img} 0 R >> >> /Contents ${cont} 0 R >>\nendobj\n`);
+    offs[cont] = len;
+    push(`${cont} 0 obj\n<< /Length ${flujo.length} >>\nstream\n${flujo}\nendstream\nendobj\n`);
+    offs[img] = len;
+    push(`${img} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.jpg.length} >>\nstream\n`);
+    push(im.jpg);
+    push('\nendstream\nendobj\n');
+  });
+
+  const xrefPos = len;
+  let xref = `xref\n0 ${N + 1}\n0000000000 65535 f \n`;
+  for (let k = 1; k <= N; k++) xref += String(offs[k]).padStart(10, '0') + ' 00000 n \n';
+  push(xref);
+  push(`trailer\n<< /Size ${N + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF\n`);
+  return new Blob(partes, { type: 'application/pdf' });
+}
+
+async function convertirImagenes(files, escaneo = false) {
+  if (!files || !files.length) return;
+  try {
+    const blob = await imagenesAPdf([...files], escaneo);
+    const nombrePdf = escaneo ? 'escaneo.pdf'
+      : files.length === 1 ? files[0].name.replace(/\.[^.]+$/, '') + '.pdf' : 'imagenes.pdf';
+    await abrir(new File([blob], nombrePdf, { type: 'application/pdf' }));
+  } catch (e) {
+    alert('No se pudo convertir: ' + e.message);
+  }
+}
+
+$('#btnImg').onclick = () => $('#fichImg').click();
+$('#btnVacioImg').onclick = () => $('#fichImg').click();
+$('#fichImg').onchange = e => { convertirImagenes(e.target.files); e.target.value = ''; };
+$('#btnScan').onclick = () => $('#fichScan').click();
+$('#btnVacioScan').onclick = () => $('#fichScan').click();
+$('#fichScan').onchange = e => { convertirImagenes(e.target.files, true); e.target.value = ''; };
 
 $('#btnAbrir').onclick = () => $('#fichero').click();
 $('#btnVacio').onclick = () => $('#fichero').click();
