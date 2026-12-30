@@ -116,6 +116,7 @@ input[type=search]{padding:6px;width:150px}
   </div>
 </div>
 
+<script async src="https://cdn.jsdelivr.net/npm/@techstark/opencv-js@4.10.0-release.1/dist/opencv.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
 const $ = s => document.querySelector(s);
@@ -374,6 +375,57 @@ async function imagenesAPdf(files, escaneo = false) {
 
 // ---------- Escáner: detección de documento, corrección de perspectiva y captura automática ----------
 
+// ---------- Detección con OpenCV.js (bordes + contornos). Si no carga o no encuentra nada, se usa el detector sencillo. ----------
+function cvLista() { return typeof cv !== 'undefined' && !!cv.Mat && !!cv.imread; }
+
+// Ordena 4 puntos como [arriba-izquierda, arriba-derecha, abajo-derecha, abajo-izquierda].
+function ordenarEsquinas(pts) {
+  const tl = pts.reduce((a, b) => (a.x + a.y <= b.x + b.y ? a : b));
+  const br = pts.reduce((a, b) => (a.x + a.y >= b.x + b.y ? a : b));
+  const tr = pts.reduce((a, b) => (a.x - a.y >= b.x - b.y ? a : b));
+  const bl = pts.reduce((a, b) => (a.x - a.y <= b.x - b.y ? a : b));
+  return [tl, tr, br, bl];
+}
+
+// Busca el mayor contorno convexo de 4 lados (el papel). Devuelve las 4 esquinas en coordenadas del canvas, o null.
+function detectarCV(canvas) {
+  if (!cvLista()) return null;
+  const m = cv.imread(canvas);
+  const gris = new cv.Mat(), borroso = new cv.Mat(), bordes = new cv.Mat();
+  const nucleo = cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(5, 5));
+  const contornos = new cv.MatVector(), jerarquia = new cv.Mat();
+  let mejor = null;
+  try {
+    cv.cvtColor(m, gris, cv.COLOR_RGBA2GRAY);
+    cv.GaussianBlur(gris, borroso, new cv.Size(5, 5), 0);
+    cv.Canny(borroso, bordes, 50, 150);
+    cv.morphologyEx(bordes, bordes, cv.MORPH_CLOSE, nucleo);
+    cv.findContours(bordes, contornos, jerarquia, cv.RETR_LIST, cv.CHAIN_APPROX_SIMPLE);
+    const minA = m.rows * m.cols * 0.10, maxA = m.rows * m.cols * 0.90;
+    let mejorA = 0;
+    for (let i = 0; i < contornos.size(); i++) {
+      const c = contornos.get(i);
+      const area = cv.contourArea(c);
+      if (area > minA && area < maxA && area > mejorA) {
+        const peri = cv.arcLength(c, true);
+        const aprox = new cv.Mat();
+        cv.approxPolyDP(c, aprox, 0.02 * peri, true);
+        if (aprox.rows === 4 && cv.isContourConvex(aprox)) {
+          const pts = [];
+          for (let k = 0; k < 4; k++) pts.push({ x: aprox.data32S[2 * k], y: aprox.data32S[2 * k + 1] });
+          mejor = ordenarEsquinas(pts);
+          mejorA = area;
+        }
+        aprox.delete();
+      }
+      c.delete();
+    }
+  } finally {
+    m.delete(); gris.delete(); borroso.delete(); bordes.delete(); nucleo.delete(); contornos.delete(); jerarquia.delete();
+  }
+  return mejor;
+}
+
 // Umbral de Otsu: separa el papel (claro) del fondo (oscuro).
 function otsu(g) {
   const h = new Array(256).fill(0);
@@ -531,7 +583,7 @@ function autoEnderezar(src) {
   return enderezar(src, q.map(p => ({ x: p.x * f, y: p.y * f })));
 }
 
-let escStream = null, escTimer = null, escPags = [], escEst = 0, escPrev = null, escCap = null, escFrio = 0, escVisto = 0;
+let escStream = null, escTimer = null, escPags = [], escEst = 0, escPrev = null, escCap = null, escFrio = 0, escVisto = 0, escAw = 160;
 
 async function abrirEscaner() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -579,11 +631,12 @@ function tick() {
   pc.fillRect(0, 0, pw, ph);
   pc.drawImage(v, ox, oy, vw * s, vh * s);
 
-  const aw = 160, ah = Math.round(160 * vh / vw);
+  const aw = cvLista() ? 320 : 160, ah = Math.round(aw * vh / vw);
+  escAw = aw;
   analisis.width = aw; analisis.height = ah;
   const ac = analisis.getContext('2d');
   ac.drawImage(v, 0, 0, aw, ah);
-  const q = detectar(ac.getImageData(0, 0, aw, ah));
+  const q = (cvLista() ? detectarCV(analisis) : null) || detectar(ac.getImageData(0, 0, aw, ah));
 
   let texto = 'Enfoca el documento';
   if (q) {
@@ -615,7 +668,7 @@ function capturarEscaner(q) {
   c.getContext('2d').drawImage(v, 0, 0);
   let pagina = c;
   if (q) {
-    const f = v.videoWidth / 160;
+    const f = v.videoWidth / escAw;
     pagina = enderezar(c, q.map(p => ({ x: p.x * f, y: p.y * f })));
     escCap = q;
   }
@@ -689,6 +742,8 @@ async function convertirImagenes(files) {
 let recCola = [], recSalida = [], recDestino = '', recNombre = '', recImg = null, recPts = null, recArrastre = -1;
 
 function detectarEnImagen(img) {
+  const conCV = detectarCV(img);
+  if (conCV) return conCV;
   const aw = 160, ah = Math.round(160 * img.height / img.width);
   analisis.width = aw; analisis.height = ah;
   const ac = analisis.getContext('2d');
