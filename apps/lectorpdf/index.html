@@ -585,6 +585,9 @@ async function convertirImagenes(files, escaneo = false) {
   await generarPdf(fuentes, nombrePdf, escaneo);
 }
 
+$('#btnImg').onclick = () => $('#fichImg').click();
+$('#btnVacioImg').onclick = () => $('#fichImg').click();
+$('#fichImg').onchange = e => { convertirImagenes(e.target.files); e.target.value = ''; };
 $('#btnScan').onclick = abrirEscaner;
 $('#btnVacioScan').onclick = abrirEscaner;
 $('#escDisparo').onclick = () => capturarEscaner(escPrev);
