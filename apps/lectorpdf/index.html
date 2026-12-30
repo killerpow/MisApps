@@ -32,6 +32,11 @@ input[type=search]{padding:6px;width:150px}
 #escaner{position:fixed;inset:0;z-index:10;background:#000;display:flex;flex-direction:column}
 #escaner[hidden]{display:none}
 #prev{flex:1;min-height:0;width:100%;display:block}
+#escTiras{display:flex;gap:10px;overflow-x:auto;padding:10px 10px 4px;background:#111}
+#escTiras:empty{display:none}
+.esc-pag{position:relative;flex:none}
+.esc-pag canvas{height:90px;display:block;border:1px solid #555}
+.esc-pag button{position:absolute;top:-8px;right:-8px;width:26px;height:26px;padding:0;border-radius:50%;background:#dc2626;font-size:16px;line-height:26px}
 #escInfo{color:#fff;text-align:center;padding:8px;font-size:16px;background:#111}
 .esc-botones{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:10px;background:#111}
 @media print{
@@ -86,6 +91,7 @@ input[type=search]{padding:6px;width:150px}
 <div id="escaner" hidden>
   <video id="vid" autoplay playsinline muted hidden></video>
   <canvas id="prev"></canvas>
+  <div id="escTiras"></div>
   <div id="escInfo">Enfoca el documento</div>
   <div class="esc-botones">
     <button id="escCancelar">Cancelar</button>
@@ -470,20 +476,28 @@ function autoEnderezar(src) {
   return enderezar(src, q.map(p => ({ x: p.x * f, y: p.y * f })));
 }
 
-let escStream = null, escTimer = null, escPags = [], escPend = [], escEst = 0, escPrev = null, escCap = null, escFrio = 0;
+let escStream = null, escTimer = null, escPags = [], escEst = 0, escPrev = null, escCap = null, escFrio = 0;
 
 async function abrirEscaner() {
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return $('#fichScan').click();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    $('#escInfo').textContent = 'Sin cámara: elige fotos de la galería';
+    actualizarEsc();
+    $('#escaner').hidden = false;
+    return;
+  }
   try {
     escStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
   } catch (e) {
-    alert('No se ha podido usar la cámara. Elige una foto de la galería.');
-    return $('#fichScan').click();
+    alert('No se ha podido usar la cámara. Puedes elegir fotos de la galería.');
+    actualizarEsc();
+    $('#escaner').hidden = false;
+    return;
   }
   const v = $('#vid');
   v.srcObject = escStream;
   await v.play();
-  escPags = escPend; escPend = []; escEst = 0; escPrev = null; escCap = null; escFrio = 0;
+  clearInterval(escTimer);
+  escEst = 0; escPrev = null; escCap = null; escFrio = 0;
   actualizarEsc();
   $('#escaner').hidden = false;
   escTimer = setInterval(tick, 150);
@@ -552,9 +566,43 @@ function capturarEscaner(q) {
   actualizarEsc();
 }
 
+// Miniaturas de las páginas escaneadas; cada una tiene una × para quitarla.
+function renderTiras() {
+  const t = $('#escTiras');
+  t.innerHTML = '';
+  escPags.forEach((pg, i) => {
+    const d = document.createElement('div');
+    d.className = 'esc-pag';
+    const c = document.createElement('canvas');
+    const h = 90, w = Math.max(1, Math.round(h * pg.width / pg.height));
+    c.width = w; c.height = h;
+    c.getContext('2d').drawImage(pg, 0, 0, w, h);
+    const b = document.createElement('button');
+    b.textContent = '×';
+    b.title = 'Quitar esta página';
+    b.onclick = () => { escPags.splice(i, 1); actualizarEsc(); };
+    d.appendChild(c);
+    d.appendChild(b);
+    t.appendChild(d);
+  });
+}
+
 function actualizarEsc() {
   $('#escListo').textContent = 'Listo (' + escPags.length + ')';
   $('#escListo').disabled = !escPags.length;
+  renderTiras();
+}
+
+// Fotos de la galería: se añaden a la lista del escáner (con recorte automático) y vuelve a abrirse.
+async function anadirGaleria(files) {
+  for (const f of files) {
+    const bmp = await createImageBitmap(f);
+    const c = document.createElement('canvas');
+    c.width = bmp.width; c.height = bmp.height;
+    c.getContext('2d').drawImage(bmp, 0, 0);
+    escPags.push(autoEnderezar(c));
+  }
+  await abrirEscaner();
 }
 
 async function generarPdf(fuentes, nombrePdf, escaneo) {
@@ -593,14 +641,21 @@ $('#btnScan').onclick = abrirEscaner;
 $('#btnVacioScan').onclick = abrirEscaner;
 $('#escDisparo').onclick = () => capturarEscaner(escPrev);
 // Al ir a la galería se cierra la cámara (si no, el visor en vivo tapa el PDF) y se guardan las páginas ya escaneadas.
-$('#escGaleria').onclick = () => { escPend = escPags; cerrarEscaner(); $('#fichScan').click(); };
-$('#escCancelar').onclick = cerrarEscaner;
+$('#escGaleria').onclick = () => { cerrarEscaner(); $('#fichScan').click(); };
+$('#escCancelar').onclick = () => {
+  if (escPags.length && !confirm('¿Descartar las páginas escaneadas?')) return;
+  escPags = [];
+  cerrarEscaner();
+  actualizarEsc();
+};
 $('#escListo').onclick = async () => {
   const pags = escPags;
+  escPags = [];
   cerrarEscaner();
+  actualizarEsc();
   await generarPdf(pags, 'escaneo.pdf', true);
 };
-$('#fichScan').onchange = e => { const previas = escPend; escPend = []; convertirImagenes(e.target.files, true, previas); e.target.value = ''; };
+$('#fichScan').onchange = e => { anadirGaleria([...e.target.files]); e.target.value = ''; };
 
 $('#btnAbrir').onclick = () => $('#fichero').click();
 $('#btnVacio').onclick = () => $('#fichero').click();
