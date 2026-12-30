@@ -470,7 +470,7 @@ function autoEnderezar(src) {
   return enderezar(src, q.map(p => ({ x: p.x * f, y: p.y * f })));
 }
 
-let escStream = null, escTimer = null, escPags = [], escEst = 0, escPrev = null, escCap = null, escFrio = 0;
+let escStream = null, escTimer = null, escPags = [], escPend = [], escEst = 0, escPrev = null, escCap = null, escFrio = 0;
 
 async function abrirEscaner() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return $('#fichScan').click();
@@ -483,7 +483,7 @@ async function abrirEscaner() {
   const v = $('#vid');
   v.srcObject = escStream;
   await v.play();
-  escPags = []; escEst = 0; escPrev = null; escCap = null; escFrio = 0;
+  escPags = escPend; escPend = []; escEst = 0; escPrev = null; escCap = null; escFrio = 0;
   actualizarEsc();
   $('#escaner').hidden = false;
   escTimer = setInterval(tick, 150);
@@ -567,7 +567,7 @@ async function generarPdf(fuentes, nombrePdf, escaneo) {
 }
 
 // Fotos o imágenes de la galería. En modo escaneo se intenta recortar el papel de cada una.
-async function convertirImagenes(files, escaneo = false) {
+async function convertirImagenes(files, escaneo = false, previas = []) {
   if (!files || !files.length) return;
   let fuentes = [...files];
   if (escaneo) {
@@ -580,6 +580,7 @@ async function convertirImagenes(files, escaneo = false) {
       fuentes.push(autoEnderezar(c));
     }
   }
+  fuentes = [...previas, ...fuentes];
   const nombrePdf = escaneo ? 'escaneo.pdf'
     : files.length === 1 ? files[0].name.replace(/\.[^.]+$/, '') + '.pdf' : 'imagenes.pdf';
   await generarPdf(fuentes, nombrePdf, escaneo);
@@ -591,14 +592,15 @@ $('#fichImg').onchange = e => { convertirImagenes(e.target.files); e.target.valu
 $('#btnScan').onclick = abrirEscaner;
 $('#btnVacioScan').onclick = abrirEscaner;
 $('#escDisparo').onclick = () => capturarEscaner(escPrev);
-$('#escGaleria').onclick = () => $('#fichScan').click();
+// Al ir a la galería se cierra la cámara (si no, el visor en vivo tapa el PDF) y se guardan las páginas ya escaneadas.
+$('#escGaleria').onclick = () => { escPend = escPags; cerrarEscaner(); $('#fichScan').click(); };
 $('#escCancelar').onclick = cerrarEscaner;
 $('#escListo').onclick = async () => {
   const pags = escPags;
   cerrarEscaner();
   await generarPdf(pags, 'escaneo.pdf', true);
 };
-$('#fichScan').onchange = e => { convertirImagenes(e.target.files, true); e.target.value = ''; };
+$('#fichScan').onchange = e => { const previas = escPend; escPend = []; convertirImagenes(e.target.files, true, previas); e.target.value = ''; };
 
 $('#btnAbrir').onclick = () => $('#fichero').click();
 $('#btnVacio').onclick = () => $('#fichero').click();
