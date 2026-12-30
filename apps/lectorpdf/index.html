@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lector PDF</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100vh;display:flex;flex-direction:column;font-family:system-ui,-apple-system,sans-serif;background:#525659;color:#fff}
+header{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 10px;background:#323639;position:relative;z-index:2}
+button,input{font:inherit;border:0;border-radius:4px}
+button{background:#4a4f54;color:#fff;padding:6px 10px;cursor:pointer}
+button:hover{background:#5b6168}
+button:disabled,input:disabled{opacity:.4;cursor:default}
+input[type=number]{width:56px;padding:5px;text-align:center}
+input[type=search]{padding:6px;width:150px}
+.sep{width:1px;height:22px;background:#666}
+.principal{flex:1;display:flex;min-height:0}
+#miniaturas{width:140px;overflow-y:auto;background:#3a3d40;padding:8px;display:none}
+#miniaturas.on{display:block}
+#miniaturas canvas{width:100%;display:block;margin-bottom:6px;cursor:pointer;border:2px solid transparent}
+#miniaturas canvas.act{border-color:#4da3ff}
+#visor{flex:1;overflow:auto;padding:16px;position:relative}
+.pag{position:relative;margin:0 auto 16px;background:#fff;box-shadow:0 2px 8px #0008}
+.pag>canvas{display:block}
+.capa{position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;line-height:1}
+.capa span{position:absolute;white-space:pre;color:transparent;transform-origin:0 0;font-family:sans-serif}
+.capa span::selection{background:#3390ff66}
+.capa span.hit{background:#ffe06680}
+#vacio{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px;color:#ddd;font-size:18px}
+#vacio button{background:#1a73e8;padding:12px 18px;font-size:17px}
+@media print{
+  body{background:#fff}
+  header,#miniaturas{display:none!important}
+  .principal{display:block}
+  #visor{overflow:visible;padding:0}
+  .pag{box-shadow:none;margin:0;break-after:page}
+  .capa{display:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <input type="file" id="fichero" accept="application/pdf,.pdf" hidden>
+  <button id="btnAbrir">Abrir PDF</button>
+  <button id="btnMini" disabled>Miniaturas</button>
+  <span class="sep"></span>
+  <button id="ant" disabled>&#9664;</button>
+  <input type="number" id="pagIn" min="1" value="1" disabled> / <span id="total">0</span>
+  <button id="sig" disabled>&#9654;</button>
+  <span class="sep"></span>
+  <button id="menos" disabled>−</button>
+  <span id="pct" style="min-width:48px;text-align:center">—</span>
+  <button id="mas" disabled>+</button>
+  <button id="ancho" disabled>Ajustar ancho</button>
+  <button id="girar" disabled>Girar</button>
+  <span class="sep"></span>
+  <input type="search" id="q" placeholder="Buscar…" disabled>
+  <button id="qBtn" disabled>Buscar</button>
+  <span id="qInfo" style="font-size:13px"></span>
+  <span class="sep"></span>
+  <button id="imprimir" disabled>Imprimir</button>
+  <button id="descargar" disabled>Descargar</button>
+</header>
+<div class="principal">
+  <div id="miniaturas"></div>
+  <div id="visor">
+    <div id="vacio">
+      <div>Arrastra aquí un PDF o pulsa el botón</div>
+      <button id="btnVacio">Elegir archivo</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const visor = $('#visor');
+const ACTIVOS = ['btnMini','ant','pagIn','sig','menos','mas','ancho','girar','q','qBtn','imprimir','descargar'];
+
+let doc = null, nombre = 'documento.pdf';
+let escala = 1.2, rot = 0, ajuste = true, paginaActual = 1, gen = 0;
+let paginas = [], miniEls = [], ioPag = null, ioMini = null;
+let res = [], resIdx = -1, qActual = '';
+
+if (typeof pdfjsLib !== 'undefined') {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+}
+
+async function abrir(f) {
+  if (typeof pdfjsLib === 'undefined') return alert('No se ha podido cargar el visor (necesita conexión la primera vez).');
+  if (!f || !(f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'))) return alert('Ese archivo no es un PDF.');
+  try {
+    const data = new Uint8Array(await f.arrayBuffer());
+    doc = await pdfjsLib.getDocument({ data }).promise;
+  } catch (e) {
+    return alert('No se pudo abrir el PDF: ' + e.message);
+  }
+  nombre = f.name;
+  rot = 0; ajuste = true; paginaActual = 1;
+  res = []; resIdx = -1; qActual = ''; $('#qInfo').textContent = '';
+  $('#vacio').style.display = 'none';
+  ACTIVOS.forEach(id => $('#' + id).disabled = false);
+  await montar();
+}
+
+async function montar() {
+  const n = paginaActual;
+  gen++;
+  if (ioPag) ioPag.disconnect();
+  if (ioMini) ioMini.disconnect();
+  visor.querySelectorAll('.pag').forEach(e => e.remove());
+  $('#miniaturas').innerHTML = '';
+  paginas = []; miniEls = [];
+
+  const p1 = await doc.getPage(1);
+  if (ajuste) escala = (visor.clientWidth - 40) / p1.getViewport({ scale: 1, rotation: rot }).width;
+
+  for (let i = 1; i <= doc.numPages; i++) {
+    const pg = i === 1 ? p1 : await doc.getPage(i);
+    const vp = pg.getViewport({ scale: escala, rotation: rot });
+    const div = document.createElement('div');
+    div.className = 'pag';
+    div.dataset.n = i;
+    div.style.width = vp.width + 'px';
+    div.style.height = vp.height + 'px';
+    visor.appendChild(div);
+    paginas.push({ div, hecha: false });
+
+    const c = document.createElement('canvas');
+    c.dataset.n = i;
+    c.onclick = () => irA(i);
+    $('#miniaturas').appendChild(c);
+    miniEls.push(c);
+  }
+
+  ioPag = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) renderPag(+e.target.dataset.n); }),
+    { root: visor, rootMargin: '600px 0px' });
+  ioMini = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) renderMini(+e.target.dataset.n); }),
+    { root: $('#miniaturas'), rootMargin: '200px 0px' });
+  paginas.forEach(p => ioPag.observe(p.div));
+  miniEls.forEach(c => ioMini.observe(c));
+
+  $('#total').textContent = doc.numPages;
+  $('#pagIn').max = doc.numPages;
+  $('#pct').textContent = Math.round(escala * 100) + '%';
+  irA(Math.min(n, doc.numPages));
+}
+
+async function renderPag(n) {
+  const g = gen;
+  const p = paginas[n - 1];
+  if (!p || p.hecha) return;
+  p.hecha = true;
+  const pg = await doc.getPage(n);
+  if (g !== gen) return;
+  const vp = pg.getViewport({ scale: escala, rotation: rot });
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const cv = document.createElement('canvas');
+  cv.width = Math.floor(vp.width * dpr);
+  cv.height = Math.floor(vp.height * dpr);
+  cv.style.width = vp.width + 'px';
+  cv.style.height = vp.height + 'px';
+  await pg.render({ canvasContext: cv.getContext('2d'), transform: [dpr, 0, 0, dpr, 0, 0], viewport: vp }).promise;
+  if (g !== gen) return;
+  p.div.appendChild(cv);
+
+  const tc = await pg.getTextContent();
+  if (g !== gen) return;
+  const capa = document.createElement('div');
+  capa.className = 'capa';
+  for (const it of tc.items) {
+    if (!it.str) continue;
+    const tx = pdfjsLib.Util.transform(vp.transform, it.transform);
+    const h = Math.hypot(tx[2], tx[3]);
+    if (!h) continue;
+    const s = document.createElement('span');
+    s.textContent = it.str;
+    s.style.left = tx[4] + 'px';
+    s.style.top = (tx[5] - h) + 'px';
+    s.style.fontSize = h + 'px';
+    capa.appendChild(s);
+  }
+  p.div.appendChild(capa);
+}
+
+async function renderMini(n) {
+  const c = miniEls[n - 1];
+  if (!c || c.dataset.hecha) return;
+  c.dataset.hecha = '1';
+  const pg = await doc.getPage(n);
+  const base = pg.getViewport({ scale: 1, rotation: rot });
+  const vp = pg.getViewport({ scale: 120 / base.width, rotation: rot });
+  c.width = vp.width;
+  c.height = vp.height;
+  await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+}
+
+function irA(n) {
+  if (!doc) return;
+  n = Math.max(1, Math.min(n, doc.numPages));
+  const p = paginas[n - 1];
+  visor.scrollTop = p.div.offsetTop - 16;
+  marcarPagina(n);
+  renderPag(n);
+}
+
+function marcarPagina(n) {
+  paginaActual = n;
+  $('#pagIn').value = n;
+  miniEls.forEach(c => c.classList.toggle('act', +c.dataset.n === n));
+}
+
+visor.addEventListener('scroll', () => {
+  if (!doc) return;
+  const y = visor.scrollTop + 100;
+  let n = 1;
+  for (let i = 0; i < paginas.length; i++) {
+    const d = paginas[i].div;
+    if (d.offsetTop + d.offsetHeight > y) { n = i + 1; break; }
+  }
+  if (n !== paginaActual) marcarPagina(n);
+});
+
+async function zoom(f) {
+  ajuste = false;
+  escala = Math.min(4, Math.max(0.25, escala * f));
+  await montar();
+}
+
+async function buscar() {
+  if (!doc) return;
+  const q = $('#q').value.trim().toLowerCase();
+  if (!q) return;
+  if (q !== qActual) {
+    qActual = q;
+    res = [];
+    for (let n = 1; n <= doc.numPages; n++) {
+      const tc = await (await doc.getPage(n)).getTextContent();
+      const t = tc.items.map(i => i.str).join(' ').toLowerCase();
+      let pos = t.indexOf(q);
+      while (pos >= 0) { res.push(n); pos = t.indexOf(q, pos + q.length); }
+    }
+    resIdx = -1;
+  }
+  if (!res.length) { $('#qInfo').textContent = 'Sin resultados'; return; }
+  resIdx = (resIdx + 1) % res.length;
+  const n = res[resIdx];
+  $('#qInfo').textContent = (resIdx + 1) + '/' + res.length;
+  irA(n);
+  await renderPag(n);
+  document.querySelectorAll('.hit').forEach(s => s.classList.remove('hit'));
+  paginas[n - 1].div.querySelectorAll('.capa span').forEach(s => {
+    if (s.textContent.toLowerCase().includes(q)) s.classList.add('hit');
+  });
+}
+
+async function imprimir() {
+  if (!doc) return;
+  for (let n = 1; n <= doc.numPages; n++) await renderPag(n);
+  window.print();
+}
+
+async function descargar() {
+  if (!doc) return;
+  const data = await doc.getData();
+  const url = URL.createObjectURL(new Blob([data], { type: 'application/pdf' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = nombre;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+$('#btnAbrir').onclick = () => $('#fichero').click();
+$('#btnVacio').onclick = () => $('#fichero').click();
+$('#fichero').onchange = e => abrir(e.target.files[0]);
+visor.ondragover = e => e.preventDefault();
+visor.ondrop = e => { e.preventDefault(); abrir(e.dataTransfer.files[0]); };
+$('#btnMini').onclick = () => $('#miniaturas').classList.toggle('on');
+$('#ant').onclick = () => irA(paginaActual - 1);
+$('#sig').onclick = () => irA(paginaActual + 1);
+$('#pagIn').onchange = e => irA(+e.target.value || 1);
+$('#menos').onclick = () => zoom(1 / 1.25);
+$('#mas').onclick = () => zoom(1.25);
+$('#ancho').onclick = () => { ajuste = true; montar(); };
+$('#girar').onclick = () => { rot = (rot + 90) % 360; montar(); };
+$('#qBtn').onclick = buscar;
+$('#q').onkeydown = e => { if (e.key === 'Enter') buscar(); };
+$('#imprimir').onclick = imprimir;
+$('#descargar').onclick = descargar;
+
+let rt = null;
+window.onresize = () => {
+  if (!doc || !ajuste) return;
+  clearTimeout(rt);
+  rt = setTimeout(montar, 300);
+};
+</script>
+</body>
+</html>
