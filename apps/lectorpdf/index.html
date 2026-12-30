@@ -401,18 +401,50 @@ function detectar(id) {
   const g = new Uint8Array(w * h);
   for (let i = 0, j = 0; i < g.length; i++, j += 4) g[i] = (data[j] * 0.299 + data[j + 1] * 0.587 + data[j + 2] * 0.114) | 0;
   const thr = otsu(g);
-  let tl = null, tr = null, br = null, bl = null, n = 0;
+  // Máscara de píxeles claros, con los huecos de las letras cerrados (dilatación de 2 píxeles)
+  let mask = new Uint8Array(w * h);
+  for (let i = 0; i < mask.length; i++) mask[i] = g[i] > thr ? 1 : 0;
+  for (let k = 0; k < 2; k++) {
+    const nx = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (!mask[y * w + x]) continue;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const xx = x + dx, yy = y + dy;
+        if (xx >= 0 && yy >= 0 && xx < w && yy < h) nx[yy * w + xx] = 1;
+      }
+    }
+    mask = nx;
+  }
+  // Solo la mancha clara más grande: ignora brillos y motas sueltas
+  const lab = new Uint8Array(w * h);
+  const cola = new Int32Array(w * h);
+  let mejor = null;
+  for (let s = 0; s < w * h; s++) {
+    if (!mask[s] || lab[s]) continue;
+    let ini = 0, fin = 0;
+    cola[fin++] = s; lab[s] = 1;
+    while (ini < fin) {
+      const p = cola[ini++], x = p % w, y = (p / w) | 0;
+      const vecinos = [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]];
+      for (const [xx, yy] of vecinos) {
+        if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+        const v = yy * w + xx;
+        if (mask[v] && !lab[v]) { lab[v] = 1; cola[fin++] = v; }
+      }
+    }
+    if (!mejor || fin > mejor.length) mejor = cola.slice(0, fin);
+  }
+  if (!mejor || mejor.length < w * h * 0.10) return null;
+  let tl = null, tr = null, br = null, bl = null;
   let mS1 = 1e9, mS2 = -1e9, mD1 = -1e9, mD2 = 1e9;
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    if (g[y * w + x] <= thr) continue;
-    n++;
+  for (const p of mejor) {
+    const x = p % w, y = (p / w) | 0;
     const s = x + y, d = x - y;
     if (s < mS1) { mS1 = s; tl = { x, y }; }
     if (s > mS2) { mS2 = s; br = { x, y }; }
     if (d > mD1) { mD1 = d; tr = { x, y }; }
     if (d < mD2) { mD2 = d; bl = { x, y }; }
   }
-  if (n < w * h * 0.05) return null;
   const q = [tl, tr, br, bl];
   let area = 0;
   for (let i = 0; i < 4; i++) {
@@ -499,7 +531,7 @@ function autoEnderezar(src) {
   return enderezar(src, q.map(p => ({ x: p.x * f, y: p.y * f })));
 }
 
-let escStream = null, escTimer = null, escPags = [], escEst = 0, escPrev = null, escCap = null, escFrio = 0;
+let escStream = null, escTimer = null, escPags = [], escEst = 0, escPrev = null, escCap = null, escFrio = 0, escVisto = 0;
 
 async function abrirEscaner() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -564,10 +596,13 @@ function tick() {
     escEst = quieto ? escEst + 1 : 0;
     escPrev = q;
     texto = escEst < 4 ? 'Mantén el móvil quieto…' : 'Capturando…';
-    const nueva = !escCap || q.some((p, i) => Math.hypot(p.x - escCap[i].x, p.y - escCap[i].y) > 40);
+    escVisto = Date.now();
+    const nueva = !escCap || q.some((p, i) => Math.hypot(p.x - escCap[i].x, p.y - escCap[i].y) > 60);
     if (escEst >= 8 && Date.now() > escFrio && nueva) capturarEscaner(q);
   } else {
     escEst = 0; escPrev = null;
+    // Si el papel ya no está, la próxima vez que aparezca cuenta como nueva página
+    if (escCap && Date.now() - escVisto > 1500) escCap = null;
   }
   $('#escInfo').textContent = texto;
 }
@@ -585,7 +620,7 @@ function capturarEscaner(q) {
     escCap = q;
   }
   escPags.push(pagina);
-  escFrio = Date.now() + 1500;
+  escFrio = Date.now() + 2500;
   actualizarEsc();
 }
 
