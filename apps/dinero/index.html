@@ -1078,7 +1078,7 @@ function leerML(txt){
 async function importarML(file){
   let txt;try{txt=new TextDecoder('utf-8').decode(await file.arrayBuffer())}catch(e){toast('No se pudo leer el archivo');return}
   if(!esMoneyLover(txt)){abrir(`<h2>Este archivo no es de Money Lover<button class="x" data-a="cerrar">✕</button></h2><p>Elige el archivo CSV que exporta Money Lover (sus columnas son ID, Note, Amount, Category, Account, Date…). Si es un extracto del banco, usa «Importar movimientos del banco».</p>`);return}
-  const movs=leerML(txt);if(!movs.length){toast('El archivo no tiene movimientos');return}
+  const movsTodos=leerML(txt);let movs=movsTodos;if(!movs.length){toast('El archivo no tiene movimientos');return}
   const cuentas={};movs.forEach(m=>{const c=cuentas[m.cuenta]=cuentas[m.cuenta]||{n:0,s:0};c.n++;c.s+=m.imp});
   const nombres=Object.keys(cuentas).sort((a,b)=>cuentas[b].n-cuentas[a].n);
   const fs=movs.map(m=>m.fecha).sort();
@@ -1095,12 +1095,18 @@ async function importarML(file){
     <p class="sm mut">Elige a qué cartera tuya va cada cartera de Money Lover. Las que dejes en «No importar» se quedan fuera; las de bancos (CaixaBank, Cajamar…) vienen fuera porque esas las importas del banco. Lo que ya tengas apuntado con el mismo importe no se repite.</p>
     <div class="fg">${nombres.map((n,i)=>`<label class="fl"><span>${esc(n)} · ${num(cuentas[n].n)} mov. · ${fmt(cuentas[n].s)}</span><select id="mlc${i}">${opciones(n)}</select></label>`).join('')}</div>
     <label style="display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-weight:600"><input type="checkbox" id="mlRep" style="width:22px;height:22px;flex:none;margin-top:2px"> <span>🔁 Dejar las carteras elegidas <u>igual que en Money Lover</u><br><span class="sm mut" style="font-weight:400">Quita lo que tengan ahora y pone solo lo de Money Lover: así no se repite nada y el saldo cuadra. Se puede deshacer.</span></span></label>
+    <label style="display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-weight:600"><input type="checkbox" id="mlCuadr" checked style="width:22px;height:22px;flex:none;margin-top:2px"> <span>⚖️ Cuadrar el saldo con Money Lover<br><span class="sm mut" style="font-weight:400">Ajusta el saldo inicial de cada cartera para que tenga el mismo saldo que en Money Lover en la fecha «Hasta».</span></span></label>
     <div class="brow" style="margin-top:14px"><button class="btn sec" data-a="cerrar">Cancelar</button><button class="btn" id="mlSig">Siguiente</button></div>`);
   $('#mlSig').onclick=()=>{
+    const desde=$('#mlDesde').value||'0000-00-00',hasta=$('#mlHasta').value||'9999-99-99',cuadrar=$('#mlCuadr').checked;
+    const restringido=desde>fs[0]||hasta<fs[fs.length-1];
+    movs=movsTodos.filter(m=>m.fecha>=desde&&m.fecha<=hasta);
+    if(!movs.length){toast('No hay movimientos entre esas fechas');return}
+    const enRango=t=>!restringido||(t.fecha>=desde&&t.fecha<=hasta);
     const destino={};nombres.forEach((n,i)=>destino[n]=$('#mlc'+i).value);
     if(!nombres.some(n=>destino[n])){toast('Elige al menos una cartera');return}
     const reemplazar=$('#mlRep')&&$('#mlRep').checked,M=new Set(Object.values(destino).filter(x=>x&&x!=='__nueva'));
-    const quitar=reemplazar?S.tx.filter(t=>M.has(t.cart)||(t.t==='tr'&&M.has(t.dest))):[];const quitarIds=new Set(quitar.map(t=>t.id));
+    const quitar=reemplazar?S.tx.filter(t=>(M.has(t.cart)||(t.t==='tr'&&M.has(t.dest)))&&enRango(t)):[];const quitarIds=new Set(quitar.map(t=>t.id));
     S.cfg.mlMap=Object.assign({},S.cfg.mlMap||{});nombres.forEach(n=>{if(destino[n]!=='__nueva')S.cfg.mlMap[normC(n)]=destino[n]});
     // carteras nuevas
     const nuevasC=[];nombres.forEach(n=>{if(destino[n]==='__nueva'){const c={id:uid(),nom:n.slice(0,40),ico:/caja fuerte|hucha/i.test(n)?'🔐':/alquiler|casa/i.test(n)?'🏠':/caixa|cajamar|evo|banco/i.test(n)?'🏦':'👛',ini:0};nuevasC.push(c);destino[n]=c.id}});
@@ -1129,13 +1135,24 @@ async function importarML(file){
       if(pareja[i]!==undefined){const e=movs[pareja[i]];if(meter({id:uid(),t:'tr',imp:Math.abs(m.imp),cat:'',cart:destino[m.cuenta],dest:destino[e.cuenta],fecha:m.fecha,nota:m.nota||e.nota||'',ml}))trs++;return}
       const t=m.imp<0?'g':'i',x={id:uid(),t,imp:Math.abs(m.imp),cat:catML(m.cat,t),cart:destino[m.cuenta],fecha:m.fecha,nota:m.nota,ml};
       if(m.excl)x.excl=1;if(meter(x)&&x.excl)excl++});
+    // posibles repetidos: mismo tipo, día, cartera e importe dentro de lo que se va a importar
+    const grupos={};nuevos.forEach(t=>{const k=t.t+'|'+t.cart+'|'+(t.dest||'')+'|'+t.fecha+'|'+t.imp.toFixed(2);(grupos[k]=grupos[k]||[]).push(t)});
+    const repetidos=Object.values(grupos).filter(g=>g.length>1);
+    const descartados=new Set(repetidos.flatMap(g=>g.slice(1).map(t=>t.id)));
+    const nomC=id=>{const c=cartOf(id)||nuevasC.find(x=>x.id===id);return c?c.nom:'?'};
+    const listaRep=repetidos.slice(0,12).map(g=>`<li>${fF(g[0].fecha)} · ${esc(nomC(g[0].cart))} · ${fmt(g[0].imp)} × ${num(g.length)}${g[0].nota?' · '+esc(g[0].nota):''}</li>`).join('');
     abrir(`<h2>Listo para importar<button class="x" data-a="cerrar">✕</button></h2>
       <div class="stats" style="grid-template-columns:1fr 1fr"><div class="stat" style="background:var(--bg)"><small>Movimientos nuevos</small><strong>${num(nuevos.length)}</strong></div><div class="stat" style="background:var(--bg)"><small>Ya estaban</small><strong>${num(rep)}</strong></div>
       <div class="stat" style="background:var(--bg)"><small>De carteras no elegidas</small><strong>${num(fuera)}</strong></div><div class="stat" style="background:var(--bg)"><small>Categorías nuevas</small><strong>${nuevasCat.length}</strong></div></div>
-      <p class="sm">${reemplazar?`🔁 Se quitan <b>${num(quitar.length)}</b> movimientos que había en esas carteras y su saldo inicial se pone a 0, para que queden igual que en Money Lover.<br>`:''}${igu?`🟰 <b>${num(igu)}</b> ya estaban apuntados en Mi Dinero con el mismo importe (fecha igual o muy cercana): no se repiten${cambios.filter(c=>c.nota).length?' y en '+num(cambios.filter(c=>c.nota).length)+' se pone la descripción más completa':''}.<br>`:''}${nuevasC.length?`👛 Se crearán <b>${nuevasC.length}</b> carteras nuevas.<br>`:''}${trs?`🔄 <b>${num(trs)}</b> transferencias entre carteras emparejadas.<br>`:''}${excl?`🚫 <b>${num(excl)}</b> movimientos que en Money Lover no contaban en los informes: cuentan en el saldo, pero no en gastos, ingresos ni presupuestos.<br>`:''}Las categorías que ya existían en Mi Dinero (Salario → Nómina, Regalos…) se aprovechan; el resto se crean con su nombre.</p>
-      <div class="brow"><button class="btn sec" data-a="cerrar">Cancelar</button><button class="btn" id="mlOk">Importar ${num(nuevos.length)}</button></div>`);
-    $('#mlOk').onclick=()=>{guardarDeshacer('de Money Lover',nuevos,nuevasC,nuevasCat,cambios.map(c=>({id:c.t.id,nota:c.t.nota,k:'ml',v:c.t.ml})),null,reemplazar?{tx:quitar,ini:[...M].map(id=>({cart:id,ini:(cartOf(id)||{}).ini||0}))}:null);
-      if(reemplazar){S.tx=S.tx.filter(t=>!quitarIds.has(t.id));M.forEach(id=>{const c=cartOf(id);if(c)c.ini=0})}S.cart.push(...nuevasC);S.cat.push(...nuevasCat);S.tx.push(...nuevos);cambios.forEach(c=>{c.t.ml=c.ml;if(c.nota)c.t.nota=c.nota});cerrar();save();go({tab:'inicio',page:null});toast(`${num(nuevos.length)} movimientos importados de Money Lover`)};
+      <p class="sm">${cuadrar?`⚖️ Se ajusta el saldo inicial de cada cartera para cuadrar con Money Lover el ${fF(hasta)}.<br>`:''}${reemplazar?`🔁 Se quitan <b>${num(quitar.length)}</b> movimientos que había en esas carteras y su saldo inicial se pone a 0, para que queden igual que en Money Lover.<br>`:''}${igu?`🟰 <b>${num(igu)}</b> ya estaban apuntados en Mi Dinero con el mismo importe (fecha igual o muy cercana): no se repiten${cambios.filter(c=>c.nota).length?' y en '+num(cambios.filter(c=>c.nota).length)+' se pone la descripción más completa':''}.<br>`:''}${nuevasC.length?`👛 Se crearán <b>${nuevasC.length}</b> carteras nuevas.<br>`:''}${trs?`🔄 <b>${num(trs)}</b> transferencias entre carteras emparejadas.<br>`:''}${excl?`🚫 <b>${num(excl)}</b> movimientos que en Money Lover no contaban en los informes: cuentan en el saldo, pero no en gastos, ingresos ni presupuestos.<br>`:''}Las categorías que ya existían en Mi Dinero (Salario → Nómina, Regalos…) se aprovechan; el resto se crean con su nombre.</p>
+      ${repetidos.length?`<div class="card" style="margin:8px 0;border:2px solid #f59e0b"><b>⚠️ ${num(repetidos.length)} posibles repetidos</b><p class="sm mut" style="margin:4px 0">Tienen el mismo día, cartera e importe. Si no marcas la casilla, se importa uno de cada grupo y se descartan los demás.</p><ul class="sm" style="margin:0;padding-left:18px">${listaRep}</ul>${repetidos.length>12?'<p class="sm mut">…y '+(repetidos.length-12)+' grupos más</p>':''}<label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:600"><input type="checkbox" id="mlRepes" style="width:20px;height:20px"> Importar también los repetidos</label></div>`:''}
+      <div class="brow"><button class="btn sec" data-a="cerrar">Cancelar</button><button class="btn" id="mlOk">Importar ${num(nuevos.length-descartados.size)}</button></div>`);
+    if($('#mlRepes'))$('#mlRepes').onchange=e=>{$('#mlOk').textContent='Importar '+num(e.target.checked?nuevos.length:nuevos.length-descartados.size)};
+    $('#mlOk').onclick=()=>{const aImportar=$('#mlRepes')&&$('#mlRepes').checked?nuevos:nuevos.filter(t=>!descartados.has(t.id));guardarDeshacer('de Money Lover',aImportar,nuevasC,nuevasCat,cambios.map(c=>({id:c.t.id,nota:c.t.nota,k:'ml',v:c.t.ml})),null,(reemplazar||cuadrar)?{tx:quitar,ini:[...M,...Object.values(destino).filter(x=>x&&x!=='__nueva')].filter((v,i,a)=>a.indexOf(v)===i).map(id=>({cart:id,ini:(cartOf(id)||{}).ini||0}))}:null);
+      if(reemplazar){S.tx=S.tx.filter(t=>!quitarIds.has(t.id));M.forEach(id=>{const c=cartOf(id);if(c)c.ini=0})}S.cart.push(...nuevasC);S.cat.push(...nuevasCat);S.tx.push(...aImportar);cambios.forEach(c=>{c.t.ml=c.ml;if(c.nota)c.t.nota=c.nota});
+      /* cuadrar: el saldo inicial se calcula para que el saldo de la cartera coincida con Money Lover a la fecha «Hasta» */
+      if(cuadrar)new Set(Object.values(destino).filter(x=>x&&x!=='__nueva')).forEach(id=>{const c=cartOf(id);if(!c)return;const objetivo=movsTodos.filter(m=>destino[m.cuenta]===id&&m.fecha<=hasta).reduce((s,m)=>s+m.imp,0);c.ini=0;c.ini=r2(objetivo-saldo(id))});
+      cerrar();save();go({tab:'inicio',page:null});toast(`${num(aImportar.length)} movimientos importados de Money Lover`)};
   };
 }
 /* ---------- Importar desde Money Manager (Realbyte): Excel o CSV exportado por la app ----------
