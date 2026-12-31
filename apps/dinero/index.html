@@ -1093,12 +1093,13 @@ async function importarML(file){
   abrir(`<h2>Importar de Money Lover<button class="x" data-a="cerrar">✕</button></h2>
     <p style="margin-top:0"><b>${num(movs.length)}</b> movimientos del ${fF(fs[0])} al ${fF(fs[fs.length-1])}, en <b>${nombres.length}</b> carteras.</p>
     <p class="sm mut">Elige a qué cartera tuya va cada cartera de Money Lover. Las que dejes en «No importar» se quedan fuera; las de bancos (CaixaBank, Cajamar…) vienen fuera porque esas las importas del banco. Lo que ya tengas apuntado con el mismo importe no se repite.</p>
+    <div class="brow" style="margin-top:12px"><label class="fl" style="flex:1"><span>Desde</span><input type="date" id="mlDesde" value="${fs[0]}"></label><label class="fl" style="flex:1"><span>Hasta</span><input type="date" id="mlHasta" value="${fs[fs.length-1]}"></label></div>
     <div class="fg">${nombres.map((n,i)=>`<label class="fl"><span>${esc(n)} · ${num(cuentas[n].n)} mov. · ${fmt(cuentas[n].s)}</span><select id="mlc${i}">${opciones(n)}</select></label>`).join('')}</div>
     <label style="display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-weight:600"><input type="checkbox" id="mlRep" style="width:22px;height:22px;flex:none;margin-top:2px"> <span>🔁 Dejar las carteras elegidas <u>igual que en Money Lover</u><br><span class="sm mut" style="font-weight:400">Quita lo que tengan ahora y pone solo lo de Money Lover: así no se repite nada y el saldo cuadra. Se puede deshacer.</span></span></label>
     <label style="display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-weight:600"><input type="checkbox" id="mlCuadr" checked style="width:22px;height:22px;flex:none;margin-top:2px"> <span>⚖️ Cuadrar el saldo con Money Lover<br><span class="sm mut" style="font-weight:400">Ajusta el saldo inicial de cada cartera para que tenga el mismo saldo que en Money Lover en la fecha «Hasta».</span></span></label>
     <div class="brow" style="margin-top:14px"><button class="btn sec" data-a="cerrar">Cancelar</button><button class="btn" id="mlSig">Siguiente</button></div>`);
   $('#mlSig').onclick=()=>{
-    const desde=$('#mlDesde').value||'0000-00-00',hasta=$('#mlHasta').value||'9999-99-99',cuadrar=$('#mlCuadr').checked;
+    const desde=$('#mlDesde')?.value||'0000-00-00',hasta=$('#mlHasta')?.value||'9999-99-99',cuadrar=!!$('#mlCuadr')?.checked;
     const restringido=desde>fs[0]||hasta<fs[fs.length-1];
     movs=movsTodos.filter(m=>m.fecha>=desde&&m.fecha<=hasta);
     if(!movs.length){toast('No hay movimientos entre esas fechas');return}
