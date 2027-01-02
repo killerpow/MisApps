@@ -1,0 +1,1 @@
+{"name": "Alquiler Personal", "short_name": "Alquiler Personal", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#ffffff", "theme_color": "#4338ca", "icons": [{"src": "icono-ios.png", "sizes": "192x192", "type": "image/png", "purpose": "any"}]}

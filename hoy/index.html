@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<link rel="apple-touch-icon" href="icono-ios.png"><link rel="icon" href="icono-ios.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Hoy"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#0ea5e9">
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hoy</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--ink:#111827;--mut:#6b7280;--line:#e5e7eb;--ac:#0ea5e9;--ac2:#38bdf8;--ok:#16a34a;--bad:#dc2626}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:17px;padding-bottom:92px}
+body.grande{font-size:23px}
+header{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;padding:20px 20px 26px}
+header h1{margin:0;font-size:26px}
+header p{margin:4px 0 0;opacity:.9;font-size:15px}
+main{padding:14px 14px 0}
+.card{background:var(--card);border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.card h2{margin:0 0 10px;font-size:17px}
+.big{font-size:56px;font-weight:700;line-height:1}
+.num{font-size:44px;font-weight:700;font-variant-numeric:tabular-nums;text-align:center;margin:8px 0}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.grow{flex:1;min-width:0}
+.mut{color:var(--mut);font-size:15px}
+.hr{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.hr div{background:#f8fafc;border-radius:12px;padding:8px 4px;text-align:center;font-size:14px}
+.day{display:flex;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}
+.day:first-child{border-top:0}
+button{font:inherit;border:0;border-radius:12px;padding:12px 16px;background:var(--ac);color:#fff;cursor:pointer}
+button.ghost{background:#eef2f6;color:var(--ink)}
+button.bad{background:var(--bad)}
+button.sm{padding:8px 12px;font-size:15px}
+input,select,textarea{font:inherit;width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+.f{margin-bottom:10px}
+.f label{display:block;font-size:14px;color:var(--mut);margin-bottom:4px}
+.item{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+.done{text-decoration:line-through;color:var(--mut)}
+.empty{color:var(--mut);text-align:center;padding:12px 0}
+.msg{font-size:14px;color:var(--mut);margin-top:8px}
+.note{border-radius:14px;padding:12px;margin:0 0 8px;white-space:pre-wrap}
+.seg{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.seg button{padding:8px 12px;font-size:15px}
+.seg button.on{background:var(--ink)}
+a.lnk{display:block;padding:12px 0;border-top:1px solid var(--line);color:var(--ac);text-decoration:none;font-weight:600}
+a.lnk:first-of-type{border-top:0}
+nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:6px 0 max(6px,env(safe-area-inset-bottom))}
+nav button{background:none;color:var(--mut);padding:6px 0;font-size:12px;border-radius:0;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button.on{color:var(--ac);font-weight:600}
+nav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2}
+.hide{display:none}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.tile{background:var(--card);border:0;border-radius:18px;padding:14px 6px;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:6px;font-size:14px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.tile i{font-style:normal;font-size:26px;width:52px;height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff}
+.tile:active{transform:scale(.97)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Hoy</h1>
+  <p id="sub">Cargando…</p>
+</header>
+
+<main>
+  <!-- HOY -->
+  <section id="s-hoy">
+    <div class="card">
+      <div class="row">
+        <div class="grow">
+          <div class="mut" id="ciudad">—</div>
+          <div class="big" id="temp">--°</div>
+          <div id="cielo" class="mut">—</div>
+        </div>
+        <div style="font-size:52px" id="icoHoy">🌡️</div>
+      </div>
+      <div class="hr" id="hrHoy"></div>
+    </div>
+    <div class="card"><h2>Recordatorios de hoy</h2><div id="recHoy"></div></div>
+    <div class="card"><h2>Cumpleaños próximos</h2><div id="cumpleHoy"></div></div>
+    <div class="card">
+      <h2>Radio</h2>
+      <div id="radioHoy" class="mut"></div>
+      <div class="row" style="margin-top:10px">
+        <button class="sm" id="hoyPlay">▶ Reproducir</button>
+        <button class="ghost sm" id="hoyPausa">⏸ Pausa</button>
+        <button class="ghost sm" id="hoyParar">■ Parar</button>
+      </div>
+    </div>
+    <div class="card"><h2>Próxima carrera (F1)</h2><div id="f1Hoy" class="mut">Cargando…</div></div>
+    <div class="card"><h2>Precio de la luz ahora</h2><div id="luzHoy" class="mut">Cargando…</div></div>
+    <div class="card"><h2>LaLiga · próximos partidos</h2><div id="ligaHoy" class="mut">Pon tu clave en Más › Ajustes</div></div>
+    <div class="card">
+      <h2>Accesos rápidos</h2>
+      <a class="lnk" href="https://www.google.com/maps/search/farmacia/" target="_blank" rel="noopener">Farmacias cerca (Google Maps)</a>
+      <a class="lnk" href="https://www.motogp.com/es/calendar" target="_blank" rel="noopener">Calendario MotoGP</a>
+      <a class="lnk" href="https://tarifaluzhora.es/" target="_blank" rel="noopener">Precio de la luz por horas</a>
+    </div>
+  </section>
+
+  <!-- TIEMPO -->
+  <section id="s-tiempo" class="hide">
+    <div class="card"><h2>Próximas horas</h2><div class="hr" id="hrTiempo"></div></div>
+    <div class="card"><h2>Próximos 7 días</h2><div id="dias"></div></div>
+  </section>
+
+  <!-- RADIO -->
+  <section id="s-radio" class="hide">
+    <div class="card">
+      <h2>Emisoras</h2>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;margin:8px 0"><span>Motor de radio</span><select id="selMotor" onchange="cambiarMotorRadio(this.value)"><option value="nativo">Nativo (ligero)</option><option value="exoplayer">ExoPlayer (con buffer)</option></select></div>
+      <div id="listaRadio"></div>
+      <div class="row" style="margin-top:10px">
+        <button class="ghost sm" id="rPausa">Pausa</button>
+        <button class="ghost sm" id="rParar">Parar</button>
+      </div>
+      <p class="msg" id="rMsg"></p>
+    </div>
+    <div class="card">
+      <h2>Apagado automático</h2>
+      <div class="row">
+        <select id="rDormir" style="width:auto"><option value="0">Desactivado</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">60 min</option></select>
+        <button class="sm" id="rDormirOk">Activar</button>
+      </div>
+      <p class="msg" id="rDormirMsg"></p>
+    </div>
+    <div class="card">
+      <h2>Buscar emisora</h2>
+      <div class="row"><input id="dBusc" placeholder="Ej.: Los 40, Radio Nacional" style="flex:1"><button class="sm" id="dBtn">Buscar</button></div>
+      <div id="dRes" style="margin-top:8px"></div>
+      <p class="msg">Directorio abierto radio-browser.info.</p>
+    </div>
+    <div class="card">
+      <h2>Añadir emisora a mano</h2>
+      <div class="f"><label>Nombre</label><input id="rNom" placeholder="Ej.: Cadena SER"></div>
+      <div class="f"><label>Enlace de streaming</label><input id="rUrl" placeholder="https://..."></div>
+      <button id="rAdd">Guardar emisora</button>
+    </div>
+  </section>
+
+  <!-- RECORDAR -->
+  <section id="s-rec" class="hide">
+    <div class="card">
+      <h2>Nuevo recordatorio</h2>
+      <div class="f"><label>Texto</label><input id="recTxt" placeholder="Ej.: Pagar la luz"></div>
+      <div class="f"><label>Fecha</label><input id="recFecha" type="date"></div>
+      <button id="recAdd">Añadir</button>
+    </div>
+    <div class="card"><h2>Todos</h2><div id="recTodos"></div></div>
+    <div class="card">
+      <h2>Notas adhesivas</h2>
+      <div class="f"><textarea id="notaTxt" rows="2" placeholder="Escribe una nota"></textarea></div>
+      <button id="notaAdd">Pegar nota</button>
+      <div style="margin-top:12px" id="notas"></div>
+    </div>
+    <div class="card">
+      <h2>Cumpleaños</h2>
+      <div class="f"><label>Nombre</label><input id="cumNom" placeholder="Ej.: Ana"></div>
+      <div class="row">
+        <div class="grow f"><label>Día</label><input id="cumDia" type="number" min="1" max="31"></div>
+        <div class="grow f"><label>Mes</label><input id="cumMes" type="number" min="1" max="12"></div>
+      </div>
+      <button id="cumAdd">Guardar cumpleaños</button>
+      <div style="margin-top:12px" id="cumples"></div>
+    </div>
+  </section>
+
+  <!-- MÁS: herramientas -->
+  <section id="s-mas" class="hide">
+    <div class="grid" id="gridMas">
+      <button class="tile" data-ir="cardAs"><i>💬</i>Asistente</button>
+      <button class="tile" data-ir="cardTm"><i>⏱️</i>Temporizador</button>
+      <button class="tile" data-ir="cardCr"><i>⏲️</i>Cronómetro</button>
+      <button class="tile" data-ir="cardAj"><i>♟️</i>Ajedrez</button>
+      <button class="tile" data-ir="cardCalc"><i>🧮</i>Calculadoras</button>
+      <button class="tile" data-ir="cardPa"><i>🥾</i>Paseo GPS</button>
+      <button class="tile" data-ir="cardWeb"><i>🔗</i>Mis webs</button>
+      <button class="tile" data-ir="cardLetra"><i>🔠</i>Letra grande</button>
+      <button class="tile" data-ir="cardAjustes"><i>⚙️</i>Ajustes</button>
+    </div>
+    <div class="card" id="cardAs">
+      <h2>Asistente</h2>
+      <div class="f"><input id="asIn" placeholder="Ej.: temporizador 5 minutos"></div>
+      <button id="asOk">Enviar</button>
+      <p class="msg" id="asOut">Prueba: "temporizador 5", "recordatorio pagar luz", "nota llamar al fontanero", "tiempo", "radio".</p>
+    </div>
+    <div class="card" id="cardTm">
+      <h2>Temporizador</h2>
+      <div class="num" id="tmNum">00:00</div>
+      <div class="row"><input id="tmMin" type="number" min="1" placeholder="Minutos" style="width:auto;flex:1"><button id="tmGo" class="sm">Iniciar</button><button id="tmStop" class="ghost sm">Parar</button></div>
+    </div>
+    <div class="card" id="cardCr">
+      <h2>Cronómetro</h2>
+      <div class="num" id="crNum">00:00.00</div>
+      <div class="row"><button id="crGo" class="sm">Iniciar</button><button id="crLap" class="ghost sm">Vuelta</button><button id="crReset" class="ghost sm">Reiniciar</button></div>
+      <div id="crVueltas" class="mut" style="margin-top:8px"></div>
+    </div>
+    <div class="card" id="cardAj">
+      <h2>Reloj de ajedrez</h2>
+      <div class="row" style="justify-content:space-between">
+        <div class="grow" style="text-align:center"><div class="mut">Jugador 1</div><div class="num" id="ajA" style="font-size:34px">10:00</div></div>
+        <div class="grow" style="text-align:center"><div class="mut">Jugador 2</div><div class="num" id="ajB" style="font-size:34px">10:00</div></div>
+      </div>
+      <div class="row"><input id="ajMin" type="number" min="1" value="10" style="width:auto;flex:1" placeholder="Minutos"><button id="ajPulsa" class="sm">Cambiar turno</button><button id="ajReset" class="ghost sm">Reiniciar</button></div>
+      <p class="msg" id="ajMsg">Pulsa "Cambiar turno" al terminar tu jugada.</p>
+    </div>
+    <div class="card" id="cardCalc">
+      <h2>Calculadora</h2>
+      <div class="f"><input id="calc" placeholder="Ej.: (12+3)*4"></div>
+      <button id="calcOk">Calcular</button>
+      <p class="msg" id="calcRes"></p>
+    </div>
+    <div class="card">
+      <h2>IVA</h2>
+      <div class="row">
+        <input id="ivaImp" inputmode="decimal" placeholder="Importe (€)" style="flex:1">
+        <button class="sm" id="ivaSi">+ 21 %</button>
+        <button class="ghost sm" id="ivaNo">Quitar 21 %</button>
+      </div>
+      <p class="msg" id="ivaRes"></p>
+    </div>
+    <div class="card">
+      <h2>Hipoteca (cuota mensual)</h2>
+      <div class="f"><label>Capital (€)</label><input id="hipCap" inputmode="decimal"></div>
+      <div class="row">
+        <div class="grow f"><label>Años</label><input id="hipAnos" inputmode="numeric"></div>
+        <div class="grow f"><label>Interés anual (%)</label><input id="hipInt" inputmode="decimal"></div>
+      </div>
+      <button id="hipOk">Calcular</button>
+      <p class="msg" id="hipRes"></p>
+    </div>
+    <div class="card">
+      <h2>Sueldo neto (Andalucía, soltero)</h2>
+      <div class="f"><label>Sueldo bruto al año (€)</label><input id="snBruto" inputmode="decimal" placeholder="Ej.: 28000"></div>
+      <div class="f"><label>Pagas</label><select id="snPagas"><option value="14">14 pagas</option><option value="12">12 pagas</option></select></div>
+      <button id="snOk">Calcular</button>
+      <div id="snRes" class="msg" style="line-height:1.5"></div>
+      <p class="msg">Cálculo orientativo para 2026: contrato indefinido, sin hijos, sin otras deducciones. Tu nómina real puede variar.</p>
+    </div>
+    <div class="card">
+      <h2>IMC</h2>
+      <div class="row">
+        <input id="imcKg" inputmode="decimal" placeholder="Peso (kg)" style="flex:1">
+        <input id="imcCm" inputmode="numeric" placeholder="Altura (cm)" style="flex:1">
+      </div>
+      <button id="imcOk" style="margin-top:8px">Calcular</button>
+      <p class="msg" id="imcRes"></p>
+    </div>
+    <div class="card" id="cardPa">
+      <h2>Paseo con GPS</h2>
+      <div class="num" id="paKm">0.00 km</div>
+      <div class="mut" id="paTiempo" style="text-align:center">00:00:00</div>
+      <div class="row" style="justify-content:space-around;margin-top:8px;text-align:center"><div><b id="paVel">0,0 km/h</b><div class="mut">Velocidad media</div></div><div><b id="paRit">--:--</b><div class="mut">Ritmo (min/km)</div></div></div>
+      <div class="row" style="margin-top:8px"><button id="paGo" class="sm">Empezar</button><button id="paStop" class="ghost sm">Parar</button></div>
+      <p class="msg" id="paMsg">Necesita permiso de ubicación.</p>
+    </div>
+    <div class="card" id="cardLetra">
+      <h2>Letra grande</h2>
+      <div class="row"><button id="letraBtn" class="sm">Activar letra grande</button></div>
+    </div>
+    <div class="card" id="cardWeb">
+      <h2>Mis sitios web</h2>
+      <div class="f"><input id="webNom" placeholder="Nombre (Ej.: Banco)"></div>
+      <div class="f"><input id="webUrl" placeholder="https://..."></div>
+      <button class="sm" id="webAdd">Guardar sitio</button>
+      <div id="webs" style="margin-top:10px"></div>
+    </div>
+    <div class="card" id="cardAjustes">
+      <h2>Ajustes</h2>
+      <div class="f"><label>Clave de football-data.org (para LaLiga)</label><input id="fdKey" placeholder="Pega tu clave"></div>
+      <button class="sm" id="fdOk">Guardar clave</button>
+      <p class="msg">Sin clave, no se muestra el calendario de LaLiga.</p>
+    </div>
+  </section>
+</main>
+
+<nav id="nav">
+  <button data-s="hoy" class="on"><svg viewBox="0 0 24 24"><path d="M3 12l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>Hoy</button>
+  <button data-s="tiempo"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/></svg>Tiempo</button>
+  <button data-s="radio"><svg viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="11" rx="2"/><path d="M7 9l10-5"/></svg>Radio</button>
+  <button data-s="rec"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 21h4"/></svg>Recordar</button>
+  <button data-s="mas"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>Más</button>
+</nav>
+
+<script>
+(function(){
+'use strict';
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const load = (k, d) => { try{ const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; }catch(e){ return d; } };
+const save = (k, v) => { try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+const pad = n => String(n).padStart(2,'0');
+const hoyISO = () => { const d = new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); };
+const MADRID = {lat: 40.4168, lon: -3.7038, nombre: 'Madrid (por defecto)'};
+const vibrar = () => { try{ navigator.vibrate && navigator.vibrate([400,200,400]); }catch(e){} };
+const toastMsg = (el, t) => { el.textContent = t; };
+
+// ---------- Tiempo ----------
+const CIELO = {0:['Despejado','☀️'],1:['Casi despejado','🌤️'],2:['Parcialmente nublado','⛅'],3:['Nublado','☁️'],
+  45:['Niebla','🌫️'],48:['Niebla','🌫️'],51:['Llovizna','🌦️'],53:['Llovizna','🌦️'],55:['Llovizna','🌦️'],
+  61:['Lluvia','🌧️'],63:['Lluvia','🌧️'],65:['Lluvia fuerte','🌧️'],71:['Nieve','🌨️'],73:['Nieve','🌨️'],75:['Nieve','🌨️'],
+  80:['Chubascos','🌦️'],81:['Chubascos','🌧️'],82:['Chubascos fuertes','⛈️'],95:['Tormenta','⛈️'],96:['Tormenta','⛈️'],99:['Tormenta','⛈️']};
+const cielo = c => CIELO[c] || ['—','🌡️'];
+
+function pedirUbicacion(){
+  return new Promise(res => {
+    if(!navigator.geolocation) return res(MADRID);
+    navigator.geolocation.getCurrentPosition(
+      p => res({lat:p.coords.latitude, lon:p.coords.longitude, nombre:'Tu ubicación'}),
+      () => res(MADRID),
+      {timeout:8000, maximumAge:600000});
+  });
+}
+
+async function cargarTiempo(){
+  const u = await pedirUbicacion();
+  $('ciudad').textContent = u.nombre;
+  const url = 'https://api.open-meteo.com/v1/forecast?latitude='+u.lat+'&longitude='+u.lon+
+    '&current=temperature_2m,weather_code,apparent_temperature,wind_speed_10m'+
+    '&hourly=temperature_2m,weather_code,precipitation_probability'+
+    '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max'+
+    '&timezone=auto&forecast_days=7';
+  try{
+    const r = await fetch(url);
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    pintarTiempo(await r.json());
+  }catch(e){
+    $('sub').textContent = 'No se pudo cargar el tiempo. Comprueba la conexión.';
+  }
+}
+
+function pintarTiempo(d){
+  const c = d.current, [txt, ico] = cielo(c.weather_code);
+  $('temp').textContent = Math.round(c.temperature_2m)+'°';
+  $('cielo').textContent = txt+' · sensación '+Math.round(c.apparent_temperature)+'° · viento '+Math.round(c.wind_speed_10m)+' km/h';
+  $('icoHoy').textContent = ico;
+  $('sub').textContent = new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
+
+  const ahora = new Date(c.time).getTime();
+  let idx = d.hourly.time.findIndex(t => new Date(t).getTime() >= ahora);
+  if(idx < 0) idx = 0;
+  const horas = [];
+  for(let i = idx; i < d.hourly.time.length && horas.length < 8; i++) horas.push(i);
+  const celdaHora = i => '<div><div class="mut">'+pad(new Date(d.hourly.time[i]).getHours())+'h</div><div>'+cielo(d.hourly.weather_code[i])[1]+'</div><b>'+Math.round(d.hourly.temperature_2m[i])+'°</b><div class="mut">💧'+d.hourly.precipitation_probability[i]+'%</div></div>';
+  $('hrHoy').innerHTML = horas.slice(0,4).map(celdaHora).join('');
+  $('hrTiempo').innerHTML = horas.map(celdaHora).join('');
+
+  $('dias').innerHTML = d.daily.time.map((f,i) => {
+    const nombre = i === 0 ? 'Hoy' : new Date(f+'T12:00').toLocaleDateString('es-ES',{weekday:'long'});
+    return '<div class="day"><span style="text-transform:capitalize">'+esc(nombre)+' '+cielo(d.daily.weather_code[i])[1]+'</span>'+
+      '<span><b>'+Math.round(d.daily.temperature_2m_max[i])+'°</b> <span class="mut">'+Math.round(d.daily.temperature_2m_min[i])+'°</span> <span class="mut">💧'+d.daily.precipitation_probability_max[i]+'%</span></span></div>';
+  }).join('');
+}
+
+// ---------- F1 (Jolpica, sin clave) ----------
+async function cargarF1(){
+  try{
+    const r = await fetch('https://api.jolpi.ca/ergast/f1/current/next.json');
+    const d = await r.json();
+    const c = d.MRData.RaceTable.Races[0];
+    if(!c) return $('f1Hoy').textContent = 'Sin próxima carrera.';
+    $('f1Hoy').innerHTML = '<b>'+esc(c.raceName)+'</b><br>'+esc(c.Circuit.circuitName)+'<br>'+esc(new Date(c.date+'T'+(c.time||'12:00:00Z')).toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'}));
+  }catch(e){ $('f1Hoy').textContent = 'No se pudo cargar el calendario de F1.'; }
+}
+
+// ---------- LaLiga (football-data.org, requiere clave gratuita) ----------
+async function cargarLiga(){
+  const clave = load('hoy-fdkey-v1', '');
+  if(!clave) return;
+  try{
+    const r = await fetch('https://api.football-data.org/v4/competitions/PD/matches?status=SCHEDULED', {headers:{'X-Auth-Token':clave}});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const d = await r.json();
+    const p = (d.matches || []).slice(0,4);
+    $('ligaHoy').innerHTML = p.length ? p.map(m => '<div class="item"><div class="grow">'+esc(m.homeTeam.shortName||m.homeTeam.name)+' – '+esc(m.awayTeam.shortName||m.awayTeam.name)+'</div><span class="mut">'+esc(new Date(m.utcDate).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))+'</span></div>').join('') : 'Sin partidos programados.';
+  }catch(e){ $('ligaHoy').textContent = 'No se pudo cargar LaLiga. Revisa la clave.'; }
+}
+
+
+// ---------- Directorio de radio (radio-browser.info, como Juanmi Radio) ----------
+const DIR_HOSTS = ['https://de1.api.radio-browser.info','https://nl1.api.radio-browser.info','https://at1.api.radio-browser.info'];
+let dirRes = [];
+async function buscarDir(q){
+  for(const h of DIR_HOSTS){
+    try{
+      const r = await fetch(h+'/json/stations/byname/'+encodeURIComponent(q)+'?limit=15&hidebroken=true&order=clickcount&reverse=true');
+      if(r.ok) return await r.json();
+    }catch(e){}
+  }
+  throw new Error('No se pudo consultar el directorio. Revisa la conexión.');
+}
+$('dBtn').onclick = async () => {
+  const q = $('dBusc').value.trim(); if(!q) return;
+  $('dRes').innerHTML = '<div class="mut">Buscando…</div>';
+  try{
+    dirRes = (await buscarDir(q)).filter(x => x.url_resolved || x.url).slice(0,15);
+    $('dRes').innerHTML = dirRes.length ? dirRes.map((x,i) =>
+      '<div class="item"><div class="grow"><b>'+esc(x.name)+'</b><div class="mut">'+esc([x.country,x.codec,x.bitrate?x.bitrate+' kbps':''].filter(Boolean).join(' · '))+'</div></div><button class="sm" data-add-dir="'+i+'">Añadir</button></div>').join('')
+      : '<div class="mut">Sin resultados.</div>';
+  }catch(err){ $('dRes').textContent = err.message; }
+};
+$('dRes').addEventListener('click', e => {
+  const i = e.target.getAttribute('data-add-dir'); if(i == null) return;
+  const x = dirRes[+i]; if(!x) return;
+  emisoras.push({id:uid(), nombre:String(x.name||'Emisora').trim().slice(0,60), url:x.url_resolved||x.url});
+  save('hoy-radio-v1', emisoras); pintarRadio();
+  $('rMsg').textContent = 'Emisora añadida: '+x.name;
+});
+
+// ---------- Mis sitios web ----------
+let webs = load('hoy-webs-v1', []);
+function pintarWebs(){
+  $('webs').innerHTML = webs.length ? webs.map(w => '<div class="item"><a class="grow" style="color:var(--ac);text-decoration:none;font-weight:600" href="'+esc(w.url)+'" target="_blank" rel="noopener">'+esc(w.nombre)+'</a><button class="ghost sm" data-web="'+w.id+'">Quitar</button></div>').join('') : '<div class="empty">Sin sitios guardados</div>';
+}
+$('webAdd').onclick = () => {
+  const nombre = $('webNom').value.trim(), url = $('webUrl').value.trim();
+  if(!nombre || !/^https?:\/\//.test(url)) return;
+  webs.push({id:uid(), nombre, url}); save('hoy-webs-v1', webs);
+  $('webNom').value = ''; $('webUrl').value = ''; pintarWebs();
+};
+$('webs').addEventListener('click', e => {
+  const id = e.target.getAttribute('data-web'); if(!id) return;
+  webs = webs.filter(w => w.id !== id); save('hoy-webs-v1', webs); pintarWebs();
+});
+
+// ---------- Precio de la luz (REE, PVPC) ----------
+async function cargarLuz(){
+  const hoy = hoyISO();
+  const url = 'https://apidatos.ree.es/es/datos/mercados/precios-mercados-tiempo-real?time_trunc=hour&start_date='+hoy+'T00:00&end_date='+hoy+'T23:59';
+  try{
+    const r = await fetch(url, {headers:{'Accept':'application/json'}});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const d = await r.json();
+    const vals = ((d.included && d.included[0] && d.included[0].attributes.values) || []).map(v => ({h:new Date(v.datetime).getHours(), kwh:v.value/1000}));
+    if(!vals.length) return $('luzHoy').textContent = 'Sin precios para hoy.';
+    const ahora = new Date().getHours();
+    const actual = vals.find(v => v.h === ahora) || vals[vals.length-1];
+    const min = Math.min(...vals.map(v=>v.kwh)), max = Math.max(...vals.map(v=>v.kwh));
+    const pos = max > min ? (actual.kwh - min) / (max - min) : 0.5;   // 0 = la más barata del día, 1 = la más cara
+    const [etiqueta, color] = pos <= 0.33 ? ['Barata','#16a34a'] : pos <= 0.66 ? ['Media','#f59e0b'] : ['Cara','#dc2626'];
+    const barras = vals.map(v => {
+      const p = max > min ? (v.kwh - min) / (max - min) : 0.5;
+      const c = p <= 0.33 ? '#16a34a' : p <= 0.66 ? '#f59e0b' : '#dc2626';
+      return '<div title="'+pad(v.h)+'h · '+v.kwh.toFixed(3).replace('.',',')+' €/kWh" style="flex:1;background:'+c+';border-radius:3px;height:'+(18+p*42)+'px;'+(v.h===ahora?'outline:2px solid #111827':'opacity:.85')+'"></div>';
+    }).join('');
+    $('luzHoy').innerHTML =
+      '<div class="row" style="justify-content:space-between"><span style="background:'+color+';color:#fff;border-radius:10px;padding:6px 12px;font-weight:700">'+etiqueta+'</span>'+
+      '<b style="font-size:20px;color:var(--ink)">'+actual.kwh.toFixed(3).replace('.',',')+' €/kWh</b></div>'+
+      '<div class="mut" style="margin-top:6px">Ahora ('+pad(actual.h)+'h). Más barata hoy: '+pad(vals.reduce((a,b)=>a.kwh<b.kwh?a:b).h)+'h · más cara: '+pad(vals.reduce((a,b)=>a.kwh>b.kwh?a:b).h)+'h</div>'+
+      '<div class="row" style="align-items:flex-end;gap:2px;margin-top:10px;height:60px;flex-wrap:nowrap">'+barras+'</div>'+
+      '<div class="mut" style="font-size:12px">Precio sin impuestos. Verde: barata · Ámbar: media · Rojo: cara.</div>';
+  }catch(e){ $('luzHoy').textContent = 'No se pudo cargar el precio de la luz.'; }
+}
+
+// ---------- Recordatorios ----------
+let recs = load('hoy-recordatorios-v1', []);
+const guardarRecs = () => save('hoy-recordatorios-v1', recs);
+function pintarRecs(){
+  const hoy = hoyISO();
+  const linea = r => '<div class="item"><button class="ghost sm" data-ok="'+r.id+'">'+(r.hecho?'✓':'○')+'</button>'+
+    '<div class="grow '+(r.hecho?'done':'')+'">'+esc(r.txt)+'<div class="mut">'+esc(r.fecha||'Sin fecha')+'</div></div>'+
+    '<button class="ghost sm" data-del="'+r.id+'">Quitar</button></div>';
+  const deHoy = recs.filter(r => r.fecha === hoy);
+  $('recHoy').innerHTML = deHoy.length ? deHoy.map(linea).join('') : '<div class="empty">Nada para hoy</div>';
+  $('recTodos').innerHTML = recs.length ? recs.slice().sort((a,b)=>(a.fecha||'9').localeCompare(b.fecha||'9')).map(linea).join('') : '<div class="empty">Sin recordatorios</div>';
+}
+$('recAdd').onclick = () => {
+  const txt = $('recTxt').value.trim(); if(!txt) return;
+  recs.push({id:uid(), txt, fecha:$('recFecha').value, hecho:false});
+  guardarRecs(); $('recTxt').value = ''; pintarRecs();
+};
+function manejarRec(e){
+  const ok = e.target.getAttribute('data-ok'), del = e.target.getAttribute('data-del');
+  if(ok){ const r = recs.find(x => x.id === ok); if(r) r.hecho = !r.hecho; }
+  if(del) recs = recs.filter(x => x.id !== del);
+  guardarRecs(); pintarRecs();
+}
+$('recTodos').addEventListener('click', manejarRec);
+$('recHoy').addEventListener('click', manejarRec);
+
+// ---------- Notas adhesivas ----------
+let notas = load('hoy-notas-v1', []);
+const COLORES = ['#fef08a','#bbf7d0','#bae6fd','#fbcfe8'];
+function pintarNotas(){
+  $('notas').innerHTML = notas.length ? notas.map((n,i) =>
+    '<div class="note" style="background:'+COLORES[i%COLORES.length]+'">'+esc(n.txt)+'<div style="text-align:right"><button class="ghost sm" data-nota="'+n.id+'">Quitar</button></div></div>').join('')
+    : '<div class="empty">Sin notas</div>';
+}
+$('notaAdd').onclick = () => {
+  const txt = $('notaTxt').value.trim(); if(!txt) return;
+  notas.unshift({id:uid(), txt}); save('hoy-notas-v1', notas); $('notaTxt').value = ''; pintarNotas();
+};
+$('notas').addEventListener('click', e => {
+  const id = e.target.getAttribute('data-nota'); if(!id) return;
+  notas = notas.filter(n => n.id !== id); save('hoy-notas-v1', notas); pintarNotas();
+});
+
+// ---------- Cumpleaños ----------
+let cumples = load('hoy-cumples-v1', []);
+function diasHasta(dia, mes){
+  const hoy = new Date(); hoy.setHours(0,0,0,0);
+  let f = new Date(hoy.getFullYear(), mes-1, dia);
+  if(f < hoy) f = new Date(hoy.getFullYear()+1, mes-1, dia);
+  return Math.round((f - hoy) / 864e5);
+}
+function pintarCumples(){
+  const orden = cumples.slice().sort((a,b)=>diasHasta(a.dia,a.mes)-diasHasta(b.dia,b.mes));
+  const txt = c => { const d = diasHasta(c.dia,c.mes); return d === 0 ? '¡Hoy!' : 'Dentro de '+d+' días'; };
+  $('cumples').innerHTML = orden.length ? orden.map(c => '<div class="item"><div class="grow">'+esc(c.nombre)+'<div class="mut">'+pad(c.dia)+'/'+pad(c.mes)+' · '+txt(c)+'</div></div><button class="ghost sm" data-cum="'+c.id+'">Quitar</button></div>').join('') : '<div class="empty">Sin cumpleaños</div>';
+  const prox = orden.filter(c => diasHasta(c.dia,c.mes) <= 30);
+  $('cumpleHoy').innerHTML = prox.length ? prox.map(c => '<div class="item"><div class="grow">🎂 '+esc(c.nombre)+'</div><span class="mut">'+txt(c)+'</span></div>').join('') : '<div class="empty">Ninguno en los próximos 30 días</div>';
+}
+$('cumAdd').onclick = () => {
+  const nombre = $('cumNom').value.trim(), dia = +$('cumDia').value, mes = +$('cumMes').value;
+  if(!nombre || !(dia>=1&&dia<=31) || !(mes>=1&&mes<=12)) return;
+  cumples.push({id:uid(), nombre, dia, mes}); save('hoy-cumples-v1', cumples);
+  $('cumNom').value = ''; $('cumDia').value = ''; $('cumMes').value = ''; pintarCumples();
+};
+$('cumples').addEventListener('click', e => {
+  const id = e.target.getAttribute('data-cum'); if(!id) return;
+  cumples = cumples.filter(c => c.id !== id); save('hoy-cumples-v1', cumples); pintarCumples();
+});
+
+// ---------- Radio ----------
+let emisoras = load('hoy-radio-v1', []);
+const nativa = () => !!(window.AndroidApp && AndroidApp.reproducirRadio);
+let audio = null, timerDormir = null;
+function reproducir(e){
+  save('hoy-radio-ultima-v1', e.id);
+  if(nativa()){
+    AndroidApp.guardarListaRadio(JSON.stringify(emisoras.map(x => ({url:x.url, nombre:x.nombre}))));
+    AndroidApp.reproducirRadio(e.url, e.nombre);
+  } else {
+    if(!audio) audio = new Audio();
+    audio.src = e.url; audio.play().catch(()=>{});
+  }
+  $('rMsg').textContent = 'Reproduciendo: '+e.nombre;
+  $('radioHoy').textContent = 'Reproduciendo: '+e.nombre;
+}
+function pintarRadio(){
+  $('listaRadio').innerHTML = emisoras.length ? emisoras.map(e =>
+    '<div class="item"><div class="grow">'+esc(e.nombre)+'</div><button class="sm" data-play="'+e.id+'">▶</button><button class="ghost sm" data-quitar="'+e.id+'">Quitar</button></div>').join('')
+    : '<div class="empty">Añade una emisora abajo</div>';
+  const ult = emisoras.find(x => x.id === load('hoy-radio-ultima-v1', null));
+  $('radioHoy').textContent = ult ? 'Última emisora: '+ult.nombre : (emisoras.length ? emisoras.length+' emisoras guardadas' : 'Añade emisoras en la pestaña Radio');
+}
+$('listaRadio').addEventListener('click', e => {
+  const p = e.target.getAttribute('data-play'), q = e.target.getAttribute('data-quitar');
+  if(p){ const em = emisoras.find(x => x.id === p); if(em) reproducir(em); }
+  if(q){ emisoras = emisoras.filter(x => x.id !== q); save('hoy-radio-v1', emisoras); pintarRadio(); }
+});
+$('rAdd').onclick = () => {
+  const nombre = $('rNom').value.trim(), url = $('rUrl').value.trim();
+  if(!nombre || !/^https?:\/\//.test(url)) { $('rMsg').textContent = 'Pon un nombre y un enlace que empiece por https://'; return; }
+  emisoras.push({id:uid(), nombre, url}); save('hoy-radio-v1', emisoras);
+  $('rNom').value = ''; $('rUrl').value = ''; pintarRadio();
+};
+function pausarRadio(){ if(nativa()) AndroidApp.pausarRadio(); else if(audio) audio.pause(); }
+function pararRadio(){ if(nativa()) AndroidApp.pararRadio(); else if(audio){ audio.pause(); audio.src=''; } $('rMsg').textContent = ''; }
+$('hoyPlay').onclick = () => {
+  const ult = emisoras.find(x => x.id === load('hoy-radio-ultima-v1', null)) || emisoras[0];
+  if(ult) reproducir(ult); else $('radioHoy').textContent = 'Añade una emisora en la pestaña Radio';
+};
+$('hoyPausa').onclick = pausarRadio;
+$('hoyParar').onclick = pararRadio;
+$('rPausa').onclick = pausarRadio;
+$('rParar').onclick = pararRadio;
+$('rDormirOk').onclick = () => {
+  clearTimeout(timerDormir); timerDormir = null;
+  const min = +$('rDormir').value;
+  if(!min){ $('rDormirMsg').textContent = 'Apagado automático desactivado.'; return; }
+  timerDormir = setTimeout(() => { pararRadio(); $('rDormirMsg').textContent = 'La radio se ha apagado.'; }, min*60000);
+  $('rDormirMsg').textContent = 'Se apagará en '+min+' minutos.';
+};
+
+// ---------- Temporizador ----------
+let tmFin = 0, tmInt = null;
+function tmTick(){
+  const left = Math.max(0, tmFin - Date.now());
+  const s = Math.ceil(left/1000);
+  $('tmNum').textContent = pad(Math.floor(s/60))+':'+pad(s%60);
+  if(left <= 0){ clearInterval(tmInt); tmInt = null; vibrar(); $('asOut').textContent = '¡Tiempo terminado!'; }
+}
+function tmIniciar(min){
+  clearInterval(tmInt); tmFin = Date.now() + min*60000; tmInt = setInterval(tmTick, 500); tmTick();
+}
+$('tmGo').onclick = () => { const m = +$('tmMin').value; if(m>0) tmIniciar(m); };
+$('tmStop').onclick = () => { clearInterval(tmInt); tmInt = null; $('tmNum').textContent = '00:00'; };
+
+// ---------- Cronómetro ----------
+let crBase = 0, crAcum = 0, crInt = null, crVueltas = [];
+function crFmt(ms){ const c = Math.floor(ms/10); return pad(Math.floor(c/6000))+':'+pad(Math.floor(c/100)%60)+'.'+pad(c%100); }
+function crTick(){ $('crNum').textContent = crFmt(crAcum + Date.now() - crBase); }
+$('crGo').onclick = () => {
+  if(crInt){ crAcum += Date.now() - crBase; clearInterval(crInt); crInt = null; $('crGo').textContent = 'Seguir'; }
+  else { crBase = Date.now(); crInt = setInterval(crTick, 50); $('crGo').textContent = 'Parar'; }
+};
+$('crLap').onclick = () => { if(crInt){ crVueltas.unshift($('crNum').textContent); $('crVueltas').textContent = crVueltas.map((v,i)=>'Vuelta '+(crVueltas.length-i)+': '+v).join(' · '); } };
+$('crReset').onclick = () => { clearInterval(crInt); crInt = null; crAcum = 0; crVueltas = []; $('crVueltas').textContent = ''; $('crNum').textContent = '00:00.00'; $('crGo').textContent = 'Iniciar'; };
+
+// ---------- Reloj de ajedrez ----------
+let ajTurno = 0, ajT = [600, 600], ajBase = 0, ajInt = null;
+function ajPintar(){ [ $('ajA'), $('ajB') ].forEach((el,i) => { const s = Math.max(0, Math.ceil(ajT[i])); el.textContent = pad(Math.floor(s/60))+':'+pad(s%60); el.style.color = ajTurno === i ? 'var(--ok)' : ''; }); }
+function ajTick(){ const now = Date.now(); ajT[ajTurno] -= (now - ajBase)/1000; ajBase = now; ajPintar(); if(ajT[ajTurno] <= 0){ clearInterval(ajInt); ajInt = null; vibrar(); $('ajMsg').textContent = 'Tiempo agotado: jugador '+(ajTurno+1); } }
+$('ajPulsa').onclick = () => {
+  if(!ajInt){ ajT = [ +$('ajMin').value*60 || 600, +$('ajMin').value*60 || 600 ]; ajTurno = 0; ajBase = Date.now(); ajInt = setInterval(ajTick, 200); ajPintar(); return; }
+  ajTick(); ajTurno = 1 - ajTurno; ajBase = Date.now(); ajPintar();
+};
+$('ajReset').onclick = () => { clearInterval(ajInt); ajInt = null; ajTurno = 0; ajT = [600,600]; ajPintar(); $('ajMsg').textContent = 'Pulsa "Cambiar turno" al terminar tu jugada.'; };
+ajPintar();
+
+// ---------- Calculadoras ----------
+$('calcOk').onclick = () => {
+  const expr = $('calc').value.trim();
+  if(!/^[0-9+\-*/().%\s]+$/.test(expr)) return toastMsg($('calcRes'), 'Solo números y + - * / ( ) %');
+  try{ const v = Function('"use strict";return ('+expr+')')(); $('calcRes').textContent = '= '+(Number.isFinite(v) ? +v.toFixed(6) : 'Error'); }
+  catch(e){ $('calcRes').textContent = 'Operación no válida'; }
+};
+const iva = (signo) => { const v = parseFloat(String($('ivaImp').value).replace(',','.')); if(!isFinite(v)) return; const r = signo>0 ? v*1.21 : v/1.21; $('ivaRes').textContent = (signo>0 ? 'Con IVA: ' : 'Sin IVA: ')+r.toFixed(2).replace('.',',')+' €'; };
+$('ivaSi').onclick = () => iva(1); $('ivaNo').onclick = () => iva(-1);
+$('hipOk').onclick = () => {
+  const P = parseFloat(String($('hipCap').value).replace(',','.')), n = parseInt($('hipAnos').value,10)*12, r = parseFloat(String($('hipInt').value).replace(',','.'))/1200;
+  if(!(P>0&&n>0)) return toastMsg($('hipRes'), 'Pon capital y años');
+  const cuota = r === 0 ? P/n : P*r/(1-Math.pow(1+r,-n));
+  $('hipRes').textContent = 'Cuota mensual: '+cuota.toFixed(2).replace('.',',')+' € · Total: '+(cuota*n).toFixed(0)+' €';
+};
+$('imcOk').onclick = () => {
+  const kg = parseFloat(String($('imcKg').value).replace(',','.')), cm = parseFloat($('imcCm').value);
+  if(!(kg>0&&cm>0)) return toastMsg($('imcRes'), 'Pon peso y altura');
+  const imc = kg/Math.pow(cm/100,2);
+  const cat = imc < 18.5 ? 'bajo peso' : imc < 25 ? 'normal' : imc < 30 ? 'sobrepeso' : 'obesidad';
+  $('imcRes').textContent = 'IMC: '+imc.toFixed(1).replace('.',',')+' ('+cat+')';
+};
+
+
+// ---------- Sueldo neto (Andalucía 2026, soltero, orientativo) ----------
+const TRAMOS_ESTATAL = [[12450,.095],[20200,.12],[35200,.15],[60000,.185],[300000,.225],[1e12,.245]];
+const TRAMOS_ANDALUCIA = [[13000,.095],[21100,.12],[35200,.15],[60000,.185],[1e12,.225]];
+function cuotaTramos(base, tramos){
+  let c = 0, prev = 0;
+  for(const [hasta, tipo] of tramos){
+    if(base <= prev) break;
+    c += (Math.min(base, hasta) - prev) * tipo;
+    prev = hasta;
+  }
+  return c;
+}
+$('snOk').onclick = () => {
+  const B = parseFloat(String($('snBruto').value).replace(',','.'));
+  if(!(B > 0)) return toastMsg($('snRes'), 'Pon el sueldo bruto anual.');
+  const n = +$('snPagas').value;
+  const ss = B * 0.065;                       // cotización del trabajador 2026
+  const rend = B - ss - 2000;                 // reducción por rendimientos del trabajo
+  const irpf = cuotaTramos(Math.max(0, rend - 5550), TRAMOS_ESTATAL)
+             + cuotaTramos(Math.max(0, rend - 5790), TRAMOS_ANDALUCIA);
+  const neto = B - ss - irpf;
+  const eur = x => x.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+  $('snRes').innerHTML = '<b style="font-size:22px;color:var(--ink)">'+eur(neto/n)+' al mes ('+n+' pagas)</b><br>'+
+    'Neto al año: '+eur(neto)+'<br>Seguridad Social (6,5 %): '+eur(ss)+'<br>IRPF estimado: '+eur(irpf)+' ('+(irpf/B*100).toFixed(1).replace('.',',')+' %)';
+};
+
+// ---------- Paseo con GPS ----------
+let paId = null, paPrev = null, paKm_ = 0, paIni = 0, paInt = null;
+const haversine = (a,b) => { const R=6371, t=x=>x*Math.PI/180; const dLat=t(b.lat-a.lat), dLon=t(b.lon-a.lon); const h=Math.sin(dLat/2)**2+Math.cos(t(a.lat))*Math.cos(t(b.lat))*Math.sin(dLon/2)**2; return 2*R*Math.asin(Math.sqrt(h)); };
+function paMetricas(){
+  const s = Math.max(1, (Date.now()-paIni)/1000), vel = paKm_/(s/3600);
+  $('paVel').textContent = (vel||0).toFixed(1).replace('.',',')+' km/h';
+  if(paKm_ > 0.01){ const m = 60/vel, mm = Math.floor(m), ss = Math.round((m-mm)*60); $('paRit').textContent = mm+':'+pad(ss===60?0:ss); }
+  else $('paRit').textContent = '--:--';
+}
+function paTick(){ const s = Math.floor((Date.now()-paIni)/1000); $('paTiempo').textContent = pad(Math.floor(s/3600))+':'+pad(Math.floor(s/60)%60)+':'+pad(s%60); paMetricas(); }
+$('paGo').onclick = () => {
+  if(!navigator.geolocation) return toastMsg($('paMsg'), 'Este móvil no da la ubicación.');
+  if(paId) return;
+  paKm_ = 0; paPrev = null; paIni = Date.now(); paInt = setInterval(paTick, 1000); paTick();
+  paId = navigator.geolocation.watchPosition(p => {
+    const c = {lat:p.coords.latitude, lon:p.coords.longitude};
+    if(paPrev && p.coords.accuracy < 30) paKm_ += haversine(paPrev, c);
+    if(!paPrev || p.coords.accuracy < 30) paPrev = c;
+    $('paKm').textContent = paKm_.toFixed(2).replace('.',',')+' km';
+    $('paMsg').textContent = 'Precisión: '+Math.round(p.coords.accuracy)+' m';
+  }, () => toastMsg($('paMsg'), 'Sin permiso de ubicación.'), {enableHighAccuracy:true, maximumAge:0});
+};
+$('paStop').onclick = () => { if(paId) navigator.geolocation.clearWatch(paId); paId = null; clearInterval(paInt); paInt = null; };
+
+// ---------- Letra grande ----------
+const pintarLetra = () => { const on = document.body.classList.contains('grande'); $('letraBtn').textContent = on ? 'Desactivar letra grande' : 'Activar letra grande'; };
+$('letraBtn').onclick = () => { document.body.classList.toggle('grande'); save('hoy-letra-v1', document.body.classList.contains('grande')); pintarLetra(); };
+if(load('hoy-letra-v1', false)) document.body.classList.add('grande');
+pintarLetra();
+
+// ---------- Clave de LaLiga ----------
+$('fdKey').value = load('hoy-fdkey-v1', '');
+$('fdOk').onclick = () => { save('hoy-fdkey-v1', $('fdKey').value.trim()); $('asOut').textContent = 'Clave guardada.'; cargarLiga(); };
+
+// ---------- Asistente ----------
+function ir(s){ document.querySelector('nav button[data-s="'+s+'"]').click(); }
+$('asOk').onclick = () => {
+  const t = $('asIn').value.trim().toLowerCase(); if(!t) return;
+  let m;
+  if((m = t.match(/temporizador\s+(\d+)/))){ tmIniciar(+m[1]); ir('mas'); $('asOut').textContent = 'Temporizador de '+m[1]+' minutos.'; }
+  else if((m = t.match(/^recordatorio\s+(.+)/))){ recs.push({id:uid(), txt:$('asIn').value.trim().slice(12).trim(), fecha:hoyISO(), hecho:false}); guardarRecs(); pintarRecs(); $('asOut').textContent = 'Recordatorio para hoy añadido.'; }
+  else if((m = t.match(/^nota\s+(.+)/))){ notas.unshift({id:uid(), txt:$('asIn').value.trim().slice(5).trim()}); save('hoy-notas-v1', notas); pintarNotas(); $('asOut').textContent = 'Nota pegada.'; }
+  else if(/^tiempo/.test(t)){ ir('tiempo'); }
+  else if(/^radio/.test(t)){ ir('radio'); }
+  else { $('asOut').textContent = 'No entiendo esa orden. Prueba: "temporizador 5", "recordatorio pagar luz", "nota llamar al fontanero", "tiempo", "radio".'; }
+  $('asIn').value = '';
+};
+
+// ---------- Cuadrícula de Más ----------
+$('gridMas').addEventListener('click', e => {
+  const b = e.target.closest('button[data-ir]'); if(!b) return;
+  const card = $(b.dataset.ir); if(card) card.scrollIntoView({behavior:'smooth', block:'start'});
+});
+
+// ---------- Navegación ----------
+$('nav').addEventListener('click', e => {
+  const b = e.target.closest('button[data-s]'); if(!b) return;
+  ['hoy','tiempo','radio','rec','mas'].forEach(s => $('s-'+s).classList.toggle('hide', s !== b.dataset.s));
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
+  window.scrollTo(0,0);
+});
+
+pintarRecs(); pintarNotas(); pintarCumples(); pintarRadio(); pintarWebs();
+cargarTiempo(); cargarF1(); cargarLiga(); cargarLuz();
+})();
+</script>
+<script>
+function cambiarMotorRadio(v){ if(window.AndroidApp&&AndroidApp.guardarMotorRadio) AndroidApp.guardarMotorRadio(v); }
+document.addEventListener('DOMContentLoaded',function(){ var s=document.getElementById('selMotor'); if(s&&window.AndroidApp&&AndroidApp.motorRadio) s.value=AndroidApp.motorRadio(); });
+</script>
+</body>
+</html>

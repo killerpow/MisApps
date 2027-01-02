@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<link rel="apple-touch-icon" href="icono-ios.png"><link rel="icon" href="icono-ios.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Impresión 3D"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#0f766e">
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Impresión 3D</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f4f4f2;color:#1c1917;padding-bottom:40px}
+  header{background:linear-gradient(135deg,#0f766e,#14b8a6);color:#fff;padding:18px 16px 16px;padding-top:calc(18px + env(safe-area-inset-top))}
+  header h1{margin:0;font-size:22px}
+  header p{margin:4px 0 0;font-size:13px;opacity:.9}
+  main{padding:12px;max-width:640px;margin:0 auto}
+  .card{background:#fff;border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+  h2{font-size:16px;margin:0 0 10px}
+  label{display:block;font-size:14px;margin:10px 0 4px;color:#44403c}
+  input[type=number],input[type=url]{width:100%;padding:10px;border:1px solid #d6d3d1;border-radius:10px;font-size:16px;background:#fff}
+  input[type=range]{width:calc(100% - 40px);vertical-align:middle}
+  .row{display:flex;gap:8px;align-items:center;margin-top:8px}
+  .row input{flex:1;min-width:0}
+  .btn{display:inline-block;background:#0f766e;color:#fff;border:0;border-radius:12px;padding:12px 16px;font-size:15px;font-weight:600;margin:4px 0;cursor:pointer}
+  .btn.sec{background:#fff;color:#0f766e;border:1px solid #0f766e}
+  .btn:disabled{opacity:.5}
+  .seg{display:flex;background:#e7e5e4;border-radius:12px;padding:4px;gap:4px}
+  .seg button{flex:1;border:0;background:transparent;padding:10px 4px;border-radius:9px;font-size:14px;font-weight:600;color:#44403c;cursor:pointer}
+  .seg button.on{background:#fff;color:#0f766e;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+  .chk{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px}
+  .hint{font-size:13px;color:#57534e;margin:8px 0}
+  .msg{font-size:14px;color:#0f766e;margin:8px 0 0;min-height:1em}
+  .msg.err{color:#b91c1c}
+  #view{height:320px;border-radius:12px;background:#e7e5e4;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+  #view canvas{display:block;width:100%!important;height:100%!important}
+  #view .vacio{padding:16px;text-align:center;font-size:14px;color:#57534e}
+</style>
+</head>
+<body>
+<header>
+  <h1>Impresión 3D</h1>
+  <p>Imagen a pieza plana para imprimir: litofanía, relieve o llavero</p>
+</header>
+<main>
+
+  <section class="card">
+    <h2>1. Imagen</h2>
+    <button class="btn" id="btnGal">📷 Elegir de la galería</button>
+    <input type="file" id="fileImg" accept="image/*" hidden>
+    <label for="url">O pega un enlace directo a la imagen, a un .stl o a un .3mf</label>
+    <div class="row">
+      <input type="url" id="url" placeholder="https://…/foto.jpg" inputmode="url">
+      <button class="btn sec" id="btnUrl">Cargar</button>
+    </div>
+    <p class="hint">Si la web no deja bajar el enlace, descarga el archivo en el navegador y elígelo con los botones de esta pantalla.</p>
+    <p class="msg" id="msgImg"></p>
+  </section>
+
+  <section class="card">
+    <h2>2. Tipo de pieza</h2>
+    <div class="seg" id="seg">
+      <button data-t="litho" class="on">Litofanía</button>
+      <button data-t="relief">Relieve</button>
+      <button data-t="llavero">Llavero</button>
+    </div>
+    <p class="hint" id="hint"></p>
+    <label for="ancho">Ancho (mm)</label>
+    <input type="number" id="ancho" value="80" min="10" max="300" step="1">
+    <label for="alto" id="lblAlto">Altura máxima (mm)</label>
+    <input type="number" id="alto" value="2.4" min="0.2" max="20" step="0.1">
+    <div id="boxBase">
+      <label for="base">Grosor de la base (mm)</label>
+      <input type="number" id="base" value="0.8" min="0" max="10" step="0.1">
+    </div>
+    <div id="boxHueco" style="display:none">
+      <label for="hueco">Diámetro del agujero para la anilla (mm)</label>
+      <input type="number" id="hueco" value="4" min="2" max="12" step="0.5">
+    </div>
+    <label for="res">Detalle: <span id="resV">90</span></label>
+    <input type="range" id="res" min="30" max="140" value="90">
+    <label class="chk"><input type="checkbox" id="inv"> Invertir (lo claro pasa a ser lo grueso)</label>
+    <label class="chk"><input type="checkbox" id="col"> Cuatro colores (para impresora multicolor)</label>
+  </section>
+
+  <section class="card">
+    <h2>3. Vista previa</h2>
+    <div id="view"><div class="vacio" id="viewMsg">Elige una imagen o abre un STL para verla en 3D.</div></div>
+    <div class="row">
+      <button class="btn sec" id="btnPrev">Actualizar vista</button>
+    </div>
+    <p class="hint" id="info"></p>
+  </section>
+
+  <section class="card">
+    <h2>4. Guardar o abrir</h2>
+    <button class="btn" id="btn3mf" disabled>💾 Guardar archivo 3MF</button>
+    <button class="btn sec" id="btnAbrir">📂 Abrir un STL o 3MF bajado</button>
+    <input type="file" id="fileStl" accept=".stl,.3mf,model/stl,application/sla,application/vnd.ms-package.3dmanufacturing-3dmodel+xml" hidden>
+    <p class="hint">El 3MF guarda los colores y lo abren los programas de corte (Bambu Studio, PrusaSlicer, OrcaSlicer).</p>
+    <p class="msg" id="msgSt"></p>
+  </section>
+
+</main>
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  const DEF={
+    litho:{base:0.8,alto:2.4,hint:'Litofanía: se ve la imagen al trasluz. Lo claro queda fino y lo oscuro grueso.'},
+    relief:{base:1.5,alto:4,hint:'Relieve: la imagen sale levantada sobre una base. Lo oscuro queda más alto.'},
+    llavero:{base:0,alto:3,hint:'Llavero: recorta el contorno de la imagen (o su fondo blanco) y hace un agujero para la anilla. Grosor uniforme.'}
+  };
+  const AZUL=[15,118,110];
+  let imgEl=null,imgNombre='pieza',tipo='litho',ultimo=null,tTimer=null;
+
+  function msg(id,texto,err){const e=$(id);e.textContent=texto;e.className='msg'+(err?' err':'')}
+  function slug(s){return String(s||'pieza').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,'-').replace(/^-|-$/g,'').toLowerCase()||'pieza'}
+
+  /* ---------- Imagen ---------- */
+  function cargarBlob(blob,nombre){
+    const u=URL.createObjectURL(blob),im=new Image();
+    im.onload=()=>{imgEl=im;imgNombre=nombre;URL.revokeObjectURL(u);msg('msgImg','Imagen lista ('+im.width+'×'+im.height+' px)');programar()};
+    im.onerror=()=>{URL.revokeObjectURL(u);msg('msgImg','No se pudo leer esa imagen',true)};
+    im.src=u;
+  }
+  $('btnGal').onclick=()=>$('fileImg').click();
+  $('fileImg').onchange=e=>{const f=e.target.files[0];if(f)cargarBlob(f,f.name.replace(/\.[^.]+$/,''));e.target.value=''};
+
+  $('btnUrl').onclick=async()=>{
+    const u=$('url').value.trim();
+    if(!/^https?:\/\//i.test(u)){msg('msgImg','Pega un enlace que empiece por https://',true);return}
+    const nombre=(u.split('/').pop().split('?')[0]||'descarga').replace(/\.[^.]+$/,'');
+    msg('msgImg','Descargando…');
+    try{
+      const r=await fetch(u);if(!r.ok)throw new Error('HTTP '+r.status);
+      const b=await r.blob();
+      if(/\.(stl|3mf)(\?|#|$)/i.test(u)){await mostrarStl(await b.arrayBuffer(),nombre);msg('msgImg','Archivo cargado')}
+      else if(b.type.startsWith('image/'))cargarBlob(b,nombre);
+      else msg('msgImg','El enlace no es una imagen ni un STL',true);
+    }catch(err){
+      msg('msgImg','No se pudo bajar el enlace ('+(err.message||'error')+'). Muchas webs lo bloquean: descarga el archivo y elígelo con los botones de arriba.',true);
+    }
+  };
+
+  /* ---------- Tipo y parámetros ---------- */
+  function fijarTipo(t){
+    tipo=t;
+    document.querySelectorAll('#seg button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+    $('hint').textContent=DEF[t].hint;
+    $('base').value=DEF[t].base;$('alto').value=DEF[t].alto;
+    $('boxBase').style.display=t==='llavero'?'none':'block';
+    $('boxHueco').style.display=t==='llavero'?'block':'none';
+    $('lblAlto').textContent=t==='llavero'?'Grosor (mm)':'Altura máxima (mm)';
+    programar();
+  }
+  document.querySelectorAll('#seg button').forEach(b=>b.onclick=()=>fijarTipo(b.dataset.t));
+  $('res').oninput=()=>{$('resV').textContent=$('res').value;programar()};
+  ['ancho','alto','base','hueco','inv','col'].forEach(id=>$(id).addEventListener('input',programar));
+  $('btnPrev').onclick=()=>actualizar();
+  fijarTipo('litho');
+
+  function programar(){clearTimeout(tTimer);tTimer=setTimeout(actualizar,250)}
+
+  /* ---------- Colores: 4 tonos representativos (k-medias) ---------- */
+  function paleta(muestras,k){
+    if(!muestras.length)return [];
+    const lum=c=>0.3*c[0]+0.59*c[1]+0.11*c[2];
+    const s=muestras.slice().sort((a,b)=>lum(a)-lum(b));
+    let cen=[];for(let i=0;i<k;i++)cen.push(s[Math.min(s.length-1,Math.floor((i+0.5)*s.length/k))].slice());
+    for(let it=0;it<8;it++){
+      const sum=cen.map(()=>[0,0,0,0]);
+      for(const c of muestras){
+        let bi=0,bd=Infinity;
+        cen.forEach((q,qi)=>{const d=(c[0]-q[0])**2+(c[1]-q[1])**2+(c[2]-q[2])**2;if(d<bd){bd=d;bi=qi}});
+        const S=sum[bi];S[0]+=c[0];S[1]+=c[1];S[2]+=c[2];S[3]++;
+      }
+      cen=cen.map((q,qi)=>sum[qi][3]?[sum[qi][0]/sum[qi][3],sum[qi][1]/sum[qi][3],sum[qi][2]/sum[qi][3]]:q);
+    }
+    return cen;
+  }
+
+  /* ---------- Malla de una pieza: alturas en los vértices, malla cerrada (sin uniones en T) ---------- */
+  function cuerpo(sel,hs,W,H,ancho,mmH){
+    const T=[],dx=ancho/W,dy=mmH/H,V=W+1;
+    const X=i=>-ancho/2+i*dx,Y=j=>mmH/2-j*dy;
+    /* altura de cada vértice = media de las celdas de esta pieza que lo tocan */
+    const zv=new Float32Array(V*(H+1)),cnt=new Uint8Array(V*(H+1));
+    for(let j=0;j<H;j++)for(let i=0;i<W;i++){
+      const c=j*W+i;if(!sel[c])continue;
+      for(const [a,b] of [[i,j],[i+1,j],[i+1,j+1],[i,j+1]]){const v=b*V+a;zv[v]+=hs[c];cnt[v]++}
+    }
+    for(let v=0;v<zv.length;v++)if(cnt[v])zv[v]/=cnt[v];
+    const pt=(i,j)=>[X(i),Y(j),zv[j*V+i]],pb=(i,j)=>[X(i),Y(j),0];
+    const tri=(a,b,c,hint)=>{
+      const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+      const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
+      const p=(nx*hint[0]+ny*hint[1]+nz*hint[2])<0?[a,c,b]:[a,b,c];
+      p.forEach(q=>T.push(q[0],q[1],q[2]));
+    };
+    const dentro=(i,j)=>i>=0&&j>=0&&i<W&&j<H&&sel[j*W+i];
+    for(let j=0;j<H;j++)for(let i=0;i<W;i++){
+      if(!sel[j*W+i])continue;
+      tri(pt(i,j),pt(i+1,j),pt(i+1,j+1),[0,0,1]);
+      tri(pt(i,j),pt(i+1,j+1),pt(i,j+1),[0,0,1]);
+      tri(pb(i,j),pb(i+1,j+1),pb(i+1,j),[0,0,-1]);
+      tri(pb(i,j),pb(i,j+1),pb(i+1,j+1),[0,0,-1]);
+      /* paredes solo en el borde de la pieza (donde no hay otra celda de la pieza) */
+      const pared=(A,B,hint)=>{
+        const a0=pb(A[0],A[1]),b0=pb(B[0],B[1]),a1=pt(A[0],A[1]),b1=pt(B[0],B[1]);
+        tri(a0,b0,b1,hint);tri(a0,b1,a1,hint);
+      };
+      if(!dentro(i,j-1))pared([i,j],[i+1,j],[0,1,0]);
+      if(!dentro(i,j+1))pared([i+1,j+1],[i,j+1],[0,-1,0]);
+      if(!dentro(i-1,j))pared([i,j+1],[i,j],[-1,0,0]);
+      if(!dentro(i+1,j))pared([i+1,j],[i+1,j+1],[1,0,0]);
+    }
+    return Float32Array.from(T);
+  }
+
+  /* trozos de celdas unidos por lados; se descartan los de 3 celdas o menos (motas) */
+  function componentes(s,W,H){
+    const N=W*H,vis=new Uint8Array(N),salida=[];
+    for(let c0=0;c0<N;c0++){
+      if(!s[c0]||vis[c0])continue;
+      const mask=new Uint8Array(N),pila=[c0];let cuenta=0;vis[c0]=1;
+      while(pila.length){
+        const c=pila.pop();mask[c]=1;cuenta++;
+        const i=c%W,j=(c-i)/W;
+        const vecinos=[[i-1,j],[i+1,j],[i,j-1],[i,j+1]];
+        for(const [a,b] of vecinos){
+          if(a<0||b<0||a>=W||b>=H)continue;
+          const d=b*W+a;
+          if(s[d]&&!vis[d]){vis[d]=1;pila.push(d)}
+        }
+      }
+      if(cuenta>3)salida.push(mask);
+    }
+    return salida;
+  }
+
+  /* ---------- Generar las piezas (una por color) ---------- */
+  function generar(){
+    if(!imgEl)return null;
+    const W=+$('res').value,aspecto=imgEl.height/imgEl.width,H=Math.max(2,Math.round(W*aspecto));
+    const ancho=Math.max(10,+$('ancho').value||80),mmH=ancho*aspecto;
+    const hMax=Math.max(0.2,+$('alto').value||2),base=Math.max(0,+$('base').value||0),inv=$('inv').checked,colores=$('col').checked;
+    const diam=Math.max(2,+$('hueco').value||4);
+    const cv=document.createElement('canvas');cv.width=W;cv.height=H;
+    const cx=cv.getContext('2d');cx.imageSmoothingQuality='high';cx.clearRect(0,0,W,H);cx.drawImage(imgEl,0,0,W,H);
+    const px=cx.getImageData(0,0,W,H).data,N=W*H;
+    /* colores y luminancia sobre fondo blanco */
+    const R=new Float32Array(N),G=new Float32Array(N),B=new Float32Array(N),A=new Uint8Array(N);
+    let transp=false;
+    for(let c=0;c<N;c++){
+      const a=px[c*4+3]/255;A[c]=px[c*4+3];if(a<0.98)transp=true;
+      R[c]=a*px[c*4]+(1-a)*255;G[c]=a*px[c*4+1]+(1-a)*255;B[c]=a*px[c*4+2]+(1-a)*255;
+    }
+    const llav=tipo==='llavero';
+    const sel=new Uint8Array(N);
+    if(llav){
+      /* contorno: transparencia de la imagen, o diferencia con el color de la esquina */
+      const bg=[R[0],G[0],B[0]];
+      for(let c=0;c<N;c++){
+        sel[c]=transp?(A[c]>128?1:0):(Math.hypot(R[c]-bg[0],G[c]-bg[1],B[c]-bg[2])>60?1:0);
+      }
+      /* agujero para la anilla, centrado arriba del contorno */
+      let jmin=H;for(let c=0;c<N;c++)if(sel[c]){const j=Math.floor(c/W);if(j<jmin)jmin=j}
+      let x0=W,x1=-1;for(let c=0;c<N;c++)if(sel[c]){const i=c%W;if(i<x0)x0=i;if(i>x1)x1=i}
+      if(x1>=0){
+        const cxm=-ancho/2+(x0+x1+1)/2*ancho/W,cym=mmH/2-jmin*mmH/H-(diam/2+1.5),r=diam/2;
+        for(let j=0;j<H;j++)for(let i=0;i<W;i++){
+          const x=-ancho/2+(i+0.5)*ancho/W,y=mmH/2-(j+0.5)*mmH/H;
+          if(Math.hypot(x-cxm,y-cym)<r)sel[j*W+i]=0;
+        }
+      }
+    }else sel.fill(1);
+
+    /* altura de cada celda */
+    const hs=new Float32Array(N);
+    for(let c=0;c<N;c++){
+      if(llav)hs[c]=hMax;
+      else{const L=(0.299*R[c]+0.587*G[c]+0.114*B[c])/255;hs[c]=base+(inv?L:1-L)*hMax}
+    }
+
+    /* colores: 4 tonos o uno solo */
+    const idx=new Uint8Array(N);
+    let pal=[AZUL];
+    if(colores){
+      const mues=[];const paso=Math.max(1,Math.floor(N/4000));
+      for(let c=0;c<N;c+=paso)if(sel[c])mues.push([R[c],G[c],B[c]]);
+      pal=paleta(mues,4);
+      for(let c=0;c<N;c++)if(sel[c]){
+        let bi=0,bd=Infinity;
+        pal.forEach((q,qi)=>{const d=(R[c]-q[0])**2+(G[c]-q[1])**2+(B[c]-q[2])**2;if(d<bd){bd=d;bi=qi}});
+        idx[c]=bi;
+      }
+    }
+
+    /* cada color se separa en trozos unidos por lados (las esquinas que solo se tocan darían una malla no válida) */
+    const cuerpos=[];
+    let zMax=0;
+    for(let c=0;c<N;c++)if(sel[c]&&hs[c]>zMax)zMax=hs[c];
+    pal.forEach((rgb,k)=>{
+      const s=new Uint8Array(N);
+      for(let c=0;c<N;c++)if(sel[c]&&idx[c]===k)s[c]=1;
+      componentes(s,W,H).forEach(parte=>{
+        const pos=cuerpo(parte,hs,W,H,ancho,mmH);
+        cuerpos.push({rgb:rgb.map(v=>Math.round(v)),pos,n:pos.length/9});
+      });
+    });
+    return {bodies:cuerpos,dims:[ancho,mmH,zMax],hueco:llav};
+  }
+
+  function actualizar(){
+    clearTimeout(tTimer);
+    const r=generar();
+    if(!r||!r.bodies.length){ultimo=null;$('btn3mf').disabled=true;if(r)msg('msgSt','No quedó ninguna pieza: revisa la imagen o el contorno',true);return}
+    ultimo=r;$('btn3mf').disabled=false;
+    const tris=r.bodies.reduce((s,b)=>s+b.n,0);
+    const [a,b,c]=r.dims.map(v=>v.toFixed(1));
+    $('info').textContent=tris.toLocaleString('es-ES')+' triángulos · '+(ncol=>ncol+' '+(ncol===1?'color':'colores'))(new Set(r.bodies.map(b=>b.rgb.join(','))).size)+' · '+a+' × '+b+' × '+c+' mm'+(r.hueco?' · con agujero':'');
+    mostrar(r.bodies);
+  }
+
+  /* ---------- Archivo 3MF (ZIP con el modelo y los colores) ---------- */
+  const CRCT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+  function crc32(u8){let c=0xFFFFFFFF;for(let i=0;i<u8.length;i++)c=CRCT[(c^u8[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+  async function comprimir(u8){
+    if(typeof CompressionStream==='undefined')return {data:u8,method:0};
+    try{
+      const cs=new Blob([u8]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+      return {data:new Uint8Array(await new Response(cs).arrayBuffer()),method:8};
+    }catch(e){return {data:u8,method:0}}
+  }
+  async function zip(archivos){
+    const enc=new TextEncoder(),partes=[],central=[];let off=0;
+    for(const f of archivos){
+      const nombre=enc.encode(f.name),orig=f.data,crc=crc32(orig),c=await comprimir(orig);
+      const cab=new DataView(new ArrayBuffer(30));
+      cab.setUint32(0,0x04034b50,true);cab.setUint16(4,20,true);cab.setUint16(6,0,true);cab.setUint16(8,c.method,true);
+      cab.setUint16(10,0,true);cab.setUint16(12,0x21,true);cab.setUint32(14,crc,true);
+      cab.setUint32(18,c.data.length,true);cab.setUint32(22,orig.length,true);cab.setUint16(26,nombre.length,true);cab.setUint16(28,0,true);
+      partes.push(new Uint8Array(cab.buffer),nombre,c.data);
+      const cd=new DataView(new ArrayBuffer(46));
+      cd.setUint32(0,0x02014b50,true);cd.setUint16(4,20,true);cd.setUint16(6,20,true);cd.setUint16(8,0,true);cd.setUint16(10,c.method,true);
+      cd.setUint16(12,0,true);cd.setUint16(14,0x21,true);cd.setUint32(16,crc,true);cd.setUint32(20,c.data.length,true);cd.setUint32(24,orig.length,true);
+      cd.setUint16(28,nombre.length,true);cd.setUint16(30,0,true);cd.setUint16(32,0,true);cd.setUint16(34,0,true);cd.setUint16(36,0,true);
+      cd.setUint32(38,0,true);cd.setUint32(42,off,true);
+      central.push(new Uint8Array(cd.buffer),nombre);
+      off+=30+nombre.length+c.data.length;
+    }
+    const cdSize=central.reduce((s,p)=>s+p.length,0),n=archivos.length;
+    const fin=new DataView(new ArrayBuffer(22));
+    fin.setUint32(0,0x06054b50,true);fin.setUint16(8,n,true);fin.setUint16(10,n,true);fin.setUint32(12,cdSize,true);fin.setUint32(16,off,true);
+    const todo=[...partes,...central,new Uint8Array(fin.buffer)];
+    const tam=todo.reduce((s,p)=>s+p.length,0),out=new Uint8Array(tam);let o=0;
+    for(const p of todo){out.set(p,o);o+=p.length}
+    return out;
+  }
+  function modelo3mf(bodies,nombre){
+    const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+    let mats='',objs='',items='';
+    bodies.forEach((b,k)=>{
+      const mapa=new Map(),vs=[],ts=[];
+      const vi=(x,y,z)=>{
+        const clave=x.toFixed(4)+','+y.toFixed(4)+','+z.toFixed(4);let id=mapa.get(clave);
+        if(id===undefined){id=vs.length;mapa.set(clave,id);vs.push('<vertex x="'+x.toFixed(4)+'" y="'+y.toFixed(4)+'" z="'+z.toFixed(4)+'"/>')}
+        return id;
+      };
+      const p=b.pos;
+      for(let t=0;t<p.length;t+=9){
+        const a=vi(p[t],p[t+1],p[t+2]),bb=vi(p[t+3],p[t+4],p[t+5]),c=vi(p[t+6],p[t+7],p[t+8]);
+        ts.push('<triangle v1="'+a+'" v2="'+bb+'" v3="'+c+'"/>');
+      }
+      const hex='#'+b.rgb.map(v=>v.toString(16).padStart(2,'0')).join('').toUpperCase();
+      mats+='<m:base name="Color '+(k+1)+'" displaycolor="'+hex+'FF"/>';
+      objs+='<object id="'+(k+2)+'" type="model" pid="1" pindex="'+k+'"><mesh><vertices>'+vs.join('')+'</vertices><triangles>'+ts.join('')+'</triangles></mesh></object>';
+      items+='<item objectid="'+(k+2)+'"/>';
+    });
+    return '<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="es-ES" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:m="http://schemas.microsoft.com/3dmanufacturing/material/2015/02"><metadata name="Title">'+esc(nombre)+'</metadata><resources><m:basematerials id="1">'+mats+'</m:basematerials>'+objs+'</resources><build>'+items+'</build></model>';
+  }
+  function aB64(u8){let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)}
+  $('btn3mf').onclick=async()=>{
+    if(!ultimo){msg('msgSt','Primero elige una imagen',true);return}
+    const nombre='impresion-'+slug(imgNombre)+'-'+tipo+'.3mf';
+    try{
+      const enc=new TextEncoder();
+      const ct='<?xml version="1.0" encoding="UTF-8"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>';
+      const rels='<?xml version="1.0" encoding="UTF-8"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>';
+      const xml=modelo3mf(ultimo.bodies,nombre.replace(/\.3mf$/,''));
+      const bytes=await zip([{name:'[Content_Types].xml',data:enc.encode(ct)},{name:'_rels/.rels',data:enc.encode(rels)},{name:'3D/3dmodel.model',data:enc.encode(xml)}]);
+      const url='data:application/octet-stream;base64,'+aB64(bytes);
+      if(window.AndroidApp&&AndroidApp.saveDataUrl){AndroidApp.saveDataUrl(nombre,url);msg('msgSt','Guardado en Descargas: '+nombre)}
+      else{const a=document.createElement('a');a.href=url;a.download=nombre;document.body.appendChild(a);a.click();a.remove();msg('msgSt','Descargado: '+nombre)}
+    }catch(err){msg('msgSt','No se pudo crear el 3MF: '+err.message,true)}
+  };
+
+  /* ---------- 3MF: leer (ZIP + XML); colores de basematerials, una pieza por objeto ---------- */
+  async function leer3mf(buf){
+    const u8=new Uint8Array(buf),dv=new DataView(buf),dec=new TextDecoder();
+    let e=-1;for(let i=u8.length-22;i>=0&&i>u8.length-70000;i--)if(dv.getUint32(i,true)===0x06054b50){e=i;break}
+    if(e<0)throw new Error('no es un 3MF');
+    const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true),ent=null;
+    for(let k=0;k<n;k++){
+      const nl=dv.getUint16(p+28,true),el=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true);
+      const nombre=dec.decode(u8.subarray(p+46,p+46+nl));
+      if(/3dmodel\.model$/i.test(nombre))ent={metodo:dv.getUint16(p+10,true),csize:dv.getUint32(p+20,true),loff:dv.getUint32(p+42,true)};
+      p+=46+nl+el+cl;
+    }
+    if(!ent)throw new Error('no encuentro el modelo dentro del 3MF');
+    const ini=ent.loff+30+dv.getUint16(ent.loff+26,true)+dv.getUint16(ent.loff+28,true);
+    const crudo=u8.subarray(ini,ini+ent.csize);
+    let datos=crudo;
+    if(ent.metodo===8){
+      if(typeof DecompressionStream==='undefined')throw new Error('este móvil no puede abrir 3MF comprimidos');
+      datos=new Uint8Array(await new Response(new Blob([crudo]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    }
+    const doc=new DOMParser().parseFromString(dec.decode(datos),'application/xml');
+    if(doc.getElementsByTagName('parsererror').length)throw new Error('el modelo 3MF no es válido');
+    const hex=h=>{const m=/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(h||'');return m?[parseInt(m[1],16),parseInt(m[2],16),parseInt(m[3],16)]:[107,114,128]};
+    const mats=[...doc.getElementsByTagNameNS('*','base')].map(b=>hex(b.getAttribute('displaycolor')));
+    const bodies=[];
+    for(const obj of doc.getElementsByTagNameNS('*','object')){
+      const pid=obj.getAttribute('pid'),pidx=+(obj.getAttribute('pindex')||0);
+      const color=pid!==null&&mats.length?(mats[pidx]||mats[0]):[107,114,128];
+      const vs=[...obj.getElementsByTagNameNS('*','vertex')].map(v=>[+v.getAttribute('x'),+v.getAttribute('y'),+v.getAttribute('z')]);
+      const ts=[...obj.getElementsByTagNameNS('*','triangle')];
+      if(!ts.length)continue;
+      const pos=new Float32Array(ts.length*9);
+      ts.forEach((t,k)=>{for(let q=0;q<3;q++){const v=vs[+t.getAttribute('v'+(q+1))];pos[k*9+q*3]=v[0];pos[k*9+q*3+1]=v[1];pos[k*9+q*3+2]=v[2]}});
+      bodies.push({rgb:color,pos,n:ts.length});
+    }
+    if(!bodies.length)throw new Error('el 3MF no tiene piezas');
+    return bodies;
+  }
+
+  /* ---------- STL: leer un archivo ya bajado ---------- */
+  function leerStl(buf){
+    const dv=new DataView(buf);
+    if(buf.byteLength>=84){
+      const n=dv.getUint32(80,true);
+      if(84+50*n===buf.byteLength){
+        const pos=new Float32Array(n*9);
+        for(let t=0;t<n;t++)for(let k=0;k<9;k++)pos[t*9+k]=dv.getFloat32(84+t*50+12+k*4,true);
+        return pos;
+      }
+    }
+    const txt=new TextDecoder().decode(buf);
+    const nums=[];const re=/vertex\s+(\S+)\s+(\S+)\s+(\S+)/g;let m;
+    while((m=re.exec(txt)))nums.push(+m[1],+m[2],+m[3]);
+    if(!nums.length||nums.length%9)throw new Error('no es un STL válido');
+    return Float32Array.from(nums);
+  }
+  $('btnAbrir').onclick=()=>$('fileStl').click();
+  $('fileStl').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)mostrarStl(await f.arrayBuffer(),f.name.replace(/\.[^.]+$/,''))};
+  async function mostrarStl(buf,nombre){
+    try{
+      const u=new Uint8Array(buf);
+      const es3mf=u[0]===0x50&&u[1]===0x4B;
+      const bodies=es3mf?await leer3mf(buf):[{rgb:[107,114,128],pos:leerStl(buf),n:0}];
+      bodies.forEach(b=>{b.n=b.pos.length/9});
+      ultimo=null;$('btn3mf').disabled=true;
+      imgNombre=nombre;
+      const tris=bodies.reduce((t,b)=>t+b.n,0),cols=new Set(bodies.map(b=>b.rgb.join(','))).size;
+      $('info').textContent=(es3mf?'3MF abierto':'STL abierto')+': '+tris.toLocaleString('es-ES')+' triángulos · '+cols+' '+(cols===1?'color':'colores');
+      msg('msgSt','Para guardar, genera una pieza desde una imagen.');
+      mostrar(bodies);
+    }catch(err){msg('msgSt','No se pudo abrir el archivo: '+err.message,true)}
+  }
+
+  /* ---------- Vista previa: si la librería 3D no carga, se sigue pudiendo generar y guardar ---------- */
+  function mostrar(bodies){
+    if(!window.verMalla){$('viewMsg').textContent='Cargando la vista 3D…';return}
+    window.verMalla(bodies).then(ok=>{if(!ok)$('view').innerHTML='<div class="vacio">La vista 3D necesita conexión la primera vez. El archivo se puede guardar igualmente.</div>'})
+      .catch(()=>{});
+  }
+})();
+</script>
+<script type="module">
+  let L=null;
+  const cargada=Promise.all([import('three'),import('three/addons/controls/OrbitControls.js')])
+    .then(([T,c])=>{L={T,OrbitControls:c.OrbitControls}}).catch(()=>{L=false});
+  let escena=null;
+  function preparar(){
+    const {T,OrbitControls}=L,cont=document.getElementById('view');
+    cont.innerHTML='';
+    const ren=new T.WebGLRenderer({antialias:true});
+    ren.setPixelRatio(Math.min(2,devicePixelRatio));
+    const w=cont.clientWidth||320,h=cont.clientHeight||320;
+    ren.setSize(w,h);cont.appendChild(ren.domElement);
+    const sc=new T.Scene();sc.background=new T.Color(0xe7e5e4);
+    const cam=new T.PerspectiveCamera(40,w/h,0.1,5000);cam.up.set(0,0,1);
+    sc.add(new T.HemisphereLight(0xffffff,0x777777,1.6));
+    const luz=new T.DirectionalLight(0xffffff,1.1);luz.position.set(1,-1.5,2.5);sc.add(luz);
+    const ctl=new OrbitControls(cam,ren.domElement);ctl.enableDamping=true;
+    escena={ren,sc,cam,ctl,grupo:null};
+    (function bucle(){requestAnimationFrame(bucle);ctl.update();ren.render(sc,cam)})();
+    addEventListener('resize',()=>{const W=cont.clientWidth||320,H=cont.clientHeight||320;ren.setSize(W,H);cam.aspect=W/H;cam.updateProjectionMatrix()});
+  }
+  window.verMalla=async function(bodies){
+    await cargada;
+    if(!L)return false;
+    try{
+      if(!escena)preparar();
+      const {T}=L,{sc,cam,ctl}=escena;
+      if(escena.grupo){sc.remove(escena.grupo);escena.grupo.traverse(o=>{if(o.geometry)o.geometry.dispose()})}
+      const grupo=new T.Group();
+      const caja=new T.Box3();
+      for(const b of bodies){
+        const g=new T.BufferGeometry();
+        g.setAttribute('position',new T.BufferAttribute(b.pos,3));
+        g.computeVertexNormals();g.computeBoundingBox();
+        caja.union(g.boundingBox);
+        const color=new T.Color(b.rgb[0]/255,b.rgb[1]/255,b.rgb[2]/255);
+        grupo.add(new T.Mesh(g,new T.MeshStandardMaterial({color,roughness:.55,metalness:0,side:T.DoubleSide})));
+      }
+      sc.add(grupo);escena.grupo=grupo;
+      const c=caja.getCenter(new T.Vector3()),tam=caja.getSize(new T.Vector3()).length()||100;
+      ctl.target.copy(c);cam.position.copy(c).add(new T.Vector3(0,-tam*0.85,tam*0.55));cam.near=tam/200;cam.far=tam*20;cam.updateProjectionMatrix();
+      ctl.update();
+      return true;
+    }catch(e){return false}
+  };
+</script>
+</body>
+</html>

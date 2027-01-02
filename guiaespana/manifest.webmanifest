@@ -1,0 +1,1 @@
+{"name": "Guía TV España", "short_name": "Guía TV España", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#ffffff", "theme_color": "#0f4fc7", "icons": [{"src": "icono-ios.png", "sizes": "192x192", "type": "image/png", "purpose": "any"}]}

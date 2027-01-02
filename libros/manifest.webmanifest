@@ -1,0 +1,1 @@
+{"name": "Escuchalibros", "short_name": "Escuchalibros", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#ffffff", "theme_color": "#e2473a", "icons": [{"src": "icono-ios.png", "sizes": "192x192", "type": "image/png", "purpose": "any"}]}

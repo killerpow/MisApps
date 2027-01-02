@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="es"><head>
+<link rel="apple-touch-icon" href="icono-ios.png"><link rel="icon" href="icono-ios.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Mi Entreno"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#65a30d">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111827">
+<title>Mi Entreno</title>
+<style>
+/* VOICE: entrenador animado y claro. IDEA: un temporizador de intervalos que te habla.
+   COLOUR: grafito oscuro; verde lima = a tope, azul = descanso, ámbar = prepárate. LAYOUT: lista de rutinas, y al empezar una pantalla completa con un círculo grande. */
+:root{--bg:#0f1420;--card:#1a2130;--card2:#232c3e;--ink:#f2f5fa;--mut:#9aa6bb;--line:#2b3549;--pri:#a3e635;--pri-ink:#1a2e05;--azul:#38bdf8;--ambar:#fbbf24;--rojo:#f87171;color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}[hidden]{display:none!important}
+header{display:flex;align-items:center;gap:10px;padding:calc(14px + env(safe-area-inset-top)) 16px 10px}
+header h1{flex:1;margin:0;font-size:24px;letter-spacing:-.01em}
+.ib{width:42px;height:42px;border-radius:12px;background:var(--card);display:grid;place-items:center;font-size:20px}
+main{padding:4px 14px calc(96px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:rgba(15,20,32,.96);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:20;backdrop-filter:blur(8px)}
+nav.tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:12px;color:var(--mut);font-size:12px;font-weight:600}
+nav.tabs button span{font-size:22px;line-height:1}
+nav.tabs button.on{color:var(--pri);background:var(--card)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px}
+.rut{display:flex;gap:12px;align-items:center}
+.rut .em{width:52px;height:52px;border-radius:14px;background:var(--card2);display:grid;place-items:center;font-size:28px;flex:none}
+.rut .tx{flex:1}.rut b{display:block;font-size:17px;line-height:1.25}.rut small{color:var(--mut);font-size:13px}
+.play{flex:none;width:54px;height:54px;border-radius:50%;background:var(--pri);color:var(--pri-ink);font-size:22px;display:grid;place-items:center;box-shadow:0 4px 14px rgba(163,230,53,.25)}
+.play:active{transform:scale(.94)}
+.mini{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.mini button{flex:1;background:var(--card2);border-radius:10px;padding:8px 6px;font-size:14px;font-weight:600;color:var(--mut);white-space:nowrap}
+.btn{display:block;width:100%;background:var(--pri);color:var(--pri-ink);border-radius:14px;padding:14px;font-weight:800;font-size:16px;text-align:center}
+.btn.sec{background:var(--card2);color:var(--ink);font-weight:700}
+.btn.peligro{background:transparent;color:var(--rojo);border:1px solid var(--line)}
+.fila2{display:flex;gap:8px}.fila2>*{flex:1}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:18px 4px 8px}
+.vacio{color:var(--mut);text-align:center;padding:22px 10px}
+/* hojas */
+.velo{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.hoja{background:var(--bg);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(20px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.hoja h3{margin:0 0 6px;font-size:20px}.hoja p.s{color:var(--mut);margin:0 0 12px;font-size:14px}
+label.f{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+.in{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 12px}
+textarea.in{min-height:180px;resize:vertical}
+.nums{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.num{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.num span{display:block;font-size:12px;color:var(--mut)}
+.num div{display:flex;align-items:center;gap:6px}
+.num input{flex:1;width:100%;background:none;border:0;font-size:20px;font-weight:800;text-align:center;padding:2px 0}
+.num button{width:32px;height:32px;border-radius:9px;background:var(--card2);font-size:18px;font-weight:800}
+.ej{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;margin-bottom:6px}
+.ej .n{flex:1 1 100%;background:none;border:0;border-bottom:1px solid var(--line);padding:8px 6px;font-weight:600}
+.ej .s{margin-left:auto}
+.ej .s{width:58px;background:var(--card2);border:0;border-radius:8px;padding:8px 4px;text-align:center}
+.ej button{width:32px;height:34px;border-radius:8px;background:var(--card2);font-size:14px}
+.ej label{font-size:11px;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:1px;width:44px}
+.emojis{display:flex;gap:6px;flex-wrap:wrap}.emojis button{width:42px;height:42px;border-radius:10px;background:var(--card);font-size:22px}.emojis button.on{outline:2px solid var(--pri)}
+.op{display:flex;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid var(--line)}
+.op .tx{flex:1}.op small{display:block;color:var(--mut);font-size:13px}
+.sw{position:relative;width:50px;height:30px;flex:none}.sw input{opacity:0;position:absolute;inset:0;margin:0;z-index:1}
+.sw i{position:absolute;inset:0;border-radius:99px;background:var(--card2);transition:.2s}.sw i::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
+.sw input:checked+i{background:var(--pri)}.sw input:checked+i::after{left:23px}
+/* pantalla de entreno */
+#corre{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;padding:calc(14px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));background:var(--fase,#111);transition:background .35s;text-align:center;color:#fff}
+#corre .arriba{width:100%;display:flex;align-items:center;gap:8px}
+#corre .arriba .tt{flex:1;font-weight:700;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#corre .ib{background:rgba(0,0,0,.25);color:#fff}
+.info{font-weight:700;opacity:.85;margin-top:8px;font-size:15px}
+.fase{margin-top:14px;font-size:22px;font-weight:900;letter-spacing:.12em}
+.anillo{position:relative;width:min(74vw,46vh,340px);aspect-ratio:1;margin:12px 0}
+.anillo svg{width:100%;height:100%;transform:rotate(-90deg)}
+.anillo .seg{position:absolute;inset:0;display:grid;place-items:center;font-size:min(26vw,16vh,120px);font-weight:900;font-variant-numeric:tabular-nums;line-height:1}
+.ejn{font-size:clamp(22px,6.4vw,34px);font-weight:900;line-height:1.15;max-width:640px;min-height:2.3em;display:flex;align-items:center;justify-content:center}
+.lado{font-size:16px;font-weight:800;background:rgba(0,0,0,.25);border-radius:99px;padding:3px 12px;margin-top:6px}
+.sig{margin-top:8px;font-size:16px;opacity:.85}
+.total{width:100%;max-width:520px;margin-top:auto}
+.barra{height:8px;border-radius:99px;background:rgba(0,0,0,.28);overflow:hidden;margin:6px 0 14px}.barra i{display:block;height:100%;background:#fff;border-radius:99px;transition:width .3s}
+.ctrl{display:flex;justify-content:center;align-items:center;gap:18px}
+.ctrl button{width:60px;height:60px;border-radius:50%;background:rgba(0,0,0,.25);color:#fff;font-size:24px;display:grid;place-items:center}
+.ctrl button.grande{width:84px;height:84px;font-size:34px;background:#fff;color:#111}
+/* cronómetro */
+.reloj{font-size:clamp(54px,17vw,88px);font-weight:900;text-align:center;font-variant-numeric:tabular-nums;letter-spacing:-.02em;margin:10px 0}
+.reloj small{font-size:.45em;opacity:.7}
+.vueltas div{display:flex;justify-content:space-between;padding:8px 4px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:6px 0 12px}
+.chips button{background:var(--card2);border-radius:99px;padding:8px 14px;font-weight:700}
+.hist{display:flex;gap:10px;align-items:center;padding:10px 2px;border-bottom:1px solid var(--line)}
+.hist .tx{flex:1}.hist small{color:var(--mut);display:block;font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.stats div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center}.stats b{display:block;font-size:22px}.stats small{color:var(--mut);font-size:12px}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#111;padding:10px 16px;border-radius:12px;z-index:90;font-size:14px;font-weight:600;max-width:90vw;text-align:center}
+</style></head><body>
+<header><h1 id="titulo">Mi Entreno</h1><button class="ib" id="bAjustes" aria-label="Ajustes">⚙️</button></header>
+<main id="main"></main>
+<nav class="tabs" id="tabs">
+  <button data-tab="rutinas" class="on"><span>🏋️</span>Rutinas</button>
+  <button data-tab="crono"><span>⏱️</span>Cronómetro</button>
+  <button data-tab="hist"><span>📅</span>Historial</button>
+</nav>
+<div id="corre" hidden></div>
+<div id="velo" class="velo" hidden><div class="hoja" id="hoja"></div></div>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const NAT = window.Voz || null;
+
+/* ---------- Rutinas de ejemplo ---------- */
+const E = (n, s, lados) => ({n, s: s || '', lados: !!lados});
+const EJEMPLOS = () => [
+  {id: 'hiit5', nom: 'HIIT con mancuernas', em: '🏋️', prep: 10, trabajo: 30, descanso: 10, rondas: 4, descRonda: 60, ej: [
+    E('Sentadilla con pulsos (x2) y press por encima de la cabeza'), E('Remo renegado'), E('Desplante inverso alternado con curl de bíceps'),
+    E('Burpee con mancuerna y plancha'), E('Toque a la punta del pie en oblicuo', 30, true)]},
+  {id: 'tabata', nom: 'Tabata exprés (4 min)', em: '🔥', prep: 10, trabajo: 20, descanso: 10, rondas: 2, descRonda: 10, ej: [
+    E('Sentadillas'), E('Flexiones'), E('Escaladores'), E('Saltos de tijera')]},
+  {id: 'cardio', nom: 'Cardio sin material', em: '🏃', prep: 10, trabajo: 40, descanso: 20, rondas: 3, descRonda: 60, ej: [
+    E('Saltos de tijera'), E('Rodillas al pecho'), E('Escaladores'), E('Burpees'), E('Saltos de patinador'), E('Sentadilla con salto')]},
+  {id: 'abdo', nom: 'Abdominales 10 min', em: '🧘', prep: 10, trabajo: 40, descanso: 15, rondas: 2, descRonda: 30, ej: [
+    E('Plancha'), E('Crunch'), E('Bicicleta'), E('Elevación de piernas'), E('Plancha lateral', 20, true), E('Superman')]},
+  {id: 'piernas', nom: 'Piernas y glúteos', em: '🍑', prep: 10, trabajo: 40, descanso: 20, rondas: 3, descRonda: 60, ej: [
+    E('Sentadilla'), E('Zancada alterna'), E('Puente de glúteo'), E('Sentadilla sumo'), E('Patada de glúteo', 20, true), E('Elevación de talones')]},
+  {id: 'brazos', nom: 'Brazos y hombros (mancuernas)', em: '💪', prep: 10, trabajo: 40, descanso: 20, rondas: 3, descRonda: 60, ej: [
+    E('Curl de bíceps'), E('Press militar'), E('Extensión de tríceps'), E('Elevaciones laterales'), E('Remo inclinado'), E('Flexiones')]},
+  {id: 'estira', nom: 'Estiramientos 5 min', em: '🤸', prep: 5, trabajo: 30, descanso: 5, rondas: 1, descRonda: 0, ej: [
+    E('Cuello y hombros'), E('Cuádriceps', 20, true), E('Isquiotibiales'), E('Gemelos', 20, true), E('Postura del niño'), E('Torsión de espalda tumbado', 15, true)]}
+];
+
+/* ---------- Datos ---------- */
+const CLAVE = 'entreno_v1';
+let S = {};
+try { S = JSON.parse(localStorage.getItem(CLAVE) || '{}'); } catch (e) { S = {}; }
+if (!Array.isArray(S.rut)) S.rut = EJEMPLOS();
+S.hist = S.hist || [];
+S.cfg = Object.assign({voz: true, pitidos: true, vibrar: true, cuenta: true, mitad: true, vel: 1.05}, S.cfg || {});
+const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(S)); } catch (e) { toast('No se ha podido guardar'); } };
+
+const fmt = s => { s = Math.max(0, Math.round(s)); const m = Math.floor(s / 60), x = s % 60; return m + ':' + String(x).padStart(2, '0'); };
+const fmtLargo = s => { s = Math.round(s); const m = Math.floor(s / 60), x = s % 60; return m ? (m + ' min' + (x ? ' ' + x + ' s' : '')) : x + ' s'; };
+const durTxt = s => s >= 60 ? (s % 60 ? fmtLargo(s) : (s / 60) + (s === 60 ? ' minuto' : ' minutos')) : s + ' segundos';
+
+/* ---------- Voz y sonidos ---------- */
+let vozWeb = null;
+function elegirVozWeb() {
+  try { const v = speechSynthesis.getVoices(); vozWeb = v.find(x => /^es[-_]ES/i.test(x.lang)) || v.find(x => /^es/i.test(x.lang)) || null; } catch (e) {}
+}
+try { speechSynthesis.onvoiceschanged = elegirVozWeb; elegirVozWeb(); } catch (e) {}
+function decir(t, cortar = true) {
+  if (!S.cfg.voz || silencio) return;
+  if (NAT) { try { if (NAT.hablar(t, cortar, S.cfg.vel)) return; } catch (e) {} }
+  try {
+    if (cortar) speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(t); u.lang = 'es-ES'; u.rate = S.cfg.vel; if (vozWeb) u.voice = vozWeb;
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+function callar() { if (NAT) { try { NAT.callar(); } catch (e) {} } try { speechSynthesis.cancel(); } catch (e) {} }
+let actx = null;
+function pitido(tipo) {
+  if (!S.cfg.pitidos || silencio) return;
+  if (NAT) { try { NAT.pitido(tipo); return; } catch (e) {} }
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const notas = tipo === 0 ? [[880, .12]] : tipo === 1 ? [[1320, .4]] : [[988, .2], [1319, .2], [1760, .45]];
+    let t = actx.currentTime;
+    for (const [f, d] of notas) {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.frequency.value = f; o.type = 'sine'; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.5, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+      o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + d + .02); t += d + .05;
+    }
+  } catch (e) {}
+}
+function vibrar(ms) { if (!S.cfg.vibrar) return; if (NAT) { try { NAT.vibrar(ms); return; } catch (e) {} } try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} }
+function pantalla(on) { if (NAT) { try { NAT.pantalla(on); } catch (e) {} } else if (navigator.wakeLock) { if (on) navigator.wakeLock.request('screen').then(l => wl = l).catch(() => {}); else if (wl) { wl.release(); wl = null; } } }
+let wl = null, silencio = false;
+
+/* ---------- Pasos de una rutina ---------- */
+function pasosDe(r) {
+  const P = [], n = r.ej.length;
+  if (+r.prep > 0) P.push({tipo: 'prep', dur: +r.prep, ej: r.ej[0], ronda: 1, k: 0});
+  for (let ro = 1; ro <= r.rondas; ro++) {
+    r.ej.forEach((e, k) => {
+      const s = +e.s || +r.trabajo;
+      P.push({tipo: 'trabajo', dur: e.lados ? s * 2 : s, lado: e.lados ? s : 0, ej: e, ronda: ro, k});
+      const ult = k === n - 1;
+      if (!ult && +r.descanso > 0) P.push({tipo: 'descanso', dur: +r.descanso, ej: r.ej[k + 1], ronda: ro, k: k + 1});
+      if (ult && ro < r.rondas && +r.descRonda > 0) P.push({tipo: 'ronda', dur: +r.descRonda, ej: r.ej[0], ronda: ro + 1, k: 0});
+    });
+  }
+  return P;
+}
+const durRutina = r => pasosDe(r).reduce((a, p) => a + p.dur, 0);
+const resumen = r => `${r.ej.length} ejercicio${r.ej.length === 1 ? '' : 's'} · ${r.rondas} ronda${+r.rondas === 1 ? '' : 's'} · ${r.trabajo}″/${r.descanso}″ · ${fmtLargo(durRutina(r))}`;
+
+/* ---------- Entreno en marcha ---------- */
+const FASE = {prep: ['PREPÁRATE', '#b45309'], trabajo: ['¡A TOPE!', '#3f6212'], descanso: ['DESCANSO', '#075985'], ronda: ['DESCANSO ENTRE RONDAS', '#1e3a8a']};
+let R = null; // {r, pasos, i, fin, pausa, queda, dichos:Set, inicio}
+function empezar(id) {
+  const r = S.rut.find(x => x.id === id); if (!r || !r.ej.length) return toast('Esa rutina no tiene ejercicios');
+  silencio = false;
+  R = {r, pasos: pasosDe(r), i: 0, fin: 0, pausa: false, queda: 0, dichos: new Set(), inicio: Date.now(), hecho: 0};
+  pitido(1);
+  $('#corre').hidden = false; pantalla(true);
+  entrarPaso(0);
+  clearInterval(R.tim); R.tim = setInterval(tick, 100);
+}
+function entrarPaso(i) {
+  R.i = i; R.dichos = new Set();
+  const p = R.pasos[i]; if (!p) return terminar(true);
+  R.fin = Date.now() + p.dur * 1000; R.pausa = false;
+  const r = R.r, n = r.ej.length;
+  if (p.tipo === 'prep') decir(`Prepárate. ${r.nom}. ${r.rondas > 1 ? r.rondas + ' rondas. ' : ''}Primer ejercicio: ${p.ej.n}${p.ej.lados ? ', por cada lado' : ''}.`);
+  else if (p.tipo === 'trabajo') {
+    pitido(1); vibrar(300);
+    const ronda = p.k === 0 && r.rondas > 1 ? (p.ronda === r.rondas ? 'Última ronda. ' : `Ronda ${p.ronda} de ${r.rondas}. `) : '';
+    decir(`${ronda}¡Vamos! ${p.ej.n}${p.lado ? '. Empieza por el lado derecho' : ''}.`);
+  } else if (p.tipo === 'descanso') { pitido(1); vibrar(150); decir(`Descansa. Siguiente: ${p.ej.n}${p.ej.lados ? ', por cada lado' : ''}.`); }
+  else if (p.tipo === 'ronda') { pitido(1); vibrar(150); decir(`¡Ronda ${p.ronda - 1} terminada! Descansa ${durTxt(p.dur)}. Luego, ronda ${p.ronda}: ${p.ej.n}.`); }
+  pintarCorre();
+}
+function tick() {
+  if (!R || R.pausa) return;
+  const p = R.pasos[R.i]; if (!p) return;
+  const queda = (R.fin - Date.now()) / 1000, entero = Math.ceil(queda);
+  const una = (k, f) => { if (!R.dichos.has(k)) { R.dichos.add(k); f(); } };
+  if (p.tipo === 'trabajo' && p.lado && queda <= p.lado && queda > 3) una('lado', () => { pitido(0); vibrar(200); decir('¡Cambia de lado!'); });
+  if (p.tipo === 'trabajo' && !p.lado && S.cfg.mitad && p.dur >= 30 && queda <= p.dur / 2 && queda > 4) una('mitad', () => decir('Mitad. ¡Sigue así!', false));
+  if (p.tipo === 'ronda' && p.dur > 20 && queda <= 10 && queda > 4) una('10', () => decir('Diez segundos. Prepárate.'));
+  if (entero <= 3 && entero >= 1 && queda > 0) una('c' + entero, () => {
+    pitido(0);
+    if (S.cfg.cuenta && p.tipo !== 'trabajo') decir(['', 'Uno', 'Dos', 'Tres'][entero]);
+    if (S.cfg.cuenta && p.tipo === 'trabajo' && entero === 3 && p.dur >= 15) decir('Tres, dos, uno');
+  });
+  if (queda <= 0) { R.hecho += p.dur; return entrarPaso(R.i + 1); }
+  pintarTiempo(queda);
+}
+function pausar() {
+  if (!R) return;
+  if (R.pausa) { R.pausa = false; R.fin = Date.now() + R.queda * 1000; decir('Seguimos'); }
+  else { R.pausa = true; R.queda = (R.fin - Date.now()) / 1000; callar(); decir('Pausa'); }
+  pintarCorre();
+}
+function saltar(d) {
+  if (!R) return;
+  callar();
+  let i = R.i + d;
+  if (d < 0) { // si llevas más de 3 s en el paso, vuelve a empezarlo
+    const p = R.pasos[R.i], hecho = p ? p.dur - (R.pausa ? R.queda : (R.fin - Date.now()) / 1000) : 0;
+    if (hecho > 3) i = R.i;
+  }
+  if (i < 0) i = 0;
+  if (i >= R.pasos.length) return terminar(true);
+  entrarPaso(i);
+}
+function terminar(completo) {
+  if (!R) return;
+  clearInterval(R.tim);
+  const dur = Math.round((Date.now() - R.inicio) / 1000);
+  if (completo) {
+    pitido(2); vibrar(600);
+    decir(`¡Entreno terminado! ${fmtLargo(dur).replace('min', 'minutos').replace(' s', ' segundos')}. ¡Muy bien hecho!`);
+  } else callar();
+  if (dur >= 30) { S.hist.unshift({f: Date.now(), nom: R.r.nom, em: R.r.em, dur, ok: !!completo}); S.hist = S.hist.slice(0, 300); guardar(); }
+  const r = R.r; R = null; pantalla(false);
+  if (completo) {
+    $('#corre').style.setProperty('--fase', '#3f6212');
+    $('#corre').innerHTML = `<div style="margin:auto;max-width:420px"><div style="font-size:84px">🏆</div><div style="font-size:30px;font-weight:900">¡Entreno terminado!</div>
+      <p style="font-size:18px;opacity:.9">${esc(r.em)} ${esc(r.nom)}<br>${fmt(dur)} de entreno</p>
+      <button class="btn" style="background:#fff;color:#111;margin-top:18px" id="cSalir">Hecho 💪</button><button class="btn sec" style="margin-top:10px;background:rgba(0,0,0,.25);color:#fff" id="cOtra">↻ Repetir</button></div>`;
+    $('#cSalir').onclick = () => { $('#corre').hidden = true; pintar(); };
+    $('#cOtra').onclick = () => empezar(r.id);
+  } else { $('#corre').hidden = true; pintar(); }
+}
+let pintado = null;
+function pintarCorre() {
+  const c = $('#corre'), p = R.pasos[R.i], r = R.r;
+  const [txt, col] = FASE[p.tipo];
+  c.style.setProperty('--fase', R.pausa ? '#374151' : col);
+  const sig = R.pasos.slice(R.i + 1).find(x => x.tipo === 'trabajo');
+  const enTrabajo = p.tipo === 'trabajo';
+  c.innerHTML = `<div class="arriba"><button class="ib" id="cX" aria-label="Terminar">✕</button><div class="tt">${esc(r.em)} ${esc(r.nom)}</div><button class="ib" id="cMute" aria-label="Silenciar">${silencio ? '🔇' : '🔊'}</button></div>
+    <div class="info">Ronda ${p.ronda} de ${r.rondas} · Ejercicio ${p.k + 1} de ${r.ej.length}</div>
+    <div class="fase">${R.pausa ? 'EN PAUSA' : txt}</div>
+    <div class="anillo"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="7"/><circle id="arco" cx="50" cy="50" r="45" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-dasharray="282.74" stroke-dashoffset="0"/></svg><div class="seg" id="seg"></div></div>
+    <div class="ejn">${enTrabajo ? esc(p.ej.n) : (p.tipo === 'prep' ? 'Empieza con: ' : 'Ahora viene: ') + esc(p.ej.n)}</div>
+    ${p.lado ? `<div class="lado" id="lado"></div>` : ''}
+    <div class="sig">${enTrabajo && sig ? 'Después: ' + esc(sig.ej.n) : enTrabajo ? '¡Es el último!' : ''}</div>
+    <div class="total"><div style="display:flex;justify-content:space-between;font-size:14px;font-weight:700;opacity:.9"><span id="tHecho"></span><span id="tQueda"></span></div><div class="barra"><i id="tBarra"></i></div>
+      <div class="ctrl"><button id="cAnt" aria-label="Anterior">⏮</button><button class="grande" id="cPausa" aria-label="Pausa">${R.pausa ? '▶' : '⏸'}</button><button id="cSig" aria-label="Siguiente">⏭</button></div></div>`;
+  $('#cX').onclick = () => { if (confirm('¿Terminar el entreno?')) terminar(false); };
+  $('#cMute').onclick = () => { silencio = !silencio; if (silencio) callar(); pintarCorre(); };
+  $('#cPausa').onclick = pausar; $('#cAnt').onclick = () => saltar(-1); $('#cSig').onclick = () => saltar(1);
+  pintarTiempo(R.pausa ? R.queda : (R.fin - Date.now()) / 1000);
+}
+function pintarTiempo(queda) {
+  const p = R.pasos[R.i]; if (!p || !$('#seg')) return;
+  $('#seg').textContent = Math.max(0, Math.ceil(queda));
+  $('#arco').setAttribute('stroke-dashoffset', String(282.74 * (1 - Math.max(0, queda) / p.dur)));
+  if (p.lado && $('#lado')) $('#lado').textContent = queda > p.lado ? '➡️ Lado derecho' : '⬅️ Lado izquierdo';
+  const total = R.pasos.reduce((a, x) => a + x.dur, 0), antes = R.pasos.slice(0, R.i).reduce((a, x) => a + x.dur, 0), hecho = antes + (p.dur - Math.max(0, queda));
+  $('#tHecho').textContent = fmt(hecho); $('#tQueda').textContent = 'quedan ' + fmt(total - hecho);
+  $('#tBarra').style.width = (100 * hecho / total) + '%';
+}
+
+/* ---------- Pantallas ---------- */
+let tab = 'rutinas';
+function pintar() {
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  $('#titulo').textContent = {rutinas: 'Mi Entreno', crono: 'Cronómetro', hist: 'Historial'}[tab];
+  if (tab === 'rutinas') vRutinas(); else if (tab === 'crono') vCrono(); else vHist();
+}
+function vRutinas() {
+  $('#main').innerHTML = `<div class="fila2" style="margin-bottom:12px"><button class="btn" id="bNueva">＋ Nueva rutina</button><button class="btn sec" id="bPegar">📋 Pegar rutina</button></div>
+    ${S.rut.map(r => `<div class="card"><div class="rut"><div class="em">${esc(r.em || '🏋️')}</div><div class="tx"><b>${esc(r.nom)}</b><small>${esc(resumen(r))}</small></div><button class="play" data-play="${r.id}" aria-label="Empezar">▶</button></div>
+      <div class="mini"><button data-ver="${r.id}">📋 Ver</button><button data-edit="${r.id}">✏️ Editar</button><button data-dup="${r.id}">⧉ Copiar</button><button data-del="${r.id}">🗑</button></div></div>`).join('') || '<div class="vacio">No tienes rutinas. Crea una o pega una que te pasen.</div>'}
+    ${S.rut.length < EJEMPLOS().length ? '<button class="btn sec" id="bEjemplos" style="margin-top:6px">Recuperar las rutinas de ejemplo</button>' : ''}`;
+  $('#bNueva').onclick = () => editar(null);
+  $('#bPegar').onclick = pegar;
+  if ($('#bEjemplos')) $('#bEjemplos').onclick = () => { const ya = new Set(S.rut.map(r => r.id)); EJEMPLOS().forEach(r => { if (!ya.has(r.id)) S.rut.push(r); }); guardar(); pintar(); };
+}
+function ver(id) {
+  const r = S.rut.find(x => x.id === id); if (!r) return;
+  hoja(`<h3>${esc(r.em)} ${esc(r.nom)}</h3><p class="s">${esc(resumen(r))}</p>
+    <div class="card" style="padding:10px 14px">${r.ej.map((e, k) => `<div style="padding:7px 0;${k ? 'border-top:1px solid var(--line)' : ''}"><b>${k + 1}.</b> ${esc(e.n)} <span style="color:var(--mut);font-size:14px">· ${+e.s || r.trabajo} s${e.lados ? ' por lado' : ''}</span></div>`).join('')}</div>
+    <p class="s">⏱️ Trabajo ${r.trabajo} s · descanso ${r.descanso} s entre ejercicios · ${r.descRonda ? fmtLargo(r.descRonda) + ' entre rondas' : 'sin descanso entre rondas'} · ${r.prep} s para prepararte.</p>
+    <button class="btn" data-play="${r.id}">▶ Empezar</button><button class="btn sec" style="margin-top:8px" data-cerrar>Cerrar</button>`);
+}
+
+/* Editor */
+const EMOJIS = ['🏋️', '🔥', '🏃', '🧘', '🍑', '💪', '🤸', '🚴', '🥊', '⚡', '❤️', '🦵'];
+let ED = null;
+function editar(id, base) {
+  const r = id ? S.rut.find(x => x.id === id) : null;
+  ED = JSON.parse(JSON.stringify(base || r || {id: '', nom: '', em: '🏋️', prep: 10, trabajo: 30, descanso: 10, rondas: 3, descRonda: 60, ej: [E(''), E(''), E('')]}));
+  ED.ej = ED.ej.map(e => Object.assign({n: '', s: '', lados: false}, e));
+  pintarEditor();
+}
+function leerEditor() {
+  ED.nom = $('#eNom').value.trim();
+  ['prep', 'trabajo', 'descanso', 'rondas', 'descRonda'].forEach(k => { ED[k] = Math.max(k === 'rondas' || k === 'trabajo' ? 1 : 0, parseInt($('#e_' + k).value, 10) || 0); });
+  document.querySelectorAll('.ej').forEach((d, k) => { ED.ej[k] = {n: d.querySelector('.n').value.trim(), s: parseInt(d.querySelector('.s').value, 10) || '', lados: d.querySelector('.l').checked}; });
+}
+function pintarEditor() {
+  const N = (k, t, u) => `<div class="num"><span>${t}</span><div><button data-mas="${k}|-1">−</button><input id="e_${k}" inputmode="numeric" value="${ED[k]}"><button data-mas="${k}|1">＋</button></div><span style="text-align:center">${u}</span></div>`;
+  hoja(`<h3>${ED.id ? 'Editar rutina' : 'Nueva rutina'}</h3>
+    <label class="f">Nombre</label><input class="in" id="eNom" value="${esc(ED.nom)}" placeholder="Ej.: Piernas del martes">
+    <label class="f">Icono</label><div class="emojis">${EMOJIS.map(e => `<button data-em="${e}" class="${ED.em === e ? 'on' : ''}">${e}</button>`).join('')}</div>
+    <label class="f">Tiempos</label>
+    <div class="nums">${N('trabajo', 'Trabajo', 'segundos')}${N('descanso', 'Descanso', 'seg. entre ejercicios')}${N('rondas', 'Rondas', 'veces')}${N('descRonda', 'Descanso', 'seg. entre rondas')}${N('prep', 'Preparación', 'segundos al empezar')}</div>
+    <label class="f">Ejercicios <span style="float:right">segundos (si es distinto) · por cada lado</span></label>
+    <div id="eLista">${ED.ej.map((e, k) => `<div class="ej"><input class="n" value="${esc(e.n)}" placeholder="Ejercicio ${k + 1}"><input class="s" inputmode="numeric" value="${e.s}" placeholder="${ED.trabajo}" aria-label="Segundos"><span style="font-size:12px;color:var(--mut)">seg</span><label><input type="checkbox" class="l" ${e.lados ? 'checked' : ''}>lados</label><button data-sube="${k}" aria-label="Subir">↑</button><button data-quita="${k}" aria-label="Quitar">✕</button></div>`).join('')}</div>
+    <button class="btn sec" id="eMas" style="margin-top:4px">＋ Añadir ejercicio</button>
+    <p class="s" style="margin-top:12px" id="eDur"></p>
+    <button class="btn" id="eOk">Guardar</button><button class="btn sec" style="margin-top:8px" data-cerrar>Cancelar</button>`);
+  const dur = () => { try { leerEditor(); const r = Object.assign({}, ED, {ej: ED.ej.filter(e => e.n)}); $('#eDur').textContent = r.ej.length ? '⏱️ Dura ' + fmtLargo(durRutina(r)) + ' en total' : ''; } catch (e) {} };
+  $('#hoja').oninput = dur; dur();
+  $('#eMas').onclick = () => { leerEditor(); ED.ej.push(E('')); pintarEditor(); const L = document.querySelectorAll('.ej .n'); L[L.length - 1].focus(); };
+  $('#eOk').onclick = () => {
+    leerEditor(); ED.ej = ED.ej.filter(e => e.n);
+    if (!ED.nom) return toast('Ponle un nombre a la rutina');
+    if (!ED.ej.length) return toast('Añade al menos un ejercicio');
+    if (ED.id) { const i = S.rut.findIndex(x => x.id === ED.id); if (i >= 0) S.rut[i] = ED; else S.rut.unshift(ED); }
+    else { ED.id = uid(); S.rut.unshift(ED); }
+    guardar(); cerrarHoja(); pintar(); toast('Rutina guardada');
+  };
+}
+
+/* Pegar una rutina copiada de Instagram, WhatsApp… */
+function segs(n, u) { n = parseFloat(String(n).replace(',', '.')); return /^m/i.test(u) ? Math.round(n * 60) : Math.round(n); }
+function leerTexto(txt) {
+  const t = txt.replace(/\r/g, ''), lo = t.toLowerCase();
+  const U = '(segundos?|seg\\.?|s\\b|minutos?|min\\.?|\')';
+  const r = {id: '', em: '🏋️', prep: 10, trabajo: 30, descanso: 10, rondas: 3, descRonda: 60, ej: []};
+  let m;
+  if ((m = lo.match(/(\d+)\s*(rondas?|vueltas?|series|circuitos?)/))) r.rondas = +m[1];
+  if ((m = lo.match(new RegExp('(?:trabajo|trabaja|activo|work)[^\\d\\n]{0,25}(\\d+(?:[.,]\\d+)?)\\s*' + U)))) r.trabajo = segs(m[1], m[2]);
+  else if ((m = lo.match(new RegExp('(\\d+)\\s*' + U + '\\s*(?:por|de|cada)\\s*ejercicio')))) r.trabajo = segs(m[1], m[2]);
+  if ((m = lo.match(new RegExp('(\\d+(?:[.,]\\d+)?)\\s*' + U + '[^\\d\\n,]{0,12}entre\\s*(?:cada\\s*)?ejercicios?')))) r.descanso = segs(m[1], m[2]);
+  else if ((m = lo.match(new RegExp('descanso[^\\d\\n]{0,25}(\\d+(?:[.,]\\d+)?)\\s*' + U)))) r.descanso = segs(m[1], m[2]);
+  if ((m = lo.match(new RegExp('(\\d+(?:[.,]\\d+)?)\\s*' + U + '[^\\d\\n,]{0,12}entre\\s*(?:cada\\s*)?(?:rondas?|vueltas?|series|circuitos?)')))) r.descRonda = segs(m[1], m[2]);
+  else if ((m = lo.match(new RegExp('descansa\\s*(\\d+(?:[.,]\\d+)?)\\s*' + U + '\\s*y\\s*repite')))) r.descRonda = segs(m[1], m[2]);
+  // nombre: primera línea con letras
+  const lineas = t.split('\n').map(x => x.trim()).filter(Boolean);
+  const limpia = x => x.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, '').replace(/^[\s•\-*·▪️►>✅✔️]+|^\d+[.)-]\s*/u, '').replace(/\s+/g, ' ').trim();
+  const nom = limpia(lineas[0] || '');
+  let nn = nom ? (nom === nom.toUpperCase() ? nom.charAt(0) + nom.slice(1).toLowerCase() : nom) : 'Rutina pegada';
+  if (nn.length > 42) nn = nn.slice(0, 42).replace(/\s+\S*$/, '') + '…';
+  r.nom = nn;
+  // ejercicios: lo que va después de «Ejercicios:», o las líneas con viñeta/número que no hablan de tiempos
+  let i0 = lineas.findIndex(x => /^ejercicios?\s*:?$/i.test(limpia(x)) || /^ejercicios?\s*:/i.test(limpia(x)));
+  const NOEJ = /\b(rondas?|intervalo|descans|minutos? entre|segundos? entre|repite|reto|plazas|privado|coment|ayudarte|objetivo|navidad|rutinas? m[aá]s|s[ií]gueme|guarda|comparte|link|enlace|https?:)/i;
+  const cand = (i0 >= 0 ? lineas.slice(i0 + 1) : lineas.slice(1)).filter(x => !(i0 < 0 && !/^[\s•\-*·▪️►>✅✔️\d]/u.test(x)));
+  for (const x of cand) {
+    const l = limpia(x);
+    if (!l || l.length < 3) continue;
+    if (NOEJ.test(l)) { if (i0 >= 0 && r.ej.length) break; else continue; }
+    if (/^\d+\s*ejercicios?$/i.test(l)) continue;
+    let n = l, s = '', lados = false;
+    const pm = n.match(/\(([^)]*?(\d+)\s*(seg|s\b|segundos?|min|minutos?)[^)]*)\)/i);
+    if (pm) { s = segs(pm[2], pm[3]); lados = /lado|pierna|brazo/i.test(pm[1]); n = n.replace(pm[0], '').trim(); }
+    if (/por lado|cada lado/i.test(n)) { lados = true; n = n.replace(/\(?\s*(por|cada)\s*lado\s*\)?/i, '').trim(); }
+    n = n.replace(/[:.,;]+$/, '').trim();
+    if (n) r.ej.push({n: n.charAt(0).toUpperCase() + n.slice(1), s: s && s !== r.trabajo ? s : (lados ? s || '' : ''), lados});
+    if (r.ej.length >= 30) break;
+  }
+  return r;
+}
+function pegar() {
+  hoja(`<h3>📋 Pegar rutina</h3><p class="s">Copia el texto de la rutina (de Instagram, WhatsApp, una web…) y pégalo aquí. Saco los ejercicios, las rondas y los tiempos, y luego lo revisas antes de guardar.</p>
+    <textarea class="in" id="pTxt" placeholder="5 ejercicios · 4 rondas · 30 segundos por ejercicio · 10 segundos de descanso…"></textarea>
+    <div class="fila2" style="margin-top:10px"><button class="btn sec" id="pPortapapeles">Pegar del portapapeles</button><button class="btn" id="pOk">Leer rutina</button></div>
+    <button class="btn sec" style="margin-top:8px" data-cerrar>Cancelar</button>`);
+  $('#pPortapapeles').onclick = async () => { try { $('#pTxt').value = await navigator.clipboard.readText(); } catch (e) { toast('Mantén pulsado el cuadro y elige «Pegar»'); } };
+  $('#pOk').onclick = () => {
+    const v = $('#pTxt').value.trim(); if (!v) return toast('Pega primero el texto');
+    const r = leerTexto(v);
+    if (!r.ej.length) { toast('No he encontrado ejercicios: escríbelos tú'); r.ej = [E('')]; }
+    else toast(`He encontrado ${r.ej.length} ejercicios. Revísalos y guarda.`);
+    editar(null, r);
+  };
+}
+
+/* ---------- Cronómetro y temporizador ---------- */
+const C = {t0: 0, acum: 0, va: false, vueltas: [], min: 0};
+const T = {total: 300, fin: 0, queda: 300, va: false, sonando: false};
+let cronoTim = null;
+function vCrono() {
+  $('#main').innerHTML = `<div class="card"><h2 style="margin:0 0 4px">⏱️ Cronómetro</h2><div class="reloj" id="cR">0:00<small>.0</small></div>
+      <div class="fila2"><button class="btn sec" id="cVuelta">Vuelta</button><button class="btn" id="cGo">Empezar</button><button class="btn sec" id="cReset">Reiniciar</button></div>
+      <div class="op" style="border:0;padding-bottom:0"><div class="tx">Decir el tiempo cada minuto</div><label class="sw"><input type="checkbox" id="cMin" ${S.cfg.cronoMin ? 'checked' : ''}><i></i></label></div>
+      <div class="vueltas" id="cV"></div></div>
+    <div class="card"><h2 style="margin:0 0 4px">⏲️ Temporizador con alarma</h2><div class="reloj" id="tR">5:00</div>
+      <div class="chips">${[30, 60, 90, 120, 180, 300, 600, 900].map(s => `<button data-tt="${s}">${s < 60 ? s + ' s' : (s / 60) + ' min'}</button>`).join('')}</div>
+      <div class="fila2" style="margin-bottom:8px"><input class="in" id="tMin" inputmode="numeric" placeholder="min" style="text-align:center"><input class="in" id="tSeg" inputmode="numeric" placeholder="seg" style="text-align:center"><button class="btn sec" id="tPon">Poner</button></div>
+      <div class="fila2"><button class="btn" id="tGo">Empezar</button><button class="btn sec" id="tReset">Reiniciar</button></div></div>`;
+  $('#cGo').onclick = () => { if (C.va) { C.acum += Date.now() - C.t0; C.va = false; } else { C.t0 = Date.now(); C.va = true; pitido(1); } pintarCrono(); };
+  $('#cReset').onclick = () => { C.va = false; C.acum = 0; C.vueltas = []; C.min = 0; pintarCrono(); };
+  $('#cVuelta').onclick = () => { const t = cronoMs(); if (!t) return; C.vueltas.unshift(t); pitido(0); pintarCrono(); };
+  $('#cMin').onchange = e => { S.cfg.cronoMin = e.target.checked; guardar(); };
+  document.querySelectorAll('[data-tt]').forEach(b => b.onclick = () => { T.total = T.queda = +b.dataset.tt; T.va = false; pintarCrono(); });
+  $('#tPon').onclick = () => { const s = (parseInt($('#tMin').value, 10) || 0) * 60 + (parseInt($('#tSeg').value, 10) || 0); if (!s) return toast('Escribe minutos o segundos'); T.total = T.queda = s; T.va = false; pintarCrono(); };
+  $('#tGo').onclick = () => {
+    if (T.sonando) { T.sonando = false; T.queda = T.total; pintarCrono(); return; }
+    if (T.va) { T.queda = (T.fin - Date.now()) / 1000; T.va = false; } else { if (T.queda <= 0) T.queda = T.total; T.fin = Date.now() + T.queda * 1000; T.va = true; pitido(1); pantalla(true); }
+    pintarCrono();
+  };
+  $('#tReset').onclick = () => { T.va = false; T.sonando = false; T.queda = T.total; pintarCrono(); };
+  pintarCrono();
+}
+const cronoMs = () => C.acum + (C.va ? Date.now() - C.t0 : 0);
+const fmtMs = ms => { const s = ms / 1000, m = Math.floor(s / 60); return `${m}:${String(Math.floor(s % 60)).padStart(2, '0')}<small>.${Math.floor((ms % 1000) / 100)}</small>`; };
+function pintarCrono() {
+  if (!$('#cR')) return;
+  $('#cR').innerHTML = fmtMs(cronoMs());
+  $('#cGo').textContent = C.va ? 'Pausa' : (C.acum ? 'Seguir' : 'Empezar');
+  $('#cV').innerHTML = C.vueltas.map((v, k) => `<div><span>Vuelta ${C.vueltas.length - k}</span><b>${fmtMs(v - (C.vueltas[k + 1] || 0))}</b><span style="color:var(--mut)">${fmtMs(v)}</span></div>`).join('');
+  const q = T.va ? (T.fin - Date.now()) / 1000 : T.queda;
+  $('#tR').textContent = T.sonando ? '¡Tiempo!' : fmt(Math.ceil(Math.max(0, q)));
+  $('#tR').style.color = T.sonando ? 'var(--pri)' : '';
+  $('#tGo').textContent = T.sonando ? 'Parar alarma' : T.va ? 'Pausa' : (T.queda < T.total && T.queda > 0 ? 'Seguir' : 'Empezar');
+}
+let tAviso = {};
+setInterval(() => {
+  if (C.va && S.cfg.cronoMin) { const m = Math.floor(cronoMs() / 60000); if (m > C.min) { C.min = m; decir(m === 1 ? 'Un minuto' : m + ' minutos'); } }
+  if (T.va) {
+    const q = (T.fin - Date.now()) / 1000, e = Math.ceil(q);
+    if (e <= 3 && e >= 1 && tAviso[e] !== T.fin) { tAviso[e] = T.fin; pitido(0); }
+    if (e === 10 && T.total > 20 && tAviso.d !== T.fin) { tAviso.d = T.fin; decir('Diez segundos'); }
+    if (q <= 0) { T.va = false; T.queda = 0; T.sonando = true; pantalla(false); alarma(); }
+  }
+  if (tab === 'crono' && (C.va || T.va || T.sonando)) pintarCrono();
+}, 100);
+function alarma() {
+  let n = 0; decir('¡Tiempo!');
+  (function sonar() { if (!T.sonando || n++ > 20) { T.sonando = false; if (tab === 'crono') pintarCrono(); return; } pitido(2); vibrar(500); setTimeout(sonar, 1800); })();
+}
+
+/* ---------- Historial ---------- */
+function vHist() {
+  const H = S.hist, ahora = new Date(), lunes = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() - ((ahora.getDay() + 6) % 7)).getTime();
+  const sem = H.filter(h => h.f >= lunes), mes = H.filter(h => new Date(h.f).getMonth() === ahora.getMonth() && new Date(h.f).getFullYear() === ahora.getFullYear());
+  let racha = 0; { const dias = new Set(H.map(h => new Date(h.f).toDateString())); const d = new Date(); if (!dias.has(d.toDateString())) d.setDate(d.getDate() - 1); while (dias.has(d.toDateString())) { racha++; d.setDate(d.getDate() - 1); } }
+  $('#main').innerHTML = `<div class="stats"><div><b>${sem.length}</b><small>esta semana</small></div><div><b>${Math.round(mes.reduce((a, h) => a + h.dur, 0) / 60)}</b><small>min este mes</small></div><div><b>${racha}</b><small>día${racha === 1 ? '' : 's'} seguidos</small></div></div>
+    <div class="card" style="padding:4px 14px">${H.length ? H.slice(0, 100).map((h, k) => `<div class="hist"><span style="font-size:26px">${esc(h.em || '🏋️')}</span><div class="tx"><b>${esc(h.nom)}</b><small>${new Date(h.f).toLocaleDateString('es-ES', {weekday: 'long', day: 'numeric', month: 'short'})} · ${new Date(h.f).toLocaleTimeString('es-ES', {hour: '2-digit', minute: '2-digit'})}</small></div><div style="text-align:right"><b>${fmt(h.dur)}</b><small style="display:block;color:${h.ok ? 'var(--pri)' : 'var(--mut)'};font-size:12px">${h.ok ? '✔ completo' : 'a medias'}</small></div></div>`).join('') : '<div class="vacio">Aquí verás los entrenos que vayas haciendo.</div>'}</div>
+    ${H.length ? '<button class="btn peligro" id="hBorrar">Borrar el historial</button>' : ''}`;
+  if ($('#hBorrar')) $('#hBorrar').onclick = () => { if (confirm('¿Borrar todo el historial?')) { S.hist = []; guardar(); pintar(); } };
+}
+
+/* ---------- Ajustes ---------- */
+function ajustes() {
+  const O = (k, t, s) => `<div class="op"><div class="tx">${t}<small>${s}</small></div><label class="sw"><input type="checkbox" data-cfg="${k}" ${S.cfg[k] ? 'checked' : ''}><i></i></label></div>`;
+  hoja(`<h3>⚙️ Ajustes</h3>
+    ${O('voz', '🗣️ Avisos de voz', 'Te dice el ejercicio, los descansos y cuándo cambiar de lado')}
+    ${O('pitidos', '🔔 Pitidos', 'Al empezar cada parte y en los 3 últimos segundos')}
+    ${O('cuenta', '3️⃣ Cuenta atrás en voz', '«Tres, dos, uno» antes de cada ejercicio')}
+    ${O('mitad', '½ Aviso a mitad del ejercicio', '«Mitad, ¡sigue así!»')}
+    ${O('vibrar', '📳 Vibración', 'Vibra al cambiar de ejercicio')}
+    <label class="f">Velocidad de la voz</label><input type="range" id="aVel" min="0.7" max="1.5" step="0.05" value="${S.cfg.vel}" style="width:100%">
+    <button class="btn sec" id="aProbar" style="margin-top:10px">🔊 Probar la voz</button>
+    <p class="s" style="margin-top:12px">La pantalla se queda encendida mientras entrenas. Si pones música, la voz la baja un momento para que la oigas.</p>
+    <button class="btn" data-cerrar>Listo</button>`);
+  document.querySelectorAll('[data-cfg]').forEach(i => i.onchange = () => { S.cfg[i.dataset.cfg] = i.checked; guardar(); });
+  $('#aVel').oninput = e => { S.cfg.vel = +e.target.value; guardar(); };
+  $('#aProbar').onclick = () => { const v = S.cfg.voz; S.cfg.voz = true; pitido(1); decir('¡Vamos! Sentadillas. Treinta segundos a tope.'); S.cfg.voz = v; };
+}
+
+/* ---------- Hojas y avisos ---------- */
+function hoja(html) { $('#hoja').innerHTML = html; $('#velo').hidden = false; $('#hoja').scrollTop = 0; }
+function cerrarHoja() { $('#velo').hidden = true; $('#hoja').oninput = null; }
+$('#velo').addEventListener('click', e => { if (e.target.id === 'velo') cerrarHoja(); });
+function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2800); }
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.tab) { tab = d.tab; pintar(); scrollTo(0, 0); return; }
+  if (d.play) { cerrarHoja(); return empezar(d.play); }
+  if (d.ver) return ver(d.ver);
+  if (d.edit) return editar(d.edit);
+  if (d.dup) { const r = S.rut.find(x => x.id === d.dup); if (r) { const c = JSON.parse(JSON.stringify(r)); c.id = uid(); c.nom = r.nom + ' (copia)'; S.rut.splice(S.rut.indexOf(r) + 1, 0, c); guardar(); pintar(); toast('Rutina copiada'); } return; }
+  if (d.del) { const r = S.rut.find(x => x.id === d.del); if (r && confirm('¿Borrar «' + r.nom + '»?')) { S.rut = S.rut.filter(x => x !== r); guardar(); pintar(); } return; }
+  if ('cerrar' in d) return cerrarHoja();
+  if (d.em) { leerEditor(); ED.em = d.em; pintarEditor(); return; }
+  if (d.mas) { leerEditor(); const [k, n] = d.mas.split('|'); const paso = (k === 'rondas' || k === 'descanso' || k === 'prep') ? 1 : 5; ED[k] = Math.max(k === 'rondas' || k === 'trabajo' ? 1 : 0, (+ED[k] || 0) + n * paso); pintarEditor(); return; }
+  if (d.sube) { leerEditor(); const k = +d.sube; if (k > 0) { [ED.ej[k - 1], ED.ej[k]] = [ED.ej[k], ED.ej[k - 1]]; pintarEditor(); } return; }
+  if (d.quita) { leerEditor(); ED.ej.splice(+d.quita, 1); if (!ED.ej.length) ED.ej.push(E('')); pintarEditor(); return; }
+});
+$('#bAjustes').onclick = ajustes;
+
+/* botón atrás de Android: cierra la ventana, pausa el entreno o vuelve a Rutinas */
+window.atrasApp = () => {
+  if (!$('#velo').hidden) { cerrarHoja(); return true; }
+  if (R) { if (!R.pausa) pausar(); else if (confirm('¿Terminar el entreno?')) terminar(false); return true; }
+  if (!$('#corre').hidden) { $('#corre').hidden = true; pintar(); return true; }
+  if (tab !== 'rutinas') { tab = 'rutinas'; pintar(); return true; }
+  return false;
+};
+// si el móvil congela la página un rato, el tiempo sigue bien al volver (va por reloj, no por pasos)
+document.addEventListener('visibilitychange', () => { if (!document.hidden && R && !R.pausa) tick(); });
+pintar();
+</script>
+</body></html>

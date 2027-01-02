@@ -1,0 +1,1 @@
+{"name": "Juanmi Radio", "short_name": "Juanmi Radio", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#ffffff", "theme_color": "#0b0f0c", "icons": [{"src": "icono-ios.png", "sizes": "192x192", "type": "image/png", "purpose": "any"}]}

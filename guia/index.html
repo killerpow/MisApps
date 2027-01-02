@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<link rel="apple-touch-icon" href="icono-ios.png"><link rel="icon" href="icono-ios.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Guía TV"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#7c3aed">
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Guía TV</title>
+<style>
+:root{--bg:#0f1220;--card:#181d30;--txt:#eef1fb;--mut:#9aa3c2;--ac:#7c3aed;--ac2:#a78bfa;--ok:#22c55e;--line:#2a3150}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--txt)}
+header{padding:14px 16px;background:linear-gradient(135deg,var(--ac),var(--ac2));font-weight:700;font-size:20px}
+nav{display:flex;gap:4px;padding:8px;position:sticky;top:0;background:var(--bg);z-index:2}
+nav button{flex:1;padding:10px 2px;border:0;border-radius:10px;background:var(--card);color:var(--mut);font-weight:600;font-size:13px}
+nav button.on{background:var(--ac);color:#fff}
+main{padding:4px 12px 40px}
+.card{background:var(--card);border-radius:12px;padding:12px;margin:8px 0}
+.canal{font-weight:700;font-size:16px}
+.fuente{color:var(--mut);font-size:12px}
+.hora{color:var(--mut);font-size:13px}
+.ahora{color:var(--ok);font-weight:600}
+.sig{color:var(--mut)}
+input,select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:#0c1020;color:var(--txt);font-size:16px;margin:4px 0}
+button.b{padding:10px 14px;border:0;border-radius:10px;background:var(--ac);color:#fff;font-weight:600;margin:4px 0;font-size:15px}
+button.b.sec{background:var(--line)}
+button.b.peq{padding:4px 10px;font-size:13px}
+.fila{display:flex;gap:8px;align-items:center}
+.fila>*{flex:1}
+.fila>button{flex:0 0 auto}
+.fila2{display:flex;gap:8px;align-items:center}
+.fila2>input{flex:1}
+.fila2>select{flex:0 0 auto;width:auto;max-width:48%}
+.star{flex:0 0 auto;background:none;border:0;color:var(--ac2);font-size:24px;padding:0 6px;cursor:pointer}
+.msg{color:var(--mut);padding:12px;text-align:center}
+.err{color:#fca5a5;font-size:14px}
+.prog{display:flex;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.prog:last-child{border-bottom:0}
+.prog .h{min-width:48px;color:var(--mut);font-size:14px}
+.prog .pc{flex:1;min-width:0}
+.prog.actual{color:var(--ok);font-weight:600}
+.cat-tag{font-size:11px;color:var(--ac2);margin-left:6px;font-weight:600}
+.desc{display:none;color:var(--mut);font-size:14px;margin-top:4px;line-height:1.4;font-weight:400}
+.prog.open .desc{display:block}
+h3{margin:14px 4px 4px;font-size:15px;color:var(--mut);font-weight:600}
+.logo{width:32px;height:32px;border-radius:8px;object-fit:contain;background:#fff;cursor:pointer;flex:0 0 32px}
+.ph{display:flex;align-items:center;justify-content:center;background:#2a3150;color:#fff;font-weight:700;font-size:9px}
+.sigla{font-size:10px;color:var(--mut);font-weight:700;letter-spacing:.5px;margin-left:6px}
+.fila>.logo{flex:0 0 32px}
+.num{width:70px;flex:0 0 70px;margin:0}
+.fila>.num{flex:0 0 70px}
+</style>
+</head>
+<body>
+<header>📺 Guía TV</header>
+<nav>
+  <button data-v="fav">★ Favoritos</button>
+  <button data-v="ahora">Ahora</button>
+  <button data-v="dia">Día</button>
+  <button data-v="mios">Mis canales</button>
+  <button data-v="ajustes">Ajustes</button>
+</nav>
+<main id="m"></main>
+<script>
+const TDT_URL = 'https://www.tdtchannels.com/epg/TV.xml.gz';
+const CLAVE = 'guia_v1';
+const MIN = 60000, DIA = 86400000;
+const CATEGORIAS = ['Cine', 'Series', 'Infantil', 'Deportes', 'Documentales', 'Noticias', 'Entretenimiento'];
+const PALABRAS = {
+  Cine: ['cine', 'pelicula', 'film', 'movie'],
+  Series: ['serie'],
+  Infantil: ['infantil', 'nino', 'kids', 'dibujo', 'animacion', 'children'],
+  Deportes: ['deporte', 'sport', 'futbol', 'football'],
+  Documentales: ['documental', 'docu'],
+  Noticias: ['noticia', 'informativo', 'news', 'telediario'],
+  Entretenimiento: ['entretenimiento', 'variedades', 'concurso', 'show', 'reality', 'entertainment']
+};
+const norm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+function coincideCat(cat, categoria) {
+  if (!cat || cat === 'Todos') return true;
+  const c = norm(categoria);
+  return (PALABRAS[cat] || [norm(cat)]).some(w => c.includes(w));
+}
+
+let S;
+try { S = JSON.parse(localStorage.getItem(CLAVE) || '{}'); } catch (e) { S = {}; }
+S.propia = S.propia || '';
+S.manuales = S.manuales || [];
+S.favoritos = S.favoritos || [];
+S.numeros = S.numeros || {};
+S.logos = S.logos || {};
+function guardar() { try { localStorage.setItem(CLAVE, JSON.stringify(S)); } catch (e) {} }
+
+let vista = 'ahora';
+let G = { fuentes: [], errores: [], fecha: null, cargando: false };
+let diaSel = { key: null, offset: 0 };
+let filtro = '';
+let catSel = 'Todos';
+let expandido = new Set();
+
+function el(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  Object.assign(e, props || {});
+  for (const k of kids.flat()) {
+    if (k == null || k === false) continue;
+    e.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  }
+  return e;
+}
+const hora = ms => new Date(ms).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+const hoyCero = (off = 0) => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime() + off * DIA; };
+
+/* Formato XMLTV: 20261213200000 +0100 */
+function xt(s) {
+  const m = (s || '').match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})?\s*([+-])?(\d{2})?(\d{2})?/);
+  if (!m) return null;
+  let ms = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0));
+  if (m[7] && m[8]) {
+    const off = (+m[8] * 60 + +(m[9] || 0)) * MIN;
+    ms += m[7] === '+' ? -off : off;
+  }
+  return ms;
+}
+
+async function leerXMLTV(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  let buf = await r.arrayBuffer();
+  const b = new Uint8Array(buf);
+  if (b[0] === 0x1f && b[1] === 0x8b) {
+    if (typeof DecompressionStream === 'undefined') throw new Error('este móvil no puede descomprimir la guía');
+    const s = new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'));
+    buf = await new Response(s).arrayBuffer();
+  }
+  return new TextDecoder('utf-8').decode(buf);
+}
+
+function parsear(txt) {
+  const doc = new DOMParser().parseFromString(txt, 'text/xml');
+  if (doc.querySelector('parsererror')) throw new Error('el archivo no es un XMLTV válido');
+  const ahora = Date.now();
+  const canales = new Map();
+  doc.querySelectorAll('channel').forEach(c => {
+    const id = c.getAttribute('id');
+    const n = c.querySelector('display-name');
+    canales.set(id, { nombre: n ? n.textContent.trim() : id, progs: [] });
+  });
+  doc.querySelectorAll('programme').forEach(p => {
+    const c = canales.get(p.getAttribute('channel'));
+    if (!c) return;
+    const ini = xt(p.getAttribute('start')), fin = xt(p.getAttribute('stop'));
+    if (ini == null || fin == null) return;
+    // Solo lo cercano en el tiempo: de hace 3 horas a dentro de 2 días
+    if (fin < ahora - 3 * 3600000 || ini > ahora + 2 * DIA) return;
+    const t = p.querySelector('title'), cat = p.querySelector('category'), ds = p.querySelector('desc');
+    c.progs.push({
+      ini, fin,
+      t: t ? t.textContent.trim() : '',
+      c: cat ? cat.textContent.trim() : 'Entretenimiento',
+      d: ds ? ds.textContent.trim() : ''
+    });
+  });
+  return [...canales.values()].filter(c => c.progs.length).map(c => (c.progs.sort((a, b) => a.ini - b.ini), c));
+}
+
+async function cargarGuia() {
+  if (G.cargando) return;
+  G.cargando = true; G.errores = []; render();
+  const fuentes = [{ nombre: 'TDT', url: TDT_URL }];
+  if (S.propia) fuentes.push({ nombre: 'Propia', url: S.propia });
+  const out = [];
+  for (const f of fuentes) {
+    try { out.push({ nombre: f.nombre, canales: parsear(await leerXMLTV(f.url)) }); }
+    catch (e) { G.errores.push(f.nombre + ': ' + e.message); }
+  }
+  G.fuentes = out; G.fecha = new Date(); G.cargando = false;
+  render();
+  if (window.actualizarWidget) window.actualizarWidget();
+}
+
+/* Canales de «Mis canales»: los programas manuales de cada día se convierten al mismo formato */
+function canalesManuales() {
+  return S.manuales.map(c => {
+    const progs = c.progs.map(p => {
+      const ini = new Date(p.fecha + 'T' + p.hora).getTime();
+      return { ini, t: p.t, fecha: p.fecha, c: p.c || 'Entretenimiento', d: p.s || '' };
+    }).filter(p => !isNaN(p.ini)).sort((a, b) => a.ini - b.ini);
+    progs.forEach((p, i) => { p.fin = i + 1 < progs.length ? progs[i + 1].ini : p.ini + 60 * MIN; });
+    return { nombre: c.nombre, progs, fuente: 'Mis canales' };
+  });
+}
+
+function todosLosCanales() {
+  const lista = [];
+  G.fuentes.forEach(f => f.canales.forEach(c => lista.push({ ...c, fuente: f.nombre })));
+  return lista.concat(canalesManuales());
+}
+
+const ckey = c => c.fuente + '|' + c.nombre;
+const esFav = c => S.favoritos.includes(ckey(c));
+function toggleFav(c) {
+  const k = ckey(c);
+  S.favoritos = S.favoritos.includes(k) ? S.favoritos.filter(x => x !== k) : [...S.favoritos, k];
+  guardar(); render();
+}
+
+const numeroDe = c => S.numeros[ckey(c)] || null;
+function ordenar(lista) {
+  return [...lista].sort((a, b) => (numeroDe(a) || 1e9) - (numeroDe(b) || 1e9) || a.nombre.localeCompare(b.nombre, 'es'));
+}
+
+/* Logos: el que te descargues se reduce y se guarda en el móvil */
+function reducirImagen(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const k = Math.min(1, 160 / Math.max(img.width, img.height));
+        const cv = document.createElement('canvas');
+        cv.width = Math.max(1, Math.round(img.width * k));
+        cv.height = Math.max(1, Math.round(img.height * k));
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+        resolve(cv.toDataURL('image/webp', 0.9));
+      };
+      img.onerror = () => reject(new Error('no se pudo leer la imagen'));
+      img.src = r.result;
+    };
+    r.onerror = () => reject(new Error('no se pudo leer el archivo'));
+    r.readAsDataURL(file);
+  });
+}
+
+let logoKey = null, selLogo = null;
+function elegirLogo(c) { logoKey = ckey(c); selLogo.value = ''; selLogo.click(); }
+function logoEl(c, onclick) {
+  const src = S.logos[ckey(c)];
+  if (src) return el('img', { className: 'logo', src, alt: c.nombre, onclick });
+  return el('div', { className: 'logo ph', onclick }, siglaDe(c));
+}
+function siglaDe(c) {
+  return c.nombre.replace(/\(.*?\)/g, '').trim().split(/\s+/).map(w => w[0] || '').join('').slice(0, 3).toUpperCase() || '?';
+}
+
+/* Una línea de programa: al pulsarla se despliega la sinopsis */
+function filaPrograma(c, p, now) {
+  const k = ckey(c) + '|' + p.ini;
+  const actual = p.ini <= now && p.fin > now;
+  const abierto = expandido.has(k);
+  return el('div', {
+    className: 'prog' + (actual ? ' actual' : '') + (abierto ? ' open' : ''),
+    onclick: () => { abierto ? expandido.delete(k) : expandido.add(k); render(); }
+  },
+    el('div', { className: 'h' }, hora(p.ini)),
+    el('div', { className: 'pc' },
+      el('div', {}, p.t, el('span', { className: 'cat-tag' }, p.c || '')),
+      el('div', { className: 'fuente' }, c.nombre + ' · ' + hora(p.ini) + '–' + hora(p.fin)),
+      el('div', { className: 'desc' }, p.d || 'Sin sinopsis disponible.')));
+}
+
+function vistaAhora() {
+  m.append(
+    el('div', { className: 'fila2' },
+      el('input', { placeholder: 'Buscar canal, película, serie…', value: filtro, oninput: e => { filtro = e.target.value; pintarLista(); } }),
+      el('select', { onchange: e => { catSel = e.target.value; pintarLista(); } },
+        ['Todos', ...CATEGORIAS].map(x => el('option', { value: x, selected: x === catSel }, x)))),
+    G.cargando ? el('div', { className: 'msg' }, 'Descargando la guía…') : null,
+    G.errores.map(e => el('div', { className: 'err' }, e)),
+    el('div', { className: 'fila' },
+      el('div', { className: 'fuente' }, G.fecha ? 'Actualizada ' + hora(G.fecha) : 'Sin descargar'),
+      el('button', { className: 'b peq sec', onclick: cargarGuia }, 'Actualizar')),
+    el('div', { id: 'lista' }));
+  pintarLista();
+}
+
+/* Solo redibuja la lista, para no perder el foco del buscador al escribir */
+function pintarLista() {
+  const cont = document.getElementById('lista');
+  if (!cont) return;
+  cont.innerHTML = '';
+  const now = Date.now();
+  const todos = todosLosCanales();
+  const q = filtro.trim().toLowerCase();
+  const buscando = !!q || catSel !== 'Todos';
+
+  if (buscando) {
+    // Programas próximos que coinciden con la búsqueda o la categoría
+    const coinc = [];
+    todos.forEach(c => c.progs.forEach(p => {
+      if (p.fin <= now || !coincideCat(catSel, p.c)) return;
+      if (q && !(p.t.toLowerCase().includes(q) || (p.d || '').toLowerCase().includes(q) || c.nombre.toLowerCase().includes(q))) return;
+      coinc.push({ c, p });
+    }));
+    coinc.sort((a, b) => a.p.ini - b.p.ini);
+    cont.append(el('h3', {}, 'Próximos programas (' + coinc.length + ')'));
+    coinc.slice(0, 80).forEach(o => cont.append(el('div', { className: 'card' }, filaPrograma(o.c, o.p, now))));
+    if (!coinc.length) cont.append(el('div', { className: 'msg' }, 'Nada coincide con la búsqueda en las próximas horas.'));
+    cont.append(el('h3', {}, 'Canales'));
+  }
+
+  const canales = todos.filter(c => !q || c.nombre.toLowerCase().includes(q));
+  if (!canales.length && !G.cargando) cont.append(el('div', { className: 'msg' }, G.fuentes.length ? 'Ningún canal coincide.' : 'Pulsa Actualizar para descargar la guía de TDT.'));
+  ordenar(canales).forEach(c => {
+    const act = c.progs.find(p => p.ini <= now && p.fin > now);
+    const sig = c.progs.find(p => p.ini > now);
+    const idx = todos.findIndex(x => ckey(x) === ckey(c));
+    cont.append(el('div', { className: 'card', onclick: () => { diaSel = { key: ckey(c), offset: 0 }; ir('dia'); } },
+      el('div', { className: 'fila' },
+        logoEl(c, e => { e.stopPropagation(); elegirLogo(c); }),
+        el('div', {},
+          el('div', { className: 'canal' }, c.nombre, el('span', { className: 'sigla' }, siglaDe(c))),
+          el('div', { className: 'fuente' }, c.fuente + (numeroDe(c) ? ' · Nº ' + numeroDe(c) : ''))),
+        el('button', { className: 'star', onclick: e => { e.stopPropagation(); toggleFav(c); } }, esFav(c) ? '★' : '☆')),
+      act ? el('div', { className: 'ahora' }, 'Ahora · ' + act.t + ' (' + hora(act.ini) + '–' + hora(act.fin) + ')') : el('div', { className: 'sig' }, 'Sin programa en este momento'),
+      sig ? el('div', { className: 'sig' }, 'Después · ' + sig.t + ' ' + hora(sig.ini)) : null));
+  });
+}
+
+function vistaFavoritos() {
+  if (!S.favoritos.length) { m.append(el('div', { className: 'msg' }, 'Aún no tienes favoritos. Pulsa ☆ en un canal para añadirlo aquí.')); return; }
+  const now = Date.now();
+  const todos = todosLosCanales();
+  const favs = ordenar(todos.filter(esFav));
+  if (!favs.length) { m.append(el('div', { className: 'msg' }, 'Tus favoritos no están en la guía descargada.')); return; }
+  favs.forEach(c => {
+    const idx = todos.findIndex(x => ckey(x) === ckey(c));
+    const prox = c.progs.filter(p => p.fin > now).slice(0, 3);
+    m.append(el('div', { className: 'card' },
+      el('div', { className: 'fila' },
+        logoEl(c, e => { e.stopPropagation(); elegirLogo(c); }),
+        el('div', { className: 'canal', onclick: () => { diaSel = { key: ckey(c), offset: 0 }; ir('dia'); } }, c.nombre, el('span', { className: 'sigla' }, siglaDe(c))),
+        el('button', { className: 'star', onclick: () => toggleFav(c) }, '★')),
+      el('div', { className: 'fuente' }, c.fuente),
+      prox.length ? prox.map(p => filaPrograma(c, p, now)) : el('div', { className: 'sig' }, 'Sin programas próximos.')));
+  });
+}
+
+function vistaDia() {
+  const now = Date.now();
+  // Solo los favoritos (y el canal que tengas abierto desde Ahora)
+  const canales = ordenar(todosLosCanales().filter(c => esFav(c) || ckey(c) === diaSel.key));
+  if (!canales.length) {
+    m.append(el('div', { className: 'msg' }, 'Aún no tienes favoritos. Pulsa ☆ en un canal (en Ahora) para verlo aquí.'));
+    return;
+  }
+  let i = canales.findIndex(c => ckey(c) === diaSel.key);
+  if (i < 0) i = 0;
+  const c = canales[i];
+  diaSel.key = ckey(c);
+  const d0 = hoyCero(diaSel.offset), d1 = d0 + DIA;
+  const sel = el('select', { onchange: e => { diaSel.key = ckey(canales[+e.target.value]); render(); } },
+    canales.map((x, k) => el('option', { value: k, selected: k === i }, x.nombre + ' · ' + x.fuente)));
+  const dias = el('select', { onchange: e => { diaSel.offset = +e.target.value; render(); } },
+    el('option', { value: 0, selected: diaSel.offset === 0 }, 'Hoy'),
+    el('option', { value: 1, selected: diaSel.offset === 1 }, 'Mañana'));
+  const progs = c.progs.filter(p => p.fin > d0 && p.ini < d1);
+  m.append(
+    el('div', { className: 'fila2' }, sel,
+      el('button', { className: 'star', onclick: () => toggleFav(c) }, esFav(c) ? '★' : '☆')),
+    dias,
+    progs.length
+      ? el('div', { className: 'card' }, progs.map(p => filaPrograma(c, p, now)))
+      : el('div', { className: 'msg' }, 'Sin programación para este día.'));
+}
+
+function vistaMios() {
+  m.append(el('h3', {}, 'Canales de pago u otros (añádelos a mano)'));
+  const nuevo = el('input', { placeholder: 'Nombre del canal, p. ej. Canal+ Liga' });
+  m.append(el('div', { className: 'card' }, nuevo,
+    el('button', { className: 'b', onclick: () => {
+      const n = nuevo.value.trim(); if (!n) return;
+      S.manuales.push({ nombre: n, progs: [] }); guardar(); render();
+    } }, 'Añadir canal')));
+  S.manuales.forEach((c, ci) => {
+    const d = new Date();
+    const hoy = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const hI = el('input', { type: 'time' }), tI = el('input', { placeholder: 'Programa' }), fI = el('input', { type: 'date', value: hoy });
+    const sI = el('input', { placeholder: 'Sinopsis (opcional)' });
+    const cI = el('select', {}, CATEGORIAS.map(x => el('option', { value: x }, x)));
+    const lista = c.progs.filter(p => p.fecha >= hoy).sort((a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora));
+    m.append(el('div', { className: 'card' },
+      el('div', { className: 'fila' }, el('div', { className: 'canal' }, c.nombre),
+        el('button', { className: 'b peq sec', onclick: () => { if (confirm('¿Borrar el canal «' + c.nombre + '» y sus programas?')) { S.manuales.splice(ci, 1); guardar(); render(); } } }, 'Borrar canal')),
+      lista.map(p => el('div', { className: 'prog' }, el('div', { className: 'h' }, p.fecha.slice(5) + ' ' + p.hora), el('div', { className: 'fila' }, el('div', {}, p.t),
+        el('button', { className: 'b peq sec', onclick: () => { c.progs.splice(c.progs.indexOf(p), 1); guardar(); render(); } }, '✕')))),
+      el('h3', {}, 'Nuevo programa'),
+      fI, hI, tI, cI, sI,
+      el('button', { className: 'b', onclick: () => {
+        if (!hI.value || !tI.value.trim() || !fI.value) return;
+        c.progs.push({ fecha: fI.value, hora: hI.value, t: tI.value.trim(), c: cI.value, s: sI.value.trim() }); guardar(); render();
+      } }, 'Añadir programa')));
+  });
+}
+
+function vistaAjustes() {
+  const url = el('input', { placeholder: 'https://… (archivo XMLTV, .xml o .xml.gz)', value: S.propia });
+  m.append(
+    el('div', { className: 'card' },
+      el('div', { className: 'canal' }, 'Guía propia (opcional)'),
+      el('div', { className: 'sig' }, 'Si tienes una URL XMLTV legítima, pégala aquí. Se mostrará junto a la de TDT.'),
+      url,
+      el('button', { className: 'b', onclick: () => { S.propia = url.value.trim(); guardar(); cargarGuia(); } }, 'Guardar y actualizar'),
+      el('button', { className: 'b sec', onclick: () => { S.propia = ''; guardar(); cargarGuia(); } }, 'Quitar guía propia')),
+    el('div', { className: 'card' },
+      el('div', { className: 'canal' }, 'Estado'),
+      el('div', { className: 'sig' }, G.fuentes.map(f => f.nombre + ': ' + f.canales.length + ' canales').join(' · ') || 'Sin descargar'),
+      G.errores.map(e => el('div', { className: 'err' }, e))));
+  vistaCanalesAjustes();
+}
+
+/* Número de canal (el de tu televisión) y logo de cada canal */
+function vistaCanalesAjustes() {
+  const lista = ordenar(todosLosCanales());
+  if (!lista.length) return;
+  m.append(el('div', { className: 'card' },
+    el('div', { className: 'canal' }, 'Números y logos de los canales'),
+    el('div', { className: 'sig' }, 'Pon el número que tiene en tu televisión para que salgan en ese orden. Pulsa el logo para cambiarlo por el que te hayas descargado.'),
+    lista.map(c => el('div', { className: 'fila', style: 'margin:8px 0' },
+      logoEl(c, () => elegirLogo(c)),
+      el('div', {},
+        el('div', { className: 'canal', style: 'font-size:14px' }, c.nombre, el('span', { className: 'sigla' }, siglaDe(c))),
+        el('div', { className: 'fuente' }, c.fuente)),
+      el('input', { type: 'number', min: 1, placeholder: 'Nº', className: 'num', value: numeroDe(c) || '', onchange: e => {
+        const v = parseInt(e.target.value, 10);
+        if (v > 0) S.numeros[ckey(c)] = v; else delete S.numeros[ckey(c)];
+        guardar(); render();
+      } }),
+      S.logos[ckey(c)] ? el('button', { className: 'b peq sec', onclick: () => { delete S.logos[ckey(c)]; guardar(); render(); } }, '✕') : null))));
+}
+
+const m = document.getElementById('m');
+selLogo = el('input', { type: 'file', accept: 'image/*', style: 'display:none' });
+document.body.append(selLogo);
+selLogo.addEventListener('change', async () => {
+  const f = selLogo.files && selLogo.files[0];
+  if (!f || !logoKey) return;
+  try { S.logos[logoKey] = await reducirImagen(f); guardar(); }
+  catch (e) { G.errores.push('Logo: ' + e.message); }
+  render();
+});
+function render() {
+  m.innerHTML = '';
+  if (vista === 'ahora') vistaAhora();
+  else if (vista === 'dia') vistaDia();
+  else if (vista === 'fav') vistaFavoritos();
+  else if (vista === 'mios') vistaMios();
+  else vistaAjustes();
+}
+
+/* Historial de pantallas para el botón atrás: vuelve paso a paso hasta «Ahora» */
+let pilaVistas = [];
+function ir(v, sinHistorial) {
+  if (!sinHistorial && v !== vista) pilaVistas.push(vista);
+  vista = v;
+  S.vista = v; guardar();
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  render();
+  if ((v === 'ahora' || v === 'dia' || v === 'fav') && !G.fuentes.length && !G.cargando) cargarGuia();
+}
+window.atrasApp = function () {
+  // Primero se va paso a paso por las pantallas usadas
+  if (pilaVistas.length) {
+    const anterior = pilaVistas.pop();
+    ir(anterior && anterior !== vista ? anterior : 'fav', true);
+    return true;
+  }
+  // Sin historial: se vuelve a Favoritos (la primera pestaña) y, desde ahí, se sale
+  if (vista !== 'fav') { ir('fav', true); return true; }
+  return false;
+};
+
+/* Resumen para el widget de la pantalla de inicio: programación por pestaña */
+window.widgetDatos = function () {
+  const now = Date.now();
+  const claves = ['__fav__', 'Todos', ...CATEGORIAS];
+  const tabs = {};
+  for (const k of claves) {
+    const items = [];
+    for (const c of todosLosCanales()) {
+      if (k === '__fav__' && !esFav(c)) continue;
+      const pr = c.progs
+        .filter(p => p.fin > now && coincideCat(k === '__fav__' ? 'Todos' : k, p.c))
+        .slice(0, 3);
+      for (const p of pr) items.push({ t: c.nombre + ' · ' + hora(p.ini) + ' ' + p.t, s: p.ini, e: p.fin });
+    }
+    items.sort((a, b) => a.s - b.s);
+    tabs[k] = items.slice(0, 30).map(x => ({ t: x.t, e: x.e }));
+  }
+  return {
+    t: 'Guía TV',
+    gs: 'Elige la pestaña al añadir el widget',
+    tabs,
+    pestanas: claves.map(k => ({ k, n: k === '__fav__' ? '★ Favoritos' : k }))
+  };
+};
+
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => ir(b.dataset.v)));
+/* Al abrir la app, vuelve a la última pestaña usada (por defecto, Favoritos) */
+const VISTAS = ['fav', 'ahora', 'dia', 'mios', 'ajustes'];
+ir(VISTAS.includes(S.vista) ? S.vista : 'fav', true);
+</script>
+</body>
+</html>

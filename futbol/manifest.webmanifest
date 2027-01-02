@@ -1,0 +1,1 @@
+{"name": "Mi Fútbol", "short_name": "Mi Fútbol", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#ffffff", "theme_color": "#15803d", "icons": [{"src": "icono-ios.png", "sizes": "192x192", "type": "image/png", "purpose": "any"}]}

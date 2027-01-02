@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<link rel="apple-touch-icon" href="icono-ios.png"><link rel="icon" href="icono-ios.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Lector PDF"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#b91c1c">
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lector PDF</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100vh;display:flex;flex-direction:column;font-family:system-ui,-apple-system,sans-serif;background:#525659;color:#fff}
+header{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 10px;background:#323639;position:relative;z-index:2}
+button,input{font:inherit;border:0;border-radius:4px}
+button{background:#4a4f54;color:#fff;padding:6px 10px;cursor:pointer}
+button:hover{background:#5b6168}
+button:disabled,input:disabled{opacity:.4;cursor:default}
+input[type=number]{width:56px;padding:5px;text-align:center}
+input[type=search]{padding:6px;width:150px}
+.sep{width:1px;height:22px;background:#666}
+.principal{flex:1;display:flex;min-height:0}
+#miniaturas{width:140px;overflow-y:auto;background:#3a3d40;padding:8px;display:none}
+#miniaturas.on{display:block}
+#miniaturas canvas{width:100%;display:block;margin-bottom:6px;cursor:pointer;border:2px solid transparent}
+#miniaturas canvas.act{border-color:#4da3ff}
+#visor{flex:1;overflow:auto;padding:16px;position:relative}
+.pag{position:relative;margin:0 auto 16px;background:#fff;box-shadow:0 2px 8px #0008}
+.pag>canvas{display:block}
+.capa{position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;line-height:1}
+.capa span{position:absolute;white-space:pre;color:transparent;transform-origin:0 0;font-family:sans-serif}
+.capa span::selection{background:#3390ff66}
+.capa span.hit{background:#ffe06680}
+#vacio{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px;color:#ddd;font-size:18px}
+#vacio button{background:#1a73e8;padding:12px 18px;font-size:17px}
+#escaner{position:fixed;inset:0;z-index:10;background:#000;display:flex;flex-direction:column}
+#escaner[hidden]{display:none}
+#prev{flex:1;min-height:0;width:100%;display:block}
+#escTiras{display:flex;gap:10px;overflow-x:auto;padding:10px 10px 4px;background:#111}
+#escTiras:empty{display:none}
+.esc-pag{position:relative;flex:none}
+.esc-pag canvas{height:90px;display:block;border:1px solid #555}
+.esc-pag button{position:absolute;top:-8px;right:-8px;width:26px;height:26px;padding:0;border-radius:50%;background:#dc2626;font-size:16px;line-height:26px}
+#recorte{position:fixed;inset:0;z-index:20;background:#000;display:flex;flex-direction:column}
+#recorte[hidden]{display:none}
+#recWrap{flex:1;min-height:0;position:relative}
+#recCanvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#recInfo{color:#fff;text-align:center;padding:8px;background:#111;font-size:15px}
+#escInfo{color:#fff;text-align:center;padding:8px;font-size:16px;background:#111}
+.esc-botones{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:10px;background:#111}
+@media print{
+  body{background:#fff}
+  header,#miniaturas{display:none!important}
+  .principal{display:block}
+  #visor{overflow:visible;padding:0}
+  .pag{box-shadow:none;margin:0;break-after:page}
+  .capa{display:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <input type="file" id="fichero" accept="application/pdf,.pdf" hidden>
+  <input type="file" id="fichImg" accept="image/*" multiple hidden>
+  <input type="file" id="fichScan" accept="image/*" multiple hidden>
+  <button id="btnAbrir">Abrir PDF</button>
+  <button id="btnImg">Imágenes → PDF</button>
+  <button id="btnScan">Escanear → PDF</button>
+  <button id="btnMini" disabled>Miniaturas</button>
+  <span class="sep"></span>
+  <button id="ant" disabled>&#9664;</button>
+  <input type="number" id="pagIn" min="1" value="1" disabled> / <span id="total">0</span>
+  <button id="sig" disabled>&#9654;</button>
+  <span class="sep"></span>
+  <button id="menos" disabled>−</button>
+  <span id="pct" style="min-width:48px;text-align:center">—</span>
+  <button id="mas" disabled>+</button>
+  <button id="ancho" disabled>Ajustar ancho</button>
+  <button id="girar" disabled>Girar</button>
+  <span class="sep"></span>
+  <input type="search" id="q" placeholder="Buscar…" disabled>
+  <button id="qBtn" disabled>Buscar</button>
+  <span id="qInfo" style="font-size:13px"></span>
+  <span class="sep"></span>
+  <button id="imprimir" disabled>Imprimir</button>
+  <button id="descargar" disabled>Descargar</button>
+</header>
+<div class="principal">
+  <div id="miniaturas"></div>
+  <div id="visor">
+    <div id="vacio">
+      <div>Arrastra aquí un PDF o pulsa el botón</div>
+      <button id="btnVacio">Elegir archivo</button>
+      <button id="btnVacioImg">Convertir imágenes en PDF</button>
+      <button id="btnVacioScan">Escanear con la cámara</button>
+    </div>
+  </div>
+</div>
+
+<div id="escaner" hidden>
+  <video id="vid" autoplay playsinline muted hidden></video>
+  <canvas id="prev"></canvas>
+  <div id="escTiras"></div>
+  <div id="escInfo">Enfoca el documento</div>
+  <div class="esc-botones">
+    <button id="escCancelar">Cancelar</button>
+    <button id="escGaleria">Galería</button>
+    <button id="escDisparo">Capturar</button>
+    <button id="escListo" disabled>Listo (0)</button>
+  </div>
+</div>
+
+<div id="recorte" hidden>
+  <div id="recWrap"><canvas id="recCanvas"></canvas></div>
+  <div id="recInfo">Arrastra las esquinas verdes sobre el documento y pulsa Aplicar</div>
+  <div class="esc-botones">
+    <button id="recCancelar">Cancelar</button>
+    <button id="recCompleta">Sin recortar</button>
+    <button id="recAplicar">Aplicar</button>
+  </div>
+</div>
+
+<script async src="https://cdn.jsdelivr.net/npm/@techstark/opencv-js@4.10.0-release.1/dist/opencv.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const visor = $('#visor');
+const ACTIVOS = ['btnMini','ant','pagIn','sig','menos','mas','ancho','girar','q','qBtn','imprimir','descargar'];
+
+let doc = null, nombre = 'documento.pdf';
+let escala = 1.2, rot = 0, ajuste = true, paginaActual = 1, gen = 0;
+let paginas = [], miniEls = [], ioPag = null, ioMini = null;
+let res = [], resIdx = -1, qActual = '';
+
+if (typeof pdfjsLib !== 'undefined') {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+}
+
+async function abrir(f) {
+  if (typeof pdfjsLib === 'undefined') return alert('No se ha podido cargar el visor (necesita conexión la primera vez).');
+  if (!f || !(f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'))) return alert('Ese archivo no es un PDF.');
+  try {
+    const data = new Uint8Array(await f.arrayBuffer());
+    doc = await pdfjsLib.getDocument({ data }).promise;
+  } catch (e) {
+    return alert('No se pudo abrir el PDF: ' + e.message);
+  }
+  nombre = f.name;
+  rot = 0; ajuste = true; paginaActual = 1;
+  res = []; resIdx = -1; qActual = ''; $('#qInfo').textContent = '';
+  $('#vacio').style.display = 'none';
+  ACTIVOS.forEach(id => $('#' + id).disabled = false);
+  await montar();
+}
+
+async function montar() {
+  const n = paginaActual;
+  gen++;
+  if (ioPag) ioPag.disconnect();
+  if (ioMini) ioMini.disconnect();
+  visor.querySelectorAll('.pag').forEach(e => e.remove());
+  $('#miniaturas').innerHTML = '';
+  paginas = []; miniEls = [];
+
+  const p1 = await doc.getPage(1);
+  if (ajuste) escala = (visor.clientWidth - 40) / p1.getViewport({ scale: 1, rotation: rot }).width;
+
+  for (let i = 1; i <= doc.numPages; i++) {
+    const pg = i === 1 ? p1 : await doc.getPage(i);
+    const vp = pg.getViewport({ scale: escala, rotation: rot });
+    const div = document.createElement('div');
+    div.className = 'pag';
+    div.dataset.n = i;
+    div.style.width = vp.width + 'px';
+    div.style.height = vp.height + 'px';
+    visor.appendChild(div);
+    paginas.push({ div, hecha: false });
+
+    const c = document.createElement('canvas');
+    c.dataset.n = i;
+    c.onclick = () => irA(i);
+    $('#miniaturas').appendChild(c);
+    miniEls.push(c);
+  }
+
+  ioPag = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) renderPag(+e.target.dataset.n); }),
+    { root: visor, rootMargin: '600px 0px' });
+  ioMini = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) renderMini(+e.target.dataset.n); }),
+    { root: $('#miniaturas'), rootMargin: '200px 0px' });
+  paginas.forEach(p => ioPag.observe(p.div));
+  miniEls.forEach(c => ioMini.observe(c));
+
+  $('#total').textContent = doc.numPages;
+  $('#pagIn').max = doc.numPages;
+  $('#pct').textContent = Math.round(escala * 100) + '%';
+  irA(Math.min(n, doc.numPages));
+}
+
+async function renderPag(n) {
+  const g = gen;
+  const p = paginas[n - 1];
+  if (!p || p.hecha) return;
+  p.hecha = true;
+  const pg = await doc.getPage(n);
+  if (g !== gen) return;
+  const vp = pg.getViewport({ scale: escala, rotation: rot });
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const cv = document.createElement('canvas');
+  cv.width = Math.floor(vp.width * dpr);
+  cv.height = Math.floor(vp.height * dpr);
+  cv.style.width = vp.width + 'px';
+  cv.style.height = vp.height + 'px';
+  await pg.render({ canvasContext: cv.getContext('2d'), transform: [dpr, 0, 0, dpr, 0, 0], viewport: vp }).promise;
+  if (g !== gen) return;
+  p.div.appendChild(cv);
+
+  const tc = await pg.getTextContent();
+  if (g !== gen) return;
+  const capa = document.createElement('div');
+  capa.className = 'capa';
+  for (const it of tc.items) {
+    if (!it.str) continue;
+    const tx = pdfjsLib.Util.transform(vp.transform, it.transform);
+    const h = Math.hypot(tx[2], tx[3]);
+    if (!h) continue;
+    const s = document.createElement('span');
+    s.textContent = it.str;
+    s.style.left = tx[4] + 'px';
+    s.style.top = (tx[5] - h) + 'px';
+    s.style.fontSize = h + 'px';
+    capa.appendChild(s);
+  }
+  p.div.appendChild(capa);
+}
+
+async function renderMini(n) {
+  const c = miniEls[n - 1];
+  if (!c || c.dataset.hecha) return;
+  c.dataset.hecha = '1';
+  const pg = await doc.getPage(n);
+  const base = pg.getViewport({ scale: 1, rotation: rot });
+  const vp = pg.getViewport({ scale: 120 / base.width, rotation: rot });
+  c.width = vp.width;
+  c.height = vp.height;
+  await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+}
+
+function irA(n) {
+  if (!doc) return;
+  n = Math.max(1, Math.min(n, doc.numPages));
+  const p = paginas[n - 1];
+  visor.scrollTop = p.div.offsetTop - 16;
+  marcarPagina(n);
+  renderPag(n);
+}
+
+function marcarPagina(n) {
+  paginaActual = n;
+  $('#pagIn').value = n;
+  miniEls.forEach(c => c.classList.toggle('act', +c.dataset.n === n));
+}
+
+visor.addEventListener('scroll', () => {
+  if (!doc) return;
+  const y = visor.scrollTop + 100;
+  let n = 1;
+  for (let i = 0; i < paginas.length; i++) {
+    const d = paginas[i].div;
+    if (d.offsetTop + d.offsetHeight > y) { n = i + 1; break; }
+  }
+  if (n !== paginaActual) marcarPagina(n);
+});
+
+async function zoom(f) {
+  ajuste = false;
+  escala = Math.min(4, Math.max(0.25, escala * f));
+  await montar();
+}
+
+async function buscar() {
+  if (!doc) return;
+  const q = $('#q').value.trim().toLowerCase();
+  if (!q) return;
+  if (q !== qActual) {
+    qActual = q;
+    res = [];
+    for (let n = 1; n <= doc.numPages; n++) {
+      const tc = await (await doc.getPage(n)).getTextContent();
+      const t = tc.items.map(i => i.str).join(' ').toLowerCase();
+      let pos = t.indexOf(q);
+      while (pos >= 0) { res.push(n); pos = t.indexOf(q, pos + q.length); }
+    }
+    resIdx = -1;
+  }
+  if (!res.length) { $('#qInfo').textContent = 'Sin resultados'; return; }
+  resIdx = (resIdx + 1) % res.length;
+  const n = res[resIdx];
+  $('#qInfo').textContent = (resIdx + 1) + '/' + res.length;
+  irA(n);
+  await renderPag(n);
+  document.querySelectorAll('.hit').forEach(s => s.classList.remove('hit'));
+  paginas[n - 1].div.querySelectorAll('.capa span').forEach(s => {
+    if (s.textContent.toLowerCase().includes(q)) s.classList.add('hit');
+  });
+}
+
+async function imprimir() {
+  if (!doc) return;
+  for (let n = 1; n <= doc.numPages; n++) await renderPag(n);
+  window.print();
+}
+
+async function descargar() {
+  if (!doc) return;
+  const data = await doc.getData();
+  const url = URL.createObjectURL(new Blob([data], { type: 'application/pdf' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = nombre;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// Convierte imágenes (JPG, PNG, WebP…) en un PDF: una página A4 por imagen, centrada.
+// Las imágenes se pasan a JPEG en un canvas y se incrustan con DCTDecode.
+// escaneo=true: pasa a escala de grises y sube el contraste, como un escáner de documentos.
+async function imagenesAPdf(files, escaneo = false) {
+  const paginasImg = [];
+  for (const f of files) {
+    const bmp = await createImageBitmap(f);
+    const c = document.createElement('canvas');
+    c.width = bmp.width; c.height = bmp.height;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.filter = escaneo ? 'grayscale(1) contrast(1.6) brightness(1.08)' : 'none';
+    ctx.drawImage(bmp, 0, 0);
+    ctx.filter = 'none';
+    bmp.close && bmp.close();
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.9));
+    paginasImg.push({ jpg: new Uint8Array(await blob.arrayBuffer()), w: c.width, h: c.height });
+  }
+  const enc = new TextEncoder();
+  const partes = [];
+  let len = 0;
+  const offs = [];
+  const push = x => { const b = typeof x === 'string' ? enc.encode(x) : x; partes.push(b); len += b.length; };
+  const N = 2 + 3 * paginasImg.length;
+  const W = 595, H = 842;
+
+  push('%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n');
+  offs[1] = len; push('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+  const kids = paginasImg.map((_, i) => (3 + 3 * i) + ' 0 R').join(' ');
+  offs[2] = len; push(`2 0 obj\n<< /Type /Pages /Kids [${kids}] /Count ${paginasImg.length} >>\nendobj\n`);
+
+  paginasImg.forEach((im, i) => {
+    const s = Math.min((W - 40) / im.w, (H - 40) / im.h);
+    const dw = im.w * s, dh = im.h * s;
+    const x = (W - dw) / 2, y = (H - dh) / 2;
+    const pag = 3 + 3 * i, cont = 4 + 3 * i, img = 5 + 3 * i;
+    const flujo = `q ${dw.toFixed(2)} 0 0 ${dh.toFixed(2)} ${x.toFixed(2)} ${y.toFixed(2)} cm /Im${i} Do Q`;
+    offs[pag] = len;
+    push(`${pag} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im${i} ${img} 0 R >> >> /Contents ${cont} 0 R >>\nendobj\n`);
+    offs[cont] = len;
+    push(`${cont} 0 obj\n<< /Length ${flujo.length} >>\nstream\n${flujo}\nendstream\nendobj\n`);
+    offs[img] = len;
+    push(`${img} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.jpg.length} >>\nstream\n`);
+    push(im.jpg);
+    push('\nendstream\nendobj\n');
+  });
+
+  const xrefPos = len;
+  let xref = `xref\n0 ${N + 1}\n0000000000 65535 f \n`;
+  for (let k = 1; k <= N; k++) xref += String(offs[k]).padStart(10, '0') + ' 00000 n \n';
+  push(xref);
+  push(`trailer\n<< /Size ${N + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF\n`);
+  return new Blob(partes, { type: 'application/pdf' });
+}
+
+// ---------- Escáner: detección de documento, corrección de perspectiva y captura automática ----------
+
+// ---------- Detección con OpenCV.js (bordes + contornos). Si no carga o no encuentra nada, se usa el detector sencillo. ----------
+function cvLista() { return typeof cv !== 'undefined' && !!cv.Mat && !!cv.imread; }
+
+// Ordena 4 puntos como [arriba-izquierda, arriba-derecha, abajo-derecha, abajo-izquierda].
+function ordenarEsquinas(pts) {
+  const tl = pts.reduce((a, b) => (a.x + a.y <= b.x + b.y ? a : b));
+  const br = pts.reduce((a, b) => (a.x + a.y >= b.x + b.y ? a : b));
+  const tr = pts.reduce((a, b) => (a.x - a.y >= b.x - b.y ? a : b));
+  const bl = pts.reduce((a, b) => (a.x - a.y <= b.x - b.y ? a : b));
+  return [tl, tr, br, bl];
+}
+
+// Busca el mayor contorno convexo de 4 lados (el papel). Devuelve las 4 esquinas en coordenadas del canvas, o null.
+function detectarCV(canvas) {
+  if (!cvLista()) return null;
+  const m = cv.imread(canvas);
+  const gris = new cv.Mat(), borroso = new cv.Mat(), bordes = new cv.Mat();
+  const nucleo = cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(5, 5));
+  const contornos = new cv.MatVector(), jerarquia = new cv.Mat();
+  let mejor = null;
+  try {
+    cv.cvtColor(m, gris, cv.COLOR_RGBA2GRAY);
+    cv.GaussianBlur(gris, borroso, new cv.Size(5, 5), 0);
+    cv.Canny(borroso, bordes, 50, 150);
+    cv.morphologyEx(bordes, bordes, cv.MORPH_CLOSE, nucleo);
+    cv.findContours(bordes, contornos, jerarquia, cv.RETR_LIST, cv.CHAIN_APPROX_SIMPLE);
+    const minA = m.rows * m.cols * 0.10, maxA = m.rows * m.cols * 0.90;
+    let mejorA = 0;
+    for (let i = 0; i < contornos.size(); i++) {
+      const c = contornos.get(i);
+      const area = cv.contourArea(c);
+      if (area > minA && area < maxA && area > mejorA) {
+        const peri = cv.arcLength(c, true);
+        const aprox = new cv.Mat();
+        cv.approxPolyDP(c, aprox, 0.02 * peri, true);
+        if (aprox.rows === 4 && cv.isContourConvex(aprox)) {
+          const pts = [];
+          for (let k = 0; k < 4; k++) pts.push({ x: aprox.data32S[2 * k], y: aprox.data32S[2 * k + 1] });
+          mejor = ordenarEsquinas(pts);
+          mejorA = area;
+        }
+        aprox.delete();
+      }
+      c.delete();
+    }
+  } finally {
+    m.delete(); gris.delete(); borroso.delete(); bordes.delete(); nucleo.delete(); contornos.delete(); jerarquia.delete();
+  }
+  return mejor;
+}
+
+// Umbral de Otsu: separa el papel (claro) del fondo (oscuro).
+function otsu(g) {
+  const h = new Array(256).fill(0);
+  for (const v of g) h[v]++;
+  const total = g.length;
+  let suma = 0;
+  for (let i = 0; i < 256; i++) suma += i * h[i];
+  let sB = 0, wB = 0, max = 0, thr = 128;
+  for (let t = 0; t < 256; t++) {
+    wB += h[t];
+    if (!wB) continue;
+    const wF = total - wB;
+    if (!wF) break;
+    sB += t * h[t];
+    const mB = sB / wB, mF = (suma - sB) / wF;
+    const entre = wB * wF * (mB - mF) * (mB - mF);
+    if (entre > max) { max = entre; thr = t; }
+  }
+  return thr;
+}
+
+// Devuelve las 4 esquinas [TL, TR, BR, BL] del papel en coordenadas de la imagen analizada, o null.
+function detectar(id) {
+  const { data, width: w, height: h } = id;
+  const g = new Uint8Array(w * h);
+  for (let i = 0, j = 0; i < g.length; i++, j += 4) g[i] = (data[j] * 0.299 + data[j + 1] * 0.587 + data[j + 2] * 0.114) | 0;
+  const thr = otsu(g);
+  // Máscara de píxeles claros, con los huecos de las letras cerrados (dilatación de 2 píxeles)
+  let mask = new Uint8Array(w * h);
+  for (let i = 0; i < mask.length; i++) mask[i] = g[i] > thr ? 1 : 0;
+  for (let k = 0; k < 2; k++) {
+    const nx = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (!mask[y * w + x]) continue;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const xx = x + dx, yy = y + dy;
+        if (xx >= 0 && yy >= 0 && xx < w && yy < h) nx[yy * w + xx] = 1;
+      }
+    }
+    mask = nx;
+  }
+  // Solo la mancha clara más grande: ignora brillos y motas sueltas
+  const lab = new Uint8Array(w * h);
+  const cola = new Int32Array(w * h);
+  let mejor = null;
+  for (let s = 0; s < w * h; s++) {
+    if (!mask[s] || lab[s]) continue;
+    let ini = 0, fin = 0;
+    cola[fin++] = s; lab[s] = 1;
+    while (ini < fin) {
+      const p = cola[ini++], x = p % w, y = (p / w) | 0;
+      const vecinos = [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]];
+      for (const [xx, yy] of vecinos) {
+        if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+        const v = yy * w + xx;
+        if (mask[v] && !lab[v]) { lab[v] = 1; cola[fin++] = v; }
+      }
+    }
+    if (!mejor || fin > mejor.length) mejor = cola.slice(0, fin);
+  }
+  if (!mejor || mejor.length < w * h * 0.10) return null;
+  let tl = null, tr = null, br = null, bl = null;
+  let mS1 = 1e9, mS2 = -1e9, mD1 = -1e9, mD2 = 1e9;
+  for (const p of mejor) {
+    const x = p % w, y = (p / w) | 0;
+    const s = x + y, d = x - y;
+    if (s < mS1) { mS1 = s; tl = { x, y }; }
+    if (s > mS2) { mS2 = s; br = { x, y }; }
+    if (d > mD1) { mD1 = d; tr = { x, y }; }
+    if (d < mD2) { mD2 = d; bl = { x, y }; }
+  }
+  const q = [tl, tr, br, bl];
+  let area = 0;
+  for (let i = 0; i < 4; i++) {
+    const a = q[i], b = q[(i + 1) % 4];
+    area += a.x * b.y - b.x * a.y;
+  }
+  area = Math.abs(area) / 2;
+  if (area < w * h * 0.10 || area > w * h * 0.90) return null;
+  // Cada esquina debe ser casi un ángulo recto (entre 50 y 130 grados); si no, no es un documento.
+  for (let i = 0; i < 4; i++) {
+    const p = q[i], a = q[(i + 3) % 4], b = q[(i + 1) % 4];
+    const ux = a.x - p.x, uy = a.y - p.y, vx = b.x - p.x, vy = b.y - p.y;
+    const cos = (ux * vx + uy * vy) / ((Math.hypot(ux, uy) * Math.hypot(vx, vy)) || 1);
+    const ang = Math.acos(Math.max(-1, Math.min(1, cos))) * 180 / Math.PI;
+    if (ang < 50 || ang > 130) return null;
+  }
+  return q;
+}
+
+// Matriz de homografía (destino -> origen) a partir de 4 pares de puntos [u, v, x, y].
+function homografia(c) {
+  const M = [];
+  for (const [u, v, x, y] of c) {
+    M.push([u, v, 1, 0, 0, 0, -x * u, -x * v, x]);
+    M.push([0, 0, 0, u, v, 1, -y * u, -y * v, y]);
+  }
+  for (let i = 0; i < 8; i++) {
+    let p = i;
+    for (let r = i + 1; r < 8; r++) if (Math.abs(M[r][i]) > Math.abs(M[p][i])) p = r;
+    [M[i], M[p]] = [M[p], M[i]];
+    const piv = M[i][i] || 1e-12;
+    for (let r = 0; r < 8; r++) {
+      if (r === i) continue;
+      const f = M[r][i] / piv;
+      for (let k = i; k < 9; k++) M[r][k] -= f * M[i][k];
+    }
+  }
+  const h = [];
+  for (let i = 0; i < 8; i++) h.push(M[i][8] / (M[i][i] || 1e-12));
+  return h;
+}
+
+// Recorta el papel de la imagen src y lo estira a un rectángulo (corrige la perspectiva).
+function enderezar(src, q) {
+  const dist = (p, r) => Math.hypot(p.x - r.x, p.y - r.y);
+  const W = Math.max(dist(q[0], q[1]), dist(q[3], q[2]));
+  const H = Math.max(dist(q[0], q[3]), dist(q[1], q[2]));
+  const k = Math.min(1, 1600 / Math.max(W, H));
+  const Wo = Math.max(1, Math.round(W * k)), Ho = Math.max(1, Math.round(H * k));
+  const h = homografia([
+    [0, 0, q[0].x, q[0].y], [Wo, 0, q[1].x, q[1].y],
+    [Wo, Ho, q[2].x, q[2].y], [0, Ho, q[3].x, q[3].y]
+  ]);
+  const sw = src.width, sh = src.height;
+  const sd = src.getContext('2d').getImageData(0, 0, sw, sh).data;
+  const out = document.createElement('canvas');
+  out.width = Wo; out.height = Ho;
+  const oc = out.getContext('2d');
+  const od = oc.createImageData(Wo, Ho);
+  for (let v = 0; v < Ho; v++) for (let u = 0; u < Wo; u++) {
+    const den = h[6] * u + h[7] * v + 1;
+    const x = Math.round((h[0] * u + h[1] * v + h[2]) / den);
+    const y = Math.round((h[3] * u + h[4] * v + h[5]) / den);
+    const o = (v * Wo + u) * 4;
+    if (x < 0 || y < 0 || x >= sw || y >= sh) { od.data[o] = od.data[o + 1] = od.data[o + 2] = 255; od.data[o + 3] = 255; continue; }
+    const j = (y * sw + x) * 4;
+    od.data[o] = sd[j]; od.data[o + 1] = sd[j + 1]; od.data[o + 2] = sd[j + 2]; od.data[o + 3] = 255;
+  }
+  oc.putImageData(od, 0, 0);
+  return out;
+}
+
+const analisis = document.createElement('canvas');
+
+// Si encuentra un papel en la foto, lo recorta y endereza; si no, devuelve la foto tal cual.
+function autoEnderezar(src) {
+  const aw = 160, ah = Math.round(160 * src.height / src.width);
+  analisis.width = aw; analisis.height = ah;
+  const ac = analisis.getContext('2d');
+  ac.drawImage(src, 0, 0, aw, ah);
+  const q = detectar(ac.getImageData(0, 0, aw, ah));
+  if (!q) return src;
+  const f = src.width / aw;
+  return enderezar(src, q.map(p => ({ x: p.x * f, y: p.y * f })));
+}
+
+let escStream = null, escTimer = null, escPags = [], escEst = 0, escPrev = null, escCap = null, escFrio = 0, escVisto = 0, escAw = 160;
+
+async function abrirEscaner() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    $('#escInfo').textContent = 'Sin cámara: elige fotos de la galería';
+    actualizarEsc();
+    $('#escaner').hidden = false;
+    return;
+  }
+  try {
+    escStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+  } catch (e) {
+    alert('No se ha podido usar la cámara. Puedes elegir fotos de la galería.');
+    actualizarEsc();
+    $('#escaner').hidden = false;
+    return;
+  }
+  const v = $('#vid');
+  v.srcObject = escStream;
+  await v.play();
+  clearInterval(escTimer);
+  escEst = 0; escPrev = null; escCap = null; escFrio = 0;
+  actualizarEsc();
+  $('#escaner').hidden = false;
+  escTimer = setInterval(tick, 150);
+}
+
+function cerrarEscaner() {
+  clearInterval(escTimer);
+  if (escStream) escStream.getTracks().forEach(t => t.stop());
+  escStream = null;
+  $('#escaner').hidden = true;
+}
+
+function tick() {
+  const v = $('#vid');
+  if (!v.videoWidth) return;
+  const vw = v.videoWidth, vh = v.videoHeight;
+  const pv = $('#prev');
+  const pw = pv.clientWidth, ph = pv.clientHeight;
+  if (pv.width !== pw || pv.height !== ph) { pv.width = pw; pv.height = ph; }
+  const pc = pv.getContext('2d');
+  const s = Math.min(pw / vw, ph / vh);
+  const ox = (pw - vw * s) / 2, oy = (ph - vh * s) / 2;
+  pc.fillStyle = '#000';
+  pc.fillRect(0, 0, pw, ph);
+  pc.drawImage(v, ox, oy, vw * s, vh * s);
+
+  const aw = cvLista() ? 320 : 160, ah = Math.round(aw * vh / vw);
+  escAw = aw;
+  analisis.width = aw; analisis.height = ah;
+  const ac = analisis.getContext('2d');
+  ac.drawImage(v, 0, 0, aw, ah);
+  const q = (cvLista() ? detectarCV(analisis) : null) || detectar(ac.getImageData(0, 0, aw, ah));
+
+  let texto = 'Enfoca el documento';
+  if (q) {
+    const f = vw * s / aw, g = vh * s / ah;
+    pc.strokeStyle = '#22c55e'; pc.lineWidth = 4;
+    pc.beginPath();
+    q.forEach((p, i) => { const x = ox + p.x * f, y = oy + p.y * g; if (i) pc.lineTo(x, y); else pc.moveTo(x, y); });
+    pc.closePath(); pc.stroke();
+    const quieto = escPrev && q.every((p, i) => Math.hypot(p.x - escPrev[i].x, p.y - escPrev[i].y) < 12);
+    escEst = quieto ? escEst + 1 : 0;
+    escPrev = q;
+    texto = escEst < 4 ? 'Mantén el móvil quieto…' : 'Capturando…';
+    escVisto = Date.now();
+    const nueva = !escCap || q.some((p, i) => Math.hypot(p.x - escCap[i].x, p.y - escCap[i].y) > 60);
+    if (escEst >= 8 && Date.now() > escFrio && nueva) capturarEscaner(q);
+  } else {
+    escEst = 0; escPrev = null;
+    // Si el papel ya no está, la próxima vez que aparezca cuenta como nueva página
+    if (escCap && Date.now() - escVisto > 1500) escCap = null;
+  }
+  $('#escInfo').textContent = texto;
+}
+
+// q: esquinas en coordenadas del análisis (160 px de ancho). Sin q, guarda la imagen completa.
+function capturarEscaner(q) {
+  const v = $('#vid');
+  const c = document.createElement('canvas');
+  c.width = v.videoWidth; c.height = v.videoHeight;
+  c.getContext('2d').drawImage(v, 0, 0);
+  let pagina = c;
+  if (q) {
+    const f = v.videoWidth / escAw;
+    pagina = enderezar(c, q.map(p => ({ x: p.x * f, y: p.y * f })));
+    escCap = q;
+  }
+  escPags.push(pagina);
+  escFrio = Date.now() + 2500;
+  actualizarEsc();
+}
+
+// Miniaturas de las páginas escaneadas; cada una tiene una × para quitarla.
+function renderTiras() {
+  const t = $('#escTiras');
+  t.innerHTML = '';
+  escPags.forEach((pg, i) => {
+    const d = document.createElement('div');
+    d.className = 'esc-pag';
+    const c = document.createElement('canvas');
+    const h = 90, w = Math.max(1, Math.round(h * pg.width / pg.height));
+    c.width = w; c.height = h;
+    c.getContext('2d').drawImage(pg, 0, 0, w, h);
+    const b = document.createElement('button');
+    b.textContent = '×';
+    b.title = 'Quitar esta página';
+    b.onclick = () => { escPags.splice(i, 1); actualizarEsc(); };
+    d.appendChild(c);
+    d.appendChild(b);
+    t.appendChild(d);
+  });
+}
+
+function actualizarEsc() {
+  $('#escListo').textContent = 'Listo (' + escPags.length + ')';
+  $('#escListo').disabled = !escPags.length;
+  renderTiras();
+}
+
+// Fotos de la galería: se añaden a la lista del escáner (con recorte automático) y vuelve a abrirse.
+async function anadirGaleria(files) {
+  recorteAbrir(await fotosACanvas(files), 'escaner');
+}
+
+async function generarPdf(fuentes, nombrePdf, escaneo) {
+  try {
+    const blob = await imagenesAPdf(fuentes, escaneo);
+    await abrir(new File([blob], nombrePdf, { type: 'application/pdf' }));
+  } catch (e) {
+    alert('No se pudo convertir: ' + e.message);
+  }
+}
+
+// Fotos o imágenes de la galería. En modo escaneo se intenta recortar el papel de cada una.
+async function fotosACanvas(files) {
+  const out = [];
+  for (const f of files) {
+    const bmp = await createImageBitmap(f);
+    const c = document.createElement('canvas');
+    c.width = bmp.width; c.height = bmp.height;
+    c.getContext('2d').drawImage(bmp, 0, 0);
+    out.push(c);
+  }
+  return out;
+}
+
+// Imágenes → PDF: cada imagen pasa por la pantalla de recorte antes de crear el PDF.
+async function convertirImagenes(files) {
+  if (!files || !files.length) return;
+  const cv = await fotosACanvas(files);
+  recorteAbrir(cv, 'pdf', files.length === 1 ? files[0].name.replace(/\.[^.]+$/, '') + '.pdf' : 'imagenes.pdf');
+}
+
+// ---------- Pantalla de recorte: esquinas arrastrables sobre la foto ----------
+let recCola = [], recSalida = [], recDestino = '', recNombre = '', recImg = null, recPts = null, recArrastre = -1;
+
+function detectarEnImagen(img) {
+  const conCV = detectarCV(img);
+  if (conCV) return conCV;
+  const aw = 160, ah = Math.round(160 * img.height / img.width);
+  analisis.width = aw; analisis.height = ah;
+  const ac = analisis.getContext('2d');
+  ac.drawImage(img, 0, 0, aw, ah);
+  const q = detectar(ac.getImageData(0, 0, aw, ah));
+  if (q) {
+    const f = img.width / aw;
+    return q.map(p => ({ x: p.x * f, y: p.y * f }));
+  }
+  const W = img.width, H = img.height;
+  return [{ x: W * 0.05, y: H * 0.05 }, { x: W * 0.95, y: H * 0.05 }, { x: W * 0.95, y: H * 0.95 }, { x: W * 0.05, y: H * 0.95 }];
+}
+
+function recorteAbrir(canvases, destino, nombre = 'documento.pdf') {
+  recCola = [...canvases];
+  recSalida = [];
+  recDestino = destino;
+  recNombre = nombre;
+  recSiguiente();
+}
+
+function recSiguiente() {
+  if (!recCola.length) { recTerminar(); return; }
+  recImg = recCola.shift();
+  recPts = detectarEnImagen(recImg);
+  $('#recorte').hidden = false;
+  recDibujar();
+}
+
+function recTerminar() {
+  $('#recorte').hidden = true;
+  if (recDestino === 'escaner') {
+    escPags.push(...recSalida);
+    abrirEscaner();
+  } else if (recSalida.length) {
+    generarPdf(recSalida, recNombre, false);
+  }
+}
+
+function recMapa() {
+  const cv = $('#recCanvas');
+  cv.width = cv.clientWidth; cv.height = cv.clientHeight;
+  const s = Math.min(cv.width / recImg.width, cv.height / recImg.height);
+  return { cv, s, ox: (cv.width - recImg.width * s) / 2, oy: (cv.height - recImg.height * s) / 2 };
+}
+
+function recDibujar() {
+  const { cv, s, ox, oy } = recMapa();
+  const c = cv.getContext('2d');
+  c.fillStyle = '#000';
+  c.fillRect(0, 0, cv.width, cv.height);
+  c.drawImage(recImg, ox, oy, recImg.width * s, recImg.height * s);
+  c.strokeStyle = '#22c55e'; c.lineWidth = 3;
+  c.beginPath();
+  recPts.forEach((p, i) => { const x = ox + p.x * s, y = oy + p.y * s; if (i) c.lineTo(x, y); else c.moveTo(x, y); });
+  c.closePath(); c.stroke();
+  c.fillStyle = '#22c55e';
+  recPts.forEach(p => { c.beginPath(); c.arc(ox + p.x * s, oy + p.y * s, 14, 0, 7); c.fill(); });
+}
+
+$('#recCanvas').onpointerdown = e => {
+  const { s, ox, oy } = recMapa();
+  const r = e.target.getBoundingClientRect();
+  const px = e.clientX - r.left, py = e.clientY - r.top;
+  let best = -1, bd = 1e9;
+  recPts.forEach((p, i) => { const d = Math.hypot(ox + p.x * s - px, oy + p.y * s - py); if (d < bd) { bd = d; best = i; } });
+  if (bd < 48) { recArrastre = best; e.target.setPointerCapture(e.pointerId); }
+};
+$('#recCanvas').onpointermove = e => {
+  if (recArrastre < 0) return;
+  const { s, ox, oy } = recMapa();
+  const r = e.target.getBoundingClientRect();
+  const x = (e.clientX - r.left - ox) / s, y = (e.clientY - r.top - oy) / s;
+  recPts[recArrastre] = { x: Math.max(0, Math.min(recImg.width, x)), y: Math.max(0, Math.min(recImg.height, y)) };
+  recDibujar();
+};
+$('#recCanvas').onpointerup = () => { recArrastre = -1; };
+$('#recCanvas').onpointercancel = () => { recArrastre = -1; };
+$('#recAplicar').onclick = () => { recSalida.push(enderezar(recImg, recPts)); recSiguiente(); };
+$('#recCompleta').onclick = () => { recSalida.push(recImg); recSiguiente(); };
+$('#recCancelar').onclick = () => { recCola = []; recSalida = []; recTerminar(); };
+
+$('#btnImg').onclick = () => $('#fichImg').click();
+$('#btnVacioImg').onclick = () => $('#fichImg').click();
+$('#fichImg').onchange = e => { convertirImagenes([...e.target.files]); e.target.value = ''; };
+$('#btnScan').onclick = abrirEscaner;
+$('#btnVacioScan').onclick = abrirEscaner;
+$('#escDisparo').onclick = () => capturarEscaner(escPrev);
+// Al ir a la galería se cierra la cámara (si no, el visor en vivo tapa el PDF) y se guardan las páginas ya escaneadas.
+$('#escGaleria').onclick = () => { cerrarEscaner(); $('#fichScan').click(); };
+$('#escCancelar').onclick = () => {
+  if (escPags.length && !confirm('¿Descartar las páginas escaneadas?')) return;
+  escPags = [];
+  cerrarEscaner();
+  actualizarEsc();
+};
+$('#escListo').onclick = async () => {
+  const pags = escPags;
+  escPags = [];
+  cerrarEscaner();
+  actualizarEsc();
+  await generarPdf(pags, 'escaneo.pdf', true);
+};
+$('#fichScan').onchange = e => { anadirGaleria([...e.target.files]); e.target.value = ''; };
+
+$('#btnAbrir').onclick = () => $('#fichero').click();
+$('#btnVacio').onclick = () => $('#fichero').click();
+$('#fichero').onchange = e => abrir(e.target.files[0]);
+visor.ondragover = e => e.preventDefault();
+visor.ondrop = e => { e.preventDefault(); abrir(e.dataTransfer.files[0]); };
+$('#btnMini').onclick = () => $('#miniaturas').classList.toggle('on');
+$('#ant').onclick = () => irA(paginaActual - 1);
+$('#sig').onclick = () => irA(paginaActual + 1);
+$('#pagIn').onchange = e => irA(+e.target.value || 1);
+$('#menos').onclick = () => zoom(1 / 1.25);
+$('#mas').onclick = () => zoom(1.25);
+$('#ancho').onclick = () => { ajuste = true; montar(); };
+$('#girar').onclick = () => { rot = (rot + 90) % 360; montar(); };
+$('#qBtn').onclick = buscar;
+$('#q').onkeydown = e => { if (e.key === 'Enter') buscar(); };
+$('#imprimir').onclick = imprimir;
+$('#descargar').onclick = descargar;
+
+let rt = null;
+window.onresize = () => {
+  if (!doc || !ajuste) return;
+  clearTimeout(rt);
+  rt = setTimeout(montar, 300);
+};
+</script>
+</body>
+</html>
